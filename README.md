@@ -7,7 +7,7 @@ What you can find here:
   * [Basics](/Basics): how the DAT file system works (index tables, volumes, ID to path) and the resource container shared by most formats.
   * [Formats](/Formats): one page per file format or group of similar files. A finished page gives the layout, the fields, how to read the file, and any client functions known to read it. Many pages only list their files so far.
   * [Catalog](/Catalog): generated tables of every file that the client's index tables point to (ID, path, size, format, and any known way the client reaches it), plus a list of the files in the install's other data folders. "Seen loaded" is "no" for every file so far. That doesn't mean the client never loads them.
-  * [Tables](/Tables): data decoded from DAT contents, such as the [storage slip lists](/Tables/StorageSlips.md).
+  * [Tables](/Tables): data decoded from DAT contents, such as the [storage slip lists](/Tables/StorageSlips.md), and the [FFXIDat names](/Tables/FFXIDatNames.md) still to be verified.
   * [Unused](/Unused.md): files on disk that no ID in the client's index tables points to.
 
 Tools draft the pages from the client install, and the descriptions are written separately. Pages try to say what hasn't been checked against the client, but a page without a note may still have mistakes. Some older pages haven't been fully checked and say so at the top.
