@@ -264,7 +264,7 @@ These follow from the handlers above and are re-checked by the program below on 
 
 The program below finds the table without any byte signature. It decodes the scripts with the client's instruction lengths and runs them with the handler semantics above.
 
-1. **Client check.** It requires the install's `FFXiMain.dll` to match the SHA-256 written in the program, which is the client its instruction table was read from, and prints the SHA-256 of every table and DAT it reads.
+1. **Client check.** It requires the install's `FFXiMain.dll` to match one of the SHA-256 values listed in the program (`checkedClientDlls`): the clients its instruction table has been checked against. It prints the SHA-256 of every table and DAT it reads.
 2. **Porter Moogle by data.** For each zone it reads the entity names file (`6720 + zone`, or `86235 + zone` from 256, per `0x10095470`) and takes the row named `Porter Moogle`. The event file is `5820 + zone`, or `84991 + (zone - 256)`. The Porter Moogle's block is the one whose `actorReference` equals that entity number: `0x100AF270` passes an ordinary reference through as the actor ID.
 3. **Retrieve event by decoding.** It walks every event of that block from its `eventOffsets` with a decoder whose lengths come from the handlers, including the operand-dependent ones (`0x9D`, `0xD4`, `0x7A`, `0x43`, `0xCC`). The menu opcodes `0x24` and `0xD4` subtypes 0 and 2 advance only once the message is ready, and `0x25`, `0x43` subtype 1, `0x29` and `0x2A` only once their wait ends; the decoder uses the advancing length. It requires exactly one request (`0x27`/`0x29`) to another, non-special actor, and exactly one event that reaches both that request and a bit test (`0x3E`). The talk event also reaches the request, to list a slip's contents, but it has no bit test.
 4. **Execute.** An interpreter runs that event as the Porter Moogle with given parameters. It runs the companion request synchronously, in its own Work_Local, sharing Work_Zone, the `0x17xx` array and the pointer slots. It runs until the first wait for the player. Every variable or pointer slot read must have been set in the same run; an opcode outside its table fails with the opcode, file, block and offset.
@@ -277,7 +277,7 @@ The program below finds the table without any byte signature. It decodes the scr
 
 | # | What is assumed | Status | How the program detects a violation |
 |---|---|---|---|
-| 1 | Instruction lengths and meanings are the client's (dispatcher `0x100BC370`, table `0x100BCA50`, the handler VAs in the program) and the DATs belong to that client. | Proven for the client whose hash the program checks. | Hard failure if `FFXiMain.dll` is not the client (override `--unverified-client`); hard failure on any opcode or subtype not in the table. A changed length or meaning of a known opcode is not detectable: re-derive the table from each new client. The SHA-256 of every file read is printed. |
+| 1 | Instruction lengths and meanings are the client's (dispatcher `0x100BC370`, table `0x100BCA50`, the handler VAs in the program) and the DATs belong to that client. | Read from the handlers of the first listed client. For each later client, the dispatcher, the jump table and every handler the program models were matched by address and moved by one common offset, so none changed size, and the program's own checks pass on that client's DATs. A same-size change inside a handler would not show up this way. | Hard failure if `FFXiMain.dll` is not a listed client (override `--unverified-client`); hard failure on any opcode or subtype not in the table. A changed length or meaning of a known opcode is not detectable: check the handlers of each new client before adding it to the list. The SHA-256 of every file read is printed. |
 | 2 | The Porter Moogle is the EntityNames row named `Porter Moogle`. | Data, not code: English client data; other locales name it differently. | Hard failure on two such rows in a zone or none in any zone. A zone with none is skipped. |
 | 3 | Zone to file ID rules: names `6720 + zone` / `86235 + zone`, events `5820 + zone` / `84991 + (zone - 256)`; the sub-zone names rule (1000 to 1299) is not used. | Proven (`0x10095470` for names, `0x100AEC70` for events). | A names file must start with the `none` row; a file that does not is skipped. |
 | 4 | The Porter Moogle's event block is the one whose `actorReference` equals its entity number. | Proven (`0x100AF270` passes ordinary references through). | Hard failure unless exactly one block matches. |
@@ -337,7 +337,13 @@ The retrieve event's ID differs from zone to zone, so the program never assumes 
 using System.Security.Cryptography;
 using System.Text;
 
-const string VerifiedDllSha256 = "f2245d1c9d06e02c36624942483913f5120c0d40777fc1bb8703c6f4bda823e4";
+// SHA-256 of each FFXiMain.dll whose event-VM handlers this instruction table has been checked against.
+// When Square Enix updates the client, check the handlers and add the new hash (see Assumptions, item 1).
+string[] checkedClientDlls =
+{
+    "f2245d1c9d06e02c36624942483913f5120c0d40777fc1bb8703c6f4bda823e4",
+    "b450dd1fe70208af15b3ffb4e39b1f30f5fcceb44229647cc4a3ee45a9a9758c",
+};
 
 string? rootArg = args.FirstOrDefault(a => !a.StartsWith("--"));
 if (rootArg is null)
@@ -353,11 +359,11 @@ try
     var install = new Install(root);
     string dllSha = Install.Sha256(File.ReadAllBytes(Path.Combine(root, "FFXiMain.dll")));
     log.WriteLine($"# client FFXiMain.dll SHA-256 {dllSha}");
-    if (dllSha != VerifiedDllSha256)
+    if (!checkedClientDlls.Contains(dllSha))
     {
         if (!unverifiedClient)
-            throw new VmFailure($"FFXiMain.dll is not the client this instruction table was read from ({VerifiedDllSha256}); the instruction table must be re-derived from this client (or pass --unverified-client)");
-        log.WriteLine("# WARNING: client differs from the one the instruction table was derived from");
+            throw new VmFailure("FFXiMain.dll is not a client this instruction table has been checked against; check the event-VM handlers of this client and add its SHA-256 to checkedClientDlls (or pass --unverified-client)");
+        log.WriteLine("# WARNING: the instruction table has not been checked against this client");
     }
     foreach (var (path, sha) in install.TableHashes) log.WriteLine($"# table {path} SHA-256 {sha}");
 
