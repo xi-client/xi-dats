@@ -19,7 +19,13 @@ Chunk types `0x00`, `0x01` occur in every one of these 82518 files (measured; me
 
 ## Description
 
-_Not documented yet._
+The chunks of a file are not a flat list but a nested tree. The facts below come from ffximain's zone and texture notes for the September client.
+
+- **Walk.** The parser (`0x10073430`) creates one resource node per 16-byte chunk header, choosing the node's class from the type in the low seven bits (`0x10071270`), and links each node as a child of the scope that is currently open. It keeps those open scopes on a stack of its own. Nodes of type `0x01` are roots: the file loader keeps them in a list and searches it when a file ID is requested again. The walk ends only when it reaches the closing chunk of the root scope; it has no other bound, either on the buffer length or on the nesting depth.
+- **Decode order.** After the walk, the root's children are decoded in three passes. Pass 1 decodes types `0x58`, `0x3D`, `0x20`, `0x5D`, `0x1B` and `0x18`; pass 2 adds the zone mesh type `0x2E`; pass 3 decodes everything not yet decoded, which includes the zone layout type `0x1C`. Decoding is the node class's own registration slot, so textures (types `0x20`, `0x1B`, `0x5D`) are registered before the meshes and layouts that name them.
+- **Parent and grandparent.** Code can look up a chunk's ancestors. For example, a texture is marked as a system effect texture when its parent resource's four-character tag is `effe` and its grandparent's is `syst`.
+
+Which chunk type closes a scope is not stated in those notes. ffximain's type registry names type `0x00` `Terminate` (see [MenuTable](../Formats/MenuTable.md#section-header)), so type `0x00` is probably the closing chunk; this has not been checked against the parser.
 
 ## Chunk types
 
@@ -62,6 +68,10 @@ _Not documented yet._
 | `0x5D` | 287 | [Chunk_5D](../Formats/Chunk_5D.md) |
 | `0x5E` | 68 | [Chunk_5E](../Formats/Chunk_5E.md) |
 <!-- xidats:generated:end chunks -->
+
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (chunk walk, scope stack and decode passes) and `docs/systems/textures.md` (the `effe`/`syst` ancestor test).
 
 ---
 

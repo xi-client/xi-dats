@@ -12,7 +12,7 @@
 
 ## Description
 
-_Not documented yet._
+Every resource-container file has at least one type-`0x00` chunk. ffximain's zone notes say the chunk walk ends at the closing chunk of the root scope, without naming its type; ffximain's type registry names type `0x00` `Terminate`, and the menu files end in a 16-byte `end\0` chunk of this type (see [MenuTable](MenuTable.md#end)). So a type-`0x00` chunk probably closes the scope opened by the matching [type-`0x01`](Chunk_01.md) chunk; this is an inference and has not been checked against the parser. See [ResourceContainer](../Basics/ResourceContainer.md#description) for the walk.
 
 ## Layout
 
@@ -39,6 +39,10 @@ _Not documented yet._
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
+
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (the chunk walk and its closing chunk).
 
 ## Files
 

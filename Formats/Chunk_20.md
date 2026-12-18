@@ -63,9 +63,11 @@ The values below cover all 118,651 type-0x20 entries in 49,131 files; the genera
 
 One byte. `0x1001D800` branches on bits 4–6 and reports a version error for variant 0 before continuing; `0x1001D8E0` passes bits 4–6 and bit 7 to `0x1001D940`. Bit 7 enables conditional DXT selection: variant 2 checks the marker at payload+0x39, while variants 0, 1, and 3 check after the raw image using the layout, palette length, and low-16-bit dimensions. The reader accepts `1TXD` and `3TXD` markers only when their separate runtime support flags are enabled. With bit 7 clear, an unrecognized marker, or its support flag disabled, variants 0, 1, and 3 keep the raw image pointer; variant 2 does not replace the existing pixel pointer. The full census has values 0x81 (51 entries), 0xA1 (112,516), and 0xB1 (6,084), selecting variants 0, 2, and 3 respectively. The low nibble is 1 in all entries; its meaning is unverified. Runtime support-flag values during actual loads are also unverified.
 
+ffximain's texture notes also cover the variants the census does not contain (1 and 4–7): the registration slot `0x1001D800` lets variants 1–3 through quietly, while variant 0 and variants 4–7 print `Bm2 Version Error` and continue (the print goes to a function that does nothing in the retail image). `0x1001D940` reads nothing more for variants 4–7, so such an entry is left with no pixel pointer.
+
 ### resource_group
 
-Eight bytes, stored as ASCII with spaces padding shorter names. At `0x1001D940`, the reader compares this part of the key with the eight-byte value `cubemap `, passes the full 16-byte key through `0x10039810` for copying, and stores it in texture state through `0x100398E0`. The `0x1001D800` reader uses the key to find or create the texture entry. The census has 5,358 distinct values; element bytes range from 0x20 to 0x7A. The most common values are `tim     ` (43,794), `data    ` (5,871), and `eff     ` (3,134).
+Eight bytes, stored as ASCII with spaces padding shorter names. At `0x1001D940`, the reader compares this part of the key with the eight-byte value `cubemap `, passes the full 16-byte key through `0x10039810` for copying, and stores it in texture state through `0x100398E0`. The `0x1001D800` reader uses the key to find or create the texture entry. When the group is `cubemap `, the reader sets the entry's low three flag bits to 5, which marks a cube texture. ffximain's texture notes follow that value into the upload: a value from 1 to 5 names one face, so the client creates a blank cube texture, loads this chunk's image into face 5 alone (with its own mip chain) and leaves the other five faces blank. The census has 5,358 distinct values; element bytes range from 0x20 to 0x7A. The most common values are `tim     ` (43,794), `data    ` (5,871), and `eff     ` (3,134).
 
 ### resource_name
 
@@ -110,6 +112,18 @@ Three bytes. They are all zero in all 118,651 entries. The client never reads th
 ### variant_data_prefix
 
 Four bytes. `0x1001D940` treats them according to the variant passed by `0x1001D8E0`. For variant 2, it checks this word for `1TXD` or `3TXD` when bit 7 is set, and selects the following stream only when the matching runtime support flag is enabled. The census contains byte sequences `31 54 58 44` (374 entries) and `33 54 58 44` (112,141 entries); other marker values are not accepted. For variant 3, the first byte's low nibble updates texture mode; the higher selector bits' meaning is unverified. For variants 0 and 1, layout-driven palette or raw data starts at this offset. For variants 0, 1, and 3, a DXT marker is separate from this prefix and follows the raw image when present. The complete set of 15 byte patterns and their counts is listed in the generated census table.
+
+The marker comparison uses a table of five four-byte tags, `1TXD` through `5TXD` (indexes 0 to 4). Only index 0 (`1TXD`, accepted when the device supports DXT1) and index 2 (`3TXD`, accepted with DXT3 support) can match; indexes 1, 3 and 4 are never accepted. On a match the client sets its in-memory storage byte to `0x80` plus the index. The texture-creation code has a format table for all five DXT codes, but only DXT1 and DXT3 can be reached (ffximain texture notes).
+
+ffximain calls the variant-3 low nibble the texture's "kind" and shows how texture creation uses it to choose between an uncompressed texture and a DXT-compressed one:
+
+- kind 9 is never compressed;
+- otherwise, data that is already DXT-compressed (see [Reading / Unpacking](#reading--unpacking)) is always created compressed;
+- kind 10 stays uncompressed while client registry value `0019` is nonzero;
+- kind 0 is always compressed;
+- any other kind stays uncompressed when it is not greater than registry value `0018`.
+
+Both registry values default to 1, so with default settings kinds 1, 9 and 10 stay uncompressed and every other kind is compressed by the client at load time.
 
 ## Census
 
@@ -162,6 +176,15 @@ Readers decoded: `0x1001D800`, `0x1001D8E0`, `0x1001D940`. No listed reader cont
 ## Reading / Unpacking
 
 Walk the surrounding file as resource chunks using the 16-byte container header described in [ResourceContainer](../Basics/ResourceContainer.md). For each chunk whose type is 0x20, its payload begins with `variant_flags`, the two eight-byte key parts, and the 40-byte image header. Variants 0 and 1 use the layout-driven raw-image path; variant 2 checks the marker at payload+0x39; variant 3 skips its selector and then uses the raw-image path. Apply the bit-7 selection rule to the relevant path. In variant 2 a rejected or disabled marker does not initialize a new pixel pointer. In variants 0, 1, and 3 the raw image pointer is installed first and remains the fallback. The readers do not decrypt or decompress these data; downstream GPU decoding is unverified.
+
+ffximain's texture notes describe what the upload code (`0x10039E50`) does with the selected data:
+
+- **Pre-compressed stream.** When the storage byte has bit 7 set (a marker was accepted), the client also tests the first dword at the selected pointer, that is, the dword right after the marker. Only when that dword is nonzero does it treat the entry as pre-compressed DXT data and hand the stream to Direct3D without a CPU decode. If that dword is 0, the entry is decoded as raw pixels like an entry with no marker.
+- **Raw image.** The client decodes raw images into a temporary texture: A1R5G5B5 for storage 0x10, R8G8B8 for 0x18 and A8R8G8B8 for 0x20. Rows are stored bottom-up: the first stored row is the bottom row of the image.
+- **4-bit pixels.** Each byte holds two palette indexes, high nibble first.
+- **Palette entries.** Their width follows the storage code: 4 bytes per entry for storage 0x18 and 0x20, 2 bytes for 0x10. For storage 0x18 this does not match the palette length above, which allows 3 bytes per entry (0x30 or 0x300 bytes); no census entry uses storage 0x18.
+- **16-bit pixels** converted to a 32-bit target keep blue and green from their 5-bit fields, but red comes from the top bit of the word only.
+- **24-bit pixels** converted to 32 bits get alpha 0x80.
 
 The C# example scans `ROM/0/0.DAT`. `StoredOffset` and `SelectedOffset` are relative to the payload. `StoredOffset` marks the raw image start for variants 0, 1, and 3, or the candidate stream after the variant-2 marker. `StoredTail` runs from that offset to the end of the chunk. `SelectedData` starts at the client-selected pointer; it is null for variant 2 when no pointer is selected. The two support flags are explicit inputs because the file does not determine their runtime values. The example enables both for illustration. It checks file bounds and integer overflow; a marker that does not fit inside the chunk is treated as absent.
 
@@ -291,6 +314,10 @@ In `ROM/0/0.DAT`, the type-0x20 chunk at 0x4A4A0 has flags 0xB1, layout 8, stora
 - `0x1001D8E0` stores the caller's context, adjusts a context flag for the resource, then forwards the key, bit 7, and bits 4–6 of the flag byte to `0x1001D940`.
 - `0x1001D940` reads dimensions and chooses the variant path. It locates palettes and raw images, checks conditional DXT markers against runtime support flags, and selects the corresponding data pointer.
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/textures.md` (variants 4–7, the marker table, texture kinds, cube textures, pre-compressed streams and raw-image decode).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -353,5 +380,3 @@ In `ROM/0/0.DAT`, the type-0x20 chunk at 0x4A4A0 has flags 0xB1, layout 8, stora
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 83fe4ff01fc9971f7dc71a48cee389db14c855cb6197071b30bfc11ec232e6a0 -->
