@@ -108,6 +108,25 @@ Twelve 32-bit words at payload offsets `+0x20` through `+0x4F` (chunk offsets `+
 
 Bytes from chunk offset `+0x60` through the end of the chunk. `0x10047C30` copies `(units - 6) * 16` bytes from chunk `+0x60` to the in-memory object at `+0xC0`, where `units` is the length in 16-byte units taken from `encodedLengthAndType`; the copy is a raw block copy with no decompression or other transformation. The census records 215,043 payload prefixes, so there are 215,043 tails in the catalogue files, each equal to the chunk length minus the 96 bytes of header and prefix.
 
+*Unverified:* this object is probably ffximain's effect generator (retail class `CMoGeneratorClone`, `0xFC` bytes), and the tail probably supplies its members from `+0xC0` onward. ffximain's effect notes do not name the chunk type, so this mapping rests only on the tail landing at the same object offset. Read that way, tail offset `t` is generator offset `+0xC0 + t`, and the notes describe these generator members:
+
+| Object offset | Tail offset | Meaning in ffximain |
+|---|---|---|
+| `+0xC8`, `+0xCC`, `+0xD0` | `+0x08`, `+0x0C`, `+0x10` | elapsed frames, emission countdown, duration in frames (0 means no limit) |
+| `+0xD4`, `+0xD6` | `+0x14`, `+0x16` | 16-bit emission-interval jitter range and interval |
+| `+0xD8` | `+0x18` | count and flags: bits 0–8 are the number of elements per emission, `0x400` forces the emitter to count as static, `0x20000000` spawns only one element per emission |
+| `+0xDE` | `+0x1E` | option bits: bit 0 scales the per-emission count by the client's density setting × 0.3, bit 1 uses the unclamped frame step |
+| `+0xE0` | `+0x20` | step script, run every frame |
+| `+0xE4` | `+0x24` | creation script, run once for each new element |
+| `+0xE8` | `+0x28` | per-element script, run every frame for each live element |
+| `+0xEC` | `+0x2C` | end-hook list, run when an element expires |
+
+The notes give the four script fields as pointers in memory; how they are stored in the file is not established. All four lists share one record format: a run of 32-bit words in which the first word's byte 0 is the record type (0 ends the list), bits 8–12 are the record length in words and bits 13–18 select a work slot.
+
+- **Step script.** Record types run from 4 to `0x17`. Some turn a rate curve into an emission interval and count, others write curve values into the creation records (so later spawns change) or stop spawning when the generator is beyond a camera distance or its projected bounds are not visible.
+- **Creation script.** Record types run from 1 to 158. A type-1 record creates the element: its byte `+0x21` is the element kind, which the client maps through two byte tables (the second covers kinds 1 to 92) to one of 22 element classes. If the signed 16-bit value at `+0x22` of the first creation record is 0, the generator is a static emitter, which spawns once and skips the emission timer.
+- **Per-element script.** Records here are tagged 1 to 110 (the client's table has 110 entries; tags above that do nothing), and the work-slot bits select an operand slot of the element.
+
 ## Census
 
 <!-- xidats:generated:begin census -->
@@ -224,6 +243,10 @@ int main() {
 - `0x10071270`
 - `0x10047C30`
 <!-- xidats:generated:end readers -->
+
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/effects.md` (generator members and script record formats, mapped to this tail by inference).
 
 ## Files
 

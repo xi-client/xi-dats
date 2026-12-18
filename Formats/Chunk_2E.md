@@ -77,6 +77,15 @@ Format version at payload `+0x03`. Observed: `5` (13,004 chunks), `4` (677), `3`
 
 Vertex-layout selector at payload `+0x04`. Observed: `1` (13,657 chunks), `2` (39) and `0` (1). Value `2` selects 48-byte vertices with a second three-float vector used by the client's blend setup; every other observed value selects 36-byte vertices. A parser should treat any value other than `2` as the 36-byte layout. `0x1016FCD0` also branches on this value when it derives each submesh's triangle count: values `1` and `3` are treated as triangle strips (`indexCount - 2` triangles) and every other value as a triangle list (`indexCount / 3`).
 
+ffximain's zone notes call this byte the mesh type: 0 and 1 are static meshes (1 drawn as a strip), 2 is vertex-animated and 3 is static with a shader variant. A type-1 mesh can be promoted to type 3 at load when shaders are available and the layer has a shader-variant resource.
+
+**Open question: is a stored variant 3 a strip or a list?** The two readings disagree:
+
+- This page, from the triangle count in `0x1016FCD0`: variants `1` and `3` are counted as strips (`indexCount - 2` triangles).
+- ffximain's zone notes, from the primitive type the mesh builder sets: strips (Direct3D primitive type 5) for type 1 and for a type-1 mesh promoted to type 3, but lists (type 4) for types 0 and 2 and for a type 3 stored in the file.
+
+They agree for variants 0, 1 and 2. They differ only for a variant `3` stored on disk, which no catalogued chunk has, so the census cannot settle it. Until the draw path for such a mesh is traced, both readings stand.
+
 ### key
 
 Descrambling seed selector at payload `+0x05`; meaningful for version 5 and zero in versions 1 to 4. `0x1016FCD0` descrambles with the 256-byte table at `0x10376AC0`, indexed by `key ^ 0xF0`; all 256 indices occur in the catalogue. `0x10170E80` indexes the block-permutation table at `0x10376DE8` with the same value.
@@ -172,6 +181,8 @@ Vertex stride is 36 bytes, or 48 when `variant == 2`:
 
 - 36 bytes: position `x, y, z` (three binary32), normal `nx, ny, nz` (not unit length; observed length `0..7.45`), a 32-bit color whose common values are the grays `0x80808080` (1,177,377 vertices), `0xFF808080` (430,714) and `0x80666666` (143,275), and texture `u, v` (observed `-3.036..46`);
 - 48 bytes: position, then a second three-float vector (observed length `0..0.446`), then normal `nx, ny, nz` (unit length, observed `0.23..1.000001`), then the color and `u, v` as above.
+
+ffximain's zone notes describe how the client uses variant 2, the vertex-animated mesh. The mesh builder reads a position `P` and a vector `D` from each source vertex (on this layout, the position and the second three-float vector) and builds one position buffer per animation frame: frame `j` of `n` is at `P + (j / (n - 1)) × D`, so `D` is the full displacement from the first frame to the last. The frame count is a client setting, not a value in the file: 1, 16 or 32 frames (the retail default of that setting is not established). The same notes say the client finds each submesh's texture by the submesh name, so the 16-byte names are texture keys. Among the fields of a runtime part (one per submesh), the notes list a flag word taken from bit 30 of a file word, which the draw path does not read; that is probably bit 30 of the vertex-count word above. They also list a blend-class word and a cull-override word, but do not say which file bits fill them.
 
 The walk covers 25,736 submeshes, 3,682,923 vertices and 6,892,281 indices. Version-4 record payloads end at the last index plus 0, 4, 8 or 12 bytes (207, 186, 133 and 136 of the 662), and those bytes are not always zero (32 payloads); a parser should stop at the end of the last submesh rather than read to the chunk end.
 
@@ -309,6 +320,10 @@ On `ROM/1/20.DAT` the first selected chunk starts at file offset `0x95B70` — t
 - `0x10170E80`
 <!-- xidats:generated:end readers -->
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (mesh types, primitive types and the vertex-animated mesh).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -371,5 +386,3 @@ On `ROM/1/20.DAT` the first selected chunk starts at file offset `0x95B70` — t
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 11e3d0d0f93d2e5aaf908ea2f5086dd89cdae34024f4f776a212972ce7cd340f -->

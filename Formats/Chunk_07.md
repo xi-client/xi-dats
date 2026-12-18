@@ -82,16 +82,37 @@ A 32-bit byte offset to the primary record list, measured from the chunk start. 
 ### secondary_table_offset
 A 32-bit byte offset to the secondary control list, measured from the chunk start. It is rebased only on the permitted path above. `0x10056E10` searches this list with the same low-byte terminator and stride encoding as the primary list. `0x10056E50` queries marker `1` here before trying primary marker `0x52`. The census reports 99 distinct values from 96 (0x60) to 2,636 (0xA4C), every one a multiple of 4; the most common are 128 (0x80) with 144,217 records, 192 (0xC0) with 30,589, 160 (0xA0) with 28,956, 144 (0x90) with 27,198 and 112 (0x70) with 24,773.
 
+ffximain's effect notes call this the restart list. When a running timeline reaches the end of its primary list, the client checks the restart list: a record with marker `1` there (or the task's own loop flag) makes the timeline start again, and otherwise it ends. Marker `1` therefore means loop.
+
 ### record_control
 The primary record's first 32 bits. Its low byte is a marker; zero terminates the list. Bits 8-12 encode the stride in 32-bit words: `((record_control >> 8) & 0x1f) * 4` bytes. The readers ignore bits 13-31. `0x10056AE0` reads the control word after processing both signed fields and uses it to decide termination and stride; the marker search `0x10056DD0` reads only the control word and stops before advancing a terminal record.
 
 The census reads 5,799,178 records at fixed 8-byte spacing from chunk offset 44 and finds 28,036 distinct control words between 0 and 3,272,015,872 (0xC3070000); the most common are 0 with 4,097,216 records, 1,065,353,216 (0x3F800000) with 129,526, 512 (0x200) with 70,143, 1 with 69,043 and 1,027 (0x403) with 61,867. Marker `0x52` and marker `0xA2` drive the follow-up decision described in Reading / Unpacking; their broader gameplay meaning is unverified.
 
+ffximain's effect notes describe the type-`0x07` resource as a timeline run by a scheduler task (`CMoSchedularTask`), and the primary-list markers as its commands. For each record the task adds the record's wait (`+4`) to its wait counter, runs the command and moves on by the record's stride, and it reads the next record once the wait has run out. Commands the notes name:
+
+- `0x02` starts an effect generator. Generators keyed `coll`, `sd03` and `sd01` are handled specially, and a generator whose creation kind is `0x47` is activated in place and stepped once instead of being cloned and started (see [Chunk_05](Chunk_05.md#variabletail)).
+- `0x03` and `0x73` start a child timeline.
+- `0x1E` and `0x2D` stop or retire generators; `0x3F` stops with an end generator.
+- `0x52` waits on the game clock. This fits the follow-up decision above, which starts a task when the list contains `0x52`.
+- `0x7B` enters a zone, `0x7C` sets the weather and `0x7D` sets the clock.
+
+The command table has entries for markers 2 to 195. The notes also say the client looks up a type-`0x07` resource tagged `proc` once at boot, while it builds its effect services; what it does with it beyond setting one byte is not traced.
+
 ### cursor_delta
 A signed 16-bit value at primary record offset `+4`. `0x10056AE0` reads it and adds it to the running cursor after comparing the cursor plus the record's extent with the largest extent. The census reads 5,799,178 records at fixed 8-byte spacing from chunk offset 44; values range from -32,768 to 32,640 (0x7F80) over 2,553 distinct values, and the most common are 0 with 2,614,881 records, 256 (0x100) with 676,745, 513 (0x201) with 336,121, 512 (0x200) with 269,011 and 1,026 (0x402) with 152,133. The stored unit's relationship to gameplay time is unverified.
 
+**Open question: what are `+4` and `+6`?** ffximain's effect notes read the primary record differently from this page:
+
+- This page, from the extent measurement in `0x10056AE0`: `+4` is a signed cursor delta and `+6` a signed extent delta, both in the same unverified unit.
+- ffximain, from the scheduler task: `+4` is a signed 16-bit wait (the task adds it, times its speed, to its wait counter before running the record) and `+6` an unsigned 16-bit duration.
+
+Both readings treat `+4` as a signed 16-bit time step, so the cursor this page measures is probably the timeline's clock. They differ on `+6`: signed extent here, unsigned duration in ffximain. The census finds negative values at `+6` when it is read as signed, but it reads records at fixed 8-byte spacing rather than along the list, so it does not settle the question. Both readings stand until the records are read along the list.
+
 ### extent_delta
 A signed 16-bit value at primary record offset `+6`, in the same unverified unit as the cursor. `0x10056AE0` reads it, adds it to the running cursor, and keeps the largest signed result, starting from zero; it does this before it adds that record's `cursor_delta`. Terminal records participate in this calculation too. The census reads 5,799,178 records at fixed 8-byte spacing from chunk offset 44; values range from -32,768 to 32,767 over 2,060 distinct values, and the most common are 0 with 4,816,252 records, 16,256 (0x3F80) with 124,294, 12,336 (0x3030) with 24,811, 12,592 (0x3130) with 21,677 and 12,660 (0x3174) with 16,413.
+
+ffximain reads this field as an unsigned 16-bit duration; see the open question under `cursor_delta`.
 
 ### list_control
 The four-byte control prefix of an auxiliary or secondary record. Its low byte is the marker, zero ends the list, and bits 8-12 encode a stride in four-byte words. `0x10056D90` searches the auxiliary list, `0x10056E10` the secondary list and `0x10056DD0` the primary list by this word; each returns the first record whose low byte equals the requested marker. These searches read only the control word; they do not read the primary list's two signed fields from auxiliary or secondary lists.
@@ -270,6 +291,10 @@ The reader chain and related list queries are:
 - `0x10056B80` constructs the follow-up task and dispatches it when construction returns a task.
 - `0x10056CE0` initializes that task with both record pointers referring to the primary list.
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/effects.md` (timeline commands, the restart list, the `proc` resource and the reading of record `+4`/`+6`).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -332,5 +357,3 @@ The reader chain and related list queries are:
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 228c6e1f7123a6fc2c8317803adddf8a46c6da7c13f7283797434a447f2ddb1b -->

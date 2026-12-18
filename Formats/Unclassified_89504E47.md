@@ -13,6 +13,8 @@
 
 The 66 files in this group are PNG image streams. Their bytes establish the image format and the image data, but do not establish which game feature uses them or when. No September reader is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Client-side use remains unverified.
 
+Two of these files are identified by ffximain's texture notes. File IDs `39543` (`ROM/272/120.DAT`, 1024×2048) and `39544` (`ROM/272/121.DAT`, 2048×4096) are the high-resolution font atlases, and these sizes are the two large images in the census below. The client keeps a two-row table of `{file ID, width, height}` for them and chooses a row by client registry value `0036`: 0 (the default) turns the option off, 1 selects file 39543 and 2 selects file 39544, and the client falls back to the first row when the device cannot hold the larger texture. It makes an empty 32-bit texture of that size and loads the PNG into it through Direct3D's file loader. The atlas replaces the base glyph atlas, a texture entry keyed `font    moji    `, whose glyph cells are laid out 64 to a row. The use of the other 64 files is still unverified.
+
 ## Layout
 
 The struct covers the PNG signature and the complete first `IHDR` chunk, including its CRC.
@@ -192,6 +194,10 @@ No September reader VA is identified for this file group, so the client behavior
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/textures.md` (the high-resolution font atlases).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -254,5 +260,3 @@ _No reader functions documented yet._
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 3585f5942f637f68a871aeeb2ac15cdb0fd192caa0827bd010c204eb2c4f90fa -->

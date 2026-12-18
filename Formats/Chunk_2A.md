@@ -89,6 +89,13 @@ Eight bytes after the packed word. `0x10071E00` copies them with the chunk, but 
 
 `0x1002D7F0` masks this byte with `0x7F`: zero calls the six-offset path at `0x1002D8F0`, and one calls the eight-offset path at `0x10022470`. Other masked values take neither path. The census contains raw values 0 (6,122 records), 1 (38 records), and 128 (58,590 records); 128 masks to zero, so the high bit does not change this selection. Any other purpose of that bit is unverified.
 
+ffximain's model notes describe two kinds of mesh node, chosen by a value masked to its low seven bits:
+
+- **Kind 0** is a skinned mesh. Its packed counts split the vertices into those bound to one matrix and those bound to a pair of matrices. A one-matrix vertex is 24 bytes and a two-matrix vertex is 56 bytes. Matrix indices are 7 bits wide and can pass through an optional remap before the client looks up the 64-byte palette matrix.
+- **Kind 1** is a stream of 16-bit tags and counts. The renderer expands it three vertices at a time into triangles in a dynamic vertex buffer.
+
+*Unverified:* that this kind is `rowSelectorRaw & 0x7F`. The ffximain doc says the low seven bits of "the resource type" pick the node kind and does not name this byte. The mapping fits, because selector 0 takes the path that builds a vertex buffer (`0x1002D8F0`) and selector 1 takes the eight-offset path at `0x10022470`, close to ffximain's kind-1 renderer at `0x100224D0`, but no reader on this page has been traced from the selector to either renderer.
+
 ### byte03
 
 Byte at payload offset `+0x03`. The client never reads this byte in the checked readers listed above, so its meaning is unverified. Census values range from 0 to 254, with 23 distinct values.
@@ -297,6 +304,10 @@ if (at != file.Length) throw new InvalidDataException("chunk chain does not end 
 - `0x1002D8F0` rebases six offset slots and may create the auxiliary vertex buffer.
 - `0x10022470` rebases all eight offset slots by adding twice each value to the payload base.
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/models.md` (the two mesh-node kinds).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -359,5 +370,3 @@ if (at != file.Length) throw new InvalidDataException("chunk chain does not end 
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 910c0aff845ecc7a609877840244e704907579719d6467fa587c5d9aa865a4aa -->
