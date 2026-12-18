@@ -12,7 +12,7 @@
 
 ## Description
 
-_Not documented yet._
+Every resource-container file has at least one type-`0x01` chunk. ffximain's zone notes say type-`0x01` nodes are roots: the chunks the walker reads after one are linked beneath it, and the file loader keeps type-`0x01` nodes in a list that it searches when a file ID is requested again. ffximain's type registry names the type `Rmp` (see [MenuTable](MenuTable.md#section-header)). See [ResourceContainer](../Basics/ResourceContainer.md#description) for the walk and the decode passes.
 
 ## Layout
 
@@ -39,6 +39,10 @@ _Not documented yet._
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
+
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (type-`0x01` root nodes).
 
 ## Files
 

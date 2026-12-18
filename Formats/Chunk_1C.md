@@ -145,6 +145,26 @@ by 8. `0x10179430` adds the payload base to a nonzero offset at
 passes that context to `0x10167F50`. That reader relocates the referenced spatial
 data. Its complete nested encoding is **unverified** here.
 
+ffximain's zone notes describe this section as the collision grid, as the client
+sees it after relocation (offsets turned into pointers):
+
+- The grid is made of 4-unit cells and is centred on world (0, 0) in X and Z;
+  the extent factors give its size.
+- Each cell node starts with a header word: bits 0–10 are the number of pairs,
+  `0x1000` marks a tail node, `0x2000` tells the client to skip the node's
+  pairs, bits 14–22 are the cell's X and bits 23–31 its Z. Pairs of (object,
+  triangle block) follow, then the link to the next node.
+- An object holds a 4×4 matrix at `+0x00`, used as its world matrix, flags at
+  `+0xA4` whose bit 0 flips the winding, and at `+0xBC` a sub-area tag compared
+  with the current sub-area ID.
+- A triangle block holds a vertex array at `+0x00`, a normal array at `+0x04`
+  and a triangle array at `+0x08`, a signed 16-bit count at `+0x0C` and a signed
+  16-bit skip flag at `+0x0E`.
+- A triangle is 8 bytes: three vertex indexes and a normal index, masked with
+  `0x7FFF`, `0x3FFF`, `0x3FFF` and `0x7FFF`.
+
+How these structures are stored before relocation has not been measured.
+
 ### xExtentFactor1
 
 First X extent factor. `0x10179430` zero-extends it into context `+0x10` at
@@ -181,6 +201,13 @@ by 4. For version `0x15` and later, `0x10179430` adds the payload base at
 `0x1017C820` for relocation. The older branch sets the runtime tree pointer to
 zero. The internal tree encoding is **unverified** here.
 
+ffximain's zone notes give the node layout after relocation: 96 bytes holding
+eight world-space corners (three floats each), then at `+0x60` a pointer to an
+array of element pointers (nonzero only on a leaf), at `+0x64` the element
+count, and at `+0x68` through `+0x74` four child pointers. In the file the
+pointers are stored as element indexes and offsets, which `0x1017C820` turns
+into pointers.
+
 ### groupOffset
 
 Payload-relative offset immediately following the placements: the census proves
@@ -206,6 +233,12 @@ readers do not read the final 68 bytes of an entry; their meaning is **unverifie
 layer type at context `+0x00`. It is zero in all 355 headers, producing type 1.
 `0x10167F50` compares that type with 1 before selecting a spatial table pointer.
 
+ffximain's zone notes give two uses of the layer type. A layer of type 3 (a
+stored byte of 2) rides the zone's animated path, built from the chunk tagged
+`c000`: the draw folds the inverse of the path matrix into that layer's culling
+matrix. The collision grid is filled only for a layer of type 1 (a stored byte
+of 0); for any other type the grid reports no cells.
+
 ### auxiliaryFlags
 
 Passed by `0x10179430` at `0x1017A31C` to `0x10167F50`. That reader extracts
@@ -229,6 +262,16 @@ the first character: `_` selects name flag 1 and `#` selects flag 2.
 The census has 5,882 distinct names, all bytes in the printable range 32..122.
 Names are space-padded and need not have a terminating zero; read exactly 16 bytes.
 
+ffximain's zone notes describe the variant lookup. The client first looks the
+name up as written, and a match fills all three level-of-detail slots (near,
+medium and far). If the last non-blank character is `h`, `m` or `l`, it then
+retries with that character replaced: by `m` (a match fills all three slots),
+then by `h` (a match sets the near slot and fills any slot still empty), then by
+`l` (a match sets the far slot and fills any slot still empty). The first
+character also sets the alpha class: a name starting with `_` turns alpha
+testing on, a name starting with `#` turns it off and uses clamp texture
+addressing, and any other name has alpha testing off with wrap addressing.
+
 ### position
 
 Three world-position floats. `0x10179430` copies the triple from placement
@@ -251,6 +294,9 @@ to runtime `+0x34` and composes the scale matrix with the rotation and translati
 matrices. There are 12,179 distinct triples, with component values from -1.8
 through 7; `(1, 1, 1)` occurs 36,034 times. Negative components are retained.
 
+When `scale.x × scale.z` is negative, the client flips the triangle winding for
+this placement (ffximain zone notes).
+
 ### copiedValueC0
 
 Four bytes copied unchanged by `0x10179430` at `0x1017A12F` to runtime `+0xC0`.
@@ -259,11 +305,20 @@ floating-point operation or numeric conversion. There are 349 distinct values
 from 0 through 2,036,676,217; zero occurs 70,397 times. The later interpretation
 is **unverified**.
 
+ffximain's zone notes call this word a group key. Placements whose key has `_`
+or `@` as its low byte are gathered into post-pass groups of identical keys,
+drawn in the layer's post-pass; a group stores at most four members, and
+further members are taken but not drawn by that path. A placement whose key is
+nonzero and not `_` has its environment key (`copiedValueDc`) cleared.
+
 ### rangeToSquare
 
 Float squared by `0x10179430` at `0x1017A138..0x1017A13F` into runtime `+0xC8`.
 There are 16 distinct values, from 0 through 1,210; 10 occurs 61,518 times.
 The runtime distance-test interpretation and physical unit are **unverified**.
+
+ffximain's zone notes describe runtime `+0xC8` and `+0xCC` as the squared
+distance thresholds the draw uses to pick a level of detail.
 
 ### rangeToMaximize
 
@@ -271,11 +326,18 @@ Float compared with `rangeToSquare` by `0x10179430` at `0x1017A147..0x1017A162`;
 the greater value is squared into runtime `+0xCC`. There are 13 distinct values,
 from 0 through 240; 100 occurs 64,794 times. The later use is **unverified**.
 
+It is the second of the two squared level-of-detail thresholds (ffximain zone
+notes; see `rangeToSquare`).
+
 ### secondRangeToSquare
 
 Float squared by `0x10179430` at `0x1017A16A..0x1017A171` into runtime `+0xD0`.
 There are 41 distinct values from 0 through 1,000. The most common is 1,000
 (16,088 records); zero occurs 6,765 times. The later use is **unverified**.
+
+ffximain's zone notes call it the placement's far limit, kept squared. When bit
+0 of `placementFlags` is set, the draw multiplies it by the zone's draw-distance
+scale.
 
 ### copiedFlag09
 
@@ -297,6 +359,10 @@ on this path. Values are 0 (7,683 records), 1 (45,309 records), 2 (14,037 record
 3 (3,754 records), 5 (8 records), and 6 (39 records). In particular, input 2
 clears both destinations, while input 6 sets only the bit-2 destination.
 
+ffximain's zone notes give the meanings: bit 0 makes the far limit
+(`secondRangeToSquare`) scale with the draw distance, and bit 2 defers the
+placement, which is queued and drawn after the layer's main loop.
+
 ### copiedFlag0d
 
 Byte copied by `0x10179430` at `0x1017A129` into runtime `+0x0D`.
@@ -317,11 +383,21 @@ Values are 0 (53,007 records), 808,547,941 (17,395 records), 825,259,621
 (387 records), and 1,818,391,923 (41 records). The later interpretation is
 **unverified**.
 
+ffximain's zone notes call it an environment key: four ASCII characters, so
+`0x30317665` (808,547,941) is `ev10`. The other two values read `ev01` and
+`subl`. The client creates one environment node per distinct nonzero key and
+points each placement at the node with its key, or at the zone's root
+environment when none matches; see [Chunk_2F](Chunk_2F.md#description).
+
 ### copiedValueC4
 
 32-bit value copied unchanged by `0x10179430` at `0x1017A22A` to runtime `+0xC4`.
 It is 0 in 70,827 records and 999 in three records. The later interpretation is
 **unverified**.
+
+ffximain's zone notes call it a sub-area tag, compared with the ID of the
+sub-area the player is in. A later layer's collision is attached through the
+placement whose tag matches the sub-area being loaded.
 
 ### copiedValueE4
 
@@ -329,6 +405,10 @@ It is 0 in 70,827 records and 999 in three records. The later interpretation is
 when `version >= 0x12`; the older branch writes zero. There are 35 distinct
 values from 0 through 35; zero occurs 57,188 times. The later interpretation
 is **unverified**.
+
+ffximain's zone notes describe `copiedValueE4` through `copiedValueF0` as the
+placement's four light IDs, with 0 meaning none. Each ID indexes the layer's
+light table at `registryTableOffset` (256 entries of 76 bytes).
 
 ### copiedValueE8
 
@@ -607,6 +687,10 @@ The September client uses these functions on this path:
 - `0x10178720`
 <!-- xidats:generated:end readers -->
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (layer types, placement field meanings, level-of-detail name lookup, cull-tree nodes and the collision grid).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -669,5 +753,3 @@ The September client uses these functions on this path:
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked abe8dc2b06bdf3688bad4e59078ba9a9df8cfd94322043e41a6160427ad94645 -->
