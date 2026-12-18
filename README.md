@@ -42,7 +42,7 @@ Final Fantasy XI is copyright Square Enix Co., Ltd. FINAL FANTASY, VANA'DIEL, TE
   * [FFXIDat](https://github.com/XiyanFlowC/FFXIDat) by XiyanFlowC: community notes on the DAT layouts.
   * [XiEvents](https://github.com/atom0s/XiEvents) and [XiPackets](https://github.com/atom0s/XiPackets) by atom0s: the inspiration for this project. The way xi-dats is organized and licensed is based on these projects. XiEvents is also a source for the [event strings](/Formats/EventStrings.md) and [file system](/Basics/FileSystem.md) pages.
 
-Pages list the community projects they are known to have used. If a credit is missing, please open an issue.
+Pages list the community projects they are known to have used. [References](/References.md) lists other public projects that document or parse these files, with their licenses. If a credit is missing, please open an issue.
 
 # License
 
