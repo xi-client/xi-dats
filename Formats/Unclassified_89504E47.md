@@ -11,7 +11,7 @@
 
 ## Description
 
-The 66 files in this group are PNG image streams. Their bytes establish the image format and the image data, but do not establish which game feature uses them or when. No September reader is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Client-side use remains unverified.
+The 66 files in this group are PNG image streams. Their bytes establish the image format and the image data, but do not establish which game feature uses them or when. No reader is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Client-side use remains unverified.
 
 Two of these files are identified by ffximain's texture notes. File IDs `39543` (`ROM/272/120.DAT`, 1024×2048) and `39544` (`ROM/272/121.DAT`, 2048×4096) are the high-resolution font atlases, and these sizes are the two large images in the census below. The client keeps a two-row table of `{file ID, width, height}` for them and chooses a row by client registry value `0036`: 0 (the default) turns the option off, 1 selects file 39543 and 2 selects file 39544, and the client falls back to the first row when the device cannot hold the larger texture. It makes an empty 32-bit texture of that size and loads the PNG into it through Direct3D's file loader. The atlas replaces the base glyph atlas, a texture entry keyed `font    moji    `, whose glyph cells are laid out 64 to a row. The use of the other 64 files is still unverified.
 
@@ -188,7 +188,7 @@ Console.WriteLine($"{width} x {height}");
 
 ## Readers
 
-No September reader VA is identified for this file group, so the client behavior that would establish a loader and its timing could not be checked.
+No reader VA is identified for this file group, so the client behavior that would establish a loader and its timing could not be checked.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -256,7 +256,3 @@ _No reader functions documented yet._
 
 16 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

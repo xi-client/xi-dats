@@ -6,14 +6,14 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `17` files, ids `6188..85304` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 17 / seen-unexplained 0` |
-| **Readers** | `0x1008A890`<br>`0x10096250`<br>`0x10096220` |
+| **Readers** | `0x1008A980`<br>`0x10096340`<br>`0x10096310` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
 The 17 files on this page are unclassified DAT files whose first byte is `0x38`. The page key is that byte, and it is also the low byte of a stored length, so the key groups files without naming a format. Every file begins with the four-byte prefix used by the offset-table container that the [Dialog](Dialog.md) page describes: bytes 0 to 2 are a little-endian 24-bit length equal to the file length minus four, and byte 3 is `0x10`. In all 17 files that length matches exactly.
 
-When byte 3 is `0x10`, the descramble routine at `0x1008A890` XORs the bytes after the prefix with `0x80` and clears byte 3. The decoded body is a table of 32-bit record starts followed by message records. The records hold message text: 47.35% of them decode in full as Shift-JIS, and the rest contain bytes that Shift-JIS does not decode. The three routines under Readers implement this container's operations. No observed load path ties these 17 ids to them, so this page does not claim that the client calls them for these files. Which zone or event requests these ids, the meaning of the text, and the load timing are unverified.
+When byte 3 is `0x10`, the descramble routine at `0x1008A980` XORs the bytes after the prefix with `0x80` and clears byte 3. The decoded body is a table of 32-bit record starts followed by message records. The records hold message text: 47.35% of them decode in full as Shift-JIS, and the rest contain bytes that Shift-JIS does not decode. The three routines under Readers implement this container's operations. No observed load path ties these 17 ids to them, so this page does not claim that the client calls them for these files. Which zone or event requests these ids, the meaning of the text, and the load timing are unverified.
 
 ## Layout
 
@@ -48,7 +48,7 @@ Byte 2 of the prefix and the high byte of the stored length. The census reports 
 
 ### descrambleMarker
 
-Byte 3 of the prefix. It is `0x10` in all 17 files. The routine at `0x1008A890` reads this byte and branches on it. When the byte is `0x10`, the routine XORs each byte from offset 4 up to the buffer length it receives with `0x80`, calls an empty routine, and sets byte 3 to zero. When the byte is zero or any other value, the routine returns without changing the buffer. The census shows this routine's read of byte 3 as the only read of the prefix in the listed readers, so all 17 files take the descramble path.
+Byte 3 of the prefix. It is `0x10` in all 17 files. The routine at `0x1008A980` reads this byte and branches on it. When the byte is `0x10`, the routine XORs each byte from offset 4 up to the buffer length it receives with `0x80`, calls an empty routine, and sets byte 3 to zero. When the byte is zero or any other value, the routine returns without changing the buffer. The census shows this routine's read of byte 3 as the only read of the prefix in the listed readers, so all 17 files take the descramble path.
 
 ### recordStartOffsets
 
@@ -85,14 +85,14 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | `storedLengthLow` | `Misc38FilePrefix` | offset 0: not matched (every plain register read would match) |
 | `storedLengthMiddle` | `Misc38FilePrefix` | none |
 | `storedLengthHigh` | `Misc38FilePrefix` | none |
-| `descrambleMarker` | `Misc38FilePrefix` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `Misc38FilePrefix` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A890`, `0x10096220`, `0x10096250`. No listed reader contains a block copy.
+Readers decoded: `0x1008A980`, `0x10096310`, `0x10096340`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-Read the whole file. Decode the four-byte prefix: the little-endian 24-bit stored length must equal the file length minus four, and byte 3 selects the descramble step. When byte 3 is `0x10`, XOR every byte from offset 4 to the end of the buffer (the whole file, when the file is loaded whole) with `0x80` and set byte 3 to zero. The September routine applies the XOR only when the length it receives is greater than four; every file on this page is far longer than that. Read the first decoded `uint32_t` at offset 4 as the table length. It must be a multiple of four, at least four, and no larger than the stored length. Entry `i` is the `uint32_t` at offset `4 + 4 * i`. Record `i` starts at `4 + entry[i]`. The rule that each record ends where the next one starts, with the last record ending at the end of the file, is this page's convention; the client routines do not return an end.
+Read the whole file. Decode the four-byte prefix: the little-endian 24-bit stored length must equal the file length minus four, and byte 3 selects the descramble step. When byte 3 is `0x10`, XOR every byte from offset 4 to the end of the buffer (the whole file, when the file is loaded whole) with `0x80` and set byte 3 to zero. The routine applies the XOR only when the length it receives is greater than four; every file on this page is far longer than that. Read the first decoded `uint32_t` at offset 4 as the table length. It must be a multiple of four, at least four, and no larger than the stored length. Entry `i` is the `uint32_t` at offset `4 + 4 * i`. Record `i` starts at `4 + entry[i]`. The rule that each record ends where the next one starts, with the last record ending at the end of the file, is this page's convention; the client routines do not return an end.
 
 The C sample below reads `ROM/22/80.DAT` from the game data directory, applies the descramble, validates the table and reports the record count and the start of record 0. It does not decode the text.
 
@@ -143,16 +143,16 @@ int main(void) {
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A890`
-- `0x10096250`
-- `0x10096220`
+- `0x1008A980`
+- `0x10096340`
+- `0x10096310`
 <!-- xidats:generated:end readers -->
 
-The three routines below implement this container's operations. Their behaviour, read from the September instructions:
+The three routines below implement this container's operations. Their behaviour, read from the instructions:
 
-- `0x1008A890` takes a buffer and a length. If byte 3 is `0x10`, it XORs the bytes from offset 4 up to, but not including, the length with `0x80`, calls an empty routine, and clears byte 3. Any other value of byte 3 leaves the buffer unchanged.
-- `0x10096250` takes a buffer pointer. For a null pointer it returns -1; otherwise it returns `(first table entry - 4) / 4`, the largest valid record index.
-- `0x10096220` takes a buffer pointer and a signed 16-bit index. It returns null for a negative index or an index above the largest valid index. Otherwise it returns the buffer address plus 4 plus the table entry for that index, which is the record's start.
+- `0x1008A980` takes a buffer and a length. If byte 3 is `0x10`, it XORs the bytes from offset 4 up to, but not including, the length with `0x80`, calls an empty routine, and clears byte 3. Any other value of byte 3 leaves the buffer unchanged.
+- `0x10096340` takes a buffer pointer. For a null pointer it returns -1; otherwise it returns `(first table entry - 4) / 4`, the largest valid record index.
+- `0x10096310` takes a buffer pointer and a signed 16-bit index. It returns null for a negative index or an index above the largest valid index. Otherwise it returns the buffer address plus 4 plus the table entry for that index, which is the record's start.
 
 No observed load path ties these 17 file ids to these routines, so the page does not claim that the client calls them for these files.
 
@@ -179,9 +179,3 @@ No observed load path ties these 17 file ids to these routines, so the page does
 | 68518 | `ROM/224/119.DAT` | 834108 | unknown |
 | 85304 | `ROM9/5/90.DAT` | 749628 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 984d30cca1928a8fa9a01cd7f3fd5ced02e659c607ef7e4ad4ac3c988a396aa9 -->

@@ -6,14 +6,14 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `49779` files, ids `1300..109399` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 49779 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00`<br>`0x1002D7F0`<br>`0x1002D8F0`<br>`0x10022470` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0`<br>`0x1002D7F0`<br>`0x1002D8F0`<br>`0x10022470` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
 Type `0x2A` is a resource chunk in a DAT file's chunk chain. Each chunk has a 16-byte header and a payload whose first 80 bytes are the `Chunk2APrefix` below; the rest of the payload varies in length. The full catalogue contains 64,750 type `0x2A` chunks across 49,779 files.
 
-When a resource id is requested and has no cached resource, `0x100731B0` reads its DAT file and passes the bytes to `0x10073430`. That function walks the chunk chain and dispatches each chunk by the low seven bits of its packed word. `0x10071270` allocates the type `0x2A` resource, and `0x10071E00` copies the declared chunk bytes into that resource. The type-specific routine `0x1002D7F0` checks the prefix version and selector and calls the matching offset processor. Which game feature requests the files in this format and when remains unverified.
+When a resource id is requested and has no cached resource, `0x100732A0` reads its DAT file and passes the bytes to `0x10073520`. That function walks the chunk chain and dispatches each chunk by the low seven bits of its packed word. `0x10071360` allocates the type `0x2A` resource, and `0x10071EF0` copies the declared chunk bytes into that resource. The type-specific routine `0x1002D7F0` checks the prefix version and selector and calls the matching offset processor. Which game feature requests the files in this format and when remains unverified.
 
 ## Layout
 
@@ -63,19 +63,19 @@ struct Chunk2APrefix {
 
 ## Fields
 
-The census values in these descriptions cover every record of every file in this page. The never-read statements refer to these seven checked readers: `0x100731B0`, `0x10073430`, `0x10071270`, `0x10071E00`, `0x1002D7F0`, `0x1002D8F0`, and `0x10022470`.
+The census values in these descriptions cover every record of every file in this page. The never-read statements refer to these seven checked readers: `0x100732A0`, `0x10073520`, `0x10071360`, `0x10071EF0`, `0x1002D7F0`, `0x1002D8F0`, and `0x10022470`.
 
 ### resourceTag
 
-Four tag bytes copied with the chunk. `0x10071E00` copies the complete chunk, but the client never reads `resourceTag` in the checked readers listed above. Its asset-naming meaning is unverified. The census finds 84 distinct tags; element bytes range from 32 to 121, and the most common tags are `wep1`, `wep0`, and `hh_b`.
+Four tag bytes copied with the chunk. `0x10071EF0` copies the complete chunk, but the client never reads `resourceTag` in the checked readers listed above. Its asset-naming meaning is unverified. The census finds 84 distinct tags; element bytes range from 32 to 121, and the most common tags are `wep1`, `wep0`, and `hh_b`.
 
 ### packedTypeLength
 
-Little-endian type and size word. `0x10073430` uses its low seven bits to dispatch the chunk and its size bits to advance through the chain; `0x10071E00` uses the size bits to copy the full chunk. Every value selects type `0x2A`, is even, and equals eight times the total chunk length in bytes plus 42. Census values range from 1,322 to 1,563,690, with 2,711 distinct words. The purpose of the six highest bits is unverified; the listed readers do not interpret them.
+Little-endian type and size word. `0x10073520` uses its low seven bits to dispatch the chunk and its size bits to advance through the chain; `0x10071EF0` uses the size bits to copy the full chunk. Every value selects type `0x2A`, is even, and equals eight times the total chunk length in bytes plus 42. Census values range from 1,322 to 1,563,690, with 2,711 distinct words. The purpose of the six highest bits is unverified; the listed readers do not interpret them.
 
 ### headerTailBytes
 
-Eight bytes after the packed word. `0x10071E00` copies them with the chunk, but the client never reads `headerTailBytes` in the checked readers listed above, so their purpose is unverified. Every byte is zero in the full census.
+Eight bytes after the packed word. `0x10071EF0` copies them with the chunk, but the client never reads `headerTailBytes` in the checked readers listed above, so their purpose is unverified. Every byte is zero in the full census.
 
 ### version
 
@@ -106,7 +106,7 @@ Byte at payload offset `+0x03`. The client never reads this byte in the checked 
 
 ### byte05
 
-Byte at payload offset `+0x05`. When `0x100731B0` finds a cached resource, it ORs `0x80` into this byte in the copied chunk. Its on-disk value is zero in all 64,750 records; the purpose of this runtime marker is unverified.
+Byte at payload offset `+0x05`. When `0x100732A0` finds a cached resource, it ORs `0x80` into this byte in the copied chunk. Its on-disk value is zero in all 64,750 records; the purpose of this runtime marker is unverified.
 
 ### relativeOffset0
 
@@ -215,36 +215,36 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `resourceTag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `packedTypeLength` | `ResourceChunkHeader` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `headerTailBytes` | `ResourceChunkHeader` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
-| `version` | `Chunk2APrefix` | `0x100731B0` (+0x10 from the chunk start at 0x100731EE) |
+| `packedTypeLength` | `ResourceChunkHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `headerTailBytes` | `ResourceChunkHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| `version` | `Chunk2APrefix` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE) |
 | `processingLatch` | `Chunk2APrefix` | none |
 | `rowSelectorRaw` | `Chunk2APrefix` | none |
 | `byte03` | `Chunk2APrefix` | none |
-| `vertexBufferFlags` | `Chunk2APrefix` | `0x1002D8F0` (+0x14 from the chunk start at 0x1002D95C); `0x10071270` (+0x14 from the chunk start at 0x1007187A); `0x10071E00` (+0x4 at 0x10071E08); `0x100731B0` (+0x14 from the chunk start at 0x100731D1); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623); `0x10073430` (+0x14 from the chunk start at 0x10073508, 0x10073606) |
-| `byte05` | `Chunk2APrefix` | `0x10071270` (+0x15 from the chunk start at 0x100718BB); `0x100731B0` (+0x15 from the chunk start at 0x1007328C) |
-| `relativeOffset0` | `Chunk2APrefix` | `0x10071270` (+0x16 from the chunk start at 0x100718A3, 0x1007190B) |
-| `bytes0A0B` | `Chunk2APrefix` | `0x10071270` (+0x1A from the chunk start at 0x10071880); `0x10073430` (+0x1A from the chunk start at 0x100735A8, 0x100735EC) |
-| `relativeOffset1` | `Chunk2APrefix` | `0x10071270` (+0x1C from the chunk start at 0x1007186F) |
-| `bytes1011` | `Chunk2APrefix` | `0x100731B0` (+0x10 at 0x100731EE); `0x10073430` (+0x20 from the chunk start at 0x1007358E) |
+| `vertexBufferFlags` | `Chunk2APrefix` | `0x1002D8F0` (+0x14 from the chunk start at 0x1002D95C); `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x100732A0` (+0x14 from the chunk start at 0x100732C1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10073520` (+0x14 from the chunk start at 0x100735F8, 0x100736F6) |
+| `byte05` | `Chunk2APrefix` | `0x10071360` (+0x15 from the chunk start at 0x100719AB); `0x100732A0` (+0x15 from the chunk start at 0x1007337C) |
+| `relativeOffset0` | `Chunk2APrefix` | `0x10071360` (+0x16 from the chunk start at 0x10071993, 0x100719FB) |
+| `bytes0A0B` | `Chunk2APrefix` | `0x10071360` (+0x1A from the chunk start at 0x10071970); `0x10073520` (+0x1A from the chunk start at 0x10073698, 0x100736DC) |
+| `relativeOffset1` | `Chunk2APrefix` | `0x10071360` (+0x1C from the chunk start at 0x1007195F) |
+| `bytes1011` | `Chunk2APrefix` | `0x100732A0` (+0x10 at 0x100732DE); `0x10073520` (+0x20 from the chunk start at 0x1007367E) |
 | `relativeOffset2` | `Chunk2APrefix` | none |
-| `bytes1617` | `Chunk2APrefix` | `0x10071270` (+0x16 at 0x100718A3, 0x1007190B) |
+| `bytes1617` | `Chunk2APrefix` | `0x10071360` (+0x16 at 0x10071993, 0x100719FB) |
 | `relativeOffset3` | `Chunk2APrefix` | none |
-| `bytes1C1D` | `Chunk2APrefix` | `0x10071270` (+0x1C at 0x1007186F) |
+| `bytes1C1D` | `Chunk2APrefix` | `0x10071360` (+0x1C at 0x1007195F) |
 | `relativeOffset4` | `Chunk2APrefix` | none |
 | `bytes2223` | `Chunk2APrefix` | `0x1002D7F0` (+0x32 from the chunk start at 0x1002D822) |
-| `relativeOffset5` | `Chunk2APrefix` | `0x1002D8F0` (+0x34 from the chunk start at 0x1002D929, 0x1002D96B); `0x10071270` (+0x24 at 0x10071319, 0x1007132B, 0x10071361, 0x10071374); `0x100731B0` (+0x34 from the chunk start at 0x100731E5); `0x10073430` (+0x24 at 0x100734F9, 0x10073573, 0x100735E9) |
+| `relativeOffset5` | `Chunk2APrefix` | `0x1002D8F0` (+0x34 from the chunk start at 0x1002D929, 0x1002D96B); `0x10071360` (+0x24 at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x100732A0` (+0x34 from the chunk start at 0x100732D5); `0x10073520` (+0x24 at 0x100735E9, 0x10073663, 0x100736D9) |
 | `bytes282D` | `Chunk2APrefix` | none |
 | `offset6OrVertexBufferPtr` | `Chunk2APrefix` | none |
 | `bytes324B` | `Chunk2APrefix` | `0x10022470` (+0x42 from the chunk start at 0x10022481); `0x1002D7F0` (+0x32 at 0x1002D822); `0x1002D8F0` (+0x42 from the chunk start at 0x1002D905) |
 | `row1Offset7` | `Chunk2APrefix` | none |
 
-Readers decoded: `0x10022470`, `0x1002D7F0`, `0x1002D8F0`, `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10022470`, `0x1002D7F0`, `0x1002D8F0`, `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-`0x10071E00` copies the full chunk into a resource object without a decompression or decryption step in this path. `0x1002D7F0` checks the version byte and selector, then calls the six- or eight-offset processor. When the selector is 0, `0x1002D8F0` may also construct a vertex buffer if bit `0x02` of `vertexBufferFlags` is clear. The rest of the chunk is retained as bytes; this page does not assign a schema to those bytes or to the offset targets.
+`0x10071EF0` copies the full chunk into a resource object without a decompression or decryption step in this path. `0x1002D7F0` checks the version byte and selector, then calls the six- or eight-offset processor. When the selector is 0, `0x1002D8F0` may also construct a vertex buffer if bit `0x02` of `vertexBufferFlags` is clear. The rest of the chunk is retained as bytes; this page does not assign a schema to those bytes or to the offset targets.
 
 This C# sample walks a real DAT file and prints the verified prefix of every type `0x2A` chunk:
 
@@ -287,19 +287,19 @@ if (at != file.Length) throw new InvalidDataException("chunk chain does not end 
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 - `0x1002D7F0`
 - `0x1002D8F0`
 - `0x10022470`
 <!-- xidats:generated:end readers -->
 
-- `0x100731B0` reads a DAT file on the first request for a resource id; a cached resource is reused.
-- `0x10073430` walks the chunk chain, dispatches each chunk, and links the resulting resource objects.
-- `0x10071270` dispatches on the packed word's low seven bits; type `0x2A` allocates this resource type.
-- `0x10071E00` copies the declared chunk length from the chunk header through its payload.
+- `0x100732A0` reads a DAT file on the first request for a resource id; a cached resource is reused.
+- `0x10073520` walks the chunk chain, dispatches each chunk, and links the resulting resource objects.
+- `0x10071360` dispatches on the packed word's low seven bits; type `0x2A` allocates this resource type.
+- `0x10071EF0` copies the declared chunk length from the chunk header through its payload.
 - `0x1002D7F0` checks version and selector, then records that its one-time processing has run.
 - `0x1002D8F0` rebases six offset slots and may create the auxiliary vertex buffer.
 - `0x10022470` rebases all eight offset slots by adding twice each value to the payload base.
@@ -366,7 +366,3 @@ if (at != file.Length) throw new InvalidDataException("chunk chain does not end 
 
 49729 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

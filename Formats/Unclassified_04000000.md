@@ -12,7 +12,7 @@
 ## Description
 
 The files grouped here share the four leading bytes `04 00 00 00`. This is the only common structure
-verified for the group. Their purpose is unverified. No September reader is tied to these files. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which client component loads them and when
+verified for the group. Their purpose is unverified. No reader is tied to these files. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which client component loads them and when
 remain unverified.
 
 ## Layout
@@ -35,7 +35,7 @@ establish a complete client format.
 
 Unit: one 32-bit little-endian word at offset `0`. Its bytes are `04 00 00 00`, which identifies
 this observed file group; whether the client treats it as a type, version, length, or another value
-is unverified. The client never reads this field in the verified reader set; no September reader VA
+is unverified. The client never reads this field in the verified reader set; no reader VA
 is listed for this page, so the set checked is empty. Census: `4` in all `82` files.
 
 ## Census
@@ -79,7 +79,7 @@ static byte[] ReadUnparsedTail(string path)
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader function has been verified for this group. The loader and the time at which
+No reader function has been verified for this group. The loader and the time at which
 these files might be requested remain unverified.
 
 ## Files
@@ -140,9 +140,3 @@ these files might be requested remain unverified.
 
 32 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 99de1f31b3e1e5c839554809141f1b39b51672069fcf394585eb413ddf955247 -->

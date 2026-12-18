@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `20` files, ids `1..56166` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 20 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-This page covers Resource chunks whose low seven type bits are `0x30` (48). The September client recognizes this type and creates a resource object for it. The catalogue lists 20 files with this type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The game feature that requests these files and its load time are unverified. In the inspected client path, the chunk is copied as raw bytes; its body has no verified application-level meaning.
+This page covers Resource chunks whose low seven type bits are `0x30` (48). The client recognizes this type and creates a resource object for it. The catalogue lists 20 files with this type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The game feature that requests these files and its load time are unverified. In the inspected client path, the chunk is copied as raw bytes; its body has no verified application-level meaning.
 
 ## Layout
 
@@ -36,19 +36,19 @@ The body begins at chunk offset `0x10` and continues to the encoded chunk end. I
 
 ### copiedHeaderPrefix
 
-Four bytes at chunk offset `0x00`. The client never interprets these as separate fields in `0x10071270` or `0x10073430`; `0x10071E00` copies them with the complete chunk. Across all 2,603 chunks in the 20 files, these bytes form 466 distinct values; individual bytes range from 32 (`0x20`) to 122 (`0x7A`). The most common values are `70746335` ×12, `72616365` ×12, and `63687333` ×8. Their meaning is unverified.
+Four bytes at chunk offset `0x00`. The client never interprets these as separate fields in `0x10071360` or `0x10073520`; `0x10071EF0` copies them with the complete chunk. Across all 2,603 chunks in the 20 files, these bytes form 466 distinct values; individual bytes range from 32 (`0x20`) to 122 (`0x7A`). The most common values are `70746335` ×12, `72616365` ×12, and `63687333` ×8. Their meaning is unverified.
 
 ### typeAndLength
 
-Little-endian unsigned 32-bit word at chunk offset `0x04`. `0x10071270` masks bits `0..6` to select the resource type and dispatches the value `48` (`0x30`) to this resource path. Bits `7..25` encode the complete chunk size in 16-byte units, including the 16-byte header; `0x10073430` uses that size to advance to the next chunk, and `0x10071E00` uses it to copy the chunk. Across all 2,603 chunks, the census found 80 distinct words from 944 (`0x3B0`) to 45,616 (`0xB230`); every word is a multiple of 16, bits `4` and `5` are always set, bits `7..15` also occur, and bits `26..31` are zero. The most common words are `944 (0x3B0)` ×506, `1072 (0x430)` ×226, `2608 (0xA30)` ×174, `6192 (0x1830)` ×174, and `2096 (0x830)` ×162. The upper six bits have no verified meaning.
+Little-endian unsigned 32-bit word at chunk offset `0x04`. `0x10071360` masks bits `0..6` to select the resource type and dispatches the value `48` (`0x30`) to this resource path. Bits `7..25` encode the complete chunk size in 16-byte units, including the 16-byte header; `0x10073520` uses that size to advance to the next chunk, and `0x10071EF0` uses it to copy the chunk. Across all 2,603 chunks, the census found 80 distinct words from 944 (`0x3B0`) to 45,616 (`0xB230`); every word is a multiple of 16, bits `4` and `5` are always set, bits `7..15` also occur, and bits `26..31` are zero. The most common words are `944 (0x3B0)` ×506, `1072 (0x430)` ×226, `2608 (0xA30)` ×174, `6192 (0x1830)` ×174, and `2096 (0x830)` ×162. The upper six bits have no verified meaning.
 
 ### copiedHeaderSuffix
 
-Eight bytes at chunk offsets `0x08..0x0F`. The type-`0x30` factory at `0x10071270` does not interpret these bytes; `0x10071E00` copies them with the full chunk. All eight bytes are zero in all 2,603 chunk headers. Their meaning is unverified.
+Eight bytes at chunk offsets `0x08..0x0F`. The type-`0x30` factory at `0x10071360` does not interpret these bytes; `0x10071EF0` copies them with the full chunk. All eight bytes are zero in all 2,603 chunk headers. Their meaning is unverified.
 
 ### bodyByte
 
-One raw byte at a time from the variable body beginning at chunk offset `0x10`; the sequence ends at the total chunk length. `0x10071E00` copies every body byte with the complete chunk, and the listed type-`0x30` path does not decode this sequence. Across all 1,163,840 body bytes in the 20 files, every byte value from 0 to 255 occurs (256 distinct values); the most common are `0` ×482,593, `32 (0x20)` ×110,787, `2` ×43,970, `1` ×37,799, and `110 (0x6E)` ×35,102. Its application-level meaning is unverified.
+One raw byte at a time from the variable body beginning at chunk offset `0x10`; the sequence ends at the total chunk length. `0x10071EF0` copies every body byte with the complete chunk, and the listed type-`0x30` path does not decode this sequence. Across all 1,163,840 body bytes in the 20 files, every byte value from 0 to 255 occurs (256 distinct values); the most common are `0` ×482,593, `32 (0x20)` ×110,787, `2` ×43,970, `1` ×37,799, and `110 (0x6E)` ×35,102. Its application-level meaning is unverified.
 
 ## Census
 
@@ -78,11 +78,11 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `copiedHeaderPrefix` | `Chunk30Header` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `Chunk30Header` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `copiedHeaderSuffix` | `Chunk30Header` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `typeAndLength` | `Chunk30Header` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `copiedHeaderSuffix` | `Chunk30Header` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `bodyByte` | `Chunk30BodyByte` | offset 0: not matched (every plain register read would match) |
 
-Readers decoded: `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -127,18 +127,16 @@ foreach (byte[] chunk in ReadType30Chunks(file))
 
 ## Readers
 
-All addresses below refer to the September image (SHA-256 `471011C89E65DB0FC3E9AD21C9A8BF6E086E0E7C5C86DDDEC0B37BA3C5E28A7F`).
-
-- `0x100731B0`: reads a requested DAT resource and passes its bytes to the chunk walker.
-- `0x10073430`: walks the chunk chain using the encoded lengths and dispatches each chunk.
-- `0x10071270`: selects the resource handler from the low seven type bits; case 48 selects the type-`0x30` resource object.
-- `0x10071E00`: copies the entire encoded chunk, including its header, into the resource object's data area.
+- `0x100732A0`: reads a requested DAT resource and passes its bytes to the chunk walker.
+- `0x10073520`: walks the chunk chain using the encoded lengths and dispatches each chunk.
+- `0x10071360`: selects the resource handler from the low seven type bits; case 48 selects the type-`0x30` resource object.
+- `0x10071EF0`: copies the entire encoded chunk, including its header, into the resource object's data area.
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -167,7 +165,3 @@ All addresses below refer to the September image (SHA-256 `471011C89E65DB0FC3E9A
 | 56165 | `ROM/178/13.DAT` | 1344736 | unknown |
 | 56166 | `ROM/178/14.DAT` | 4017008 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

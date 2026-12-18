@@ -15,7 +15,7 @@ The catalogue groups this single unclassified file under `Misc_12` because its f
 
 Each block has the client's event-data record layout: a 32-bit actor reference, a 32-bit event count, a table of 16-bit event offsets, a table of 16-bit event IDs, a 16-bit reference count and a skipped 16-bit word, a table of 32-bit reference values, a skipped 32-bit bytecode-size word, the bytecode, and zero to three `0xFF` padding bytes. The eighteen blocks have event counts of one to five, reference counts of zero to ninety-seven, and bytecode sizes of one to 1,547 bytes.
 
-The event-file read routine at `0x100AEB80` maps an event file number to a DAT file id: below `0x100`, `fileNumber + 5820`; from `0x100` to `0x3E7`, `fileNumber + 84735`; from `0x3E8` to `0x7CF`, `fileNumber + 56881`; and from `0x7D0` upward, `fileNumber + 65611`. File id `67616` therefore corresponds to event file number `2005`. The event-data routines at `0x100AEEA0`, `0x100AF180`, `0x100BD130` and `0x100BD1A0` parse the block table and block records described here. The file uses the [ZoneEvents](ZoneEvents.md) block layout. Event files from 2000 upward belong to zone overlays, numbered event file − 1,000: this file is overlay `1005` (Moblin Maze Mongers, "Appropriation"). All 17 NPC actor ids are in LandSandBoat's NPC list for overlay 1005. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
+The event-file read routine at `0x100AEC70` maps an event file number to a DAT file id: below `0x100`, `fileNumber + 5820`; from `0x100` to `0x3E7`, `fileNumber + 84735`; from `0x3E8` to `0x7CF`, `fileNumber + 56881`; and from `0x7D0` upward, `fileNumber + 65611`. File id `67616` therefore corresponds to event file number `2005`. The event-data routines at `0x100AEF90`, `0x100AF270`, `0x100BD220` and `0x100BD290` parse the block table and block records described here. The file uses the [ZoneEvents](ZoneEvents.md) block layout. Event files from 2000 upward belong to zone overlays, numbered event file − 1,000: this file is overlay `1005` (Moblin Maze Mongers, "Appropriation"). All 17 NPC actor ids are in LandSandBoat's NPC list for overlay 1005. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
 
 Sources for the identification: the event-file number mapping and the overlay rule are in ffximain (`EventStartState.cpp`, `EventMessageState.cpp`) and in [XiPackets](https://github.com/atom0s/XiPackets) (AGPL-3.0, packet `0x0032`); the NPC ids and overlay names are in [LandSandBoat](https://github.com/LandSandBoat/server)'s NPC list (GPL-3.0); the DAT path is listed as an event DAT in [FFXIDat](https://github.com/XiyanFlowC/FFXIDat)'s `defs.csv` (AGPL-3.0, adapted from XiEvents) and in [retail-resources](https://github.com/ffxi-dev/retail-resources) (no license; facts only).
 
@@ -40,8 +40,8 @@ Each block is variable length. Let `E` be `eventCount` and `D` be `referenceCoun
 
 | Offset | Type | Field | Notes |
 |---|---|---|---|
-| `0` | `uint32_t` | `actorReference` | Resolved by `0x100AF180`. |
-| `4` | `uint32_t` | `eventCount` | Low 16 bits place the arrays in `0x100BD1A0`; all 32 bits bound `0x100BD130`. |
+| `0` | `uint32_t` | `actorReference` | Resolved by `0x100AF270`. |
+| `4` | `uint32_t` | `eventCount` | Low 16 bits place the arrays in `0x100BD290`; all 32 bits bound `0x100BD220`. |
 | `8` | `uint16_t[E]` | `eventOffsets` | Byte offsets into this block's bytecode. |
 | `8 + 2*E` | `uint16_t[E]` | `eventIds` | Event tags paired by index with `eventOffsets`. |
 | `8 + 4*E` | `uint16_t` | `referenceCount` | Low 16 bits of the four-byte count pair. |
@@ -57,51 +57,51 @@ Any remaining bytes through the declared block length are tail bytes. The block 
 
 ### blockCount
 
-Little-endian `uint32_t` at file offset `0`. The generated census reads it once in the single file and reports `18 (0x12)`. The event-data initializer at `0x100AEEA0` loads it once, uses it to locate the first block after the size table at file offset `4 + 4 * blockCount`, and bounds its block loop by it. Its low byte is the `0x12` that gave this group its name.
+Little-endian `uint32_t` at file offset `0`. The generated census reads it once in the single file and reports `18 (0x12)`. The event-data initializer at `0x100AEF90` loads it once, uses it to locate the first block after the size table at file offset `4 + 4 * blockCount`, and bounds its block loop by it. Its low byte is the `0x12` that gave this group its name.
 
 ### blockSizeBytes
 
-`blockCount` little-endian `uint32_t` values starting at file offset `4`. In this file the values are `440, 980, 1852, 132, 24, 24, 244, 24, 356, 1004, 548, 620, 408, 276, 148, 1360, 188, 176`, summing to `8,804` bytes. The walker at `0x100AEEA0` loads each length, shifts it right by two, and advances its block position by that many four-byte units. Its length depends on `blockCount`, so it is not part of the fixed Layout struct or the generated census.
+`blockCount` little-endian `uint32_t` values starting at file offset `4`. In this file the values are `440, 980, 1852, 132, 24, 24, 244, 24, 356, 1004, 548, 620, 408, 276, 148, 1360, 188, 176`, summing to `8,804` bytes. The walker at `0x100AEF90` loads each length, shifts it right by two, and advances its block position by that many four-byte units. Its length depends on `blockCount`, so it is not part of the fixed Layout struct or the generated census.
 
 ### actorReference
 
-The first little-endian `uint32_t` of each block. `0x100AEEA0` passes it to `0x100AF180`. That routine resolves the special values `0x7FFFFFC0` through `0x7FFFFFD1` and `0x7FFFFFF0` through `0x7FFFFFF5` to the local player or party-member and zone-member records (values `0x7FFFFFD2` through `0x7FFFFFEF` are not special); for any other value it returns the value itself as the actor id and its low ten bits as the entity index. In this file block 0 holds `0x7FFFFFF0`; the remaining blocks hold the `0x013ED...` values listed under Reading / Unpacking.
+The first little-endian `uint32_t` of each block. `0x100AEF90` passes it to `0x100AF270`. That routine resolves the special values `0x7FFFFFC0` through `0x7FFFFFD1` and `0x7FFFFFF0` through `0x7FFFFFF5` to the local player or party-member and zone-member records (values `0x7FFFFFD2` through `0x7FFFFFEF` are not special); for any other value it returns the value itself as the actor id and its low ten bits as the entity index. In this file block 0 holds `0x7FFFFFF0`; the remaining blocks hold the `0x013ED...` values listed under Reading / Unpacking.
 
 ### eventCount
 
-Little-endian `uint32_t` at block offset `4`. `0x100BD130` loads all 32 bits to bound its scan of the event-ID table, while `0x100BD1A0` loads the low 16 bits with sign extension to place the offset, ID and reference tables. In this file the upper 16 bits are `0` in every block and the counts for blocks 0 through 17 are `5, 2, 2, 2, 1, 1, 5, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2`.
+Little-endian `uint32_t` at block offset `4`. `0x100BD220` loads all 32 bits to bound its scan of the event-ID table, while `0x100BD290` loads the low 16 bits with sign extension to place the offset, ID and reference tables. In this file the upper 16 bits are `0` in every block and the counts for blocks 0 through 17 are `5, 2, 2, 2, 1, 1, 5, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2`.
 
 ### eventOffsets
 
-`eventCount` little-endian `uint16_t` byte offsets starting at block offset `8`. `0x100BD1A0` stores a pointer to this array. `0x100BCDD0` uses its first entry as the initial bytecode offset and an entry selected by a matched event ID; `0x100B3720` reads the entry for a request tag when queueing an event request. In this file every block has offset 0 as entry 0; blocks 0 and 6 have five increasing offsets (`0, 1, 0x32, 0x81, 0xF6` and `0, 1, 0x14, 0x42, 0x7E`), and the remaining two-event blocks hold `0, 1`.
+`eventCount` little-endian `uint16_t` byte offsets starting at block offset `8`. `0x100BD290` stores a pointer to this array. `0x100BCEC0` uses its first entry as the initial bytecode offset and an entry selected by a matched event ID; `0x100B3810` reads the entry for a request tag when queueing an event request. In this file every block has offset 0 as entry 0; blocks 0 and 6 have five increasing offsets (`0, 1, 0x32, 0x81, 0xF6` and `0, 1, 0x14, 0x42, 0x7E`), and the remaining two-event blocks hold `0, 1`.
 
 ### eventIds
 
-`eventCount` little-endian `uint16_t` tags starting at block offset `8 + 2 * eventCount`. `0x100BD130` scans them for the current requested event ID or the `0xFFFE` fallback marker; `0x100BD1A0` and `0x100BCDD0` also compare them with the requested event ID or `0xFFFE`. In this file every block starts with `0xFFFF`, and the remaining IDs are `0x2710` through `0x2718` and `0x3E8` through `0x3F3`. The `0xFFFE` marker does not occur here.
+`eventCount` little-endian `uint16_t` tags starting at block offset `8 + 2 * eventCount`. `0x100BD220` scans them for the current requested event ID or the `0xFFFE` fallback marker; `0x100BD290` and `0x100BCEC0` also compare them with the requested event ID or `0xFFFE`. In this file every block starts with `0xFFFF`, and the remaining IDs are `0x2710` through `0x2718` and `0x3E8` through `0x3F3`. The `0xFFFE` marker does not occur here.
 
 ### referenceCount
 
-Little-endian `uint16_t` at block offset `8 + 4 * eventCount`. `0x100BD1A0` loads this count, stores it, and places the reference-value pointer one dword after this word. In this file the eighteen values are `9, 30, 70, 7, 0, 0, 14, 0, 16, 63, 28, 38, 27, 16, 7, 97, 10, 7` for blocks 0 through 17.
+Little-endian `uint16_t` at block offset `8 + 4 * eventCount`. `0x100BD290` loads this count, stores it, and places the reference-value pointer one dword after this word. In this file the eighteen values are `9, 30, 70, 7, 0, 0, 14, 0, 16, 63, 28, 38, 27, 16, 7, 97, 10, 7` for blocks 0 through 17.
 
 ### skippedWordAfterReferenceCount
 
-The sixteen bits at block offset `10 + 4 * eventCount`, immediately after `referenceCount`. `0x100BD1A0` advances over the four-byte pair containing the count and this word without loading this half; it is `0` in all eighteen blocks of this file. The bytes alone would also fit a 32-bit count, but the reader uses only the low 16 bits.
+The sixteen bits at block offset `10 + 4 * eventCount`, immediately after `referenceCount`. `0x100BD290` advances over the four-byte pair containing the count and this word without loading this half; it is `0` in all eighteen blocks of this file. The bytes alone would also fit a 32-bit count, but the reader uses only the low 16 bits.
 
 ### referenceValues
 
-`referenceCount` little-endian `uint32_t` values starting at block offset `12 + 4 * eventCount`. `0x100BD1A0` stores a pointer to the table. When a script operand has bit 15 set, `0x100AF4C0` reads the entry selected by the low 15 bits of the operand. In this file the entries range from small integers through values in the thousands and some large unsigned words such as `4294882444`.
+`referenceCount` little-endian `uint32_t` values starting at block offset `12 + 4 * eventCount`. `0x100BD290` stores a pointer to the table. When a script operand has bit 15 set, `0x100AF5B0` reads the entry selected by the low 15 bits of the operand. In this file the entries range from small integers through values in the thousands and some large unsigned words such as `4294882444`.
 
 ### bytecodeSize
 
-Little-endian `uint32_t` at block offset `12 + 4 * eventCount + 4 * referenceCount`. `0x100BD1A0` advances over this word without loading it and sets the bytecode pointer to the following byte; no listed reader reads its stored value. In this file the eighteen stored values are `365, 834, 1547, 79, 1, 1, 151, 1, 268, 725, 409, 442, 273, 185, 94, 948, 122, 122`, and each block's declared length is the bytecode end rounded up to a four-byte boundary with `0xFF` bytes.
+Little-endian `uint32_t` at block offset `12 + 4 * eventCount + 4 * referenceCount`. `0x100BD290` advances over this word without loading it and sets the bytecode pointer to the following byte; no listed reader reads its stored value. In this file the eighteen stored values are `365, 834, 1547, 79, 1, 1, 151, 1, 268, 725, 409, 442, 273, 185, 94, 948, 122, 122`, and each block's declared length is the bytecode end rounded up to a four-byte boundary with `0xFF` bytes.
 
 ### bytecode
 
-`bytecodeSize` instruction bytes starting at block offset `16 + 4 * eventCount + 4 * referenceCount`. `0x100BC280` dispatches instructions starting from the bytecode offset selected through `eventOffsets`, and `0x100AF4C0` reads variable operands from it. `0x100BD1A0` stores its pointer. Individual opcode meanings are not described here.
+`bytecodeSize` instruction bytes starting at block offset `16 + 4 * eventCount + 4 * referenceCount`. `0x100BC370` dispatches instructions starting from the bytecode offset selected through `eventOffsets`, and `0x100AF5B0` reads variable operands from it. `0x100BD290` stores its pointer. Individual opcode meanings are not described here.
 
 ### blockTail
 
-Zero to three `0xFF` bytes after the bytecode, rounding the block to a four-byte boundary. In this file every block has exactly `(4 - bytecodeSize % 4) % 4` such bytes, all `0xFF`. The block walker at `0x100AEEA0` skips them by advancing by the declared block size.
+Zero to three `0xFF` bytes after the bytecode, rounding the block to a four-byte boundary. In this file every block has exactly `(4 - bytecodeSize % 4) % 4` such bytes, all `0xFF`. The block walker at `0x100AEF90` skips them by advancing by the declared block size.
 
 ## Census
 
@@ -221,8 +221,3 @@ _No reader functions documented yet._
 |---|---|---|---|
 | 67616 | `ROM/216/48.DAT` | 8880 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-

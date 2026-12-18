@@ -11,7 +11,7 @@
 
 ## Description
 
-`Misc_64` is a catalogue bucket, not a verified single file format. All 26 files begin with byte `0x64`, but that shared byte does not establish a common payload layout. Ten files (ids 39621 through 39630) are exactly the five ASCII bytes `dummy`. The other 16 files range from 1,640 to 1,947,496 bytes and have distinct first four-byte values. All 26 have unknown reachability. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. No September client reader is verified for this bucket, so the purpose and full layout of the binary files remain unverified.
+`Misc_64` is a catalogue bucket, not a verified single file format. All 26 files begin with byte `0x64`, but that shared byte does not establish a common payload layout. Ten files (ids 39621 through 39630) are exactly the five ASCII bytes `dummy`. The other 16 files range from 1,640 to 1,947,496 bytes and have distinct first four-byte values. All 26 have unknown reachability. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. No client reader is verified for this bucket, so the purpose and full layout of the binary files remain unverified.
 
 ## Layout
 
@@ -30,7 +30,7 @@ This view records only bytes 0 through 3 as a little-endian word. The four-byte 
 
 ### firstWord
 
-The four bytes at offset 0, interpreted as a little-endian `uint32_t` for inspection. Its role in the client format is unverified. The census covers all 26 files: ten contain `0x6D6D7564` (the first four bytes of `dummy`), and the other 16 values are distinct and occur once each. The low byte is `0x64` in every value. No listed reader reads this word; the Readers section lists zero September VAs, so whether the client reads or uses it remains unverified.
+The four bytes at offset 0, interpreted as a little-endian `uint32_t` for inspection. Its role in the client format is unverified. The census covers all 26 files: ten contain `0x6D6D7564` (the first four bytes of `dummy`), and the other 16 values are distinct and occur once each. The low byte is `0x64` in every value. No listed reader reads this word; the Readers section lists no reader VAs, so whether the client reads or uses it remains unverified.
 
 ## Census
 
@@ -82,7 +82,7 @@ else
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader VA is verified for this bucket. The empty generated list is not evidence that the client never reads these files.
+No reader VA is verified for this bucket. The empty generated list is not evidence that the client never reads these files.
 
 ## Files
 
@@ -116,9 +116,3 @@ No September reader VA is verified for this bucket. The empty generated list is 
 | 68221 | `ROM/281/85.DAT` | 718184 | unknown |
 | 86195 | `ROM9/6/25.DAT` | 1032808 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 37d0546895a566e05bca359de45814df4fabfb3d9d43ecfd4b10e9b25cd8829f -->

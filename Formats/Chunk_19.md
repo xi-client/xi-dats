@@ -6,14 +6,14 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `10755` files, ids `0..109133` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 10755 / seen-unexplained 0` |
-| **Readers** | `0x10071270`<br>`0x10071E00`<br>`0x10072290`<br>`0x100722C0`<br>`0x1003D160`<br>`0x10054500`<br>`0x100547A0`<br>`0x10054480`<br>`0x10054490` |
+| **Readers** | `0x10071360`<br>`0x10071EF0`<br>`0x10072380`<br>`0x100723B0`<br>`0x1003D160`<br>`0x10054600`<br>`0x100548A0`<br>`0x10054580`<br>`0x10054590` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-Type `0x19` resources store scalar keyframe curves. The resource loader at `0x10071270` creates the resource and calls `0x10071E00`, which copies the entire chunk, header included, to resource offset `0x20`. Loading does not unpack or rewrite the keyframe payload.
+Type `0x19` resources store scalar keyframe curves. The resource loader at `0x10071360` creates the resource and calls `0x10071EF0`, which copies the entire chunk, header included, to resource offset `0x20`. Loading does not unpack or rewrite the keyframe payload.
 
-One verified use is camera transition interpolation: `0x1003D160` searches for type `0x19` by its four-byte name and evaluates the resulting curve with `0x10054500` or `0x100547A0`. The caller chooses linear or eased interpolation; there is no verified interpolation-mode field in this chunk. The catalogue lists 10,755 file IDs containing this type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. When any particular file is requested is unverified.
+One verified use is camera transition interpolation: `0x1003D160` searches for type `0x19` by its four-byte name and evaluates the resulting curve with `0x10054600` or `0x100548A0`. The caller chooses linear or eased interpolation; there is no verified interpolation-mode field in this chunk. The catalogue lists 10,755 file IDs containing this type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. When any particular file is requested is unverified.
 
 ## Layout
 
@@ -45,23 +45,23 @@ Values below are from the generated census of every one of the 10,755 catalogued
 
 ### name
 
-Four raw identifier bytes at chunk offset `0x00`, without a terminator. The resource search at `0x100722C0` compares this field as a 32-bit word against the requested tag; a zero requested tag accepts any name. The census sees 13,883 distinct four-byte values over all 208,629 chunks, and its individual byte values range from `32` (`0x20`) to `122` (`0x7A`). The most common are `6B303030` (2,228 chunks), `6B303031` (1,789), and `76696231` (1,671). What each name selects is unverified.
+Four raw identifier bytes at chunk offset `0x00`, without a terminator. The resource search at `0x100723B0` compares this field as a 32-bit word against the requested tag; a zero requested tag accepts any name. The census sees 13,883 distinct four-byte values over all 208,629 chunks, and its individual byte values range from `32` (`0x20`) to `122` (`0x7A`). The most common are `6B303030` (2,228 chunks), `6B303031` (1,789), and `76696231` (1,671). What each name selects is unverified.
 
 ### type_length_word
 
-A 32-bit word at offset `0x04`. `0x10071270` reads it to compute the chunk length `((word >> 7) & 0x7FFFF) * 16` and to select the resource class from `word & 0x7F`; `0x10071E00` reads the same length to copy the chunk to resource offset `0x20`. Bits `0..6` select type `0x19`, bits `7..25` give the total chunk length in 16-byte units, and bits `26..31` are ignored by both operations, so their meaning is unverified. The census sees 39 distinct words from `281` (`0x119`) to `4026532377` (`0xF0000219`). The most common are `537` (`0x219`, 73,838 chunks), `409` (`0x199`, 64,597), `665` (`0x299`, 41,034), `793` (`0x319`, 12,209), and `281` (`0x119`, 8,272).
+A 32-bit word at offset `0x04`. `0x10071360` reads it to compute the chunk length `((word >> 7) & 0x7FFFF) * 16` and to select the resource class from `word & 0x7F`; `0x10071EF0` reads the same length to copy the chunk to resource offset `0x20`. Bits `0..6` select type `0x19`, bits `7..25` give the total chunk length in 16-byte units, and bits `26..31` are ignored by both operations, so their meaning is unverified. The census sees 39 distinct words from `281` (`0x119`) to `4026532377` (`0xF0000219`). The most common are `537` (`0x219`, 73,838 chunks), `409` (`0x199`, 64,597), `665` (`0x299`, 41,034), `793` (`0x319`, 12,209), and `281` (`0x119`, 8,272).
 
 ### header_extension
 
-Eight bytes at offset `0x08`. `0x10071E00` copies them with the rest of the chunk, but no listed reader reads them for a decision. All eight bytes are `0` in every one of the 208,629 chunks in the census. Their meaning is unverified.
+Eight bytes at offset `0x08`. `0x10071EF0` copies them with the rest of the chunk, but no listed reader reads them for a decision. All eight bytes are `0` in every one of the 208,629 chunks in the census. Their meaning is unverified.
 
 ### time
 
-The first float of each keyframe, at payload offset `0x00` (chunk offset `0x10 + 8*i`). It is a dimensionless position on the curve. `0x10054500` and `0x100547A0` read it while looking for the segment whose right endpoint is at or past the requested position, then interpolate with it; `0x100547A0` uses the ratio `u=(x-t0)/(t1-t0)` to form a `2*u*u` weight below `0.5` and a `1-2*(1-u)*(1-u)` weight otherwise. The census reads 1,293,992 records over all 10,755 files and its values range from `0` to `1`. Its most common values are `0` (312,090 records), `1` (208,629), a second zero-valued group (10,517), `0.5` (4,384), and `0.166667` (3,308). The client uses the terminal threshold rather than deriving a count from the chunk length; a standalone parser should check the chunk boundary before every read.
+The first float of each keyframe, at payload offset `0x00` (chunk offset `0x10 + 8*i`). It is a dimensionless position on the curve. `0x10054600` and `0x100548A0` read it while looking for the segment whose right endpoint is at or past the requested position, then interpolate with it; `0x100548A0` uses the ratio `u=(x-t0)/(t1-t0)` to form a `2*u*u` weight below `0.5` and a `1-2*(1-u)*(1-u)` weight otherwise. The census reads 1,293,992 records over all 10,755 files and its values range from `0` to `1`. Its most common values are `0` (312,090 records), `1` (208,629), a second zero-valued group (10,517), `0.5` (4,384), and `0.166667` (3,308). The client uses the terminal threshold rather than deriving a count from the chunk length; a standalone parser should check the chunk boundary before every read.
 
 ### value
 
-The second float of each keyframe, at payload offset `0x04` (chunk offset `0x14 + 8*i`). This is the scalar output at that time. `0x10054500` and `0x100547A0` read it as the endpoint value and return an interpolation between the two surrounding values; in the verified camera path that result is the transition interpolation output. Its unit depends on the caller. The census reads 1,293,992 records over all 10,755 files; its values range from `-180.198914` to `1000.997986`, with 40,410 distinct values. Its most common values are `0` (315,253 records), a second zero-valued group (94,510), `0.5` (34,857), `0.04` (34,220), and `0.06` (19,613), so the field is not restricted to `[0,1]`.
+The second float of each keyframe, at payload offset `0x04` (chunk offset `0x14 + 8*i`). This is the scalar output at that time. `0x10054600` and `0x100548A0` read it as the endpoint value and return an interpolation between the two surrounding values; in the verified camera path that result is the transition interpolation output. Its unit depends on the caller. The census reads 1,293,992 records over all 10,755 files; its values range from `-180.198914` to `1000.997986`, with 40,410 distinct values. Its most common values are `0` (315,253 records), a second zero-valued group (94,510), `0.5` (34,857), `0.04` (34,220), and `0.06` (19,613), so the field is not restricted to `[0,1]`.
 
 ## Census
 
@@ -88,19 +88,19 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `name` | `Chunk19Header` | offset 0: not matched (every plain register read would match) |
-| `type_length_word` | `Chunk19Header` | `0x10054500` (+0x4 at 0x1005457B, 0x1005458D, 0x10054590, 0x10054595); `0x100547A0` (+0x4 at 0x10054800, 0x10054803, 0x10054823, 0x10054826); `0x10071E00` (+0x4 at 0x10071E08) |
-| `header_extension` | `Chunk19Header` | `0x100722C0` (+0x8 at 0x10072367) |
+| `type_length_word` | `Chunk19Header` | `0x10054600` (+0x4 at 0x1005467B, 0x1005468D, 0x10054690, 0x10054695); `0x100548A0` (+0x4 at 0x10054900, 0x10054903, 0x10054923, 0x10054926); `0x10071EF0` (+0x4 at 0x10071EF8) |
+| `header_extension` | `Chunk19Header` | `0x100723B0` (+0x8 at 0x10072457) |
 | `time` | `Chunk19Keyframe` | offset 0: not matched (every plain register read would match) |
-| `value` | `Chunk19Keyframe` | `0x10054500` (+0x4 at 0x1005457B, 0x1005458D, 0x10054590, 0x10054595); `0x100547A0` (+0x4 at 0x10054800, 0x10054803, 0x10054823, 0x10054826); `0x10071E00` (+0x4 at 0x10071E08) |
+| `value` | `Chunk19Keyframe` | `0x10054600` (+0x4 at 0x1005467B, 0x1005468D, 0x10054690, 0x10054695); `0x100548A0` (+0x4 at 0x10054900, 0x10054903, 0x10054923, 0x10054926); `0x10071EF0` (+0x4 at 0x10071EF8) |
 
-Readers decoded: `0x1003D160`, `0x10054480`, `0x10054490`, `0x10054500`, `0x100547A0`, `0x10071270`, `0x10071E00`, `0x10072290`, `0x100722C0`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x1003D160`, `0x10054580`, `0x10054590`, `0x10054600`, `0x100548A0`, `0x10071360`, `0x10071EF0`, `0x10072380`, `0x100723B0`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
 Walk the resource container by each chunk's encoded length, including chunks of other types. For type `0x19`, read time/value pairs beginning at byte 16 and stop after the first time greater than or equal to `1.0`. Bytes between that terminal pair and the chunk extent are not read by the evaluators; do not interpret them as additional keyframes. The generated census reads the whole payload as consecutive 8-byte pairs, so its keyframe counts include those trailing bytes. No compression or encryption is applied by the verified copy/evaluation path.
 
-For a requested position `x`, `0x10054500` first clamps ordered inputs to `[0,1]`, locates adjacent points `(t0,v0)` and `(t1,v1)`, and returns `v1` if the two times are equal. Otherwise it returns `v0 + (x-t0)/(t1-t0) * (v1-v0)`. `0x100547A0` uses the same search without that input clamp or equal-time special case. With `u=(x-t0)/(t1-t0)`, its blend weight is `2*u*u` below `0.5` and `1-2*(1-u)*(1-u)` otherwise, returning `(1-weight)*v0 + weight*v1`. Valid data and caller inputs must provide a usable right endpoint.
+For a requested position `x`, `0x10054600` first clamps ordered inputs to `[0,1]`, locates adjacent points `(t0,v0)` and `(t1,v1)`, and returns `v1` if the two times are equal. Otherwise it returns `v0 + (x-t0)/(t1-t0) * (v1-v0)`. `0x100548A0` uses the same search without that input clamp or equal-time special case. With `u=(x-t0)/(t1-t0)`, its blend weight is `2*u*u` below `0.5` and `1-2*(1-u)*(1-u)` otherwise, returning `(1-weight)*v0 + weight*v1`. Valid data and caller inputs must provide a usable right endpoint.
 
 This C# example reads a real container such as `ROM/0/0.DAT` and prints its curves. It checks the file bounds and that each curve has a terminal pair.
 
@@ -142,24 +142,24 @@ class DumpCurves {
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x10071270`
-- `0x10071E00`
-- `0x10072290`
-- `0x100722C0`
+- `0x10071360`
+- `0x10071EF0`
+- `0x10072380`
+- `0x100723B0`
 - `0x1003D160`
-- `0x10054500`
-- `0x100547A0`
-- `0x10054480`
-- `0x10054490`
+- `0x10054600`
+- `0x100548A0`
+- `0x10054580`
+- `0x10054590`
 <!-- xidats:generated:end readers -->
 
-- `0x10071270`: selects type `0x19` and invokes its chunk-copy callback.
-- `0x10071E00`: copies the declared chunk extent, including the header, to resource offset `0x20`.
-- `0x10072290` and `0x100722C0`: search loaded resources by type and four-byte identifier.
+- `0x10071360`: selects type `0x19` and invokes its chunk-copy callback.
+- `0x10071EF0`: copies the declared chunk extent, including the header, to resource offset `0x20`.
+- `0x10072380` and `0x100723B0`: search loaded resources by type and four-byte identifier.
 - `0x1003D160`: retrieves a type-`0x19` curve for camera interpolation and selects an evaluator.
-- `0x10054500`: evaluates the time/value pairs with linear interpolation.
-- `0x100547A0`: evaluates the same pairs with quadratic easing.
-- `0x10054480` and `0x10054490`: empty callbacks; neither decodes the payload.
+- `0x10054600`: evaluates the time/value pairs with linear interpolation.
+- `0x100548A0`: evaluates the same pairs with quadratic easing.
+- `0x10054580` and `0x10054590`: empty callbacks; neither decodes the payload.
 
 
 ## Files
@@ -220,9 +220,3 @@ class DumpCurves {
 
 10705 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 6006b6025caeb0430ce0e783c75bc51deaeb4f519e94ff95192ab000bb375d66 -->

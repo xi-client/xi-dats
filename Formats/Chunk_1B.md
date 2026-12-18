@@ -11,7 +11,7 @@
 
 ## Description
 
-Type `0x1B` is a texture chunk with the same handler and payload layout as type `0x20`; see [Chunk_20](Chunk_20.md) for the fields and the decode. In the resource creator's type switch (`0x10071270`), codes `0x1B` and `0x20` build the same texture node, whose registration slot is `0x1001D800` for both. The type-`0x20` case also writes `0x1B` into the node's in-memory type word (keeping bit 7), so a loaded type-`0x20` node carries the type-`0x1B` code.
+Type `0x1B` is a texture chunk with the same handler and payload layout as type `0x20`; see [Chunk_20](Chunk_20.md) for the fields and the decode. In the resource creator's type switch (`0x10071360`), codes `0x1B` and `0x20` build the same texture node, whose registration slot is `0x1001D800` for both. The type-`0x20` case also writes `0x1B` into the node's in-memory type word (keeping bit 7), so a loaded type-`0x20` node carries the type-`0x1B` code.
 
 The catalogue has only four files with a type-`0x1B` chunk. They have not been read against the Chunk_20 layout yet, so no struct or census is declared on this page.
 
@@ -55,7 +55,3 @@ _No reader functions documented yet._
 | 5215 | `ROM/17/21.DAT` | 2176 | unknown |
 | 32927 | `ROM/0/97.DAT` | 27904 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

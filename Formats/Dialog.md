@@ -6,14 +6,14 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `299` files, ids `6420..85634` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 299 / never-used 0 / unknown 0 / seen-unexplained 0` |
-| **Readers** | `0x1008A7D0`<br>`0x1008A890`<br>`0x10096220`<br>`0x10096250`<br>`0x10096410`<br>`0x100AE1E0` |
+| **Readers** | `0x1008A8C0`<br>`0x1008A980`<br>`0x10096310`<br>`0x10096340`<br>`0x10096500`<br>`0x100AE2D0` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-These are localized event-message resources selected by zone or event-message number. During zone entry, September `0x1008A7D0` maps the zone number to a localized resource id, reads that DAT, and stores its buffer for event-message lookup. `0x100AE1E0` maps event-message file numbers through the same localized resource groups and requests a read; when the requested id matches the zone resource, the existing buffer is reused.
+These are localized event-message resources selected by zone or event-message number. During zone entry, `0x1008A8C0` maps the zone number to a localized resource id, reads that DAT, and stores its buffer for event-message lookup. `0x100AE2D0` maps event-message file numbers through the same localized resource groups and requests a read; when the requested id matches the zone resource, the existing buffer is reused.
 
-The localized buffer is an offset table followed by record bytes. The category-8 accessor at `0x10096410` passes this buffer to `0x10096220`, which resolves a signed record index to a pointer inside the file. The record bytes are passed to the requesting text path.
+The localized buffer is an offset table followed by record bytes. The category-8 accessor at `0x10096500` passes this buffer to `0x10096310`, which resolves a signed record index to a pointer inside the file. The record bytes are passed to the requesting text path.
 
 ## Layout
 
@@ -34,19 +34,19 @@ struct DialogFilePrefix {
 
 ### unreadPrefix
 
-Bytes at offsets `0..2`; their meaning is unverified. The client never reads these bytes in the listed readers. `0x1008A890` tests only offset `3`, and `0x10096220`, `0x10096250`, and `0x10096410` use the offset table at or after offset `4`. Across all 299 files, this three-byte value has 279 distinct values; its bytes range from `0` to `255`. The most common values are `CCAC0C` (6 files), `000000` (5), and `90D00C` (3).
+Bytes at offsets `0..2`; their meaning is unverified. The client never reads these bytes in the listed readers. `0x1008A980` tests only offset `3`, and `0x10096310`, `0x10096340`, and `0x10096500` use the offset table at or after offset `4`. Across all 299 files, this three-byte value has 279 distinct values; its bytes range from `0` to `255`. The most common values are `CCAC0C` (6 files), `000000` (5), and `90D00C` (3).
 
 ### descrambleMarker
 
-The byte at offset `3`. `0x1008A890` branches on this byte: when it is `0x10`, the reader XORs every byte from offset `4` to the end of the file with `0x80`, then clears the marker. For any other value it leaves the buffer unchanged. Across all 299 files, the value is `0` in 5 files and `0x10` in 294 files.
+The byte at offset `3`. `0x1008A980` branches on this byte: when it is `0x10`, the reader XORs every byte from offset `4` to the end of the file with `0x80`, then clears the marker. For any other value it leaves the buffer unchanged. Across all 299 files, the value is `0` in 5 files and `0x10` in 294 files.
 
 ### recordStartOffsets
 
-This variable-length array starts at offset `4`; entries are little-endian `uint32_t` values relative to the address at offset `4`. Its first entry is also the byte length of the offset table. `0x10096250` reads that first entry and returns `(entry - 4) >> 2`, which `0x10096220` uses as the greatest valid record index. For a requested index, `0x10096220` reads its offset, adds it to the address at offset `4`, and returns that record's start. `0x10096410` supplies the localized event-message buffer to this lookup. The array length varies by file, so its entries are described by the parser below rather than as a fixed-size field in the generated census.
+This variable-length array starts at offset `4`; entries are little-endian `uint32_t` values relative to the address at offset `4`. Its first entry is also the byte length of the offset table. `0x10096340` reads that first entry and returns `(entry - 4) >> 2`, which `0x10096310` uses as the greatest valid record index. For a requested index, `0x10096310` reads its offset, adds it to the address at offset `4`, and returns that record's start. `0x10096500` supplies the localized event-message buffer to this lookup. The array length varies by file, so its entries are described by the parser below rather than as a fixed-size field in the generated census.
 
 ### recordBytes
 
-The concatenated bytes after the offset table. Each record starts at `file + 4 + recordStartOffsets[index]`; the next entry gives the next record's start, and the last record runs to the file end. `0x10096220` returns a pointer to the selected record bytes; `0x1008A890` descrambles them with the rest of the bytes from offset `4` when the marker is `0x10`. The generated census covers the fixed prefix; it does not classify these variable-length bytes as scalar fields.
+The concatenated bytes after the offset table. Each record starts at `file + 4 + recordStartOffsets[index]`; the next entry gives the next record's start, and the last record runs to the file end. `0x10096310` returns a pointer to the selected record bytes; `0x1008A980` descrambles them with the rest of the bytes from offset `4` when the marker is `0x10`. The generated census covers the fixed prefix; it does not classify these variable-length bytes as scalar fields.
 
 ## Census
 <!-- xidats:generated:begin census -->
@@ -68,14 +68,14 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `unreadPrefix` | `DialogFilePrefix` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `DialogFilePrefix` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `DialogFilePrefix` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A7D0`, `0x1008A890`, `0x10096220`, `0x10096250`, `0x10096410`, `0x100AE1E0`. No listed reader contains a block copy.
+Readers decoded: `0x1008A8C0`, `0x1008A980`, `0x10096310`, `0x10096340`, `0x10096500`, `0x100AE2D0`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-All table entries are little-endian. The file's first four bytes are not descrambled; the marker is byte `3`. If it equals `0x10`, XOR bytes from offset `4` through end-of-file with `0x80`, matching September `0x1008A890`. An all-zero four-byte file has no offset table. For a table-bearing file, read the first offset at byte `4`; its value is the offset-table length. The last valid index is `(firstOffset - 4) / 4`, and there are `lastIndex + 1` start-offset entries. Each entry is relative to byte `4`; the final record ends at the file length.
+All table entries are little-endian. The file's first four bytes are not descrambled; the marker is byte `3`. If it equals `0x10`, XOR bytes from offset `4` through end-of-file with `0x80`, matching `0x1008A980`. An all-zero four-byte file has no offset table. For a table-bearing file, read the first offset at byte `4`; its value is the offset-table length. The last valid index is `(firstOffset - 4) / 4`, and there are `lastIndex + 1` start-offset entries. Each entry is relative to byte `4`; the final record ends at the file length.
 
 This C# sample parses records from `ROM3/2/11.DAT` after reading it from the game data directory:
 
@@ -115,20 +115,20 @@ static List<ReadOnlyMemory<byte>> ReadDialogRecords(string path)
 
 ## Readers
 <!-- xidats:generated:begin readers -->
-- `0x1008A7D0`
-- `0x1008A890`
-- `0x10096220`
-- `0x10096250`
-- `0x10096410`
-- `0x100AE1E0`
+- `0x1008A8C0`
+- `0x1008A980`
+- `0x10096310`
+- `0x10096340`
+- `0x10096500`
+- `0x100AE2D0`
 <!-- xidats:generated:end readers -->
 
-- `0x1008A7D0` maps the zone number to a localized resource id, reads the DAT, and passes its buffer to the descrambler.
-- `0x1008A890` applies the marker-controlled XOR to bytes after the four-byte prefix.
-- `0x10096250` derives the greatest valid record index from the first table offset.
-- `0x10096220` bounds-checks a signed index and returns the corresponding record pointer.
-- `0x10096410` supplies the current localized event-message buffer to the record lookup.
-- `0x100AE1E0` maps an event-message file number to a localized resource id and either reuses the current buffer or queues the file read.
+- `0x1008A8C0` maps the zone number to a localized resource id, reads the DAT, and passes its buffer to the descrambler.
+- `0x1008A980` applies the marker-controlled XOR to bytes after the four-byte prefix.
+- `0x10096340` derives the greatest valid record index from the first table offset.
+- `0x10096310` bounds-checks a signed index and returns the corresponding record pointer.
+- `0x10096500` supplies the current localized event-message buffer to the record lookup.
+- `0x100AE2D0` maps an event-message file number to a localized resource id and either reuses the current buffer or queues the file read.
 
 
 ## Files
@@ -189,9 +189,3 @@ static List<ReadOnlyMemory<byte>> ReadDialogRecords(string path)
 
 249 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked c1fbb6e65f768ce65f0bbc9614f7d5d3e39dd8987dfa872e73f125bf31140ba6 -->

@@ -2,7 +2,7 @@
 
 How the client turns a file ID into a DAT path on disk.
 
-Migrated from the 2026-05 working notes; to be re-verified against the client (the index layout below is measured on the September 2026 install).
+Migrated from the 2026-05 working notes; to be re-verified against the client (the index layout below is measured on a retail install).
 
 ## Index tables
 
@@ -61,12 +61,12 @@ Zone-dependent formats have a base ID per range of zone numbers. The zone's file
 
 For example, the events file of zone 5 is ID 5825.
 
-These bases were checked against the September 2026 client (image 471011C8), except for one:
+These bases were checked against the client, except for one:
 
-  * ZoneEvents: `0x100AEB80` adds 5820, or 84991 - 256, to the zone number.
-  * EntityNames: `0x10095380` adds 6720, or 86491 - 256, to the zone number.
-  * Dialog: the English resource table holds 6420 at `0x1038A6F4` and 85591 at `0x1038A700`. Other languages use other bases.
-  * ZoneData: `0x10178DF0` adds 100 to map numbers below 600, and 83191 to map numbers from 600. How it gets the map number for zones 256 and above was not checked, so the base 83891 still comes from community notes.
+  * ZoneEvents: `0x100AEC70` adds 5820, or 84991 - 256, to the zone number.
+  * EntityNames: `0x10095470` adds 6720, or 86491 - 256, to the zone number.
+  * Dialog: the English resource table holds 6420 at `0x1038B7BC` and 85591 at `0x1038B7C8`. Other languages use other bases.
+  * ZoneData: `0x1017A4B0` adds 100 to map numbers below 600, and 83191 to map numbers from 600. How it gets the map number for zones 256 and above was not checked, so the base 83891 still comes from community notes.
 
 ## Container
 

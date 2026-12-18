@@ -11,7 +11,7 @@
 
 ## Description
 
-`Misc_84` groups 22 DAT files whose first byte is `0x84`. Their lengths are 136 bytes plus an integer number of 256-byte units. The intended data, the client component that may load these files, and the load conditions are unverified: no September reader is associated with this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
+`Misc_84` groups 22 DAT files whose first byte is `0x84`. Their lengths are 136 bytes plus an integer number of 256-byte units. The intended data, the client component that may load these files, and the load conditions are unverified: no reader is associated with this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
 
 ## Layout
 
@@ -110,7 +110,7 @@ int check_misc84_file(const char *path) {
 
 ## Readers
 
-No September reader has been tied to this file group. Its client-side use and load conditions remain unverified.
+No reader has been tied to this file group. Its client-side use and load conditions remain unverified.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -144,9 +144,3 @@ _No reader functions documented yet._
 | 85919 | `ROM/303/34.DAT` | 1255304 | unknown |
 | 86204 | `ROM9/6/34.DAT` | 1018248 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked cce09e4215e40acf792d7b2d3e38c3fce279dc5893db6f346fd2a425eb569312 -->

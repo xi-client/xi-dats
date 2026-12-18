@@ -47,7 +47,3 @@ _No reader functions documented yet._
 | 67632 | `ROM/363/63.DAT` | 14120 | unknown |
 | 67633 | `ROM/363/64.DAT` | 14120 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

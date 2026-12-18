@@ -55,7 +55,3 @@ _No reader functions documented yet._
 | 68819 | `ROM/238/89.DAT` | 1155740 | unknown |
 | 85908 | `ROM9/6/14.DAT` | 1246876 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

@@ -17,7 +17,7 @@ The text opens with `FINAL FANTASY XI` and `ONLINE`, lists the development team,
 
 No compression, encryption or scrambling is applied.
 
-**Reader.** Event scripts show this text. Event instruction `0x71` with sub-operation `0x50` takes a number from the event's work value 2 and calls `CXiSub_10163130::EnsureEventTextAndUpdateGeometry` (September `0x10163130`), which loads DAT `100498 + number` through `CEventText::LoadTextDat` (September `0x1019E940`). That routine asks for the file's size, reads the whole file into one buffer, counts its lines and starts the scrolling text; it accepts CRLF, CR or LF as line ends. So this file is credits text number 0, and DAT ids above `100498` may hold more such texts. The same module separately loads the installer's `credits.dat`, which is a different file. [XiEvents](https://github.com/atom0s/XiEvents) (AGPL-3.0) documents sub-operation `0x50` of instruction `0x71` only as related to the character-creation menu; the ffximain source is more specific. The catalogue has not recorded a load of this file.
+**Reader.** Event scripts show this text. Event instruction `0x71` with sub-operation `0x50` takes a number from the event's work value 2 and calls `CXiSub_10163130::EnsureEventTextAndUpdateGeometry` (`0x101647F0`), which loads DAT `100498 + number` through `CEventText::LoadTextDat` (`0x101A0000`). That routine asks for the file's size, reads the whole file into one buffer, counts its lines and starts the scrolling text; it accepts CRLF, CR or LF as line ends. So this file is credits text number 0, and DAT ids above `100498` may hold more such texts. The same module separately loads the installer's `credits.dat`, which is a different file. [XiEvents](https://github.com/atom0s/XiEvents) (AGPL-3.0) documents sub-operation `0x50` of instruction `0x71` only as related to the character-creation menu; the ffximain source is more specific. The catalogue has not recorded a load of this file.
 
 ## Layout
 
@@ -88,7 +88,7 @@ static void ParseMisc0D(string path)
 
 ## Readers
 
-See **Reader** in the Description: `0x10163130` requests the file and `0x1019E940` reads and scrolls it. They are not yet in the generated reader list.
+See **Reader** in the Description: `0x101647F0` requests the file and `0x101A0000` reads and scrolls it. They are not yet in the generated reader list.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -101,8 +101,3 @@ _No reader functions documented yet._
 |---|---|---|---|
 | 100498 | `ROM/342/14.DAT` | 15369 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-

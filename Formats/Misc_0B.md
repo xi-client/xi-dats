@@ -15,7 +15,7 @@ The catalogue groups this file under the small unclassified prefix `0x0B` becaus
 
 Every section is at least 24 bytes long. Section 0 begins with the 32-bit word `0x7FFFFFF0`. The other ten sections begin with the 32-bit tags `0x013EF061`, `0x013EF063`, `0x013EF06B`, `0x013EF06C`, `0x013EF06D`, `0x013EF06E`, `0x013EF072`, `0x013EF074`, `0x013EF075` and `0x013EF079`; their upper three bytes are `F0 3E 01` and the low byte varies. Sections 4, 5 and 7 are 24 bytes long and have identical bytes after the tag. In every section the 32-bit word at section offset 4 is `5, 2, 2, 2, 1, 1, 4, 1, 3, 3, 2` for sections 0 through 10, followed by two zero bytes at offset 8; the 16-bit word at offset 10 is `0x0001` in eight sections and `0xFFFF` in sections 4, 5 and 7. The remaining section bodies contain the readable four-byte ASCII labels `main`, `fdo1` and `fdi1` in section 0 and `who0` and `whi0` in section 6, along with many two-byte pairs whose high byte is `0x80`. The meaning of the section tags, the other section prefix words and the body encoding is unverified.
 
-**Identification.** This is a zone event file with the [ZoneEvents](ZoneEvents.md) layout. The event-file read routine (`0x100AEB80`) maps event file numbers from `0x7D0` upward to DAT ids by adding 65,611, so file `67618` is event file `2007`. Event files from 2000 upward belong to zone overlays: the overlay number is the event file number minus 1,000, here overlay `1007` (Moblin Maze Mongers, "Aquatic Depopulation"). The "sections" below are event blocks, and each "section tag" is the block's actor reference: `0x7FFFFFF0` is the local player, and the other values are NPC actor ids whose zone field (bits 12 to 23) is `0x3EF` = 1007. All ten NPC ids are in LandSandBoat's NPC list for overlay 1007. The observations below fit the event block: the word at section offset 4 is `eventCount`; the 16-bit word at offset 10 is `eventIds[0]` (`0xFFFF`, the fallback tag) in the sections whose count is 1 and `eventOffsets[1]` in the others; and two-byte values whose high byte is `0x80` are script operands with bit 15 set, which select `referenceValues[id & 0x7FFF]`.
+**Identification.** This is a zone event file with the [ZoneEvents](ZoneEvents.md) layout. The event-file read routine (`0x100AEC70`) maps event file numbers from `0x7D0` upward to DAT ids by adding 65,611, so file `67618` is event file `2007`. Event files from 2000 upward belong to zone overlays: the overlay number is the event file number minus 1,000, here overlay `1007` (Moblin Maze Mongers, "Aquatic Depopulation"). The "sections" below are event blocks, and each "section tag" is the block's actor reference: `0x7FFFFFF0` is the local player, and the other values are NPC actor ids whose zone field (bits 12 to 23) is `0x3EF` = 1007. All ten NPC ids are in LandSandBoat's NPC list for overlay 1007. The observations below fit the event block: the word at section offset 4 is `eventCount`; the 16-bit word at offset 10 is `eventIds[0]` (`0xFFFF`, the fallback tag) in the sections whose count is 1 and `eventOffsets[1]` in the others; and two-byte values whose high byte is `0x80` are script operands with bit 15 set, which select `referenceValues[id & 0x7FFF]`.
 
 Sources for the identification: the event-file number mapping and the overlay rule are in ffximain (`EventStartState.cpp`, `EventMessageState.cpp`) and in [XiPackets](https://github.com/atom0s/XiPackets) (AGPL-3.0, packet `0x0032`); the NPC ids and overlay names are in [LandSandBoat](https://github.com/LandSandBoat/server)'s NPC list (GPL-3.0); the DAT path is listed as an event DAT in [FFXIDat](https://github.com/XiyanFlowC/FFXIDat)'s `defs.csv` (AGPL-3.0, adapted from XiEvents) and in [retail-resources](https://github.com/ffxi-dev/retail-resources) (no license; facts only).
 
@@ -123,7 +123,7 @@ static void ParseMisc0B(string path)
 
 ## Readers
 
-The client reads this file with the event-data readers listed on [ZoneEvents](ZoneEvents.md): `0x100AEB80` queues the read, `0x100AEEA0` walks the block table, `0x100AF180` resolves each actor reference, and `0x100BD130`, `0x100BD1A0`, `0x100BCDD0`, `0x100BC280` and `0x100AF4C0` read the block fields. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
+The client reads this file with the event-data readers listed on [ZoneEvents](ZoneEvents.md): `0x100AEC70` queues the read, `0x100AEF90` walks the block table, `0x100AF270` resolves each actor reference, and `0x100BD220`, `0x100BD290`, `0x100BCEC0`, `0x100BC370` and `0x100AF5B0` read the block fields. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -136,8 +136,3 @@ _No reader functions documented yet._
 |---|---|---|---|
 | 67618 | `ROM/224/116.DAT` | 5236 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-

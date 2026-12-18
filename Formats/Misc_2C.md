@@ -11,7 +11,7 @@
 
 ## Description
 
-The 22 files on this page share a four-byte envelope. The first three bytes encode the number of bytes after the header as a little-endian value, and byte 3 is `0x10`; that length matches every listed file. The payload contents, game purpose, and load timing are unverified. No September reader function has been identified for these files.
+The 22 files on this page share a four-byte envelope. The first three bytes encode the number of bytes after the header as a little-endian value, and byte 3 is `0x10`; that length matches every listed file. The payload contents, game purpose, and load timing are unverified. No reader function has been identified for these files.
 
 ## Layout
 
@@ -102,7 +102,7 @@ int main(void) {
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader function has been identified for these files. The payload's runtime use and load timing are unverified.
+No reader function has been identified for these files. The payload's runtime use and load timing are unverified.
 
 ## Files
 
@@ -132,9 +132,3 @@ No September reader function has been identified for these files. The payload's 
 | 85326 | `ROM/342/82.DAT` | 800560 | unknown |
 | 86219 | `ROM/303/35.DAT` | 1031728 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked ae4e15bad77b97606d3b86cdd5d7193e05956f19ccfa96d21e30a2bf0c6f1fe8 -->
