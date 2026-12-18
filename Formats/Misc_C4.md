@@ -15,7 +15,7 @@ The catalogue groups these 20 files because their first byte is `0xC4`. That byt
 
 ## Layout
 
-The only field established for this page is the four-byte prefix. The bytes after it are retained as opaque data because no September reader has been identified to establish their structure.
+The only field established for this page is the four-byte prefix. The bytes after it are retained as opaque data because no reader has been identified to establish their structure.
 
 | Layout parameter | Bytes / field |
 |---|---|
@@ -31,7 +31,7 @@ struct FilePrefix {
 
 ### firstWord
 
-The little-endian 32-bit value at file offset `0`; its unit is one 32-bit word. Across all 20 files, the census range is `0x1000A3C4` to `0x1015C0C4`, with 19 distinct values; `0x100F01C4` is the most common value and occurs twice. Each value equals `0x10000000 + file length - 4`. These are byte-level observations and do not establish what the client does with the value. **Use (unverified):** the client never reads `firstWord` in the listed September reader set; that set is empty, so no reader VA was available to check. Whether another client path reads it is unverified. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
+The little-endian 32-bit value at file offset `0`; its unit is one 32-bit word. Across all 20 files, the census range is `0x1000A3C4` to `0x1015C0C4`, with 19 distinct values; `0x100F01C4` is the most common value and occurs twice. Each value equals `0x10000000 + file length - 4`. These are byte-level observations and do not establish what the client does with the value. **Use (unverified):** the client never reads `firstWord` in the listed reader set; that set is empty, so no reader VA was available to check. Whether another client path reads it is unverified. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
 
 ## Census
 
@@ -72,11 +72,11 @@ static (uint FirstWord, ReadOnlyMemory<byte> OpaqueData) Parse(ReadOnlyMemory<by
 }
 ```
 
-This parser exposes the verified prefix and preserves the rest byte-for-byte. Decoding the internal payload remains unverified because no September reader has been identified.
+This parser exposes the verified prefix and preserves the rest byte-for-byte. Decoding the internal payload remains unverified because no reader has been identified.
 
 ## Readers
 
-No September reader VA has been verified for this group, so no reader is listed. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
+No reader VA has been verified for this group, so no reader is listed. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -108,9 +108,3 @@ _No reader functions documented yet._
 | 85315 | `ROM/303/30.DAT` | 801992 | unknown |
 | 85900 | `ROM9/6/6.DAT` | 1279944 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 62025dccd076c296a0e8dc2d593ac985a6ae094619e2aa7f156f49456cb04d67 -->

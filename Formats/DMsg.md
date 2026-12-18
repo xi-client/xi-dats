@@ -6,14 +6,14 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `311` files, ids `55465..56282` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 7 / mapped 0 / never-used 0 / unknown 304 / seen-unexplained 0` |
-| **Readers** | `0x10153C10`<br>`0x10153B70`<br>`0x10153EF0`<br>`0x10154570`<br>`0x10257980`<br>`0x102579B0`<br>`0x10257310`<br>`0x102572E0`<br>`0x102573C0`<br>`0x102573E0`<br>`0x10257C80`<br>`0x10257CE0`<br>`0x10257870`<br>`0x102578B0`<br>`0x102577C0`<br>`0x102574F0`<br>`0x102575D0`<br>`0x10257550`<br>`0x102575E0` |
+| **Readers** | `0x101552D0`<br>`0x10155230`<br>`0x101555B0`<br>`0x10155C30`<br>`0x102590B0`<br>`0x102590E0`<br>`0x10258A40`<br>`0x10258A10`<br>`0x10258AF0`<br>`0x10258B10`<br>`0x102593B0`<br>`0x10259410`<br>`0x10258FA0`<br>`0x10258FE0`<br>`0x10258EF0`<br>`0x10258C20`<br>`0x10258D00`<br>`0x10258C80`<br>`0x10258D10` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-DMsg is a DAT table containing entry rows with typed fields. Startup code at `0x10153C10` first calls `0x10153B70`; that routine asks the DAT loader for resources `55497`, `55498`, `55465`, `55466`, `55471`, `55472`, and `55468`. The broader startup path also requests additional localized resources through `0x10153EF0`. `0x10154570` separately reads another DMsg-backed localized text table and uses the same parser.
+DMsg is a DAT table containing entry rows with typed fields. Startup code at `0x101552D0` first calls `0x10155230`; that routine asks the DAT loader for resources `55497`, `55498`, `55465`, `55466`, `55471`, `55472`, and `55468`. The broader startup path also requests additional localized resources through `0x101555B0`. `0x10155C30` separately reads another DMsg-backed localized text table and uses the same parser.
 
-For one resource, `0x10153EF0` queries its byte length, reads the resource into a buffer, compares the leading C string with `d_msg`, and passes a matching buffer to `0x10257980`. That routine calls `0x102579B0`, which selects the table layout and prepares entry pointers. Later lookups use an entry index and field index; the text accessor at `0x102574F0` returns a pointer only for a text field whose payload begins with the marker word `1`.
+For one resource, `0x101555B0` queries its byte length, reads the resource into a buffer, compares the leading C string with `d_msg`, and passes a matching buffer to `0x102590B0`. That routine calls `0x102590E0`, which selects the table layout and prepares entry pointers. Later lookups use an entry index and field index; the text accessor at `0x10258C20` returns a pointer only for a text field whose payload begins with the marker word `1`.
 
 ## Layout
 
@@ -47,55 +47,55 @@ The body begins at byte `0x40`. For the indexed layout, an array of `rowCount` e
 
 ### signature
 
-Eight bytes at the file start. `0x10153EF0` and `0x102579B0` compare the bytes as the C string `d_msg`; comparison stops at its NUL. Census: constant `"d_msg" (NUL-padded)` in all 311 headers.
+Eight bytes at the file start. `0x101555B0` and `0x102590E0` compare the bytes as the C string `d_msg`; comparison stops at its NUL. Census: constant `"d_msg" (NUL-padded)` in all 311 headers.
 
 ### version
 
-A 16-bit layout selector. `0x102579B0` returns early for value `16`; value `1` uses the standard row path; other values trigger header and row byte-order conversion. `0x102578B0` selects the packed lookup when this field is `16`. Census: `1` in all 311 headers. The version-16 branch exists in the reader, but none of these 311 files uses it.
+A 16-bit layout selector. `0x102590E0` returns early for value `16`; value `1` uses the standard row path; other values trigger header and row byte-order conversion. `0x10258FE0` selects the packed lookup when this field is `16`. Census: `1` in all 311 headers. The version-16 branch exists in the reader, but none of these 311 files uses it.
 
 ### complementFlag
 
-A 16-bit argument passed by `0x102579B0` to `0x102572E0` for the directory and each row. The helper complements bytes only when this value is `1`. `0x10257310` byte-swaps this field when it normalizes a non-`1`, non-`16` header. Census: `0` ×24 and `1` ×287 (2 values across 311 headers).
+A 16-bit argument passed by `0x102590E0` to `0x10258A10` for the directory and each row. The helper complements bytes only when this value is `1`. `0x10258A40` byte-swaps this field when it normalizes a non-`1`, non-`16` header. Census: `0` ×24 and `1` ×287 (2 values across 311 headers).
 
 ### formatKind
 
-The 16-bit word at `0x0C`. After header normalization, `0x102579B0` accepts only value `3`. Census: `3` in all 311 headers.
+The 16-bit word at `0x0C`. After header normalization, `0x102590E0` accepts only value `3`. Census: `3` in all 311 headers.
 
 ### formatHigh
 
-The 16-bit word at `0x0E`. After header normalization, `0x102579B0` accepts only zero. Census: `0` in all 311 headers.
+The 16-bit word at `0x0E`. After header normalization, `0x102590E0` accepts only zero. Census: `0` in all 311 headers.
 
 ### headerWord10
 
-The 32-bit word at `0x10`. `0x10257310` byte-swaps it during header normalization; the listed DMsg readers do not use its value to select a row or size a read, so its purpose is unverified. Census: `3` in all 311 headers. Its purpose remains unverified because the reader only byte-swaps it.
+The 32-bit word at `0x10`. `0x10258A40` byte-swaps it during header normalization; the listed DMsg readers do not use its value to select a row or size a read, so its purpose is unverified. Census: `3` in all 311 headers. Its purpose remains unverified because the reader only byte-swaps it.
 
 ### fileSize
 
-The 32-bit word at `0x14`. `0x10257310` byte-swaps it during header normalization. The load path obtains the read length separately before reading the file, and the listed parser does not use this header word as its bound. Census: 480 (0x1E0) .. 2,271,564 (0x22A94C), 166 distinct values; each is a multiple of 4. It equals the file length in all 311 headers.
+The 32-bit word at `0x14`. `0x10258A40` byte-swaps it during header normalization. The load path obtains the read length separately before reading the file, and the listed parser does not use this header word as its bound. Census: 480 (0x1E0) .. 2,271,564 (0x22A94C), 166 distinct values; each is a multiple of 4. It equals the file length in all 311 headers.
 
 ### headerSize
 
-The 32-bit word at `0x18`. `0x10257C80` adds it to `indexSize` and a directory entry's relative offset when returning an indexed row's file offset. `0x102579B0` uses the fixed body start `0x40` while opening a normal table. Census: `64 (0x40)` in all 311 headers.
+The 32-bit word at `0x18`. `0x102593B0` adds it to `indexSize` and a directory entry's relative offset when returning an indexed row's file offset. `0x102590E0` uses the fixed body start `0x40` while opening a normal table. Census: `64 (0x40)` in all 311 headers.
 
 ### indexSize
 
-The 32-bit directory-size word at `0x1C`. `0x102579B0` branches on whether it is zero: a nonzero value selects the indexed layout, while zero selects fixed-stride rows. `0x10257C80` uses it in the indexed row file-offset calculation. Census: 0 .. 262,144 (0x40000), 50 distinct values; each is a multiple of 8. The most common values are `0` ×162, `5120 (0x1400)` ×10, `8192 (0x2000)` ×8, `1792 (0x700)` ×6, and `256 (0x100)` ×5.
+The 32-bit directory-size word at `0x1C`. `0x102590E0` branches on whether it is zero: a nonzero value selects the indexed layout, while zero selects fixed-stride rows. `0x102593B0` uses it in the indexed row file-offset calculation. Census: 0 .. 262,144 (0x40000), 50 distinct values; each is a multiple of 8. The most common values are `0` ×162, `5120 (0x1400)` ×10, `8192 (0x2000)` ×8, `1792 (0x700)` ×6, and `256 (0x100)` ×5.
 
 ### rowStride
 
-The 32-bit fixed row size at `0x20`. When `indexSize` is zero, `0x102579B0` multiplies it by the row index to find a row; `0x10257C80` uses the same stride to return a row's file offset and size. Census: 8 values—`0` ×149, `80 (0x50)` ×6, `140 (0x8C)` ×4, `160 (0xA0)` ×6, `256 (0x100)` ×16, `640 (0x280)` ×104, `700 (0x2BC)` ×22, and `768 (0x300)` ×4; each is a multiple of 4.
+The 32-bit fixed row size at `0x20`. When `indexSize` is zero, `0x102590E0` multiplies it by the row index to find a row; `0x102593B0` uses the same stride to return a row's file offset and size. Census: 8 values—`0` ×149, `80 (0x50)` ×6, `140 (0x8C)` ×4, `160 (0xA0)` ×6, `256 (0x100)` ×16, `640 (0x280)` ×104, `700 (0x2BC)` ×22, and `768 (0x300)` ×4; each is a multiple of 4.
 
 ### dataSize
 
-The 32-bit word at `0x24`. `0x10257310` byte-swaps it during header normalization. The listed DMsg readers do not otherwise use it to choose or bound rows, so its role beyond conversion is unverified. Census: 352 (0x160) .. 2,271,500 (0x22A90C), 164 distinct values; each is a multiple of 4. The reader only byte-swaps this word, so its role beyond conversion is unverified.
+The 32-bit word at `0x24`. `0x10258A40` byte-swaps it during header normalization. The listed DMsg readers do not otherwise use it to choose or bound rows, so its role beyond conversion is unverified. Census: 352 (0x160) .. 2,271,500 (0x22A90C), 164 distinct values; each is a multiple of 4. The reader only byte-swaps this word, so its role beyond conversion is unverified.
 
 ### rowCount
 
-The 32-bit number of rows at `0x28`. `0x102579B0` uses it to size and walk the directory and to bound row preparation; `0x10257870` and `0x102578B0` reject entry indices at or above it. Census: 8 .. 32,768 (0x8000), 84 distinct values; the most common are `64 (0x40)` ×19, `1024 (0x400)` ×16, `128 (0x80)` ×12, `100 (0x64)` ×10, and `640 (0x280)` ×10.
+The 32-bit number of rows at `0x28`. `0x102590E0` uses it to size and walk the directory and to bound row preparation; `0x10258FA0` and `0x10258FE0` reject entry indices at or above it. Census: 8 .. 32,768 (0x8000), 84 distinct values; the most common are `64 (0x40)` ×19, `1024 (0x400)` ×16, `128 (0x80)` ×12, `100 (0x64)` ×10, and `640 (0x280)` ×10.
 
 ### headerWord2c
 
-The 32-bit word at `0x2C`. `0x10257310` byte-swaps it during header normalization; the listed DMsg readers do not otherwise use it, so its purpose is unverified. Census: `1` in all 311 headers. Its purpose remains unverified because the reader only byte-swaps it.
+The 32-bit word at `0x2C`. `0x10258A40` byte-swaps it during header normalization; the listed DMsg readers do not otherwise use it, so its purpose is unverified. Census: `1` in all 311 headers. Its purpose remains unverified because the reader only byte-swaps it.
 
 ### unusedHeaderBytes30
 
@@ -103,7 +103,7 @@ Two bytes at `0x30`. The client never reads these two bytes in any of the listed
 
 ### headerWord32
 
-The 16-bit word at `0x32`. `0x10257310` byte-swaps it during header normalization; the listed DMsg readers do not otherwise use it, so its purpose is unverified. Census: `0` in all 311 headers. The byte-order helper swaps it; no listed reader uses its value afterward, so its purpose is unverified.
+The 16-bit word at `0x32`. `0x10258A40` byte-swaps it during header normalization; the listed DMsg readers do not otherwise use it, so its purpose is unverified. Census: `0` in all 311 headers. The byte-order helper swaps it; no listed reader uses its value afterward, so its purpose is unverified.
 
 ### unusedHeaderBytes34
 
@@ -111,7 +111,7 @@ Ten bytes at `0x34`. The client never reads these ten bytes in any of the listed
 
 ### packedSubentryStride
 
-The 16-bit word at `0x3E`. On the version-16 path, `0x102577C0` multiplies an entry index by this value before selecting a packed text reference. Census: `0` in all 311 headers. The version-16 lookup would use this field as a stride, but these files all use version `1`.
+The 16-bit word at `0x3E`. On the version-16 path, `0x10258EF0` multiplies an entry index by this value before selecting a packed text reference. Census: `0` in all 311 headers. The version-16 lookup would use this field as a stride, but these files all use version `1`.
 
 ## Census
 
@@ -151,33 +151,33 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `signature` | `DMsgHeader` | offset 0: not matched (every plain register read would match) |
-| `version` | `DMsgHeader` | `0x10153C10` (+0x8 at 0x10153C23); `0x102573E0` (+0x8 at 0x10257460); `0x102574F0` (+0x8 at 0x1025750B); `0x10257550` (+0x8 at 0x10257572); `0x10257870` (+0x8 at 0x1025788A); `0x102578B0` (+0x8 at 0x102578C5); `0x102579B0` (+0x8 at 0x10257A7B, 0x10257A82, 0x10257A91, 0x10257AC4); `0x10257CE0` (+0x8 at 0x10257D03) |
-| `complementFlag` | `DMsgHeader` | `0x10257310` (+0xA at 0x10257315); `0x102573E0` (+0xA at 0x1025746B); `0x102579B0` (+0xA at 0x10257A57, 0x10257AB1); `0x10257CE0` (+0xA at 0x10257CF3) |
-| `formatKind` | `DMsgHeader` | `0x10257310` (+0xC at 0x1025731F); `0x10257870` (+0xC at 0x10257891, 0x102578A0); `0x102578B0` (+0xC at 0x102578D0); `0x102579B0` (+0xC at 0x10257A24, 0x10257AA8); `0x10257C80` (+0xC at 0x10257CA1, 0x10257CC8) |
-| `formatHigh` | `DMsgHeader` | `0x10257310` (+0xE at 0x1025732D); `0x102579B0` (+0xE at 0x10257A2F) |
-| `headerWord10` | `DMsgHeader` | `0x10257310` (+0x10 at 0x1025733F) |
-| `fileSize` | `DMsgHeader` | `0x10257310` (+0x14 at 0x10257363) |
-| `headerSize` | `DMsgHeader` | `0x10153C10` (+0x18 at 0x10153C26); `0x10257310` (+0x18 at 0x1025736C); `0x102573E0` (+0x18 at 0x1025747B); `0x10257C80` (+0x18 at 0x10257CBC) |
-| `indexSize` | `DMsgHeader` | `0x10257310` (+0x1C at 0x10257378); `0x10257870` (+0x1C at 0x10257883); `0x102579B0` (+0x1C at 0x10257A39, 0x10257A74); `0x10257C80` (+0x1C at 0x10257CB4) |
-| `rowStride` | `DMsgHeader` | `0x10257310` (+0x20 at 0x10257387); `0x10257550` (+0x20 at 0x10257556); `0x10257870` (+0x20 at 0x10257899); `0x102579B0` (+0x20 at 0x10257AA0); `0x10257C80` (+0x20 at 0x10257C83, 0x10257C9B) |
-| `dataSize` | `DMsgHeader` | `0x10257310` (+0x24 at 0x10257390) |
-| `rowCount` | `DMsgHeader` | `0x10257310` (+0x28 at 0x10257348); `0x102575E0` (+0x28 at 0x102575F8); `0x10257870` (+0x28 at 0x10257878); `0x102578B0` (+0x28 at 0x102578B8); `0x102579B0` (+0x28 at 0x10257A44, 0x10257A4D, 0x10257A6F, 0x10257AD8) |
-| `headerWord2c` | `DMsgHeader` | `0x10257310` (+0x2C at 0x10257354) |
+| `version` | `DMsgHeader` | `0x101552D0` (+0x8 at 0x101552E3); `0x10258B10` (+0x8 at 0x10258B90); `0x10258C20` (+0x8 at 0x10258C3B); `0x10258C80` (+0x8 at 0x10258CA2); `0x10258FA0` (+0x8 at 0x10258FBA); `0x10258FE0` (+0x8 at 0x10258FF5); `0x102590E0` (+0x8 at 0x102591AB, 0x102591B2, 0x102591C1, 0x102591F4); `0x10259410` (+0x8 at 0x10259433) |
+| `complementFlag` | `DMsgHeader` | `0x10258A40` (+0xA at 0x10258A45); `0x10258B10` (+0xA at 0x10258B9B); `0x102590E0` (+0xA at 0x10259187, 0x102591E1); `0x10259410` (+0xA at 0x10259423) |
+| `formatKind` | `DMsgHeader` | `0x10258A40` (+0xC at 0x10258A4F); `0x10258FA0` (+0xC at 0x10258FC1, 0x10258FD0); `0x10258FE0` (+0xC at 0x10259000); `0x102590E0` (+0xC at 0x10259154, 0x102591D8); `0x102593B0` (+0xC at 0x102593D1, 0x102593F8) |
+| `formatHigh` | `DMsgHeader` | `0x10258A40` (+0xE at 0x10258A5D); `0x102590E0` (+0xE at 0x1025915F) |
+| `headerWord10` | `DMsgHeader` | `0x10258A40` (+0x10 at 0x10258A6F) |
+| `fileSize` | `DMsgHeader` | `0x10258A40` (+0x14 at 0x10258A93) |
+| `headerSize` | `DMsgHeader` | `0x101552D0` (+0x18 at 0x101552E6); `0x10258A40` (+0x18 at 0x10258A9C); `0x10258B10` (+0x18 at 0x10258BAB); `0x102593B0` (+0x18 at 0x102593EC) |
+| `indexSize` | `DMsgHeader` | `0x10258A40` (+0x1C at 0x10258AA8); `0x10258FA0` (+0x1C at 0x10258FB3); `0x102590E0` (+0x1C at 0x10259169, 0x102591A4); `0x102593B0` (+0x1C at 0x102593E4) |
+| `rowStride` | `DMsgHeader` | `0x10258A40` (+0x20 at 0x10258AB7); `0x10258C80` (+0x20 at 0x10258C86); `0x10258FA0` (+0x20 at 0x10258FC9); `0x102590E0` (+0x20 at 0x102591D0); `0x102593B0` (+0x20 at 0x102593B3, 0x102593CB) |
+| `dataSize` | `DMsgHeader` | `0x10258A40` (+0x24 at 0x10258AC0) |
+| `rowCount` | `DMsgHeader` | `0x10258A40` (+0x28 at 0x10258A78); `0x10258D10` (+0x28 at 0x10258D28); `0x10258FA0` (+0x28 at 0x10258FA8); `0x10258FE0` (+0x28 at 0x10258FE8); `0x102590E0` (+0x28 at 0x10259174, 0x1025917D, 0x1025919F, 0x10259208) |
+| `headerWord2c` | `DMsgHeader` | `0x10258A40` (+0x2C at 0x10258A84) |
 | `unusedHeaderBytes30` | `DMsgHeader` | none |
-| `headerWord32` | `DMsgHeader` | `0x10257310` (+0x32 at 0x1025739C) |
+| `headerWord32` | `DMsgHeader` | `0x10258A40` (+0x32 at 0x10258ACC) |
 | `unusedHeaderBytes34` | `DMsgHeader` | none |
-| `packedSubentryStride` | `DMsgHeader` | `0x102578B0` (+0x3E at 0x102578CC) |
+| `packedSubentryStride` | `DMsgHeader` | `0x10258FE0` (+0x3E at 0x10258FFC) |
 
-Readers decoded: `0x10153B70`, `0x10153C10`, `0x10153EF0`, `0x10154570`, `0x102572E0`, `0x10257310`, `0x102573C0`, `0x102573E0`, `0x102574F0`, `0x10257550`, `0x102575D0`, `0x102575E0`, `0x102577C0`, `0x10257870`, `0x102578B0`, `0x10257980`, `0x102579B0`, `0x10257C80`, `0x10257CE0`. Block copies (a field may move without a displacement read): `0x10154570` at 0x10154636.
+Readers decoded: `0x10155230`, `0x101552D0`, `0x101555B0`, `0x10155C30`, `0x10258A10`, `0x10258A40`, `0x10258AF0`, `0x10258B10`, `0x10258C20`, `0x10258C80`, `0x10258D00`, `0x10258D10`, `0x10258EF0`, `0x10258FA0`, `0x10258FE0`, `0x102590B0`, `0x102590E0`, `0x102593B0`, `0x10259410`. Block copies (a field may move without a displacement read): `0x10155C30` at 0x10155CF6.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-All fixed-width values are little-endian when `version` is `1`. If `version` is neither `1` nor `16`, `0x10257310` byte-swaps the header's numeric fields, `0x102573C0` swaps both words of each directory entry, and `0x102573E0` converts each row. `0x102572E0` complements a byte range only when `complementFlag == 1`; the loader applies it to the directory and rows, not the 64-byte header.
+All fixed-width values are little-endian when `version` is `1`. If `version` is neither `1` nor `16`, `0x10258A40` byte-swaps the header's numeric fields, `0x10258AF0` swaps both words of each directory entry, and `0x10258B10` converts each row. `0x10258A10` complements a byte range only when `complementFlag == 1`; the loader applies it to the directory and rows, not the 64-byte header.
 
-For a normal table, each row begins with a 16-bit field count. Its eight-byte field descriptors begin at row offset `4`; the two bytes between the count and descriptors are skipped by the readers. A descriptor stores a 32-bit payload offset relative to the row and a 32-bit field type. Type `0` is a text field: `0x102574F0` checks that the payload's first 16-bit word is `1` and returns the address 28 bytes after the payload start. `0x102575E0` measures returned text through a NUL byte. The text encoding is unverified by these readers. Type `1` has a 32-bit payload that `0x102573E0` byte-swaps when it converts a row. Other type codes are not decoded by these operations and remain unverified.
+For a normal table, each row begins with a 16-bit field count. Its eight-byte field descriptors begin at row offset `4`; the two bytes between the count and descriptors are skipped by the readers. A descriptor stores a 32-bit payload offset relative to the row and a 32-bit field type. Type `0` is a text field: `0x10258C20` checks that the payload's first 16-bit word is `1` and returns the address 28 bytes after the payload start. `0x10258D10` measures returned text through a NUL byte. The text encoding is unverified by these readers. Type `1` has a 32-bit payload that `0x10258B10` byte-swaps when it converts a row. Other type codes are not decoded by these operations and remain unverified.
 
-When `version == 16`, `0x102579B0` sets the entry-data base to `0x40` and returns without the normal directory, complement, or row-conversion path. The packed lookup at `0x102577C0` uses `entryIndex * packedSubentryStride + fieldIndex` to select an eight-byte reference. Its first word is added to the entry-data base when the second word is nonzero; otherwise the lookup returns its empty-text result.
+When `version == 16`, `0x102590E0` sets the entry-data base to `0x40` and returns without the normal directory, complement, or row-conversion path. The packed lookup at `0x10258EF0` uses `entryIndex * packedSubentryStride + fieldIndex` to select an eight-byte reference. Its first word is added to the entry-data base when the second word is nonzero; otherwise the lookup returns its empty-text result.
 
 This C# sample opens a version-1 resource, applies the complement flag to the directory and rows, walks indexed or fixed-stride entries, and extracts text fields as byte arrays without assigning an encoding.
 
@@ -270,48 +270,48 @@ The sample handles version `1` only. A parser for version `16` must follow the p
 
 ## Readers
 
-The September loader and parser path uses the following routines:
+The loader and parser path uses the following routines:
 
-- `0x10153C10` gates additional resource loads during startup after the language-table setup succeeds.
-- `0x10153B70` requests the seven resource IDs listed in the Description.
-- `0x10153EF0` reads one resource, checks its leading signature, then forwards the buffer.
-- `0x10154570` reads a DMsg-backed localized text resource and consumes its rows.
-- `0x10257980` associates a buffer with a reader and calls the parser.
-- `0x102579B0` selects the header version and prepares the directory or row pointers.
-- `0x10257310` converts selected header words to host byte order.
-- `0x102572E0` complements a byte range when the flag is `1`.
-- `0x102573C0` converts both words of one directory entry.
-- `0x102573E0` converts a row count, field descriptors, and typed payload words.
-- `0x10257C80` calculates a row's file offset and byte size.
-- `0x10257CE0` complements and converts a requested row.
-- `0x10257870` locates an entry row using the directory or fixed stride.
-- `0x102578B0` bounds an entry index and selects the standard or packed field path.
-- `0x102577C0` resolves a packed version-16 text reference.
-- `0x102574F0` checks a text descriptor and returns its string address.
-- `0x102575D0` reads the first row's field count at body offset zero.
-- `0x10257550` finds a variant text field while sizing decoded output.
-- `0x102575E0` computes the decoded text buffer size.
+- `0x101552D0` gates additional resource loads during startup after the language-table setup succeeds.
+- `0x10155230` requests the seven resource IDs listed in the Description.
+- `0x101555B0` reads one resource, checks its leading signature, then forwards the buffer.
+- `0x10155C30` reads a DMsg-backed localized text resource and consumes its rows.
+- `0x102590B0` associates a buffer with a reader and calls the parser.
+- `0x102590E0` selects the header version and prepares the directory or row pointers.
+- `0x10258A40` converts selected header words to host byte order.
+- `0x10258A10` complements a byte range when the flag is `1`.
+- `0x10258AF0` converts both words of one directory entry.
+- `0x10258B10` converts a row count, field descriptors, and typed payload words.
+- `0x102593B0` calculates a row's file offset and byte size.
+- `0x10259410` complements and converts a requested row.
+- `0x10258FA0` locates an entry row using the directory or fixed stride.
+- `0x10258FE0` bounds an entry index and selects the standard or packed field path.
+- `0x10258EF0` resolves a packed version-16 text reference.
+- `0x10258C20` checks a text descriptor and returns its string address.
+- `0x10258D00` reads the first row's field count at body offset zero.
+- `0x10258C80` finds a variant text field while sizing decoded output.
+- `0x10258D10` computes the decoded text buffer size.
 
 <!-- xidats:generated:begin readers -->
-- `0x10153C10`
-- `0x10153B70`
-- `0x10153EF0`
-- `0x10154570`
-- `0x10257980`
-- `0x102579B0`
-- `0x10257310`
-- `0x102572E0`
-- `0x102573C0`
-- `0x102573E0`
-- `0x10257C80`
-- `0x10257CE0`
-- `0x10257870`
-- `0x102578B0`
-- `0x102577C0`
-- `0x102574F0`
-- `0x102575D0`
-- `0x10257550`
-- `0x102575E0`
+- `0x101552D0`
+- `0x10155230`
+- `0x101555B0`
+- `0x10155C30`
+- `0x102590B0`
+- `0x102590E0`
+- `0x10258A40`
+- `0x10258A10`
+- `0x10258AF0`
+- `0x10258B10`
+- `0x102593B0`
+- `0x10259410`
+- `0x10258FA0`
+- `0x10258FE0`
+- `0x10258EF0`
+- `0x10258C20`
+- `0x10258D00`
+- `0x10258C80`
+- `0x10258D10`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -372,9 +372,3 @@ The September loader and parser path uses the following routines:
 
 261 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 9b8b2891232d2272bd1cd4bdaf19f63e9c29b403172aaf33bcf259defbad3d2c -->

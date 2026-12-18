@@ -19,8 +19,8 @@ The fourth file (id `95`, 40,960 bytes) consists of eight consecutive 5,120-byte
 
 **Identification.** Both shapes are identified.
 
-- **File 95 (`ROM/314/89`) is item data** with the [ItemInfo](ItemInfo.md) record layout. Localized row 47 selects DAT 95 in all four languages, and the item cache uses that row for items `0xEFF8` to `0xEFFF` (`ItemCacheRecord::SetPendingRecordData`, September `0x1015CCC0`). It reads one `0x1400`-byte record at `0x1400 × (itemId − 0xEFF8)` and decodes every byte by rotating it right by 5 bits, as on the ItemInfo page and in xi-tinkerer (AGPL-3.0). Decoded that way, the `blockTag` bytes below become item ids `0xEFF8` to `0xEFFF`, one per block, so the eight blocks are still-encoded item records and the field notes for that shape describe encoded bytes.
-- **Files 67623, 67627 and 67628 are zone event files** with the [ZoneEvents](ZoneEvents.md) layout: event files `2012`, `2016` and `2017` through the event-file read routine (`0x100AEB80`), which are zone overlays 1012, 1016 and 1017 (Meeble Burrows areas). The "section tags" are actor references; the one byte that differs between the files is part of the actor id's zone field (`0x3F4`, `0x3F8`, `0x3F9`), and section 29's `0x7FFFFFF0` is the local player. All 30 NPC ids per file are in [LandSandBoat](https://github.com/LandSandBoat/server)'s NPC list (GPL-3.0) for those overlays, and FFXIDat's `defs.csv` (AGPL-3.0) lists the paths as event DATs.
+- **File 95 (`ROM/314/89`) is item data** with the [ItemInfo](ItemInfo.md) record layout. Localized row 47 selects DAT 95 in all four languages, and the item cache uses that row for items `0xEFF8` to `0xEFFF` (`ItemCacheRecord::SetPendingRecordData`, `0x1015E380`). It reads one `0x1400`-byte record at `0x1400 × (itemId − 0xEFF8)` and decodes every byte by rotating it right by 5 bits, as on the ItemInfo page and in xi-tinkerer (AGPL-3.0). Decoded that way, the `blockTag` bytes below become item ids `0xEFF8` to `0xEFFF`, one per block, so the eight blocks are still-encoded item records and the field notes for that shape describe encoded bytes.
+- **Files 67623, 67627 and 67628 are zone event files** with the [ZoneEvents](ZoneEvents.md) layout: event files `2012`, `2016` and `2017` through the event-file read routine (`0x100AEC70`), which are zone overlays 1012, 1016 and 1017 (Meeble Burrows areas). The "section tags" are actor references; the one byte that differs between the files is part of the actor id's zone field (`0x3F4`, `0x3F8`, `0x3F9`), and section 29's `0x7FFFFFF0` is the local player. All 30 NPC ids per file are in [LandSandBoat](https://github.com/LandSandBoat/server)'s NPC list (GPL-3.0) for those overlays, and FFXIDat's `defs.csv` (AGPL-3.0) lists the paths as event DATs.
 
 Field notes below that say no listed reader reads a field refer to this page's own reader list, which is still empty.
 
@@ -187,7 +187,7 @@ static void ParseMisc1F(string path)
 
 ## Readers
 
-See **Identification** in the Description: the item cache (`0x1015CCC0`) reads file 95, and the event-data readers on [ZoneEvents](ZoneEvents.md) read the three event files. They are not yet in the generated reader list.
+See **Identification** in the Description: the item cache (`0x1015E380`) reads file 95, and the event-data readers on [ZoneEvents](ZoneEvents.md) read the three event files. They are not yet in the generated reader list.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -203,8 +203,3 @@ _No reader functions documented yet._
 | 67627 | `ROM/288/38.DAT` | 10220 | unknown |
 | 67628 | `ROM/288/39.DAT` | 10220 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-

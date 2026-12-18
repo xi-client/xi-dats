@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `10047` files, ids `0..109133` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 10047 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00`<br>`0x1003FCD0`<br>`0x1003FCE0`<br>`0x1003FCF0`<br>`0x1003FD70`<br>`0x1003FDA0`<br>`0x1003FEE0`<br>`0x10040670`<br>`0x10075520` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0`<br>`0x1003FCD0`<br>`0x1003FCE0`<br>`0x1003FCF0`<br>`0x1003FD70`<br>`0x1003FDA0`<br>`0x1003FEE0`<br>`0x10040670`<br>`0x10075610` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-Type `0x1F` is a geometry chunk inside a Resource DAT container. The client loads the requested resource through `0x100731B0`, walks its chunks through `0x10073430`, and selects this type through `0x10071270`. Initialization resolves texture references, computes a bounding radius from positions, and copies the vertices into a graphics buffer. The rendering path draws triangles using the stored group counts.
+Type `0x1F` is a geometry chunk inside a Resource DAT container. The client loads the requested resource through `0x100732A0`, walks its chunks through `0x10073520`, and selects this type through `0x10071360`. Initialization resolves texture references, computes a bounding radius from positions, and copies the vertices into a graphics buffer. The rendering path draws triangles using the stored group counts.
 
 A file in this page's catalogue contains at least one such chunk; it is not a flat array of type-`0x1F` records, and its first chunk need not be type `0x1F`. There are 10,047 catalogue file IDs. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game subsystem requests each file and when is unverified.
 
@@ -64,19 +64,19 @@ There are `n` texture references from the calculated reference start and `3 * tr
 
 ## Fields
 
-The all-file census below measures each declared fixed header field over every type-`0x1F` chunk and measures the variable tail as bytes from payload offset `8` to the end of each payload. The mode-dependent group-count, reference, and vertex fields are documented from the September readers and real file layout; their individual value distributions are unverified because the census byte stream does not assign those changing offsets to separate fields. Values in the byte-stream census are not ranges for any one of those semantic fields.
+The all-file census below measures each declared fixed header field over every type-`0x1F` chunk and measures the variable tail as bytes from payload offset `8` to the end of each payload. The mode-dependent group-count, reference, and vertex fields are documented from the readers and real file layout; their individual value distributions are unverified because the census byte stream does not assign those changing offsets to separate fields. Values in the byte-stream census are not ranges for any one of those semantic fields.
 
 ### header_tag
 
-Four bytes at chunk offset `0`. `0x10071E00` copies them as part of the complete chunk; `0x10073430` selects chunk type from the word at `+4` and does not use this tag to dispatch. The all-file census classifies the four-byte value as widely variable. Observed element range from `32` (`0x20`) to `127` (`0x7F`), across `5,137` distinct values. Its most common values are `67702020` (`2,134`), `70702020` (`1,872`), and `676C3031` (`1,108`). The meaning of individual tags is unverified.
+Four bytes at chunk offset `0`. `0x10071EF0` copies them as part of the complete chunk; `0x10073520` selects chunk type from the word at `+4` and does not use this tag to dispatch. The all-file census classifies the four-byte value as widely variable. Observed element range from `32` (`0x20`) to `127` (`0x7F`), across `5,137` distinct values. Its most common values are `67702020` (`2,134`), `70702020` (`1,872`), and `676C3031` (`1,108`). The meaning of individual tags is unverified.
 
 ### type_and_length
 
-Little-endian word at chunk offset `4`. `0x10073430` selects the type from bits `0..6`; for this page the value is `31` (`0x1F`). That reader and `0x10071E00` calculate the total chunk length from bits `7..25` as `((word >> 7) & 0x7FFFF) * 16`; the length includes the 16-byte header. These operations do not use bits `26..31`. The all-file census classifies the full word as widely variable. Observed values range from `1183` (`0x49F`) to `2915615` (`0x2C7D1F`), across `404` distinct values. Observed values include `7327` (`25,226` chunks), `2207` (`10,790`), `14239` (`4,573`), `111007` (`2,960`), and `55711` (`2,672`). These are full-word values, not decoded chunk lengths.
+Little-endian word at chunk offset `4`. `0x10073520` selects the type from bits `0..6`; for this page the value is `31` (`0x1F`). That reader and `0x10071EF0` calculate the total chunk length from bits `7..25` as `((word >> 7) & 0x7FFFF) * 16`; the length includes the 16-byte header. These operations do not use bits `26..31`. The all-file census classifies the full word as widely variable. Observed values range from `1183` (`0x49F`) to `2915615` (`0x2C7D1F`), across `404` distinct values. Observed values include `7327` (`25,226` chunks), `2207` (`10,790`), `14239` (`4,573`), `111007` (`2,960`), and `55711` (`2,672`). These are full-word values, not decoded chunk lengths.
 
 ### header_extension
 
-Eight bytes at chunk offset `8`. `0x10071E00` copies them as part of the complete chunk; the listed type-`0x1F` readers do not interpret them. The all-file census classifies the array as always zero. Its bytes are all zero in every record. Their meanings are unverified.
+Eight bytes at chunk offset `8`. `0x10071EF0` copies them as part of the complete chunk; the listed type-`0x1F` readers do not interpret them. The all-file census classifies the array as always zero. Its bytes are all zero in every record. Their meanings are unverified.
 
 ### packed_radius_mode
 
@@ -104,7 +104,7 @@ Unsigned 16-bit triangle count at payload offset `8 + 2*i` for group index `i`, 
 
 ### texture_reference
 
-A 16-byte texture reference at the calculated reference start. `0x1003FEE0` passes each entry to `0x10075520`; that resolver compares bytes `8..15` during its fallback search and replaces the first four bytes with a runtime reference. Do not treat the entry as a NUL-terminated string or retain the overwritten runtime pointer as an on-disk ID. Its individual value distribution and the namespace represented by its two halves are unverified; the all-file byte census covers its bytes together with the other mode-dependent regions.
+A 16-byte texture reference at the calculated reference start. `0x1003FEE0` passes each entry to `0x10075610`; that resolver compares bytes `8..15` during its fallback search and replaces the first four bytes with a runtime reference. Do not treat the entry as a NUL-terminated string or retain the overwritten runtime pointer as an on-disk ID. Its individual value distribution and the namespace represented by its two halves are unverified; the all-file byte census covers its bytes together with the other mode-dependent regions.
 
 ### position_x
 
@@ -144,7 +144,7 @@ Float at vertex offset `32`, the V texture coordinate. `0x1003FEE0` copies it un
 
 ### value
 
-Byte in the mode-dependent payload stream starting at payload offset `8`. `0x10071E00` copies the complete chunk, while `0x1003FEE0`, `0x10040670`, and `0x10075520` use the field-specific offsets described above. The all-file census classifies this byte view as contiguous. Observed values range from `0` to `255` (`0xFF`), with `256` distinct values. Observed values include `0` (`144,923,551` bytes), `128` (`41,766,492`), `63` (`26,025,533`), `62` (`11,550,679`), and `191` (`10,425,209`). This aggregate is not a value range for an individual count, reference, or vertex field.
+Byte in the mode-dependent payload stream starting at payload offset `8`. `0x10071EF0` copies the complete chunk, while `0x1003FEE0`, `0x10040670`, and `0x10075610` use the field-specific offsets described above. The all-file census classifies this byte view as contiguous. Observed values range from `0` to `255` (`0xFF`), with `256` distinct values. Observed values include `0` (`144,923,551` bytes), `128` (`41,766,492`), `63` (`26,025,533`), `62` (`11,550,679`), and `191` (`10,425,209`). This aggregate is not a value range for an individual count, reference, or vertex field.
 
 ## Census
 
@@ -180,16 +180,16 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `header_tag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `type_and_length` | `ResourceChunkHeader` | `0x1003FDA0` (+0x4 at 0x1003FE1C, 0x1003FE28, 0x1003FE5D, 0x1003FE67); `0x10040670` (+0x4 at 0x1004067C, 0x100407C4, 0x10040A76, 0x10040B36); `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `header_extension` | `ResourceChunkHeader` | `0x1003FDA0` (+0x8 at 0x1003FE33, 0x1003FE3F, 0x1003FE6E, 0x1003FE7A); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
-| `packed_radius_mode` | `Chunk1FPayloadHeader` | `0x100731B0` (+0x10 from the chunk start at 0x100731EE) |
+| `type_and_length` | `ResourceChunkHeader` | `0x1003FDA0` (+0x4 at 0x1003FE1C, 0x1003FE28, 0x1003FE5D, 0x1003FE67); `0x10040670` (+0x4 at 0x1004067C, 0x100407C4, 0x10040A76, 0x10040B36); `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `header_extension` | `ResourceChunkHeader` | `0x1003FDA0` (+0x8 at 0x1003FE33, 0x1003FE3F, 0x1003FE6E, 0x1003FE7A); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| `packed_radius_mode` | `Chunk1FPayloadHeader` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE) |
 | `initialization_flags` | `Chunk1FPayloadHeader` | none |
-| `reference_count` | `Chunk1FPayloadHeader` | `0x1003FDA0` (+0x4 at 0x1003FE1C, 0x1003FE28, 0x1003FE5D, 0x1003FE67); `0x10040670` (+0x4 at 0x1004067C, 0x100407C4, 0x10040A76, 0x10040B36); `0x10071270` (+0x14 from the chunk start at 0x1007187A); `0x10071E00` (+0x4 at 0x10071E08); `0x100731B0` (+0x14 from the chunk start at 0x100731D1); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623); `0x10073430` (+0x14 from the chunk start at 0x10073508, 0x10073606) |
-| `additional_group_count` | `Chunk1FPayloadHeader` | `0x10071270` (+0x15 from the chunk start at 0x100718BB); `0x100731B0` (+0x15 from the chunk start at 0x1007328C) |
-| `triangle_count` | `Chunk1FPayloadHeader` | `0x10071270` (+0x16 from the chunk start at 0x100718A3, 0x1007190B) |
+| `reference_count` | `Chunk1FPayloadHeader` | `0x1003FDA0` (+0x4 at 0x1003FE1C, 0x1003FE28, 0x1003FE5D, 0x1003FE67); `0x10040670` (+0x4 at 0x1004067C, 0x100407C4, 0x10040A76, 0x10040B36); `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x100732A0` (+0x14 from the chunk start at 0x100732C1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10073520` (+0x14 from the chunk start at 0x100735F8, 0x100736F6) |
+| `additional_group_count` | `Chunk1FPayloadHeader` | `0x10071360` (+0x15 from the chunk start at 0x100719AB); `0x100732A0` (+0x15 from the chunk start at 0x1007337C) |
+| `triangle_count` | `Chunk1FPayloadHeader` | `0x10071360` (+0x16 from the chunk start at 0x10071993, 0x100719FB) |
 | `value` | `Chunk1FPayloadByte` | offset 0: not matched (every plain register read would match) |
 
-Readers decoded: `0x1003FCD0`, `0x1003FCE0`, `0x1003FCF0`, `0x1003FD70`, `0x1003FDA0`, `0x1003FEE0`, `0x10040670`, `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`, `0x10075520`. Block copies (a field may move without a displacement read): `0x1003FEE0` at 0x1003FF70, 0x10040182, 0x10040189, `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x1003FCD0`, `0x1003FCE0`, `0x1003FCF0`, `0x1003FD70`, `0x1003FDA0`, `0x1003FEE0`, `0x10040670`, `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`, `0x10075610`. Block copies (a field may move without a displacement read): `0x1003FEE0` at 0x1003FF70, 0x10040182, 0x10040189, `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -273,10 +273,10 @@ The group-count address remains at payload offset `8` even when a mode-specific 
 
 ## Readers
 
-- `0x100731B0` loads a requested Resource DAT when it is not already cached.
-- `0x10073430` walks chunks and builds the resource hierarchy.
-- `0x10071270` dispatches selector `31` to the type-`0x1F` resource.
-- `0x10071E00` copies the complete chunk using its encoded byte length.
+- `0x100732A0` loads a requested Resource DAT when it is not already cached.
+- `0x10073520` walks chunks and builds the resource hierarchy.
+- `0x10071360` dispatches selector `31` to the type-`0x1F` resource.
+- `0x10071EF0` copies the complete chunk using its encoded byte length.
 - `0x1003FCD0` extracts the packed radius by shifting the 16-bit word right four bits.
 - `0x1003FCE0` returns the group-count region at payload offset `8`.
 - `0x1003FCF0` calculates the reference-region address from the mode and counts.
@@ -284,13 +284,13 @@ The group-count address remains at payload offset `8` even when a mode-specific 
 - `0x1003FDA0` computes half the diagonal of the vertex position bounding box.
 - `0x1003FEE0` checks the mode, initializes references, radius and vertex storage, and sets initialization flags.
 - `0x10040670` draws triangle groups using the count table and rendering flags.
-- `0x10075520` resolves a 16-byte texture entry into a runtime reference.
+- `0x10075610` resolves a 16-byte texture entry into a runtime reference.
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 - `0x1003FCD0`
 - `0x1003FCE0`
 - `0x1003FCF0`
@@ -298,7 +298,7 @@ The group-count address remains at payload offset `8` even when a mode-specific 
 - `0x1003FDA0`
 - `0x1003FEE0`
 - `0x10040670`
-- `0x10075520`
+- `0x10075610`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -359,9 +359,3 @@ The group-count address remains at payload offset `8` even when a mode-specific 
 
 9997 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked a88ca0951adcd8b00b8a9b07c1a11adbd6c72598b00d60ed94b64414873983c7 -->

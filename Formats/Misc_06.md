@@ -49,7 +49,3 @@ _No reader functions documented yet._
 | 55797 | `ROM/332/48.DAT` | 1228800 | unknown |
 | 56217 | `ROM/332/48.DAT` | 1228800 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

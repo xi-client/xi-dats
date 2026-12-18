@@ -19,9 +19,9 @@ Chunk types `0x00`, `0x01` occur in every one of these 82518 files (measured; me
 
 ## Description
 
-The chunks of a file are not a flat list but a nested tree. The facts below come from ffximain's zone and texture notes for the September client.
+The chunks of a file are not a flat list but a nested tree. The facts below come from ffximain's zone and texture notes.
 
-- **Walk.** The parser (`0x10073430`) creates one resource node per 16-byte chunk header, choosing the node's class from the type in the low seven bits (`0x10071270`), and links each node as a child of the scope that is currently open. It keeps those open scopes on a stack of its own. Nodes of type `0x01` are roots: the file loader keeps them in a list and searches it when a file ID is requested again. The walk ends only when it reaches the closing chunk of the root scope; it has no other bound, either on the buffer length or on the nesting depth.
+- **Walk.** The parser (`0x10073520`) creates one resource node per 16-byte chunk header, choosing the node's class from the type in the low seven bits (`0x10071360`), and links each node as a child of the scope that is currently open. It keeps those open scopes on a stack of its own. Nodes of type `0x01` are roots: the file loader keeps them in a list and searches it when a file ID is requested again. The walk ends only when it reaches the closing chunk of the root scope; it has no other bound, either on the buffer length or on the nesting depth.
 - **Decode order.** After the walk, the root's children are decoded in three passes. Pass 1 decodes types `0x58`, `0x3D`, `0x20`, `0x5D`, `0x1B` and `0x18`; pass 2 adds the zone mesh type `0x2E`; pass 3 decodes everything not yet decoded, which includes the zone layout type `0x1C`. Decoding is the node class's own registration slot, so textures (types `0x20`, `0x1B`, `0x5D`) are registered before the meshes and layouts that name them.
 - **Parent and grandparent.** Code can look up a chunk's ancestors. For example, a texture is marked as a system effect texture when its parent resource's four-character tag is `effe` and its grandparent's is `syst`.
 
@@ -72,7 +72,3 @@ Which chunk type closes a scope is not stated in those notes. ffximain's type re
 ## Sources
 
 - [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (chunk walk, scope stack and decode passes) and `docs/systems/textures.md` (the `effe`/`syst` ancestor test).
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

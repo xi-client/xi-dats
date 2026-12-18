@@ -11,7 +11,7 @@
 
 ## Description
 
-This group contains 33 DAT files with the four-byte ASCII tag `none` at offset 0. Each file has a 32-byte header followed by 32-byte records. The header's remaining 28 bytes are zero in every file. Each record contains 28 bytes of NUL-terminated ASCII text, followed by a little-endian 32-bit value; 107 records have an empty text field. These bytes describe the files, but their game purpose and the meaning of the record values are unverified. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. No September reader is identified for this group, so who requests them and when is unverified.
+This group contains 33 DAT files with the four-byte ASCII tag `none` at offset 0. Each file has a 32-byte header followed by 32-byte records. The header's remaining 28 bytes are zero in every file. Each record contains 28 bytes of NUL-terminated ASCII text, followed by a little-endian 32-bit value; 107 records have an empty text field. These bytes describe the files, but their game purpose and the meaning of the record values are unverified. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. No reader is identified for this group, so who requests them and when is unverified.
 
 ## Layout
 
@@ -76,7 +76,7 @@ Reads in listed readers: no reader functions are listed for this page yet.
 
 ## Reading / Unpacking
 
-Read the first four bytes as the ASCII group tag, then read the remaining 28 bytes of the header. Starting at offset 0x20, read each record as 28 text bytes followed by a little-endian `uint32_t`; all 33 files have lengths that fit this layout. No September reader is identified to establish whether the client applies compression, encryption, or another transformation, so those behaviors are unverified. This sample parses the real file `ROM/216/50.DAT` while preserving each text field as bytes because its client meaning is unknown.
+Read the first four bytes as the ASCII group tag, then read the remaining 28 bytes of the header. Starting at offset 0x20, read each record as 28 text bytes followed by a little-endian `uint32_t`; all 33 files have lengths that fit this layout. No reader is identified to establish whether the client applies compression, encryption, or another transformation, so those behaviors are unverified. This sample parses the real file `ROM/216/50.DAT` while preserving each text field as bytes because its client meaning is unknown.
 
 ```csharp
 using var reader = new BinaryReader(File.OpenRead("ROM/216/50.DAT"));
@@ -102,7 +102,7 @@ while (reader.BaseStream.Position < reader.BaseStream.Length)
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader function is identified for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The code that might request them and their load timing remain unverified.
+No reader function is identified for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The code that might request them and their load timing remain unverified.
 
 ## Files
 
@@ -143,9 +143,3 @@ No September reader function is identified for this group. The catalogue marks n
 | 67942 | `ROM/373/60.DAT` | 27616 | unknown |
 | 67943 | `ROM/376/31.DAT` | 27616 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 2bc56b78e465083b8590a2456ab36b81acfff29cc8b3ed439abd7955db0ceeb5 -->

@@ -6,7 +6,7 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `18` files, ids `6245..85316` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 18 / seen-unexplained 0` |
-| **Readers** | `0x1008A890`<br>`0x10096250`<br>`0x10096220` |
+| **Readers** | `0x1008A980`<br>`0x10096340`<br>`0x10096310` |
 <!-- xidats:generated:end info -->
 
 ## Description
@@ -18,10 +18,10 @@ offset-table container documented for the localized message resources: a four-by
 XOR-encoded table of little-endian record-start offsets, and XOR-encoded record bytes. After
 decoding, the records contain Shift-JIS text with inline control bytes.
 
-No September loader that selects these file ids is established, and no client load of them is
+No loader that selects these file ids is established, and no client load of them is
 recorded; their game purpose, the request that reads them, and the meaning of the inline control
 bytes remain unverified. The container transform and accessors below are documented from the
-September routines that implement them, independently of that missing load path.
+routines that implement them, independently of that missing load path.
 
 ## Layout
 
@@ -50,14 +50,14 @@ four-byte prefix; this equality holds in all 18 files. Because the first byte is
 byte of that count, the page name's `0xF8` identifies a length residue, not a type code. The census
 finds 18 distinct three-byte values and element values from `0` to `253` (`0xFD`).
 
-No listed reader reads these three bytes as a count: `0x1008A890` tests only byte 3 and receives
-the buffer length from its caller, while `0x10096250` and `0x10096220` start at offset `4`. The
+No listed reader reads these three bytes as a count: `0x1008A980` tests only byte 3 and receives
+the buffer length from its caller, while `0x10096340` and `0x10096310` start at offset `4`. The
 parser uses the equality as an input consistency check.
 
 ### `descrambleMarker`
 
-The byte at offset `3` is `16 (0x10)` in all 18 files. September `0x1008A890` reads it at
-`0x1008A895`: when it is `0x10`, the routine XORs every byte from offset `4` to the supplied length
+The byte at offset `3` is `16 (0x10)` in all 18 files. `0x1008A980` reads it at
+`0x1008A985`: when it is `0x10`, the routine XORs every byte from offset `4` to the supplied length
 with `0x80`, then writes zero back to offset `3`. Any other value leaves the buffer unchanged. This
 is reversible byte obfuscation, not compression.
 
@@ -66,8 +66,8 @@ is reversible byte obfuscation, not compression.
 A variable-length array of little-endian `uint32_t` values in the decoded tail, beginning at file
 offset `4`. The first entry is the byte length of the table, so the table holds `firstOffset / 4`
 entries and describes that many records. Every entry is a byte offset relative to the address at
-file offset `4`. `0x10096250` reads the first entry and returns `(firstOffset - 4) / 4`, the
-greatest valid record index; a null buffer returns `-1`. `0x10096220` rejects a negative signed
+file offset `4`. `0x10096340` reads the first entry and returns `(firstOffset - 4) / 4`, the
+greatest valid record index; a null buffer returns `-1`. `0x10096310` rejects a negative signed
 16-bit index or an index above that result, reads the selected entry, and returns `file + 4 + entry`.
 
 Decoding all 18 files yields `171,537` entries. Every table length is a positive multiple of four,
@@ -80,7 +80,7 @@ variable tail, in addition to the fixed-prefix census.
 The byte spans after the decoded offset table. Record `i` begins at
 `file + 4 + recordStartOffsets[i]`; the next entry gives its end, and the last record runs to the
 end of the file. Two files contain a record of `2` bytes; the longest record is `1,479` bytes.
-`0x10096220` returns a pointer to the selected record bytes, and `0x1008A890` descrambles them
+`0x10096310` returns a pointer to the selected record bytes, and `0x1008A980` descrambles them
 together with the table when the marker is `0x10`.
 
 The decoded spans in these files contain Shift-JIS text plus inline control bytes. The client code
@@ -108,16 +108,16 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `payloadByteCountLe` | `MiscF8Header` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `MiscF8Header` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `MiscF8Header` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A890`, `0x10096220`, `0x10096250`. No listed reader contains a block copy.
+Readers decoded: `0x1008A980`, `0x10096310`, `0x10096340`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
 Read the four-byte prefix without descrambling it. When byte `3` is `0x10`, XOR every byte from
 offset `4` to the end of the file with `0x80` and clear the marker in memory, matching
-`0x1008A890`. Read `firstOffset` as a little-endian 32-bit value at offset `4` after decoding; the
+`0x1008A980`. Read `firstOffset` as a little-endian 32-bit value at offset `4` after decoding; the
 table has `firstOffset / 4` entries. Entry `i` at offset `4 + 4*i` is relative to the address at
 offset `4`, so record `i` starts at absolute file position `4 + entry`. The next entry bounds it,
 and the final record ends at the file length.
@@ -186,16 +186,16 @@ Console.WriteLine(ReadMiscF8(args[0]).Count);
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A890`
-- `0x10096250`
-- `0x10096220`
+- `0x1008A980`
+- `0x10096340`
+- `0x10096310`
 <!-- xidats:generated:end readers -->
 
-- `0x1008A890` checks the descramble marker, XORs bytes after the four-byte prefix, and clears the
+- `0x1008A980` checks the descramble marker, XORs bytes after the four-byte prefix, and clears the
   marker.
-- `0x10096250` derives the greatest valid record index from the first decoded offset; a null buffer
+- `0x10096340` derives the greatest valid record index from the first decoded offset; a null buffer
   returns `-1`.
-- `0x10096220` bounds-checks a signed 16-bit record index and returns the corresponding record
+- `0x10096310` bounds-checks a signed 16-bit record index and returns the corresponding record
   pointer.
 
 These are the generic container routines. No listed reader is tied to a load of these 18 file ids,
@@ -225,9 +225,3 @@ so the loader and load timing remain unverified.
 | 56421 | `ROM/179/71.DAT` | 1073148 | unknown |
 | 85316 | `ROM/315/106.DAT` | 760828 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 37f4afd35d0c4b185fc922bd6794dd6e9bee28879900724b85600b577da892f2 -->

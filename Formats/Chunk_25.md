@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `302` files, ids `512..102487` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 302 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-Type `0x25` chunks occur inside Resource DAT files. When a resource DAT is requested, `0x100731B0` obtains its bytes and passes them to `0x10073430`, which walks the chunk chain and dispatches each chunk through `0x10071270`. The dispatcher has a dedicated type-`0x25` case; the object's copy slot at `0x10071E00` preserves the complete chunk unchanged.
+Type `0x25` chunks occur inside Resource DAT files. When a resource DAT is requested, `0x100732A0` obtains its bytes and passes them to `0x10073520`, which walks the chunk chain and dispatches each chunk through `0x10071360`. The dispatcher has a dedicated type-`0x25` case; the object's copy slot at `0x10071EF0` preserves the complete chunk unchanged.
 
 The catalogue contains 302 files with this chunk type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game subsystem requests them and when is unverified. The payload's purpose is also unverified because the identified reader copies it without interpreting it.
 
@@ -40,19 +40,19 @@ The on-disk header is 16 bytes. `typeAndLength` is a little-endian word: `type =
 
 ### headerTag
 
-Four bytes at chunk offset `0x00`. The type-`0x25` reader does not inspect these bytes; `0x10071E00` copies them with the complete chunk. Across all 355 type-`0x25` chunks in the catalogue, the census found 117 distinct four-byte values, with element values from `0x20` to `0x7A`. The most common values were `6D703120` (26 chunks), `6D6F7270` (22), and `726E6720` (21). Their meaning is unverified.
+Four bytes at chunk offset `0x00`. The type-`0x25` reader does not inspect these bytes; `0x10071EF0` copies them with the complete chunk. Across all 355 type-`0x25` chunks in the catalogue, the census found 117 distinct four-byte values, with element values from `0x20` to `0x7A`. The most common values were `6D703120` (26 chunks), `6D6F7270` (22), and `726E6720` (21). Their meaning is unverified.
 
 ### typeAndLength
 
-Little-endian 32-bit word at chunk offset `0x04`. `0x10071270` uses its low seven bits to select type `0x25` and its bits `7..25` to size the resource object; `0x10073430` uses those same bits to advance through the chunk chain; `0x10071E00` uses them as the number of bytes to copy. The encoded length includes the 16-byte header. The high six bits are copied but are not used by these readers. Across all 355 chunks the word had 101 values, from `2213` (`0x8A5`) to `1204901` (`0x1262A5`); the most common were `4773` (`0x12A5`, 22 chunks), `66981` (`0x105A5`, 21), and `76069` (`0x12925`, 18).
+Little-endian 32-bit word at chunk offset `0x04`. `0x10071360` uses its low seven bits to select type `0x25` and its bits `7..25` to size the resource object; `0x10073520` uses those same bits to advance through the chunk chain; `0x10071EF0` uses them as the number of bytes to copy. The encoded length includes the 16-byte header. The high six bits are copied but are not used by these readers. Across all 355 chunks the word had 101 values, from `2213` (`0x8A5`) to `1204901` (`0x1262A5`); the most common were `4773` (`0x12A5`, 22 chunks), `66981` (`0x105A5`, 21), and `76069` (`0x12925`, 18).
 
 ### headerExtension
 
-Eight bytes at chunk offset `0x08`. `0x10071E00` copies them with the chunk; the type-`0x25` path does not interpret the source bytes. The `+8` accesses in `0x10073430` are to linked resource nodes, not this on-disk header. All eight bytes were zero in each of the 355 chunks. Any meaning beyond these copied zero bytes is unverified.
+Eight bytes at chunk offset `0x08`. `0x10071EF0` copies them with the chunk; the type-`0x25` path does not interpret the source bytes. The `+8` accesses in `0x10073520` are to linked resource nodes, not this on-disk header. All eight bytes were zero in each of the 355 chunks. Any meaning beyond these copied zero bytes is unverified.
 
 ### payloadByte
 
-One byte at a time from chunk offset `0x10` through `chunkLength - 1`. `0x10071E00` copies these bytes with the full chunk, and the listed readers do not parse individual payload bytes. The census unit is a byte, not a client record: it covered 3,637,328 bytes from all 355 chunks, found all 256 byte values (`0..255`), and most often found `0` (1,122,332 bytes), `0x80` (329,242), and `0x3F` (213,154). The payload's internal structure and meaning are unverified.
+One byte at a time from chunk offset `0x10` through `chunkLength - 1`. `0x10071EF0` copies these bytes with the full chunk, and the listed readers do not parse individual payload bytes. The census unit is a byte, not a client record: it covered 3,637,328 bytes from all 355 chunks, found all 256 byte values (`0..255`), and most often found `0` (1,122,332 bytes), `0x80` (329,242), and `0x3F` (213,154). The payload's internal structure and meaning are unverified.
 
 ## Census
 
@@ -82,11 +82,11 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `headerTag` | `Chunk25Header` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `Chunk25Header` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `headerExtension` | `Chunk25Header` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `typeAndLength` | `Chunk25Header` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `headerExtension` | `Chunk25Header` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `payloadByte` | `Chunk25PayloadByte` | offset 0: not matched (every plain register read would match) |
 
-Readers decoded: `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -130,16 +130,16 @@ static class Chunk25Reader
 
 The verified resource path is:
 
-- `0x100731B0` obtains the bytes of a requested DAT and passes them to the resource parser.
-- `0x10073430` walks the chunk chain and dispatches each chunk by its type.
-- `0x10071270` selects the type-`0x25` resource object.
-- `0x10071E00` copies the declared chunk length, including the header, unchanged.
+- `0x100732A0` obtains the bytes of a requested DAT and passes them to the resource parser.
+- `0x10073520` walks the chunk chain and dispatches each chunk by its type.
+- `0x10071360` selects the type-`0x25` resource object.
+- `0x10071EF0` copies the declared chunk length, including the header, unchanged.
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -200,7 +200,3 @@ The verified resource path is:
 
 252 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

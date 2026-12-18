@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `33959` files, ids `1300..109399` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 33959 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-Type `0x45` chunks occur inside Resource DAT files. The load path at `0x100731B0` reads a requested DAT and passes it to `0x10073430`, which walks the chunk chain and sends each chunk to `0x10071270`. The dispatcher has no dedicated case for `0x45`, so it creates a generic resource entry and passes the chunk to `0x10071E00`, which copies the declared bytes unchanged. The catalogue lists 33,959 files containing this type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game subsystem requests them and when is unverified.
+Type `0x45` chunks occur inside Resource DAT files. The load path at `0x100732A0` reads a requested DAT and passes it to `0x10073520`, which walks the chunk chain and sends each chunk to `0x10071360`. The dispatcher has no dedicated case for `0x45`, so it creates a generic resource entry and passes the chunk to `0x10071EF0`, which copies the declared bytes unchanged. The catalogue lists 33,959 files containing this type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game subsystem requests them and when is unverified.
 
 ## Layout
 
@@ -39,19 +39,19 @@ The census covers all 34,749 type-`0x45` chunks in the 33,959 catalogued files.
 
 ### header_tag
 
-Four bytes at chunk offset `0x00`. The census found `inf1` 32 times, `inf2` 6 times, `inf3` 3 times, `info` 34,669 times and `moun` 39 times. `0x10071E00` copies these bytes with the chunk; their meaning and any later use are unverified.
+Four bytes at chunk offset `0x00`. The census found `inf1` 32 times, `inf2` 6 times, `inf3` 3 times, `info` 34,669 times and `moun` 39 times. `0x10071EF0` copies these bytes with the chunk; their meaning and any later use are unverified.
 
 ### type_and_length
 
-The little-endian word at offset `0x04` is `325 (0x145)` in every chunk. `0x10071270` masks bits `0..6` to select the resource type and uses bits `7..25` to size its allocation. `0x10073430` uses the same length bits to advance to the next chunk, and `0x10071E00` uses them to determine the copy length. The value selects type `0x45` and a total size of 32 bytes, in units of 16 bytes. The meaning of bits `26..31` is unverified.
+The little-endian word at offset `0x04` is `325 (0x145)` in every chunk. `0x10071360` masks bits `0..6` to select the resource type and uses bits `7..25` to size its allocation. `0x10073520` uses the same length bits to advance to the next chunk, and `0x10071EF0` uses them to determine the copy length. The value selects type `0x45` and a total size of 32 bytes, in units of 16 bytes. The meaning of bits `26..31` is unverified.
 
 ### header_extension
 
-Eight bytes at offset `0x08`, all zero in the census. `0x10071E00` copies them with the chunk; their meaning and any later use are unverified.
+Eight bytes at offset `0x08`, all zero in the census. `0x10071EF0` copies them with the chunk; their meaning and any later use are unverified.
 
 ### body_bytes
 
-The 16 bytes following the header are copied unchanged by `0x10071E00`. The census found 434 distinct byte sequences, with individual bytes ranging from 0 to 255. The three most common sequences are `FFFFFFFFFF007DFFFFFFFFFFFFFFFFFF` (8,132), `FF0101FFFFFFFFFFFFFFFFFFFFFFFFFF` (3,131), and `FFFFFFFFFFFFFFFFFF02FFFFFFFFFFFF` (2,509). Their internal structure, meaning and any later use are unverified.
+The 16 bytes following the header are copied unchanged by `0x10071EF0`. The census found 434 distinct byte sequences, with individual bytes ranging from 0 to 255. The three most common sequences are `FFFFFFFFFF007DFFFFFFFFFFFFFFFFFF` (8,132), `FF0101FFFFFFFFFFFFFFFFFFFFFFFFFF` (3,131), and `FFFFFFFFFFFFFFFFFF02FFFFFFFFFFFF` (2,509). Their internal structure, meaning and any later use are unverified.
 
 ## Census
 
@@ -77,16 +77,16 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `header_tag` | `Chunk45Header` | offset 0: not matched (every plain register read would match) |
-| `type_and_length` | `Chunk45Header` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `header_extension` | `Chunk45Header` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `type_and_length` | `Chunk45Header` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `header_extension` | `Chunk45Header` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `body_bytes` | `Chunk45Body` | offset 0: not matched (every plain register read would match) |
 
-Readers decoded: `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-Read the 32-bit word at offset `4`, take its low seven bits as the type, and compute the full chunk length from bits `7..25` in 16-byte units. The resource walker advances by that length. For type `0x45`, the dispatcher uses its generic path; `0x10071E00` copies the full chunk, including the header, without changing its bytes. No type-specific decompression or decryption occurs in this path. Any later interpretation of the copied body is unverified.
+Read the 32-bit word at offset `4`, take its low seven bits as the type, and compute the full chunk length from bits `7..25` in 16-byte units. The resource walker advances by that length. For type `0x45`, the dispatcher uses its generic path; `0x10071EF0` copies the full chunk, including the header, without changing its bytes. No type-specific decompression or decryption occurs in this path. Any later interpretation of the copied body is unverified.
 
 This C# example walks a resource file and returns each type-`0x45` chunk as raw bytes. It leaves the body's meaning open.
 
@@ -122,16 +122,16 @@ static class Chunk45Reader
 
 The verified path is:
 
-- `0x100731B0` reads a requested DAT and sends its bytes to the resource walker.
-- `0x10073430` walks the chunk chain and dispatches each chunk.
-- `0x10071270` routes type `0x45` through the generic resource path.
-- `0x10071E00` copies the declared chunk bytes, including the header, unchanged.
+- `0x100732A0` reads a requested DAT and sends its bytes to the resource walker.
+- `0x10073520` walks the chunk chain and dispatches each chunk.
+- `0x10071360` routes type `0x45` through the generic resource path.
+- `0x10071EF0` copies the declared chunk bytes, including the header, unchanged.
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -192,9 +192,3 @@ The verified path is:
 
 33909 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 284ffc1b32d58ac289392ae7b370c0fbf3450c6ba1840cc13c51d741884686c0 -->

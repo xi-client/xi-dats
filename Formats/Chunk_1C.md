@@ -6,7 +6,7 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `355` files, ids `356..84631` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 355 / seen-unexplained 0` |
-| **Readers** | `0x10071270`<br>`0x10071E00`<br>`0x10176F60`<br>`0x10176FB0`<br>`0x10179430`<br>`0x1017AF80`<br>`0x1017AFE0`<br>`0x1017A6D0`<br>`0x1017C820`<br>`0x10167F50`<br>`0x101679A0`<br>`0x10178720` |
+| **Readers** | `0x10071360`<br>`0x10071EF0`<br>`0x10178620`<br>`0x10178670`<br>`0x1017AAF0`<br>`0x1017C640`<br>`0x1017C6A0`<br>`0x1017BD90`<br>`0x1017DEE0`<br>`0x10169610`<br>`0x10169060`<br>`0x10179DE0` |
 <!-- xidats:generated:end info -->
 
 ## Description
@@ -20,10 +20,10 @@ Walk the ordinary resource chunk chain: each header is 16 bytes,
 `type = wordAt4 & 0x7F`, and
 `chunkBytes = ((wordAt4 >> 7) & 0x7FFFF) * 16`, including the header.
 Select type `0x1C`. The resource-loading path is described in
-[ResourceContainer](../Basics/ResourceContainer.md). `0x10071270` selects the
-implementation, `0x10176F60` constructs it, and `0x10071E00` copies the chunk,
+[ResourceContainer](../Basics/ResourceContainer.md). `0x10071360` selects the
+implementation, `0x10178620` constructs it, and `0x10071EF0` copies the chunk,
 including its header. Payload offset `p` then lies at resource offset `0x30 + p`.
-The post-load hook `0x10176FB0` invokes `0x10179430`, except for a chunk named
+The post-load hook `0x10178670` invokes `0x1017AAF0`, except for a chunk named
 `fune`. The catalogue marks none of these files as seen loaded;
 that does not show they are never loaded.
 
@@ -92,9 +92,9 @@ The census proves `groupOffset = 32 + 100 * placementCount` in every chunk.
 The placement array is followed by variable data, so its count cannot be inferred
 by dividing the entire remaining payload by 100.
 
-For version `0x15` and later, `0x10179430` reads a group count at
+For version `0x15` and later, `0x1017AAF0` reads a group count at
 `payload + groupOffset`, stores it at context `+0x2C`, and points context `+0x30`
-at the following bytes. It passes `payload + treeOffset` to `0x1017C820`, which
+at the following bytes. It passes `payload + treeOffset` to `0x1017DEE0`, which
 rebases the tree's indices and offsets. The branch below version `0x15` uses a
 direct-pointer representation. Detailed nested group/tree layouts and earlier
 placement layouts remain **unverified**; the declared layout covers both versions
@@ -110,39 +110,39 @@ record; their later gameplay meaning is **unverified**.
 ### encodedEnd
 
 Three clear bytes interpreted as a 24-bit little-endian end offset by
-`0x10179430` at `0x1017945D..0x10179476`. For version `0x1B` and later it bounds
+`0x1017AAF0` at `0x1017AB1D..0x1017AB36`. For version `0x1B` and later it bounds
 the keyed pass starting at byte 8. There are 279 distinct stored triples; the most
 common is `A8 B1 04` (33 headers). All 14 version-`0x1A` headers store
 `4D 5A 42`; that version skips decoding, so those bytes are not an end offset.
 
 ### version
 
-`0x10179430` reads this byte at `0x10179445` and branches on `0x1B` for decoding,
+`0x1017AAF0` reads this byte at `0x1017AB05` and branches on `0x1B` for decoding,
 `0x12` for registry/versioned placement fields, and `0x15` for the tree/group
 representation. Values are `0x1A` in 14 headers and `0x1B` in 341 headers.
 Earlier formats are **unverified** beyond the documented branches.
 
 ### placementCount
 
-The full unsigned 24-bit number of placements, read by `0x10179430` at
-`0x10179532` with mask `0xFFFFFF`. It sizes the runtime placement allocation and
+The full unsigned 24-bit number of placements, read by `0x1017AAF0` at
+`0x1017ABF2` with mask `0xFFFFFF`. It sizes the runtime placement allocation and
 bounds the placement loop. There are 152 distinct count triples. The proven
 `groupOffset` relation gives counts from 1 through 5,936, totaling 70,830.
 Check `32 + 100 * count <= payloadBytes` before accessing records.
 
 ### keySelector
 
-Clear byte used by `0x10179430` at `0x10179467..0x1017947F` to load the initial
-key from executable address `0x10376FEF - keySelector`. It is used only on the
+Clear byte used by `0x1017AAF0` at `0x1017AB27..0x1017AB3F` to load the initial
+key from executable address `0x103780B7 - keySelector`. It is used only on the
 version-`0x1B` decoding path. Values span 0 through 245, with 133 distinct values;
 126 is the most common (38 headers). The complete table appears below.
 
 ### auxiliaryDataOffset
 
 Payload-relative offset, ranging from 20,376 through 945,584, always divisible
-by 8. `0x10179430` adds the payload base to a nonzero offset at
-`0x1017A304..0x1017A319`, stores the resulting pointer at context `+0x0C`, and
-passes that context to `0x10167F50`. That reader relocates the referenced spatial
+by 8. `0x1017AAF0` adds the payload base to a nonzero offset at
+`0x1017B9C4..0x1017B9D9`, stores the resulting pointer at context `+0x0C`, and
+passes that context to `0x10169610`. That reader relocates the referenced spatial
 data. Its complete nested encoding is **unverified** here.
 
 ffximain's zone notes describe this section as the collision grid, as the client
@@ -167,71 +167,71 @@ How these structures are stored before relocation has not been measured.
 
 ### xExtentFactor1
 
-First X extent factor. `0x10179430` zero-extends it into context `+0x10` at
-`0x10179516`. `0x10167F50` multiplies it by `xExtentFactor2` to derive the X
-extent and a grid dimension; `0x101679A0` uses the same product for grid indexing.
+First X extent factor. `0x1017AAF0` zero-extends it into context `+0x10` at
+`0x1017ABD6`. `0x10169610` multiplies it by `xExtentFactor2` to derive the X
+extent and a grid dimension; `0x10169060` uses the same product for grid indexing.
 Values range from 2 through 50, with 19 distinct values. The client does not
 separately identify which factor represents a count versus spacing.
 
 ### zExtentFactor1
 
-First Z extent factor, zero-extended to context `+0x14` by `0x10179430` at
-`0x1017951E`. `0x10167F50` multiplies it by `zExtentFactor2` to derive the other
-extent and grid dimension; `0x101679A0` uses the product when forming grid
+First Z extent factor, zero-extended to context `+0x14` by `0x1017AAF0` at
+`0x1017ABDE`. `0x10169610` multiplies it by `zExtentFactor2` to derive the other
+extent and grid dimension; `0x10169060` uses the product when forming grid
 indices. Values range from 2 through 50, with 18 distinct values.
 
 ### xExtentFactor2
 
-Second X extent factor. `0x10179430` copies it to context `+0x18` at
-`0x10179524`; `0x10167F50` multiplies it by the factor at context `+0x10`.
+Second X extent factor. `0x1017AAF0` copies it to context `+0x18` at
+`0x1017ABE4`; `0x10169610` multiplies it by the factor at context `+0x10`.
 It is 40 in 354 headers and 80 in one header. It equals `zExtentFactor2` in
 every header.
 
 ### zExtentFactor2
 
-Second Z extent factor. `0x10179430` copies it to context `+0x1C` at
-`0x1017952C`; `0x10167F50` multiplies it by the factor at context `+0x14`.
+Second Z extent factor. `0x1017AAF0` copies it to context `+0x1C` at
+`0x1017ABEC`; `0x10169610` multiplies it by the factor at context `+0x14`.
 It is 40 in 354 headers and 80 in one header.
 
 ### treeOffset
 
 Payload-relative tree offset, ranging from 148 through 593,648, always divisible
-by 4. For version `0x15` and later, `0x10179430` adds the payload base at
-`0x1017A2A3`, stores the tree root in context `+0x38`, and passes it to
-`0x1017C820` for relocation. The older branch sets the runtime tree pointer to
+by 4. For version `0x15` and later, `0x1017AAF0` adds the payload base at
+`0x1017B963`, stores the tree root in context `+0x38`, and passes it to
+`0x1017DEE0` for relocation. The older branch sets the runtime tree pointer to
 zero. The internal tree encoding is **unverified** here.
 
 ffximain's zone notes give the node layout after relocation: 96 bytes holding
 eight world-space corners (three floats each), then at `+0x60` a pointer to an
 array of element pointers (nonzero only on a leaf), at `+0x64` the element
 count, and at `+0x68` through `+0x74` four child pointers. In the file the
-pointers are stored as element indexes and offsets, which `0x1017C820` turns
+pointers are stored as element indexes and offsets, which `0x1017DEE0` turns
 into pointers.
 
 ### groupOffset
 
 Payload-relative offset immediately following the placements: the census proves
 `groupOffset = 100 * placementCount + 32`. Values range from 132 through 593,632.
-`0x10179430` reads it at `0x1017A289` and, for version `0x15` and later, reads a
+`0x1017AAF0` reads it at `0x1017B949` and, for version `0x15` and later, reads a
 32-bit group count there, uses the following bytes as group records, and records
 whether the count is nonzero. The nested records are **unverified** here.
 
 ### registryTableOffset
 
 Payload-relative offset to 256 entries of 76 bytes, ranging from 920 through
-926,128 and always divisible by 8. For version `0x12` and later, `0x10179430`
-adds the base to a nonzero offset at `0x10179541..0x10179557` and calls
-`0x1017A6D0`. That reader skips zero first words, passes nonzero 32-bit keys to
-`0x10178720`, stores the returned registry pointer at entry `+4`, and copies its
-slot byte into a parallel array. `0x10178720` finds an equal or empty slot among
+926,128 and always divisible by 8. For version `0x12` and later, `0x1017AAF0`
+adds the base to a nonzero offset at `0x1017AC01..0x1017AC17` and calls
+`0x1017BD90`. That reader skips zero first words, passes nonzero 32-bit keys to
+`0x10179DE0`, stores the returned registry pointer at entry `+4`, and copies its
+slot byte into a parallel array. `0x10179DE0` finds an equal or empty slot among
 256 registry entries, increments its reference count and records the key. These
 readers do not read the final 68 bytes of an entry; their meaning is **unverified**.
 
 ### layerTypeMinusOne
 
-`0x10179430` reads this byte at `0x101794E8`, adds one, and stores the resulting
+`0x1017AAF0` reads this byte at `0x1017ABA8`, adds one, and stores the resulting
 layer type at context `+0x00`. It is zero in all 355 headers, producing type 1.
-`0x10167F50` compares that type with 1 before selecting a spatial table pointer.
+`0x10169610` compares that type with 1 before selecting a spatial table pointer.
 
 ffximain's zone notes give two uses of the layer type. A layer of type 3 (a
 stored byte of 2) rides the zone's animated path, built from the chunk tagged
@@ -241,22 +241,22 @@ of 0); for any other type the grid reports no cells.
 
 ### auxiliaryFlags
 
-Passed by `0x10179430` at `0x1017A31C` to `0x10167F50`. That reader extracts
+Passed by `0x1017AAF0` at `0x1017B9DC` to `0x10169610`. That reader extracts
 bits 0, 2, 3 and 4 into four separate runtime controls. The byte is zero in all
 355 headers. The later effects of those controls are **unverified**.
 
 ### unusedHeaderTail
 
 Both bytes are zero in all 355 headers. The client never reads them in the
-payload/placement readers checked here: `0x10179430`, `0x1017AF80`,
-`0x1017AFE0`, `0x1017A6D0`, `0x1017C820` and `0x10167F50`. The enclosing chunk
-copy `0x10071E00` preserves them along with the rest of the payload.
+payload/placement readers checked here: `0x1017AAF0`, `0x1017C640`,
+`0x1017C6A0`, `0x1017BD90`, `0x1017DEE0` and `0x10169610`. The enclosing chunk
+copy `0x10071EF0` preserves them along with the rest of the payload.
 
 ### resourceName
 
-Sixteen bytes naming the placement's mesh resource. `0x10179430` XORs each byte
-with `0x55` at version `0x1B` and later, then passes the name to `0x1017AF80`.
-`0x1017AFE0` copies all 16 bytes, trims trailing bytes no greater than space when
+Sixteen bytes naming the placement's mesh resource. `0x1017AAF0` XORs each byte
+with `0x55` at version `0x1B` and later, then passes the name to `0x1017C640`.
+`0x1017C6A0` copies all 16 bytes, trims trailing bytes no greater than space when
 finding the name suffix, and resolves low/medium/high variants. It also checks
 the first character: `_` selects name flag 1 and `#` selects flag 2.
 The census has 5,882 distinct names, all bytes in the printable range 32..122.
@@ -274,7 +274,7 @@ addressing, and any other name has alpha testing off with wrap addressing.
 
 ### position
 
-Three world-position floats. `0x10179430` copies the triple from placement
+Three world-position floats. `0x1017AAF0` copies the triple from placement
 `+0x10` into runtime record `+0x1C`, uses it to build the translation transform,
 and compares coordinates for a zone-specific branch. The census has 41,237
 distinct triples with component values from -788.987 through 900. A precise
@@ -282,14 +282,14 @@ physical unit is **unverified**.
 
 ### rotation
 
-Three rotation angles in radians. `0x10179430` copies them from placement `+0x1C`
+Three rotation angles in radians. `0x1017AAF0` copies them from placement `+0x1C`
 to runtime `+0x28` and applies sine/cosine while composing rotation matrices.
 There are 24,017 distinct triples, with component values from 0 through 6.283192;
 10,780 triples are all zero.
 
 ### scale
 
-Three dimensionless scale factors. `0x10179430` copies them from placement `+0x28`
+Three dimensionless scale factors. `0x1017AAF0` copies them from placement `+0x28`
 to runtime `+0x34` and composes the scale matrix with the rotation and translation
 matrices. There are 12,179 distinct triples, with component values from -1.8
 through 7; `(1, 1, 1)` occurs 36,034 times. Negative components are retained.
@@ -299,7 +299,7 @@ this placement (ffximain zone notes).
 
 ### copiedValueC0
 
-Four bytes copied unchanged by `0x10179430` at `0x1017A12F` to runtime `+0xC0`.
+Four bytes copied unchanged by `0x1017AAF0` at `0x1017B7EF` to runtime `+0xC0`.
 The census below treats them as unsigned bits because this read performs no
 floating-point operation or numeric conversion. There are 349 distinct values
 from 0 through 2,036,676,217; zero occurs 70,397 times. The later interpretation
@@ -313,7 +313,7 @@ nonzero and not `_` has its environment key (`copiedValueDc`) cleared.
 
 ### rangeToSquare
 
-Float squared by `0x10179430` at `0x1017A138..0x1017A13F` into runtime `+0xC8`.
+Float squared by `0x1017AAF0` at `0x1017B7F8..0x1017B7FF` into runtime `+0xC8`.
 There are 16 distinct values, from 0 through 1,210; 10 occurs 61,518 times.
 The runtime distance-test interpretation and physical unit are **unverified**.
 
@@ -322,7 +322,7 @@ distance thresholds the draw uses to pick a level of detail.
 
 ### rangeToMaximize
 
-Float compared with `rangeToSquare` by `0x10179430` at `0x1017A147..0x1017A162`;
+Float compared with `rangeToSquare` by `0x1017AAF0` at `0x1017B807..0x1017B822`;
 the greater value is squared into runtime `+0xCC`. There are 13 distinct values,
 from 0 through 240; 100 occurs 64,794 times. The later use is **unverified**.
 
@@ -331,7 +331,7 @@ notes; see `rangeToSquare`).
 
 ### secondRangeToSquare
 
-Float squared by `0x10179430` at `0x1017A16A..0x1017A171` into runtime `+0xD0`.
+Float squared by `0x1017AAF0` at `0x1017B82A..0x1017B831` into runtime `+0xD0`.
 There are 41 distinct values from 0 through 1,000. The most common is 1,000
 (16,088 records); zero occurs 6,765 times. The later use is **unverified**.
 
@@ -341,19 +341,19 @@ scale.
 
 ### copiedFlag09
 
-Byte copied by `0x10179430` at `0x1017A177` into runtime `+0x09`.
+Byte copied by `0x1017AAF0` at `0x1017B837` into runtime `+0x09`.
 Values are 0 (67,475 records), 1 (3,320 records), and 101 (35 records).
 The later interpretation is **unverified**; it is not restricted to Boolean data.
 
 ### copiedFlag0a
 
-Byte copied by `0x10179430` at `0x1017A17D` into runtime `+0x0A`.
+Byte copied by `0x1017AAF0` at `0x1017B83D` into runtime `+0x0A`.
 Values are 0 (22,842 records), 1 (2,836 records), and 2 (45,152 records).
 The later interpretation is **unverified**.
 
 ### placementFlags
 
-`0x10179430` reads this byte twice at `0x1017A18B` and `0x1017A194`. It copies
+`0x1017AAF0` reads this byte twice at `0x1017B84B` and `0x1017B854`. It copies
 bit 0 to runtime `+0x0B` and bit 2 to runtime `+0x0F`; the other bits are ignored
 on this path. Values are 0 (7,683 records), 1 (45,309 records), 2 (14,037 records),
 3 (3,754 records), 5 (8 records), and 6 (39 records). In particular, input 2
@@ -365,20 +365,20 @@ placement, which is queued and drawn after the layer's main loop.
 
 ### copiedFlag0d
 
-Byte copied by `0x10179430` at `0x1017A129` into runtime `+0x0D`.
+Byte copied by `0x1017AAF0` at `0x1017B7E9` into runtime `+0x0D`.
 It is 0 in 4,354 records and 1 in 66,476 records. The later interpretation is
 **unverified**; there is no universal equality with `placementFlags`.
 
 ### dataOffset
 
-Payload-relative offset. `0x10179430` reads it at `0x1017A1BC`, stores zero at
+Payload-relative offset. `0x1017AAF0` reads it at `0x1017B87C`, stores zero at
 runtime `+0xD8` if it is zero, and otherwise stores `payload + dataOffset` there.
 There are 22 distinct values from 0 through 77,648, all divisible by 4; zero
 occurs 69,043 times. The pointed-to encoding is **unverified** here.
 
 ### copiedValueDc
 
-Four bytes copied unchanged by `0x10179430` at `0x1017A1DA` to runtime `+0xDC`.
+Four bytes copied unchanged by `0x1017AAF0` at `0x1017B89A` to runtime `+0xDC`.
 Values are 0 (53,007 records), 808,547,941 (17,395 records), 825,259,621
 (387 records), and 1,818,391,923 (41 records). The later interpretation is
 **unverified**.
@@ -391,7 +391,7 @@ environment when none matches; see [Chunk_2F](Chunk_2F.md#description).
 
 ### copiedValueC4
 
-32-bit value copied unchanged by `0x10179430` at `0x1017A22A` to runtime `+0xC4`.
+32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8EA` to runtime `+0xC4`.
 It is 0 in 70,827 records and 999 in three records. The later interpretation is
 **unverified**.
 
@@ -401,7 +401,7 @@ placement whose tag matches the sub-area being loaded.
 
 ### copiedValueE4
 
-32-bit value copied unchanged by `0x10179430` at `0x1017A1EC` to runtime `+0xE4`
+32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8AC` to runtime `+0xE4`
 when `version >= 0x12`; the older branch writes zero. There are 35 distinct
 values from 0 through 35; zero occurs 57,188 times. The later interpretation
 is **unverified**.
@@ -412,21 +412,21 @@ light table at `registryTableOffset` (256 entries of 76 bytes).
 
 ### copiedValueE8
 
-32-bit value copied unchanged by `0x10179430` at `0x1017A1F5` to runtime `+0xE8`
+32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8B5` to runtime `+0xE8`
 when `version >= 0x12`; the older branch writes zero. There are 30 distinct
 values from 0 through 34; zero occurs 63,306 times. The later interpretation
 is **unverified**.
 
 ### copiedValueEc
 
-32-bit value copied unchanged by `0x10179430` at `0x1017A1FE` to runtime `+0xEC`
+32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8BE` to runtime `+0xEC`
 when `version >= 0x12`; the older branch writes zero. Values cover all integers
 from 0 through 8; zero occurs 70,511 times. The later interpretation is
 **unverified**.
 
 ### copiedValueF0
 
-32-bit value copied unchanged by `0x10179430` at `0x1017A207` to runtime `+0xF0`
+32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8C7` to runtime `+0xF0`
 when `version >= 0x12`; the older branch writes zero. It is 0 in 70,673 records,
 2 in one record, and 4 in 156 records. The later interpretation is
 **unverified**.
@@ -487,42 +487,42 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 
 | Field | Struct | Reads at this displacement |
 |---|---|---|
-| `encodedEnd` | `ZoneModelHeader` | `0x101679A0` (+0x10 from the chunk start at 0x10167A24); `0x10167F50` (+0x10 from the chunk start at 0x1016805F); `0x10179430` (+0x10 from the chunk start at 0x1017A2A3, 0x1017A2BD); `0x1017AFE0` (+0x10 from the chunk start at 0x1017B09F) |
-| `version` | `ZoneModelHeader` | `0x10179430` (+0x3 at 0x10179445) |
-| `placementCount` | `ZoneModelHeader` | `0x10071270` (+0x14 from the chunk start at 0x1007187A); `0x10071E00` (+0x4 at 0x10071E08); `0x101679A0` (+0x4 at 0x10167A7A); `0x101679A0` (+0x14 from the chunk start at 0x101679F3); `0x10167F50` (+0x4 at 0x10168030, 0x10168081, 0x101680BD, 0x101680DA and 9 more); `0x10167F50` (+0x14 from the chunk start at 0x1016804E); `0x10178720` (+0x4 at 0x10178748); `0x10179430` (+0x4 at 0x10179532, 0x101798AD, 0x101798C5, 0x101798FE); `0x10179430` (+0x14 from the chunk start at 0x1017A289); `0x1017AF80` (+0x14 from the chunk start at 0x1017AFA2, 0x1017AFC1); `0x1017AFE0` (+0x14 from the chunk start at 0x1017B092, 0x1017B0CB) |
-| `keySelector` | `ZoneModelHeader` | `0x10071270` (+0x17 from the chunk start at 0x1007189F); `0x10179430` (+0x7 at 0x10179467) |
-| `auxiliaryDataOffset` | `ZoneModelHeader` | `0x101679A0` (+0x8 at 0x101679BE, 0x101679C1, 0x10167AB5); `0x101679A0` (+0x18 from the chunk start at 0x10167A21); `0x10167F50` (+0x8 at 0x10168039, 0x10168086, 0x101680E6, 0x10168111 and 7 more); `0x10167F50` (+0x18 from the chunk start at 0x10168048); `0x10179430` (+0x8 at 0x101798B6, 0x101798CE, 0x1017991A, 0x1017A304); `0x10179430` (+0x18 from the chunk start at 0x10179541, 0x101798D4); `0x1017AFE0` (+0x18 from the chunk start at 0x1017B0BE) |
-| `xExtentFactor1` | `ZoneModelHeader` | `0x10071270` (+0x1C from the chunk start at 0x1007186F); `0x101679A0` (+0xC at 0x101679AB, 0x101679BB); `0x101679A0` (+0x1C from the chunk start at 0x101679F0); `0x10167F50` (+0xC at 0x1016803F, 0x1016809A, 0x1016823D, 0x10168256); `0x10179430` (+0xC at 0x10179516); `0x10179430` (+0x1C from the chunk start at 0x101794E8, 0x101798DB) |
-| `zExtentFactor1` | `ZoneModelHeader` | `0x10179430` (+0xD at 0x1017951E); `0x10179430` (+0x1D from the chunk start at 0x1017A31C) |
-| `xExtentFactor2` | `ZoneModelHeader` | `0x10179430` (+0xE at 0x10179524) |
-| `zExtentFactor2` | `ZoneModelHeader` | `0x10179430` (+0xF at 0x1017952C) |
-| `treeOffset` | `ZoneModelHeader` | `0x101679A0` (+0x10 at 0x10167A24); `0x10167F50` (+0x10 at 0x1016805F); `0x10176FB0` (+0x20 from the chunk start at 0x10176FBD); `0x10179430` (+0x10 at 0x1017A2A3, 0x1017A2BD); `0x10179430` (+0x20 from the chunk start at 0x101798E1); `0x1017AFE0` (+0x10 at 0x1017B09F) |
-| `groupOffset` | `ZoneModelHeader` | `0x10071270` (+0x14 at 0x1007187A); `0x10071270` (+0x24 from the chunk start at 0x10071319, 0x1007132B, 0x10071361, 0x10071374); `0x101679A0` (+0x14 at 0x101679F3); `0x10167F50` (+0x14 at 0x1016804E); `0x10179430` (+0x14 at 0x1017A289); `0x10179430` (+0x24 from the chunk start at 0x1017955C, 0x1017957C, 0x101795A9, 0x1017A12F and 1 more); `0x1017AF80` (+0x14 at 0x1017AFA2, 0x1017AFC1); `0x1017AFE0` (+0x14 at 0x1017B092, 0x1017B0CB) |
-| `registryTableOffset` | `ZoneModelHeader` | `0x101679A0` (+0x18 at 0x10167A21); `0x10167F50` (+0x18 at 0x10168048); `0x10179430` (+0x18 at 0x10179541, 0x101798D4); `0x10179430` (+0x28 from the chunk start at 0x1017A138, 0x1017A147, 0x1017A156); `0x1017AFE0` (+0x18 at 0x1017B0BE); `0x1017C820` (+0x28 from the chunk start at 0x1017C854) |
-| `layerTypeMinusOne` | `ZoneModelHeader` | `0x10071270` (+0x1C at 0x1007186F); `0x101679A0` (+0x1C at 0x101679F0); `0x10179430` (+0x1C at 0x101794E8, 0x101798DB); `0x10179430` (+0x2C from the chunk start at 0x1017A14A, 0x1017A15B) |
-| `auxiliaryFlags` | `ZoneModelHeader` | `0x10179430` (+0x1D at 0x1017A31C) |
+| `encodedEnd` | `ZoneModelHeader` | `0x10169060` (+0x10 from the chunk start at 0x101690E4); `0x10169610` (+0x10 from the chunk start at 0x1016971F); `0x1017AAF0` (+0x10 from the chunk start at 0x1017B963, 0x1017B97D); `0x1017C6A0` (+0x10 from the chunk start at 0x1017C75F) |
+| `version` | `ZoneModelHeader` | `0x1017AAF0` (+0x3 at 0x1017AB05) |
+| `placementCount` | `ZoneModelHeader` | `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x10169060` (+0x4 at 0x1016913A); `0x10169060` (+0x14 from the chunk start at 0x101690B3); `0x10169610` (+0x4 at 0x101696F0, 0x10169741, 0x1016977D, 0x1016979A and 9 more); `0x10169610` (+0x14 from the chunk start at 0x1016970E); `0x10179DE0` (+0x4 at 0x10179E08); `0x1017AAF0` (+0x4 at 0x1017ABF2, 0x1017AF6D, 0x1017AF85, 0x1017AFBE); `0x1017AAF0` (+0x14 from the chunk start at 0x1017B949); `0x1017C640` (+0x14 from the chunk start at 0x1017C662, 0x1017C681); `0x1017C6A0` (+0x14 from the chunk start at 0x1017C752, 0x1017C78B) |
+| `keySelector` | `ZoneModelHeader` | `0x10071360` (+0x17 from the chunk start at 0x1007198F); `0x1017AAF0` (+0x7 at 0x1017AB27) |
+| `auxiliaryDataOffset` | `ZoneModelHeader` | `0x10169060` (+0x8 at 0x1016907E, 0x10169081, 0x10169175); `0x10169060` (+0x18 from the chunk start at 0x101690E1); `0x10169610` (+0x8 at 0x101696F9, 0x10169746, 0x101697A6, 0x101697D1 and 7 more); `0x10169610` (+0x18 from the chunk start at 0x10169708); `0x1017AAF0` (+0x8 at 0x1017AF76, 0x1017AF8E, 0x1017AFDA, 0x1017B9C4); `0x1017AAF0` (+0x18 from the chunk start at 0x1017AC01, 0x1017AF94); `0x1017C6A0` (+0x18 from the chunk start at 0x1017C77E) |
+| `xExtentFactor1` | `ZoneModelHeader` | `0x10071360` (+0x1C from the chunk start at 0x1007195F); `0x10169060` (+0xC at 0x1016906B, 0x1016907B); `0x10169060` (+0x1C from the chunk start at 0x101690B0); `0x10169610` (+0xC at 0x101696FF, 0x1016975A, 0x101698FD, 0x10169916); `0x1017AAF0` (+0xC at 0x1017ABD6); `0x1017AAF0` (+0x1C from the chunk start at 0x1017ABA8, 0x1017AF9B) |
+| `zExtentFactor1` | `ZoneModelHeader` | `0x1017AAF0` (+0xD at 0x1017ABDE); `0x1017AAF0` (+0x1D from the chunk start at 0x1017B9DC) |
+| `xExtentFactor2` | `ZoneModelHeader` | `0x1017AAF0` (+0xE at 0x1017ABE4) |
+| `zExtentFactor2` | `ZoneModelHeader` | `0x1017AAF0` (+0xF at 0x1017ABEC) |
+| `treeOffset` | `ZoneModelHeader` | `0x10169060` (+0x10 at 0x101690E4); `0x10169610` (+0x10 at 0x1016971F); `0x10178670` (+0x20 from the chunk start at 0x1017867D); `0x1017AAF0` (+0x10 at 0x1017B963, 0x1017B97D); `0x1017AAF0` (+0x20 from the chunk start at 0x1017AFA1); `0x1017C6A0` (+0x10 at 0x1017C75F) |
+| `groupOffset` | `ZoneModelHeader` | `0x10071360` (+0x14 at 0x1007196A); `0x10071360` (+0x24 from the chunk start at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x10169060` (+0x14 at 0x101690B3); `0x10169610` (+0x14 at 0x1016970E); `0x1017AAF0` (+0x14 at 0x1017B949); `0x1017AAF0` (+0x24 from the chunk start at 0x1017AC1C, 0x1017AC3C, 0x1017AC69, 0x1017B7EF and 1 more); `0x1017C640` (+0x14 at 0x1017C662, 0x1017C681); `0x1017C6A0` (+0x14 at 0x1017C752, 0x1017C78B) |
+| `registryTableOffset` | `ZoneModelHeader` | `0x10169060` (+0x18 at 0x101690E1); `0x10169610` (+0x18 at 0x10169708); `0x1017AAF0` (+0x18 at 0x1017AC01, 0x1017AF94); `0x1017AAF0` (+0x28 from the chunk start at 0x1017B7F8, 0x1017B807, 0x1017B816); `0x1017C6A0` (+0x18 at 0x1017C77E); `0x1017DEE0` (+0x28 from the chunk start at 0x1017DF14) |
+| `layerTypeMinusOne` | `ZoneModelHeader` | `0x10071360` (+0x1C at 0x1007195F); `0x10169060` (+0x1C at 0x101690B0); `0x1017AAF0` (+0x1C at 0x1017ABA8, 0x1017AF9B); `0x1017AAF0` (+0x2C from the chunk start at 0x1017B80A, 0x1017B81B) |
+| `auxiliaryFlags` | `ZoneModelHeader` | `0x1017AAF0` (+0x1D at 0x1017B9DC) |
 | `unusedHeaderTail` | `ZoneModelHeader` | none |
 | `resourceName` | `ZoneModelPlacement` | offset 0: not matched (every plain register read would match) |
-| `position` | `ZoneModelPlacement` | `0x101679A0` (+0x10 at 0x10167A24); `0x10167F50` (+0x10 at 0x1016805F); `0x10179430` (+0x10 at 0x1017A2A3, 0x1017A2BD); `0x1017AFE0` (+0x10 at 0x1017B09F) |
-| `rotation` | `ZoneModelPlacement` | `0x10071270` (+0x1C at 0x1007186F); `0x101679A0` (+0x1C at 0x101679F0); `0x10179430` (+0x1C at 0x101794E8, 0x101798DB) |
-| `scale` | `ZoneModelPlacement` | `0x10179430` (+0x28 at 0x1017A138, 0x1017A147, 0x1017A156); `0x1017C820` (+0x28 at 0x1017C854) |
-| `copiedValueC0` | `ZoneModelPlacement` | `0x10167F50` (+0x34 at 0x10167FE3); `0x10179430` (+0x34 at 0x1017A177) |
-| `rangeToSquare` | `ZoneModelPlacement` | `0x10179430` (+0x38 at 0x1017A1BC, 0x1017A39B) |
-| `rangeToMaximize` | `ZoneModelPlacement` | `0x10167F50` (+0x3C at 0x10167FDC); `0x10179430` (+0x3C at 0x1017993A, 0x1017A1DA) |
-| `secondRangeToSquare` | `ZoneModelPlacement` | `0x10179430` (+0x40 at 0x1017A22A) |
-| `copiedFlag09` | `ZoneModelPlacement` | `0x10179430` (+0x44 at 0x1017A1EC) |
+| `position` | `ZoneModelPlacement` | `0x10169060` (+0x10 at 0x101690E4); `0x10169610` (+0x10 at 0x1016971F); `0x1017AAF0` (+0x10 at 0x1017B963, 0x1017B97D); `0x1017C6A0` (+0x10 at 0x1017C75F) |
+| `rotation` | `ZoneModelPlacement` | `0x10071360` (+0x1C at 0x1007195F); `0x10169060` (+0x1C at 0x101690B0); `0x1017AAF0` (+0x1C at 0x1017ABA8, 0x1017AF9B) |
+| `scale` | `ZoneModelPlacement` | `0x1017AAF0` (+0x28 at 0x1017B7F8, 0x1017B807, 0x1017B816); `0x1017DEE0` (+0x28 at 0x1017DF14) |
+| `copiedValueC0` | `ZoneModelPlacement` | `0x10169610` (+0x34 at 0x101696A3); `0x1017AAF0` (+0x34 at 0x1017B837) |
+| `rangeToSquare` | `ZoneModelPlacement` | `0x1017AAF0` (+0x38 at 0x1017B87C, 0x1017BA5B) |
+| `rangeToMaximize` | `ZoneModelPlacement` | `0x10169610` (+0x3C at 0x1016969C); `0x1017AAF0` (+0x3C at 0x1017AFFA, 0x1017B89A) |
+| `secondRangeToSquare` | `ZoneModelPlacement` | `0x1017AAF0` (+0x40 at 0x1017B8EA) |
+| `copiedFlag09` | `ZoneModelPlacement` | `0x1017AAF0` (+0x44 at 0x1017B8AC) |
 | `copiedFlag0a` | `ZoneModelPlacement` | none |
 | `placementFlags` | `ZoneModelPlacement` | none |
 | `copiedFlag0d` | `ZoneModelPlacement` | none |
-| `dataOffset` | `ZoneModelPlacement` | `0x10167F50` (+0x48 at 0x1016840D); `0x10179430` (+0x48 at 0x1017A1F5, 0x1017A366) |
-| `copiedValueDc` | `ZoneModelPlacement` | `0x10167F50` (+0x4C at 0x10168413); `0x10179430` (+0x4C at 0x1017A1FE) |
-| `copiedValueC4` | `ZoneModelPlacement` | `0x10167F50` (+0x50 at 0x1016806A, 0x1016825D); `0x10179430` (+0x50 at 0x1017A207) |
-| `copiedValueE4` | `ZoneModelPlacement` | `0x10167F50` (+0x54 at 0x1016806D) |
-| `copiedValueE8` | `ZoneModelPlacement` | `0x10167F50` (+0x58 at 0x10168276, 0x101682C7) |
-| `copiedValueEc` | `ZoneModelPlacement` | `0x10167F50` (+0x5C at 0x10168279) |
-| `copiedValueF0` | `ZoneModelPlacement` | `0x10167F50` (+0x60 at 0x10168410); `0x1017C820` (+0x60 at 0x1017C829) |
+| `dataOffset` | `ZoneModelPlacement` | `0x10169610` (+0x48 at 0x10169ACD); `0x1017AAF0` (+0x48 at 0x1017B8B5, 0x1017BA26) |
+| `copiedValueDc` | `ZoneModelPlacement` | `0x10169610` (+0x4C at 0x10169AD3); `0x1017AAF0` (+0x4C at 0x1017B8BE) |
+| `copiedValueC4` | `ZoneModelPlacement` | `0x10169610` (+0x50 at 0x1016972A, 0x1016991D); `0x1017AAF0` (+0x50 at 0x1017B8C7) |
+| `copiedValueE4` | `ZoneModelPlacement` | `0x10169610` (+0x54 at 0x1016972D) |
+| `copiedValueE8` | `ZoneModelPlacement` | `0x10169610` (+0x58 at 0x10169936, 0x10169987) |
+| `copiedValueEc` | `ZoneModelPlacement` | `0x10169610` (+0x5C at 0x10169939) |
+| `copiedValueF0` | `ZoneModelPlacement` | `0x10169610` (+0x60 at 0x10169AD0); `0x1017DEE0` (+0x60 at 0x1017DEE9) |
 
-Readers decoded: `0x10071270`, `0x10071E00`, `0x101679A0`, `0x10167F50`, `0x10176F60`, `0x10176FB0`, `0x10178720`, `0x10179430`, `0x1017A6D0`, `0x1017AF80`, `0x1017AFE0`, `0x1017C820`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26, `0x10179430` at 0x1017A062, 0x1017A094, 0x1017A0C6, 0x1017A0F8.
+Readers decoded: `0x10071360`, `0x10071EF0`, `0x10169060`, `0x10169610`, `0x10178620`, `0x10178670`, `0x10179DE0`, `0x1017AAF0`, `0x1017BD90`, `0x1017C640`, `0x1017C6A0`, `0x1017DEE0`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16, `0x1017AAF0` at 0x1017B722, 0x1017B754, 0x1017B786, 0x1017B7B8.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -538,8 +538,8 @@ each step takes the current key byte, advances the cursor by
 `cursor + size < encodedEnd - 8` — inverts (bitwise NOT) those bytes. The key is
 then increased by the 1-based step number: `key += n`. The first key byte depends
 only on `keySelector`: it is one byte of a fixed 256-byte table in the client's
-executable, indexed so that table entry `i` is byte `0x10376FEF - i` of the
-September image. With all 256 bytes, the sample decoder processes all 355 files:
+executable, indexed so that table entry `i` is byte `0x103780B7 - i` of the
+client image. With all 256 bytes, the sample decoder processes all 355 files:
 70,830 placement names decode to printable text and the record and table-end
 relationships match in every file.
 
@@ -552,7 +552,7 @@ the offsets are plain little-endian at the offsets in the layout. Note that
 `encodedEnd`, `version`, `placementCount` and `keySelector` sit in
 `0x00..0x07` and are stored in the clear; do not decorate them.
 
-The decoding tables and steps were checked against September 2026. [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0) has the same table values and a similar decoder; we have not established whether this sample used it.
+The decoding tables and steps were checked against the retail client and files. [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0) has the same table values and a similar decoder; we have not established whether this sample used it.
 
 The following C# sample reads a DAT file, extracts its first type `0x1C` chunk,
 decodes the payload and prints each placement's resource name and position:
@@ -657,34 +657,34 @@ static void Main(string[] args)
 
 ## Readers
 
-The September client uses these functions on this path:
+The client uses these functions on this path:
 
-- `0x10071270`: selects the resource implementation for chunk type `0x1C`.
-- `0x10071E00`: copies the enclosing chunk, including payload, into the resource.
-- `0x10176F60`: constructs the resource object and installs its behavior.
-- `0x10176FB0`: post-load hook; calls the payload parser unless the chunk name is `fune`.
-- `0x10179430`: the payload parser; undoes both obfuscation passes and reads the header and placement records.
-- `0x10167F50`: reads and relocates the auxiliary-data structure and consumes the control bits at header `+0x1D`.
-- `0x1017AF80`: binds one placement to the model's resource list using the record's first 16 bytes.
-- `0x1017AFE0`: resolves a resource name, including its low/medium/high variants, and flags `_` and `#` names.
-- `0x1017A6D0`: registers the 256 entry keys of the table at `registryTableOffset`.
-- `0x1017C820`: resolves tree placement indices through the runtime placement table and relocates group-data pointers.
-- `0x101679A0`: uses the paired extent factors to index the spatial grid.
-- `0x10178720`: finds or inserts a 32-bit registry key and increments its reference count.
+- `0x10071360`: selects the resource implementation for chunk type `0x1C`.
+- `0x10071EF0`: copies the enclosing chunk, including payload, into the resource.
+- `0x10178620`: constructs the resource object and installs its behavior.
+- `0x10178670`: post-load hook; calls the payload parser unless the chunk name is `fune`.
+- `0x1017AAF0`: the payload parser; undoes both obfuscation passes and reads the header and placement records.
+- `0x10169610`: reads and relocates the auxiliary-data structure and consumes the control bits at header `+0x1D`.
+- `0x1017C640`: binds one placement to the model's resource list using the record's first 16 bytes.
+- `0x1017C6A0`: resolves a resource name, including its low/medium/high variants, and flags `_` and `#` names.
+- `0x1017BD90`: registers the 256 entry keys of the table at `registryTableOffset`.
+- `0x1017DEE0`: resolves tree placement indices through the runtime placement table and relocates group-data pointers.
+- `0x10169060`: uses the paired extent factors to index the spatial grid.
+- `0x10179DE0`: finds or inserts a 32-bit registry key and increments its reference count.
 
 <!-- xidats:generated:begin readers -->
-- `0x10071270`
-- `0x10071E00`
-- `0x10176F60`
-- `0x10176FB0`
-- `0x10179430`
-- `0x1017AF80`
-- `0x1017AFE0`
-- `0x1017A6D0`
-- `0x1017C820`
-- `0x10167F50`
-- `0x101679A0`
-- `0x10178720`
+- `0x10071360`
+- `0x10071EF0`
+- `0x10178620`
+- `0x10178670`
+- `0x1017AAF0`
+- `0x1017C640`
+- `0x1017C6A0`
+- `0x1017BD90`
+- `0x1017DEE0`
+- `0x10169610`
+- `0x10169060`
+- `0x10179DE0`
 <!-- xidats:generated:end readers -->
 
 ## Sources
@@ -749,7 +749,3 @@ The September client uses these functions on this path:
 
 305 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

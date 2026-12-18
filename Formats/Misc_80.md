@@ -60,7 +60,3 @@ _No reader functions documented yet._
 | 85910 | `ROM9/6/16.DAT` | 1154948 | unknown |
 | 85914 | `ROM9/6/20.DAT` | 1154948 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

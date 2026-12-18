@@ -6,7 +6,7 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `25476` files, ids `1300..102768` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 25476 / seen-unexplained 0` |
-| **Readers** | `0x10071270`<br>`0x10071E00`<br>`0x10019730`<br>`0x10019A50`<br>`0x10019B30`<br>`0x10019EE0`<br>`0x1001A8E0`<br>`0x1001AC50` |
+| **Readers** | `0x10071360`<br>`0x10071EF0`<br>`0x10019730`<br>`0x10019A50`<br>`0x10019B30`<br>`0x10019EE0`<br>`0x1001A8E0`<br>`0x1001AC50` |
 <!-- xidats:generated:end info -->
 
 ## Description
@@ -21,7 +21,7 @@ The catalogue marks none of these files as seen loaded; that does not show they
 are never loaded.
 
 The layout below describes bytes on disk. The client copies a chunk verbatim to
-offset `0x20` of a loaded resource (`0x10071E00`), so payload offset `p` becomes
+offset `0x20` of a loaded resource (`0x10071EF0`), so payload offset `p` becomes
 resource offset `0x30 + p`. Runtime pointers in the resource prefix are not disk
 fields. Initialization subsequently changes some payload values.
 
@@ -248,23 +248,23 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | `version` | `MotionPrefix` | `0x10019EE0` (+0x10 from the chunk start at 0x1001A0C4) |
 | `initialized` | `MotionPrefix` | none |
 | `boneCount` | `MotionPrefix` | none |
-| `frameCount` | `MotionPrefix` | `0x10019B30` (+0x4 at 0x10019C46); `0x10019EE0` (+0x4 at 0x10019F9C, 0x10019FED, 0x1001A08D); `0x10019EE0` (+0x14 from the chunk start at 0x1001A0D0); `0x1001A8E0` (+0x4 at 0x1001AA0A, 0x1001AAD5); `0x10071270` (+0x14 from the chunk start at 0x1007187A); `0x10071E00` (+0x4 at 0x10071E08) |
-| `phaseRate` | `MotionPrefix` | `0x10071270` (+0x16 from the chunk start at 0x100718A3, 0x1007190B) |
+| `frameCount` | `MotionPrefix` | `0x10019B30` (+0x4 at 0x10019C46); `0x10019EE0` (+0x4 at 0x10019F9C, 0x10019FED, 0x1001A08D); `0x10019EE0` (+0x14 from the chunk start at 0x1001A0D0); `0x1001A8E0` (+0x4 at 0x1001AA0A, 0x1001AAD5); `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8) |
+| `phaseRate` | `MotionPrefix` | `0x10071360` (+0x16 from the chunk start at 0x10071993, 0x100719FB) |
 | `boneIndex` | `MotionBone` | offset 0: not matched (every plain register read would match) |
-| `rotationChannel` | `MotionBone` | `0x10019B30` (+0x4 at 0x10019C46); `0x10019EE0` (+0x4 at 0x10019F9C, 0x10019FED, 0x1001A08D); `0x1001A8E0` (+0x4 at 0x1001AA0A, 0x1001AAD5); `0x10071E00` (+0x4 at 0x10071E08) |
-| `rotationConstant` | `MotionBone` | `0x10019EE0` (+0x14 at 0x1001A0D0); `0x10071270` (+0x14 at 0x1007187A) |
-| `translationChannel` | `MotionBone` | `0x10019EE0` (+0x24 at 0x1001A116); `0x1001A8E0` (+0x24 at 0x1001A91A, 0x1001A9A0, 0x1001A9B4, 0x1001A9BA and 3 more); `0x10071270` (+0x24 at 0x10071319, 0x1007132B, 0x10071361, 0x10071374) |
+| `rotationChannel` | `MotionBone` | `0x10019B30` (+0x4 at 0x10019C46); `0x10019EE0` (+0x4 at 0x10019F9C, 0x10019FED, 0x1001A08D); `0x1001A8E0` (+0x4 at 0x1001AA0A, 0x1001AAD5); `0x10071EF0` (+0x4 at 0x10071EF8) |
+| `rotationConstant` | `MotionBone` | `0x10019EE0` (+0x14 at 0x1001A0D0); `0x10071360` (+0x14 at 0x1007196A) |
+| `translationChannel` | `MotionBone` | `0x10019EE0` (+0x24 at 0x1001A116); `0x1001A8E0` (+0x24 at 0x1001A91A, 0x1001A9A0, 0x1001A9B4, 0x1001A9BA and 3 more); `0x10071360` (+0x24 at 0x10071409, 0x1007141B, 0x10071451, 0x10071464) |
 | `translationConstant` | `MotionBone` | `0x10019730` (+0x30 at 0x1001973A, 0x10019749) |
 | `scaleChannel` | `MotionBone` | none |
 | `scaleConstant` | `MotionBone` | none |
 
-Readers decoded: `0x10019730`, `0x10019A50`, `0x10019B30`, `0x10019EE0`, `0x1001A8E0`, `0x1001AC50`, `0x10071270`, `0x10071E00`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10019730`, `0x10019A50`, `0x10019B30`, `0x10019EE0`, `0x1001A8E0`, `0x1001AC50`, `0x10071360`, `0x10071EF0`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
 There is no payload compression or encryption on the verified load path:
-`0x10071E00` copies the descriptor and its payload verbatim. Read the 10-byte
+`0x10071EF0` copies the descriptor and its payload verbatim. Read the 10-byte
 prefix, then exactly the declared number of bone records. Retain the original
 channel words and disk frame count. Key indices refer to the shared word origin
 at payload `+10`, not to pointers requiring relocation.
@@ -364,17 +364,17 @@ indexed keys), then the indexed translation keys. A zero translation word is
 treated as zero in this test, without examining its constant. If none of those
 inspected values is nonzero, it sets bit 31 of the first translation word.
 The key loops inspect the initialized frame-count range, excluding the last
-stored key. The ranges follow from `0x100C51C0` with pairs `(0,8)..(0,15)`,
+stored key. The ranges follow from `0x100C52B0` with pairs `(0,8)..(0,15)`,
 `(0,436)..(0,443)` and `(1,8)..(1,15)`: the first two add 1300; the third calls
-`0x100C5260`, which adds 39275. A parser needs neither fixup to extract
+`0x100C5350`, which adds 39275. A parser needs neither fixup to extract
 the stored animation; an exact playback implementation must account for them.
 
 ## Readers
 
-The September client uses these functions on this path:
+The client uses these functions on this path:
 
-- `0x10071270`: selects the resource implementation for chunk type `0x2B`.
-- `0x10071E00`: copies the enclosing chunk, including payload, into the resource.
+- `0x10071360`: selects the resource implementation for chunk type `0x2B`.
+- `0x10071EF0`: copies the enclosing chunk, including payload, into the resource.
 - `0x10019730`: checks the version and performs the one-time frame and channel fixups.
 - `0x10019A50`: walks `boneCount` records with stride `0x54` and selects overwrite or blend sampling.
 - `0x10019B30`: samples one bone into a pose row, with mode-dependent suppression.
@@ -383,8 +383,8 @@ The September client uses these functions on this path:
 - `0x1001AC50`: resolves a type `0x2B` animation identifier for a motion queue.
 
 <!-- xidats:generated:begin readers -->
-- `0x10071270`
-- `0x10071E00`
+- `0x10071360`
+- `0x10071EF0`
 - `0x10019730`
 - `0x10019A50`
 - `0x10019B30`
@@ -451,9 +451,3 @@ The September client uses these functions on this path:
 
 25426 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked a7b3b361c7fa83703ba659f3f3bf97789d0986b4c71ca855058be0738b7119e9 -->

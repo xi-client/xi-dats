@@ -10,6 +10,8 @@ What you can find here:
   * [Tables](/Tables): data decoded from DAT contents, such as the [storage slip lists](/Tables/StorageSlips.md), and the [FFXIDat names](/Tables/FFXIDatNames.md) still to be verified.
   * [Unused](/Unused.md): files on disk that no ID in the client's index tables points to.
 
+Client addresses (`0x10…`) are virtual addresses in `FFXiMain.dll` at its usual base `0x10000000`, as in the current retail client (December 2026, image `34A63990…`). They move when Square Enix updates the client.
+
 Tools draft the pages from the client install, and the descriptions are written separately. Pages try to say what hasn't been checked against the client, but a page without a note may still have mistakes. Some older pages haven't been fully checked and say so at the top.
 
 # Contributing

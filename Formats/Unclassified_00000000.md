@@ -11,7 +11,7 @@
 
 ## Description
 
-This page groups 66 DAT files by their shared four-byte value at offset 0. That value identifies the `00000000` group, but the files' purpose and the meaning of their remaining contents are unverified. No September reader or loader has been identified for this group, and no client load was observed for these files; whether and when the client uses them is unknown.
+This page groups 66 DAT files by their shared four-byte value at offset 0. That value identifies the `00000000` group, but the files' purpose and the meaning of their remaining contents are unverified. No reader or loader has been identified for this group, and no client load was observed for these files; whether and when the client uses them is unknown.
 
 ## Layout
 
@@ -30,7 +30,7 @@ struct FileGroupHeader {
 
 ### `groupValue`
 
-Unit: one little-endian 32-bit value at file offset 0. It is the value used to place a file in this page's `00000000` group; no further meaning is established. The file census reports `0` in all 66 headers. The client never reads this word through an identified September reader: the reader list for this group is empty. Use through any unidentified client path remains unverified.
+Unit: one little-endian 32-bit value at file offset 0. It is the value used to place a file in this page's `00000000` group; no further meaning is established. The file census reports `0` in all 66 headers. The client never reads this word through an identified reader: the reader list for this group is empty. Use through any unidentified client path remains unverified.
 
 ## Census
 
@@ -52,7 +52,7 @@ Reads in listed readers: no reader functions are listed for this page yet.
 
 ## Reading / Unpacking
 
-Read the first four bytes as a little-endian `uint32_t`; a value of zero places the file in this group. No September reader has been identified, so decoding, compression, encryption, and the structure of the bytes after this value are unverified. The following sample classifies the real file `ROM/0/4.DAT`; it preserves the rest as uninterpreted bytes rather than assigning it a format.
+Read the first four bytes as a little-endian `uint32_t`; a value of zero places the file in this group. No reader has been identified, so decoding, compression, encryption, and the structure of the bytes after this value are unverified. The following sample classifies the real file `ROM/0/4.DAT`; it preserves the rest as uninterpreted bytes rather than assigning it a format.
 
 ```csharp
 using var reader = new BinaryReader(File.OpenRead("ROM/0/4.DAT"));
@@ -70,7 +70,7 @@ byte[] uninterpretedBytes = reader.ReadBytes(remainingLength);
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader function has been identified for this group. The files' client use and load timing remain unverified.
+No reader function has been identified for this group. The files' client use and load timing remain unverified.
 
 ## Files
 
@@ -130,9 +130,3 @@ No September reader function has been identified for this group. The files' clie
 
 16 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 2160664aea3132611319203ac84bb8381a7c8aa67bb39ff94c1fb1618f0ec413 -->
