@@ -96,11 +96,11 @@ A 32-bit word at payload offset `+20`. `0x10071E00` copies it with the complete 
 
 ### registry_key_word_18
 
-A 32-bit little-endian word at payload offset `+24`. `0x1001E070` copies it into the third word of a 16-byte key buffer, which `0x1001DF60` passes with the resource to `0x100398E0`. The client uses the word as part of that key; its meaning beyond that role is unverified. Across all 6,737 payloads, the census finds 830 distinct values ranging from `538976353` (`0x20202061`) to `2054319976` (`0x7A726F68`). The most common values are `1769430900` (153), `1601335144` (136), `1700946283` (127), `1600939364` (123), and `1634754404` (101).
+A 32-bit little-endian word at payload offset `+24`. `0x1001E070` copies it into the third word of a 16-byte key buffer, which `0x1001DF60` passes with the resource to `0x100398E0`. The first eight bytes of that key are the constant `.bumptex`, so the full texture key is `.bumptex` followed by this word and `registry_key_word_1C` (ffximain texture notes). `0x1001DF60` does not look the key up first; it always registers a new texture entry under it. The client uses the word as part of that key; its meaning beyond that role is unverified. Across all 6,737 payloads, the census finds 830 distinct values ranging from `538976353` (`0x20202061`) to `2054319976` (`0x7A726F68`). The most common values are `1769430900` (153), `1601335144` (136), `1700946283` (127), `1600939364` (123), and `1634754404` (101).
 
 ### registry_key_word_1C
 
-A 32-bit little-endian word at payload offset `+28`. `0x1001E070` copies it into the fourth word of a 16-byte key buffer, which `0x1001DF60` passes with the resource to `0x100398E0`. The generated `+0x1C` match at `0x1007186F` is a virtual call through a runtime object's vtable in `0x10071270`, not a read of this key word. The client uses the word as part of that key; its meaning beyond that role is unverified. Across all 6,737 payloads, the census finds 1,794 distinct values ranging from `538976288` (`0x20202020`) to `2050371694` (`0x7A36306E`). The most common values are `538976288` (501), `538976306` (86), `1664168055` (79), `538976305` (63), and `540094559` (58).
+A 32-bit little-endian word at payload offset `+28`. `0x1001E070` copies it into the fourth word of a 16-byte key buffer, which `0x1001DF60` passes with the resource to `0x100398E0`. It is the last four bytes of the key `.bumptex` + `registry_key_word_18` + this word. The generated `+0x1C` match at `0x1007186F` is a virtual call through a runtime object's vtable in `0x10071270`, not a read of this key word. The client uses the word as part of that key; its meaning beyond that role is unverified. Across all 6,737 payloads, the census finds 1,794 distinct values ranging from `538976288` (`0x20202020`) to `2050371694` (`0x7A36306E`). The most common values are `538976288` (501), `538976306` (86), `1664168055` (79), `538976305` (63), and `540094559` (58).
 
 ### payload_tail_byte
 
@@ -229,6 +229,10 @@ for (int offset = 0; offset < file.Length;)
 - `0x1001E070` copies the payload words at offsets `+24` and `+28` into the last two words of the key buffer.
 - `0x1001E0A0` reads the dimensions and height samples, then writes one four-byte normal pixel per grid location.
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/textures.md` (the `.bumptex` texture key).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -291,5 +295,3 @@ for (int offset = 0; offset < file.Length;)
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 4df7bd4970c6202aec3e8052911ec35946425822ef9bb55efe318a430a6232d9 -->

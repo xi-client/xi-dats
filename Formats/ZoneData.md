@@ -26,6 +26,19 @@ chunk-page index and the individual pages for payload details. The catalogue
 marks none of these files as seen loaded; that does not show they are never
 loaded.
 
+ffximain's zone and environment notes add what the client does with a zone
+file once it is loaded:
+
+- The zone-map task has a fixed common resource, file `7052`
+  (`ROM/27/81.DAT`, file ID `0x1B8C`). The zone load stores it in the task,
+  and the zone reset releases it, so it is loaded with every zone.
+- After the zone file is parsed, the client rebuilds the zone's animated path
+  from the chunk tagged `c000`. Layers of type 3 ride that path; see
+  [Chunk_1C](Chunk_1C.md#layertypeminusone).
+- The first type-`0x2F` child of the zone's room is the zone's default
+  environment record; a `weat` group holds one child per weather key with its
+  own time-of-day keyframes. See [Chunk_2F](Chunk_2F.md#description).
+
 Across all 301 files in this group, a walk from offset zero using the packed
 length reaches the end of each file. The following counts are files containing
 each type; a file may contain several types.
@@ -190,6 +203,10 @@ static int walkZoneData(const uint8_t *data, size_t size) {
 - `0x10072030` checks and sets bit 27 in the resource node's type-and-length
   word to track registry insertion.
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (the common resource and the `c000` path) and `docs/systems/environment.md` (the default environment record and the `weat` group).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -252,5 +269,3 @@ static int walkZoneData(const uint8_t *data, size_t size) {
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked a47f66ca71a5aca6c3376f149fde8272aff84256f0373f5807a930519ea84034 -->

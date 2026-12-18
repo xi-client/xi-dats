@@ -15,6 +15,13 @@ Type `0x2F` carries environment settings used by room and zone setup: character 
 
 The install census contains 3,269 such chunks across 298 files. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The exact file-selection rule and the game event that requests these files are unverified.
 
+ffximain's environment notes describe where these records sit in a zone file and how the client picks one:
+
+- **Zone default.** When a zone's room is set up (and a flag of the client's aspect object at `+9` is clear), the client takes the room's first type-`0x2F` child and copies its 172-byte record over the default environment, then sets the clear colour from it.
+- **Weather.** The room also has a group tagged `weat` with one child per weather, named by a four-character key. The client's two key tables hold, in order, `fine suny clod mist dryw heat rain squl dust sand wind stom snow bliz thdr bolt aura ligt fogd dark`, and the same twenty keys with the last letter replaced by `1` (`fin1`, `sun1` and so on). When a weather is set, the client looks the key up under `weat` and falls back to `suny` when it is missing.
+- **Inside a weather.** Each weather child holds type-`0x2F` keyframes, type-`0x07` effect timelines (started as the weather's effect generators; see [Chunk_07](Chunk_07.md)) and type-`0x3D` ambient-sound resources. The client blends the keyframe at or before the game clock with the one after it (see `resourceTag`), and cross-fades from the previous weather.
+- **The `subl` key.** Placements in a zone layer carry four-character environment keys (see [Chunk_1C](Chunk_1C.md#copiedvaluedc)), and the client makes one environment object per key. The object for key `subl` is remembered by the environment root. When the root's record is a fixed-direction record (`flags` bit 0), the root copies its own lighting and fog into the `subl` object, so that object follows the zone's look. ffximain marks the purpose of `subl` as an inference: the copied values are probably read by the actor lighting path.
+
 ## Layout
 
 | Layout parameter | Bytes / field |
@@ -79,7 +86,9 @@ Offsets below are relative to the start of the named structure. Census values co
 
 ### resourceTag
 
-Four bytes at chunk offset `+0x00`, stored as a short tag. There are 23 distinct values; the most common are `0000` (1,220), `1200` (1,146) and `1800` (210). `0x10071E00` copies the complete chunk, including this tag, but the verified type-`0x2F` path does not branch on or interpret the tag; its purpose is unverified.
+Four bytes at chunk offset `+0x00`, stored as a short tag. There are 23 distinct values; the most common are `0000` (1,220), `1200` (1,146) and `1800` (210). `0x10071E00` copies the complete chunk, including this tag, but the type-`0x2F` load path does not branch on or interpret the tag.
+
+ffximain's environment notes say the tag is the keyframe's time of day as four ASCII digits `HHMM`: hours from the first two characters and minutes from the last two, so `0000` is midnight, `1200` noon and `1800` 6 p.m. When a weather is active, the client picks the keyframe whose time is at or before the game clock and closest to it, and the first one after it, and blends the two records; the search wraps around midnight.
 
 ### typeAndLength
 
@@ -179,7 +188,7 @@ Binary32 world-focus near scalar at `+0x54`; its physical unit is unverified. It
 
 ### worldClipRange
 
-Binary32 value at `+0x58`; its physical unit and use beyond record interpolation are unverified. There are 27 values from `94` to `1000`; the most common are `99` (1,294), `252.5` (885), `401` (351), `170` (210) and `302` (103). `0x10189980` interpolates it between world subrecords. The similarly offset accesses in `0x10188190` are to the destination area object, not this weather field.
+Binary32 value at `+0x58`; its physical unit is unverified. ffximain's environment notes call it the zone's draw distance. The client multiplies it by a draw-distance scale whose base is 0.5 when this value is above 500, and 1.0 otherwise (the base stays 1.0 even above 500 when a client option is set to exactly 1.0); the result is then scaled by another client option and limited by the zone's override and floor. There are 27 values from `94` to `1000`; the most common are `99` (1,294), `252.5` (885), `401` (351), `170` (210) and `302` (103). `0x10189980` interpolates it between world subrecords. The similarly offset accesses in `0x10188190` are to the destination area object, not this weather field.
 
 ### worldFocusFarCount
 
@@ -191,7 +200,7 @@ Unsigned byte at `+0x5D`; it is `0` in every record. `0x10189980` reads and inte
 
 ### worldSphereDivisionCount
 
-Unsigned division count at `+0x5E`; values are `0` (597), `6` (29), `10` (2,190), `16` (450) and `20` (3). `0x10189980` interpolates this byte, and `0x1003D9A0` passes it with the sphere color and profile arrays to the radial sphere setup. All observed values are even.
+Unsigned division count at `+0x5E`; values are `0` (597), `6` (29), `10` (2,190), `16` (450) and `20` (3). `0x10189980` interpolates this byte, and `0x1003D9A0` passes it with the sphere color and profile arrays to the radial sphere setup. All observed values are even. ffximain's environment notes say the sky dome is drawn only when this count is above 2; with 0 (597 records) no dome is drawn and the clear colour from `worldBackColor` stays. When a dome is drawn, the client then sets the clear colour again from the first sky colour, so `worldBackColor` does not reach the next clear.
 
 ### worldPaddingByte
 
@@ -215,7 +224,7 @@ Eight consecutive RGBA color entries (32 bytes) at `+0x6C`. There are 110 distin
 
 ### worldSphereProfile
 
-Eight binary32 profile values at `+0x8C`; there are 58 distinct arrays and elements range from `0` to `1`. The most common arrays are `000000000000003E6DE77B3EC976BE3EC976FE3E52B81E3F52B83E3F0000803F` (1,294), seven zero values followed by `1` (621), and `00000000C3F5283EF6289C3EF853E33E7D3F153FFED4383F7F6A5C3F0000803F` (262). `0x1003D9A0` supplies this array and a runtime interpolation parameter to `0x1003D640`, which interpolates adjacent profile entries; `0x10189980` also blends the profile values. Their units are unverified.
+Eight binary32 profile values at `+0x8C`; there are 58 distinct arrays and elements range from `0` to `1`. The most common arrays are `000000000000003E6DE77B3EC976BE3EC976FE3E52B81E3F52B83E3F0000803F` (1,294), seven zero values followed by `1` (621), and `00000000C3F5283EF6289C3EF853E33E7D3F153FFED4383F7F6A5C3F0000803F` (262). `0x1003D9A0` supplies this array and a runtime interpolation parameter to `0x1003D640`, which interpolates adjacent profile entries; `0x10189980` also blends the profile values. ffximain's environment notes say each value is an elevation as a fraction of 90 degrees: the dome code multiplies it by π/2 to get an angle. Adjacent pairs of the eight values bound the dome's bands; each band is drawn in `width × 12.048` steps (truncated, at least one), and a pair whose second value is lower than the first by more than about 0.083 draws nothing.
 
 ### trailingBytes
 
@@ -421,6 +430,10 @@ The documented readers cover the following path:
 - `0x1003D9A0` reads world color, division count, sphere colors, and profile data to build the radial world sphere.
 - `0x1003D640` interpolates adjacent world-sphere profile entries for that setup.
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/environment.md` (keyframe times, the zone default record, the `weat` group and weather keys, the `subl` object, draw distance and sky dome).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -483,5 +496,3 @@ The documented readers cover the following path:
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 022e958ed31daffed6f8779386f4e7940dd12589b84a52d89536d71bc2589177 -->

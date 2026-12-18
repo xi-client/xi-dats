@@ -34,6 +34,13 @@ struct Chunk29PayloadPrefix {
 
 Each type-`0x29` chunk starts with the 16-byte container header. The payload begins with one version byte; any bytes after that prefix are copied with the chunk but have no verified field layout here. `packedTypeAndLength` is little-endian: the low seven bits select the chunk type, and bits 7–25 give the total chunk length in 16-byte units, including the 16-byte header.
 
+ffximain's model notes describe more of this payload as a skeleton. Because the client copies the chunk to resource offset `+0x20`, payload offset `p` sits at resource offset `+0x30 + p`, and ffximain gives these resource offsets:
+
+- payload `+0x02` (resource `+0x32`): the bone count. `CYySkl::Init` (`0x100342A0`) reads it when it sets up the skeleton's matrix palette and per-bone storage. The doc does not give the field's width.
+- payload `+0x04` (resource `+0x34`): the first of the bone records, 30 bytes each, one per bone. The bone-matrix update (`0x10034B80`) steps through them 30 bytes at a time. Each record holds the index of the bone's parent; the update builds each bone's matrix and then multiplies by its parent's matrix. The other bytes of a record and the position of the parent index within it are not given in the doc.
+
+These offsets have not been checked against the census yet, so the struct above still declares only the version byte.
+
 ## Fields
 
 ### copiedHeaderBytes0To3
@@ -143,6 +150,10 @@ while (file.Position < file.Length)
 - `0x10071E00` copies the byte range specified by the packed length, starting at the chunk header, into resource-owned storage.
 - `0x10034140` reads the copied first payload byte, passes nonzero values with the version diagnostic message, and returns the byte.
 
+## Sources
+
+- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/models.md` (skeleton bone count and 30-byte bone records).
+
 ## Files
 
 <!-- xidats:generated:begin files -->
@@ -205,5 +216,3 @@ while (file.Position < file.Length)
 ---
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 57c19f649b694857c3e5938699a145f07a4c3bd1e258b6aa5db05f02e6472233 -->

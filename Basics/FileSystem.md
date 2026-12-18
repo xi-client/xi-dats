@@ -22,6 +22,8 @@ file   = ftable[id] & 0x7F
 path   = ROM{volume == 1 ? "" : volume}/{folder}/{file}.DAT
 ```
 
+The client builds that path as `/ROM/{folder}/{file}.DAT` for volume 1 and `/ROM{volume}/{folder}/{file}.DAT` for the others, with the volume number taken from a table. ffximain's zone notes also record a third form, `\CDROM\%d\%d.DAT` (two numbers, presumably folder and file), which the file loader uses in its other modes; the notes do not name those modes, and this is probably a CD-ROM layout without volume folders.
+
 The index tables hold nothing else: `VTABLE*.DAT` is one volume byte per file ID and `FTABLE*.DAT` one folder/file word per file ID. Game data is never "in the VTABLE". For example, the lists of items that Porter Moogle storage slips hold are script data inside the zone event files, which these tables only locate; see [ZoneEvents](../Formats/ZoneEvents.md#storage-slip-table).
 
 The retail install has 109,701 table entries. Of these, 86,153 IDs are assigned (non-zero volume) and lead to 51,513 distinct paths: several IDs can share one file. Another 1,363 files exist on disk that no ID points to; [Unused](../Unused.md#not-addressable) lists them.
@@ -72,4 +74,4 @@ Most DATs share one chunked layout: see [ResourceContainer](ResourceContainer.md
 
 ## Sources
 
-xi-tinkerer's DAT path and ID-mapping code, Ashita's `dats.lua` FTABLE/VTABLE lookup, and atom0s's XiEvents per-zone path table gave the original shape of this page; the layout above was then measured on the retail install.
+xi-tinkerer's DAT path and ID-mapping code, Ashita's `dats.lua` FTABLE/VTABLE lookup, and atom0s's XiEvents per-zone path table gave the original shape of this page; the layout above was then measured on the retail install. The path forms the client builds, including the `\CDROM` form, come from ffximain's zone notes ([xi-client/ffximain](https://github.com/xi-client/ffximain) `docs/systems/world.md`).
