@@ -115,7 +115,7 @@ for (int i = 0; i < payloadBlockCount; i++)
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader function is identified for this group. The absence of observed loads does not establish that these files are never used, so their game-side use remains unverified.
+No reader function is identified for this group. The absence of observed loads does not establish that these files are never used, so their game-side use remains unverified.
 
 ## Files
 
@@ -140,9 +140,3 @@ No September reader function is identified for this group. The absence of observ
 | 68231 | `ROM/363/98.DAT` | 685816 | unknown |
 | 86207 | `ROM9/6/37.DAT` | 1031672 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 1c6e5699fe2ef8e789d9ad27ff7e2db6f09e339d04433329f265f401a6c13740 -->

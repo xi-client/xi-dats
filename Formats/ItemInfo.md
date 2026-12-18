@@ -22,10 +22,10 @@ attributes, optional name/description strings, and the icon image.
 
 ### Storage slips
 
-Measured on the September 2026 install. File ID 55667 (`ROM/217/21.DAT`) holds 1,024 records of `0x1400` bytes for item IDs `0x7000..0x73FF`; each byte decodes by rotating it right by 5 bits. Storage Slip 01 to 33 are item IDs 29312 to 29344, with item kind 27 in the 16-bit word at decoded record offset `+0x0A`. Their records carry only the common fields, the strings and the icon: no list of the items a slip can hold. Those lists are in the Porter Moogle zone event files; see [ZoneEvents](ZoneEvents.md#storage-slip-table) and [Storage slips](../Tables/StorageSlips.md).
+Measured on a retail install. File ID 55667 (`ROM/217/21.DAT`) holds 1,024 records of `0x1400` bytes for item IDs `0x7000..0x73FF`; each byte decodes by rotating it right by 5 bits. Storage Slip 01 to 33 are item IDs 29312 to 29344, with item kind 27 in the 16-bit word at decoded record offset `+0x0A`. Their records carry only the common fields, the strings and the icon: no list of the items a slip can hold. Those lists are in the Porter Moogle zone event files; see [ZoneEvents](ZoneEvents.md#storage-slip-table) and [Storage slips](../Tables/StorageSlips.md).
 
 Confidence: partial. Most of this page comes from xi-tinkerer. Only the parts
-marked as checked or measured were compared with September 2026 files.
+marked as checked or measured were compared with retail files.
 
 ### ROM Index / Path
 
@@ -65,8 +65,8 @@ From `ItemCategory::from_id` in xi-tinkerer `formats/item_info.rs`:
 
 ### Binary Layout
 
-Each record is `0x1400` bytes. This was checked on all 11 files in the September
-2026 install. In every file except Currency (ID 91), the decoded item IDs go up
+Each record is `0x1400` bytes. This was checked on all 11 files in a retail
+install. In every file except Currency (ID 91), the decoded item IDs go up
 by one from record to record. Currency has one item, followed by unused records.
 An older size, `0xC00`, does not fit these files.
 [FFXIDat](https://github.com/XiyanFlowC/FFXIDat/blob/master/docs/FILE_FORMATS.md)
@@ -166,7 +166,3 @@ _No reader functions documented yet._
 | 55670 | `ROM/288/80.DAT` | 5242880 | unknown |
 | 55671 | `ROM/301/115.DAT` | 7864320 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

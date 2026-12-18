@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `270` files, ids `0..102469` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 270 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00`<br>`0x10063C50` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0`<br>`0x10063D40` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-Type `0x3E` is one chunk kind in a resource DAT stream. A request handled by `0x100731B0` reads the DAT entry and passes uncached bytes to `0x10073430`, which walks the chunk chain and dispatches each descriptor through `0x10071270`. The `0x3E` case creates a type-specific resource and copies its descriptor into the resource object. The client recognizes this chunk type, but no load was observed for the 270 catalogued files; which game subsystem requests them and when is unverified.
+Type `0x3E` is one chunk kind in a resource DAT stream. A request handled by `0x100732A0` reads the DAT entry and passes uncached bytes to `0x10073520`, which walks the chunk chain and dispatches each descriptor through `0x10071360`. The `0x3E` case creates a type-specific resource and copies its descriptor into the resource object. The client recognizes this chunk type, but no load was observed for the 270 catalogued files; which game subsystem requests them and when is unverified.
 
 ## Layout
 
@@ -39,23 +39,23 @@ struct Chunk3EPayloadPrefix {
 
 ### header_tag
 
-The four bytes at chunk offset `0x00`. `0x10071E00` copies these bytes as part of the descriptor; the `0x3E` path does not interpret them, so their meaning is unverified. Across all 346 catalogued chunks, the census reports 90 distinct values, with byte values from 32 through 121.
+The four bytes at chunk offset `0x00`. `0x10071EF0` copies these bytes as part of the descriptor; the `0x3E` path does not interpret them, so their meaning is unverified. Across all 346 catalogued chunks, the census reports 90 distinct values, with byte values from 32 through 121.
 
 ### type_and_length
 
-The little-endian 32-bit word at chunk offset `0x04`. `0x10073430` uses its low seven bits to distinguish the root descriptor and uses bits `7..25` to advance to the next chunk. `0x10071270` dispatches on the same low-seven-bit type; `0x3E` selects this resource kind. `0x10071E00` copies `16 * ((word >> 7) & 0x7FFFF)` bytes from the chunk into the resource object at offset `+0x20`. Bits `26..31` are ignored by these operations. The census finds 16 distinct words, from 446 through 5,566; the complete values and counts appear in the generated table.
+The little-endian 32-bit word at chunk offset `0x04`. `0x10073520` uses its low seven bits to distinguish the root descriptor and uses bits `7..25` to advance to the next chunk. `0x10071360` dispatches on the same low-seven-bit type; `0x3E` selects this resource kind. `0x10071EF0` copies `16 * ((word >> 7) & 0x7FFFF)` bytes from the chunk into the resource object at offset `+0x20`. Bits `26..31` are ignored by these operations. The census finds 16 distinct words, from 446 through 5,566; the complete values and counts appear in the generated table.
 
 ### header_extension
 
-The eight bytes at chunk offset `0x08`. `0x10071E00` copies them as part of the descriptor. The `0x3E` path does not interpret these bytes, so their meaning is unverified. The census finds all eight bytes zero in every one of the 346 chunks.
+The eight bytes at chunk offset `0x08`. `0x10071EF0` copies them as part of the descriptor. The `0x3E` path does not interpret these bytes, so their meaning is unverified. The census finds all eight bytes zero in every one of the 346 chunks.
 
 ### copied_payload_word
 
-The first little-endian 32-bit word after the 16-byte chunk header. `0x10071E00` copies it with the rest of the descriptor; the `0x3E` path does not otherwise interpret it. Across all 346 chunks, the census finds 16 values from 1 through 41; each equals the number of 16-byte payload units minus one. Its purpose is unverified.
+The first little-endian 32-bit word after the 16-byte chunk header. `0x10071EF0` copies it with the rest of the descriptor; the `0x3E` path does not otherwise interpret it. Across all 346 chunks, the census finds 16 values from 1 through 41; each equals the number of 16-byte payload units minus one. Its purpose is unverified.
 
 ### cached_file_id
 
-The second little-endian 32-bit word after the chunk header. It is zero in every on-disk chunk in the census. `0x10071E00` copies it into the resource object at offset `+0x34`, and the type-specific slot at `0x10063C50` also writes zero there. When `0x100731B0` searches its cached resources, it compares this word with the requested DAT file ID; after loading, it stores that ID in the word. The census records the source files before the client stores a runtime ID.
+The second little-endian 32-bit word after the chunk header. It is zero in every on-disk chunk in the census. `0x10071EF0` copies it into the resource object at offset `+0x34`, and the type-specific slot at `0x10063D40` also writes zero there. When `0x100732A0` searches its cached resources, it compares this word with the requested DAT file ID; after loading, it stores that ID in the word. The census records the source files before the client stores a runtime ID.
 
 ## Census
 
@@ -87,17 +87,17 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `header_tag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `type_and_length` | `ResourceChunkHeader` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `header_extension` | `ResourceChunkHeader` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
-| `copied_payload_word` | `Chunk3EPayloadPrefix` | `0x100731B0` (+0x10 from the chunk start at 0x100731EE) |
-| `cached_file_id` | `Chunk3EPayloadPrefix` | `0x10071270` (+0x14 from the chunk start at 0x1007187A); `0x10071E00` (+0x4 at 0x10071E08); `0x100731B0` (+0x14 from the chunk start at 0x100731D1); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623); `0x10073430` (+0x14 from the chunk start at 0x10073508, 0x10073606) |
+| `type_and_length` | `ResourceChunkHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `header_extension` | `ResourceChunkHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| `copied_payload_word` | `Chunk3EPayloadPrefix` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE) |
+| `cached_file_id` | `Chunk3EPayloadPrefix` | `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x100732A0` (+0x14 from the chunk start at 0x100732C1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10073520` (+0x14 from the chunk start at 0x100735F8, 0x100736F6) |
 
-Readers decoded: `0x10063C50`, `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10063D40`, `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-Chunks are concatenated in one stream. Each 16-byte header's word at offset `0x04` gives the total chunk length in 16-byte units; advance by that length to reach the next header. For type `0x3E`, the bytes after the header begin with the 8-byte prefix above and continue as a variable-length payload. The listed routines apply no decompression or other payload transform: `0x10071E00` copies the full descriptor bytes unchanged into the resource object at `+0x20`; `0x10063C50` then writes zero to the runtime word corresponding to payload offset `4`.
+Chunks are concatenated in one stream. Each 16-byte header's word at offset `0x04` gives the total chunk length in 16-byte units; advance by that length to reach the next header. For type `0x3E`, the bytes after the header begin with the 8-byte prefix above and continue as a variable-length payload. The listed routines apply no decompression or other payload transform: `0x10071EF0` copies the full descriptor bytes unchanged into the resource object at `+0x20`; `0x10063D40` then writes zero to the runtime word corresponding to payload offset `4`.
 
 ```csharp
 using System;
@@ -130,22 +130,22 @@ for (int at = 0; at < file.Length;)
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
-- `0x10063C50`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
+- `0x10063D40`
 <!-- xidats:generated:end readers -->
 
-`0x100731B0` checks the cached resource by requested file ID; on a miss it loads the DAT entry and sends its bytes to `0x10073430`.
+`0x100732A0` checks the cached resource by requested file ID; on a miss it loads the DAT entry and sends its bytes to `0x10073520`.
 
-`0x10073430` walks resource descriptors, advances through the chunk chain by the encoded lengths, and dispatches each descriptor through `0x10071270`.
+`0x10073520` walks resource descriptors, advances through the chunk chain by the encoded lengths, and dispatches each descriptor through `0x10071360`.
 
-`0x10071270` dispatches by the low seven type bits; type `0x3E` constructs its resource and invokes the descriptor-loading slot.
+`0x10071360` dispatches by the low seven type bits; type `0x3E` constructs its resource and invokes the descriptor-loading slot.
 
-`0x10071E00` copies the encoded number of descriptor bytes from the chunk start into the resource object at offset `+0x20`.
+`0x10071EF0` copies the encoded number of descriptor bytes from the chunk start into the resource object at offset `+0x20`.
 
-`0x10063C50` writes zero to the type-`0x3E` resource word at offset `+0x34`.
+`0x10063D40` writes zero to the type-`0x3E` resource word at offset `+0x34`.
 
 ## Files
 
@@ -205,9 +205,3 @@ for (int at = 0; at < file.Length;)
 
 220 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked f6ef90a5e3c14b06e5a13e49182706796d015e1cbfcb42c5a3c467e23947419a -->

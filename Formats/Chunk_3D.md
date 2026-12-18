@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `37224` files, ids `0..109443` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 37224 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00`<br>`0x10036B90`<br>`0x10038330`<br>`0x10246030`<br>`0x10036770`<br>`0x1005E640`<br>`0x1005E650` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0`<br>`0x10036B90`<br>`0x10038330`<br>`0x10247760`<br>`0x10036770`<br>`0x1005E730`<br>`0x1005E740` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-A `Chunk_3D` entry is a sound-effect resource, identified by type `0x3D` in the resource-container files. The chunk dispatcher `0x10071270` reads the type bits, allocates a resource sized for this payload and installs the type's handler table; `0x10071E00` then copies the complete chunk, header included, into that resource. In every recorded chunk the payload begins with the five bytes `SeSep`. The playback path `0x10038330` reads the sound number at payload `+8`, treats `2239` and `2063` specially, and forwards the payload to `0x10246030`, which tests the `SeSep` prefix and queues the sound; `0x10036B90` reads the same sound number to clear a global flag. The census covers 37,224 catalogue files that contain 185,707 type-`0x3D` chunks. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game events request these sounds remains unverified.
+A `Chunk_3D` entry is a sound-effect resource, identified by type `0x3D` in the resource-container files. The chunk dispatcher `0x10071360` reads the type bits, allocates a resource sized for this payload and installs the type's handler table; `0x10071EF0` then copies the complete chunk, header included, into that resource. In every recorded chunk the payload begins with the five bytes `SeSep`. The playback path `0x10038330` reads the sound number at payload `+8`, treats `2239` and `2063` specially, and forwards the payload to `0x10247760`, which tests the `SeSep` prefix and queues the sound; `0x10036B90` reads the same sound number to clear a global flag. The census covers 37,224 catalogue files that contain 185,707 type-`0x3D` chunks. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game events request these sounds remains unverified.
 
 ## Layout
 
@@ -35,33 +35,33 @@ struct Chunk3DPayloadHeader {
 };
 ```
 
-The fixed 16-byte payload prefix is followed by the rest of the chunk, which continues to the boundary given by the length field. `0x10071E00` copies the complete chunk (header and payload) into its resource object with a plain dword/byte copy sized by the encoded length, so the payload prefix sits at object offset `0x30`. No listed reader decodes the bytes after the prefix: when the first five bytes are `SeSep`, `0x10246030` passes only `soundId` to the sound manager, and otherwise it queues the payload pointer; the content, role and any encoding of those bytes are **unverified**.
+The fixed 16-byte payload prefix is followed by the rest of the chunk, which continues to the boundary given by the length field. `0x10071EF0` copies the complete chunk (header and payload) into its resource object with a plain dword/byte copy sized by the encoded length, so the payload prefix sits at object offset `0x30`. No listed reader decodes the bytes after the prefix: when the first five bytes are `SeSep`, `0x10247760` passes only `soundId` to the sound manager, and otherwise it queues the payload pointer; the content, role and any encoding of those bytes are **unverified**.
 
 ## Fields
 
 ### `name`
 
-Four bytes at chunk offset 0, a chunk tag. The census records 2,902 distinct values; its element values span 45 (`0x2D`) .. 122 (`0x7A`), and the most common are `skaz` (17,259 chunks), `shit` (17,248) and `sinr` (8,308). The client selects the resource by the chunk type alone; `0x10071E00` copies this tag with the rest of the chunk, and no listed reader interprets it. Its meaning is **unverified**.
+Four bytes at chunk offset 0, a chunk tag. The census records 2,902 distinct values; its element values span 45 (`0x2D`) .. 122 (`0x7A`), and the most common are `skaz` (17,259 chunks), `shit` (17,248) and `sinr` (8,308). The client selects the resource by the chunk type alone; `0x10071EF0` copies this tag with the rest of the chunk, and no listed reader interprets it. Its meaning is **unverified**.
 
 ### `type_length_word`
 
-Little-endian 32-bit word at chunk offset 4. Bits 0–6 hold the chunk type (`0x3D`); bits 7–25 hold the complete chunk length in 16-byte units, header included: `((word >> 7) & 0x7FFFF) * 16`. The census proves the relation `type_length_word = 8 × chunk length in bytes + 61` and `= 8 × payload length in bytes + 189` in every record. Its 111 distinct values span 573 (`0x23D`) .. 23,869 (`0x5D3D`); the most common are 1,213 (`0x4BD`, 26,288 chunks) and 1,341 (`0x53D`, 25,099). Bits 26–31 are zero in every record. `0x10071270` masks the low seven bits to select the type handler and computes the resource size from the length; `0x10071E00` shifts the word right by 7 and multiplies by 16 to obtain the byte count it copies; `0x10073430` reads the same word at each chunk and adds the encoded length to the chunk pointer to reach the next chunk.
+Little-endian 32-bit word at chunk offset 4. Bits 0–6 hold the chunk type (`0x3D`); bits 7–25 hold the complete chunk length in 16-byte units, header included: `((word >> 7) & 0x7FFFF) * 16`. The census proves the relation `type_length_word = 8 × chunk length in bytes + 61` and `= 8 × payload length in bytes + 189` in every record. Its 111 distinct values span 573 (`0x23D`) .. 23,869 (`0x5D3D`); the most common are 1,213 (`0x4BD`, 26,288 chunks) and 1,341 (`0x53D`, 25,099). Bits 26–31 are zero in every record. `0x10071360` masks the low seven bits to select the type handler and computes the resource size from the length; `0x10071EF0` shifts the word right by 7 and multiplies by 16 to obtain the byte count it copies; `0x10073520` reads the same word at each chunk and adds the encoded length to the chunk pointer to reach the next chunk.
 
 ### `header_extension`
 
-Eight bytes at chunk offset 8. The census classifies all eight bytes as always zero across the 185,707 type-`0x3D` chunk headers. `0x10071E00` copies them with the complete chunk; no listed reader interprets them, so their meaning is **unverified**.
+Eight bytes at chunk offset 8. The census classifies all eight bytes as always zero across the 185,707 type-`0x3D` chunk headers. `0x10071EF0` copies them with the complete chunk; no listed reader interprets them, so their meaning is **unverified**.
 
 ### `signature`
 
-Eight bytes at payload offset 0. The first five spell `SeSep` and bytes 5 and 6 are spaces; byte 7 takes five census values: `0x00` (185,209 chunks, shown as `SeSep  ` NUL-padded), `0x14` (467), `0x28` (24, shown as `SeSep  (`), `0x0A` (5) and `0x1E` (2). `0x10246030` compares the first five bytes with the string `SeSep`; on a match it passes the sound number from `soundId` with command value 2, otherwise it passes the payload pointer with command value 1. No listed reader examines bytes 5–7, so their meaning is **unverified**.
+Eight bytes at payload offset 0. The first five spell `SeSep` and bytes 5 and 6 are spaces; byte 7 takes five census values: `0x00` (185,209 chunks, shown as `SeSep  ` NUL-padded), `0x14` (467), `0x28` (24, shown as `SeSep  (`), `0x0A` (5) and `0x1E` (2). `0x10247760` compares the first five bytes with the string `SeSep`; on a match it passes the sound number from `soundId` with command value 2, otherwise it passes the payload pointer with command value 1. No listed reader examines bytes 5–7, so their meaning is **unverified**.
 
 ### `soundId`
 
-Little-endian 32-bit sound number at payload offset 8 (object offset `0x38`). The census records 10,037 distinct values spanning 1 .. 564,016 (`0x89B30`); the most common are 6,029 (`0x178D`, 7,807 chunks) and 6,028 (`0x178C`, 7,774). `0x10038330` reads it, compares it with `2239` (`0x8BF`) and `2063` (`0x80F`), and special-cases those two; `0x10036B90` compares the same two values and clears a global flag; `0x1005E640` returns it unchanged; `0x10246030` reads it again when the signature matches.
+Little-endian 32-bit sound number at payload offset 8 (object offset `0x38`). The census records 10,037 distinct values spanning 1 .. 564,016 (`0x89B30`); the most common are 6,029 (`0x178D`, 7,807 chunks) and 6,028 (`0x178C`, 7,774). `0x10038330` reads it, compares it with `2239` (`0x8BF`) and `2063` (`0x80F`), and special-cases those two; `0x10036B90` compares the same two values and clears a global flag; `0x1005E730` returns it unchanged; `0x10247760` reads it again when the signature matches.
 
 ### `playbackFlags`
 
-Little-endian 32-bit flag word at payload offset 12 (object offset `0x3C`). The census records 444 distinct values spanning 44 (`0x2C`) .. 2,147,486,068 (`0x80000974`); every value is a multiple of 4, and bits 2–11 and 31 are the bits that occur. The most common are 112 (`0x70`, 13,028 chunks) and 188 (`0xBC`, 9,806). `0x1005E650` shifts the word right by 31 and returns bit 31, and `0x10057FB0` calls it and branches on the returned bit in its sound-update logic. `0x10036770` returns true when a predicate on the object at `+0xFC` holds, or when bit 31 of `+0x3C` on the object at `+0x104` is set. These instructions show that bit 31 is tested as a boolean predicate; they do not establish what runtime state it records, so its meaning is **unverified**. The meaning of the remaining bits of this word is also **unverified**.
+Little-endian 32-bit flag word at payload offset 12 (object offset `0x3C`). The census records 444 distinct values spanning 44 (`0x2C`) .. 2,147,486,068 (`0x80000974`); every value is a multiple of 4, and bits 2–11 and 31 are the bits that occur. The most common are 112 (`0x70`, 13,028 chunks) and 188 (`0xBC`, 9,806). `0x1005E740` shifts the word right by 31 and returns bit 31, and `0x100580B0` calls it and branches on the returned bit in its sound-update logic. `0x10036770` returns true when a predicate on the object at `+0xFC` holds, or when bit 31 of `+0x3C` on the object at `+0x104` is set. These instructions show that bit 31 is tested as a boolean predicate; they do not establish what runtime state it records, so its meaning is **unverified**. The meaning of the remaining bits of this word is also **unverified**.
 
 ## Census
 
@@ -92,18 +92,18 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `name` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `type_length_word` | `ResourceChunkHeader` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `header_extension` | `ResourceChunkHeader` | `0x10038330` (+0x8 at 0x1003838B); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF); `0x10246030` (+0x8 at 0x10246067) |
-| `signature` | `Chunk3DPayloadHeader` | `0x100731B0` (+0x10 from the chunk start at 0x100731EE) |
-| `soundId` | `Chunk3DPayloadHeader` | `0x10038330` (+0x8 at 0x1003838B); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF); `0x10246030` (+0x8 at 0x10246067) |
-| `playbackFlags` | `Chunk3DPayloadHeader` | `0x10071270` (+0x1C from the chunk start at 0x1007186F) |
+| `type_length_word` | `ResourceChunkHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `header_extension` | `ResourceChunkHeader` | `0x10038330` (+0x8 at 0x1003838B); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF); `0x10247760` (+0x8 at 0x10247797) |
+| `signature` | `Chunk3DPayloadHeader` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE) |
+| `soundId` | `Chunk3DPayloadHeader` | `0x10038330` (+0x8 at 0x1003838B); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF); `0x10247760` (+0x8 at 0x10247797) |
+| `playbackFlags` | `Chunk3DPayloadHeader` | `0x10071360` (+0x1C from the chunk start at 0x1007195F) |
 
-Readers decoded: `0x10036770`, `0x10036B90`, `0x10038330`, `0x1005E640`, `0x1005E650`, `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`, `0x10246030`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10036770`, `0x10036B90`, `0x10038330`, `0x1005E730`, `0x1005E740`, `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`, `0x10247760`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-The chunk header and payload prefix are stored plainly: `0x10071E00` copies a chunk with a straight dword/byte copy sized by the encoded length, with no unpacking step. Read the file from offset 0 as a chunk chain: each 16-byte header holds a word at `+4` that gives `type = word & 0x7F` and `length = ((word >> 7) & 0x7FFFF) * 16`; advance by `length` to the next chunk. In a type-`0x3D` chunk the 16-byte payload prefix follows immediately, holding `signature`, `soundId` and `playbackFlags`; the remaining bytes run to the chunk boundary. No listed reader decodes those remaining bytes: the `SeSep` path queues only the sound id and the other path queues the payload pointer, so their content and any encoding are **unverified**. The sample below reads every type-`0x3D` header in `ROM/0/0.DAT`:
+The chunk header and payload prefix are stored plainly: `0x10071EF0` copies a chunk with a straight dword/byte copy sized by the encoded length, with no unpacking step. Read the file from offset 0 as a chunk chain: each 16-byte header holds a word at `+4` that gives `type = word & 0x7F` and `length = ((word >> 7) & 0x7FFFF) * 16`; advance by `length` to the next chunk. In a type-`0x3D` chunk the 16-byte payload prefix follows immediately, holding `signature`, `soundId` and `playbackFlags`; the remaining bytes run to the chunk boundary. No listed reader decodes those remaining bytes: the `SeSep` path queues only the sound id and the other path queues the payload pointer, so their content and any encoding are **unverified**. The sample below reads every type-`0x3D` header in `ROM/0/0.DAT`:
 
 ```c
 #include <stdint.h>
@@ -143,28 +143,28 @@ int main(int argc, char **argv) {
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 - `0x10036B90`
 - `0x10038330`
-- `0x10246030`
+- `0x10247760`
 - `0x10036770`
-- `0x1005E640`
-- `0x1005E650`
+- `0x1005E730`
+- `0x1005E740`
 <!-- xidats:generated:end readers -->
 
-- `0x100731B0` opens the resource file and passes its bytes to the chunk walker.
-- `0x10073430` walks the chunks that follow a type-1 record header: it reads each chunk's type and length bits at `+4`, creates the matching resource through `0x10071270`, links it under the active record (a type-1 chunk opens a nested record and a type-0 chunk closes one), and advances by the encoded length.
-- `0x10071270` reads the type and length bits and, for type `0x3D`, allocates the resource and installs its handler table.
-- `0x10071E00` copies the complete chunk, header and payload, into the resource object.
-- `0x10038330` reads the sound number at payload `+8`, special-cases `2239` and `2063`, and forwards the payload to `0x10246030`.
-- `0x10246030` compares the first five payload bytes with `SeSep` and queues the sound.
+- `0x100732A0` opens the resource file and passes its bytes to the chunk walker.
+- `0x10073520` walks the chunks that follow a type-1 record header: it reads each chunk's type and length bits at `+4`, creates the matching resource through `0x10071360`, links it under the active record (a type-1 chunk opens a nested record and a type-0 chunk closes one), and advances by the encoded length.
+- `0x10071360` reads the type and length bits and, for type `0x3D`, allocates the resource and installs its handler table.
+- `0x10071EF0` copies the complete chunk, header and payload, into the resource object.
+- `0x10038330` reads the sound number at payload `+8`, special-cases `2239` and `2063`, and forwards the payload to `0x10247760`.
+- `0x10247760` compares the first five payload bytes with `SeSep` and queues the sound.
 - `0x10036B90` reads the sound number and clears a global flag for the same two special ids.
 - `0x10036770` returns true when a predicate on the object at `+0xFC` holds or when bit 31 of `+0x3C` on the object at `+0x104` is set.
-- `0x1005E640` returns the sound number from object `+0x38`.
-- `0x1005E650` returns bit 31 of the flags from object `+0x3C`.
+- `0x1005E730` returns the sound number from object `+0x38`.
+- `0x1005E740` returns bit 31 of the flags from object `+0x3C`.
 
 ## Files
 
@@ -224,9 +224,3 @@ int main(int argc, char **argv) {
 
 37174 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked c6c08f4914d36659fd1ead2a689cc4332faf4d8e19329104832c71863dc074c5 -->

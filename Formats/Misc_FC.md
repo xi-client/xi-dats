@@ -11,7 +11,7 @@
 
 ## Description
 
-These 24 files share an observed 256-byte block framing. The first byte is `0xFC`; the little-endian 16-bit value at offset 1 equals the number of 256-byte payload blocks after the first 256-byte block, and byte 3 is `0x10`. The game's purpose for this group and the meaning of its block contents are unverified. No September reader is listed for this group, and none of these files appears among the observed client loads.
+These 24 files share an observed 256-byte block framing. The first byte is `0xFC`; the little-endian 16-bit value at offset 1 equals the number of 256-byte payload blocks after the first 256-byte block, and byte 3 is `0x10`. The game's purpose for this group and the meaning of its block contents are unverified. No reader is listed for this group, and none of these files appears among the observed client loads.
 
 ## Layout
 
@@ -143,9 +143,3 @@ _No reader functions documented yet._
 | 68522 | `ROM/281/90.DAT` | 868352 | unknown |
 | 85310 | `ROM9/5/96.DAT` | 700416 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 0cbbdcf8c3e1e760f3ae71d42cd40338727dd5ce8a592ef54b0b031e2b20657e -->

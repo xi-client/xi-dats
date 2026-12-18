@@ -6,16 +6,16 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `21` files, ids `6144..85901` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 10 / never-used 0 / unknown 11 / seen-unexplained 0` |
-| **Readers** | `0x1008A7D0`<br>`0x1008A890`<br>`0x1008A8D0`<br>`0x10096250`<br>`0x10096220`<br>`0x10096410`<br>`0x100AE1E0`<br>`0x100AE2D0`<br>`0x100AE180`<br>`0x1025B4F0`<br>`0x1025B560` |
+| **Readers** | `0x1008A8C0`<br>`0x1008A980`<br>`0x1008A9C0`<br>`0x10096340`<br>`0x10096310`<br>`0x10096500`<br>`0x100AE2D0`<br>`0x100AE3C0`<br>`0x100AE270`<br>`0x1025CC20`<br>`0x1025CC90` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
 These files contain localized event-message text in the offset-table container also described under [Dialog](Dialog.md). The page name groups files whose first byte happens to be `0x9C`: that byte is the low byte of the payload length, not a separate format identifier. All 21 files have the same four-byte prefix and XOR-encoded variable-length tail.
 
-For the Japanese resource table selected by September `0x1025B4F0`, entry `0x6B` holds `6120` at `0x1038ACB4`. During zone-resource loading, `0x1008A7D0` normally selects `6120 + zoneNumber` for zone numbers below `256`, reads the file, and calls `0x1008A890` to decode it. This selects the ten files in this page with ids `6144..6367`. An event-message override in the inclusive range `1000..1299` instead selects entry `0x6D` plus the override minus `1000`; its Japanese base is `68211` at `0x1038ACBC`. This can select files `68241`, `68242`, and `68243` with overrides `1030`, `1031`, and `1032`.
+For the Japanese resource table selected by `0x1025CC20`, entry `0x6B` holds `6120` at `0x1038BD7C`. During zone-resource loading, `0x1008A8C0` normally selects `6120 + zoneNumber` for zone numbers below `256`, reads the file, and calls `0x1008A980` to decode it. This selects the ten files in this page with ids `6144..6367`. An event-message override in the inclusive range `1000..1299` instead selects entry `0x6D` plus the override minus `1000`; its Japanese base is `68211` at `0x1038BD84`. This can select files `68241`, `68242`, and `68243` with overrides `1030`, `1031`, and `1032`.
 
-The event-message request path at `0x100AE1E0` can also select those three files with message-file numbers `2030..2032`. It uses the same Japanese base plus the message-file number minus `2000`; number `2607` selects file `68818`. These formulas establish selection paths, not observations that those requests occurred. The calls and language states that select the seven other files (`56047`, `56318`, `56422`, `56424`, `56501`, `56506`, and `85901`) remain **unverified**. Their binary layout and decoding were checked against every file, independently of load coverage.
+The event-message request path at `0x100AE2D0` can also select those three files with message-file numbers `2030..2032`. It uses the same Japanese base plus the message-file number minus `2000`; number `2607` selects file `68818`. These formulas establish selection paths, not observations that those requests occurred. The calls and language states that select the seven other files (`56047`, `56318`, `56422`, `56424`, `56501`, `56506`, and `85901`) remain **unverified**. Their binary layout and decoding were checked against every file, independently of load coverage.
 
 ## Layout
 
@@ -45,21 +45,21 @@ The generated census covers the fixed prefix. The variable table and record span
 
 The three bytes at offsets `0..2`, interpreted little-endian, give the number of bytes following the four-byte prefix. The equality `payloadByteCountLe = fileBytes - 4` holds in all 21 files. The leading `0x9C` therefore describes a length residue, not the record size or a type code. The census below contains 16 distinct three-byte patterns: `9C770A` and `9C930A` each occur in three files, `9C900A` occurs in two, and each remaining pattern occurs once.
 
-The listed readers do not interpret these three prefix bytes as a length. `0x1008A7D0` obtains the byte count from the file service; `0x1008A890` uses that supplied count as its loop bound and reads only prefix byte `3`. `0x10096220` and `0x10096250` start at offset `4`. `0x100AE1E0` likewise obtains the size from the file service, and `0x100AE2D0` copies the whole buffer, including these bytes, using the completion byte count without interpreting this field. The parser uses this length relation as an input consistency check.
+The listed readers do not interpret these three prefix bytes as a length. `0x1008A8C0` obtains the byte count from the file service; `0x1008A980` uses that supplied count as its loop bound and reads only prefix byte `3`. `0x10096310` and `0x10096340` start at offset `4`. `0x100AE2D0` likewise obtains the size from the file service, and `0x100AE3C0` copies the whole buffer, including these bytes, using the completion byte count without interpreting this field. The parser uses this length relation as an input consistency check.
 
 ### descrambleMarker
 
-The byte at offset `3` is `16 (0x10)` in all 21 files. September `0x1008A890` reads this byte at `0x1008A895`. Only value `0x10` enters its XOR loop: each byte from offset `4` to the supplied file length is XORed with `0x80`. It then calls the no-operation routine at `0x1008A8D0` and writes zero back to offset `3`. Other marker values leave the buffer unchanged. This is reversible byte obfuscation; it does not compress the data.
+The byte at offset `3` is `16 (0x10)` in all 21 files. `0x1008A980` reads this byte at `0x1008A985`. Only value `0x10` enters its XOR loop: each byte from offset `4` to the supplied file length is XORed with `0x80`. It then calls the no-operation routine at `0x1008A9C0` and writes zero back to offset `3`. Other marker values leave the buffer unchanged. This is reversible byte obfuscation; it does not compress the data.
 
 ### recordStartOffsets
 
-A variable-length array of little-endian 32-bit byte offsets in the decoded tail. `0x10096250` reads the first entry at file offset `4` and computes `(firstOffset - 4) >> 2`, the greatest valid record index. `0x10096220` rejects a negative signed 16-bit index or an index greater than that result, reads the requested entry at `file + 4 + 4 * index`, and returns `file + 4 + entry`. No per-record length or separate record count is stored.
+A variable-length array of little-endian 32-bit byte offsets in the decoded tail. `0x10096340` reads the first entry at file offset `4` and computes `(firstOffset - 4) >> 2`, the greatest valid record index. `0x10096310` rejects a negative signed 16-bit index or an index greater than that result, reads the requested entry at `file + 4 + 4 * index`, and returns `file + 4 + entry`. No per-record length or separate record count is stored.
 
 Decoding every file yields `168,557` entries in total. Every first offset is a positive multiple of four, every offset is inside its file's decoded record area, and every successive offset is strictly greater than its predecessor. These are checks over the complete variable tail, in addition to the fixed-prefix census.
 
 ### recordBytes
 
-The byte spans after the decoded offset table hold message text and inline control bytes. September `0x10096220` returns a pointer into this area; `0x10096410` supplies the current zone-message buffer to that lookup. The reader does not copy a fixed-size record and does not compute a record length. `0x1008A890` XOR-decodes these bytes together with the offset table.
+The byte spans after the decoded offset table hold message text and inline control bytes. `0x10096310` returns a pointer into this area; `0x10096500` supplies the current zone-message buffer to that lookup. The reader does not copy a fixed-size record and does not compute a record length. `0x1008A980` XOR-decodes these bytes together with the offset table.
 
 Use successive offsets to separate stored records. Zero bytes can occur inside a stored span, so splitting the whole payload on zero bytes loses part of the record. Preserve the entire span, including control bytes. The last span also retains the file's trailing zero bytes; the lookup routine does not consult them to find a subsequent record. Interpretation of individual text-control opcodes is outside this container layout and is **unverified** here; the parser returns the decoded message byte streams without converting them to Unicode.
 
@@ -84,14 +84,14 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `payloadByteCountLe` | `Misc9CHeader` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `Misc9CHeader` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `Misc9CHeader` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A7D0`, `0x1008A890`, `0x1008A8D0`, `0x10096220`, `0x10096250`, `0x10096410`, `0x100AE180`, `0x100AE1E0`, `0x100AE2D0`, `0x1025B4F0`, `0x1025B560`. Block copies (a field may move without a displacement read): `0x100AE2D0` at 0x100AE319, 0x100AE321.
+Readers decoded: `0x1008A8C0`, `0x1008A980`, `0x1008A9C0`, `0x10096310`, `0x10096340`, `0x10096500`, `0x100AE270`, `0x100AE2D0`, `0x100AE3C0`, `0x1025CC20`, `0x1025CC90`. Block copies (a field may move without a displacement read): `0x100AE3C0` at 0x100AE409, 0x100AE411.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-Read the four-byte prefix unchanged. When byte `3` is `0x10`, XOR every remaining byte with `0x80` and clear that marker in memory, matching `0x1008A890`. Read `firstOffset` from decoded offset `4`, then read exactly `firstOffset / 4` little-endian offset entries. For each entry, add `4` to obtain the absolute file position. Use the next position as the end, or the file length for the final span.
+Read the four-byte prefix unchanged. When byte `3` is `0x10`, XOR every remaining byte with `0x80` and clear that marker in memory, matching `0x1008A980`. Read `firstOffset` from decoded offset `4`, then read exactly `firstOffset / 4` little-endian offset entries. For each entry, add `4` to obtain the absolute file position. Use the next position as the end, or the file length for the final span.
 
 This C# program parses a real file such as `ROM3/1/62.DAT`. It checks the complete table before exposing records and prints the record count. Its checks confirm that the payload byte count matches the file, the offset table length is valid, and the record offsets increase and stay inside the record area. The byte spans remain owned by the decoded byte array through `ReadOnlyMemory<byte>`.
 
@@ -153,30 +153,30 @@ For `ROM3/1/62.DAT`, the file is `772,768` bytes, the prefix's payload count is 
 
 ## Readers
 
-- `0x1008A7D0` selects a localized zone-message resource or event override, reads the complete file, and calls the descrambler.
-- `0x1008A890` checks the marker, XORs bytes after the prefix, and clears the marker.
-- `0x1008A8D0` returns without accessing the decoded buffer.
-- `0x10096250` derives the greatest record index from the first decoded offset; a null buffer returns `-1`.
-- `0x10096220` checks a signed 16-bit record index and resolves it through the decoded offset table.
-- `0x10096410` routes a message index through the current localized zone-message buffer.
-- `0x100AE1E0` maps an event-message file number to a localized resource and reuses the zone buffer or queues a file read.
-- `0x100AE2D0` copies a completed event-message file into an allocated buffer without decoding its fields.
-- `0x100AE180` waits for that read and descrambles a newly read buffer; an already cached buffer is reused.
-- `0x1025B4F0` selects the language's resource-id table.
-- `0x1025B560` selects that table and reads its requested resource-id entry.
+- `0x1008A8C0` selects a localized zone-message resource or event override, reads the complete file, and calls the descrambler.
+- `0x1008A980` checks the marker, XORs bytes after the prefix, and clears the marker.
+- `0x1008A9C0` returns without accessing the decoded buffer.
+- `0x10096340` derives the greatest record index from the first decoded offset; a null buffer returns `-1`.
+- `0x10096310` checks a signed 16-bit record index and resolves it through the decoded offset table.
+- `0x10096500` routes a message index through the current localized zone-message buffer.
+- `0x100AE2D0` maps an event-message file number to a localized resource and reuses the zone buffer or queues a file read.
+- `0x100AE3C0` copies a completed event-message file into an allocated buffer without decoding its fields.
+- `0x100AE270` waits for that read and descrambles a newly read buffer; an already cached buffer is reused.
+- `0x1025CC20` selects the language's resource-id table.
+- `0x1025CC90` selects that table and reads its requested resource-id entry.
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A7D0`
-- `0x1008A890`
-- `0x1008A8D0`
-- `0x10096250`
-- `0x10096220`
-- `0x10096410`
-- `0x100AE1E0`
+- `0x1008A8C0`
+- `0x1008A980`
+- `0x1008A9C0`
+- `0x10096340`
+- `0x10096310`
+- `0x10096500`
 - `0x100AE2D0`
-- `0x100AE180`
-- `0x1025B4F0`
-- `0x1025B560`
+- `0x100AE3C0`
+- `0x100AE270`
+- `0x1025CC20`
+- `0x1025CC90`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -206,9 +206,3 @@ For `ROM3/1/62.DAT`, the file is `772,768` bytes, the prefix's payload count is 
 | 68818 | `ROM/224/120.DAT` | 1157280 | unknown |
 | 85901 | `ROM9/6/7.DAT` | 1270688 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked d6ab6b431b6281af4cf086f3f169f474e41bcb80860ddbcdd72d1a1e41b1c013 -->

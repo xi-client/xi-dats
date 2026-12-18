@@ -6,14 +6,14 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `18` files, ids `6148..85330` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 18 / seen-unexplained 0` |
-| **Readers** | `0x1008A890`<br>`0x10096250`<br>`0x10096220` |
+| **Readers** | `0x1008A980`<br>`0x10096340`<br>`0x10096310` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
 The 18 files on this page start with byte `0x24`. In each file, the first three bytes together encode the number of bytes after the four-byte prefix, so the first byte groups files by a length residue rather than identifying their game purpose. No load of these file ids was observed; their owning subsystem, loader and load timing are unverified.
 
-The files contain a four-byte prefix, a variable table of little-endian offsets, and variable-length byte spans. Sixteen files mark the tail for XOR decoding; two small files have no transform marker. The table routines at `0x10096250` and `0x10096220` show how a supplied buffer with this layout is indexed, but no route from these 18 ids to those routines is established. The meaning of the returned record bytes is unverified.
+The files contain a four-byte prefix, a variable table of little-endian offsets, and variable-length byte spans. Sixteen files mark the tail for XOR decoding; two small files have no transform marker. The table routines at `0x10096340` and `0x10096310` show how a supplied buffer with this layout is indexed, but no route from these 18 ids to those routines is established. The meaning of the returned record bytes is unverified.
 
 ## Layout
 
@@ -38,23 +38,23 @@ struct Misc24Header {
 
 The three bytes at offsets `0..2`, read as an unsigned little-endian 24-bit number, give the count of bytes after the four-byte prefix. The unit is bytes. This equals the file length minus four in all 18 files; for `ROM3/1/66.DAT`, `24 A4 0A` decodes to `697,380`, and the file is `697,384` bytes long. The all-file census lists `240000` ×2, `240A0B` ×1, `243E0E` ×1, `24450E` ×1, `244713` ×1, `24740F` ×1, `247A11` ×2, `24840A` ×1, `24900A` ×1, `24980C` ×1, `24A40A` ×1, `24A41E` ×1, `24B50E` ×1, `24B80A` ×1, `24C110` ×1 and `24E413` ×1.
 
-None of the listed readers reads offsets `0..2`. `0x1008A890` takes the buffer length as a separate argument and uses that argument as the end of its XOR loop; it does not decode this stored count. Whether another client path consults these bytes is unverified.
+None of the listed readers reads offsets `0..2`. `0x1008A980` takes the buffer length as a separate argument and uses that argument as the end of its XOR loop; it does not decode this stored count. Whether another client path consults these bytes is unverified.
 
 ### descrambleMarker
 
-The byte at offset `3` selects the tail transform. Its unit is a marker value: the all-file census records `0` in 2 files and `16 (0x10)` in 16 files. At `0x1008A890`, value `0x10` selects a loop that XORs bytes from offset `4` up to the supplied buffer length with `0x80`, then writes zero to this byte. A zero or any other value returns without changing the buffer. No file-specific caller path for these ids is established.
+The byte at offset `3` selects the tail transform. Its unit is a marker value: the all-file census records `0` in 2 files and `16 (0x10)` in 16 files. At `0x1008A980`, value `0x10` selects a loop that XORs bytes from offset `4` up to the supplied buffer length with `0x80`, then writes zero to this byte. A zero or any other value returns without changing the buffer. No file-specific caller path for these ids is established.
 
 ### recordStartOffsets
 
 After any transform, the variable table begins at offset `4` and contains little-endian 32-bit byte offsets relative to offset `4`. Its first value is the table's byte length, so the number of entries is that value divided by four. Across all 18 files, the table contains `139,339` entries; the first value equals the table size in every file, and all offsets increase strictly and remain within the decoded payload.
 
-`0x10096250` reads the first table value and returns `(value - 4) >> 2`, the largest valid zero-based index, or `-1` for a null buffer. `0x10096220` reads a signed 16-bit index, returns null for a negative or too-large index, and otherwise uses that entry to locate the record at `buffer + 4 + offset`. Whether these routines receive any of this page's files is unverified.
+`0x10096340` reads the first table value and returns `(value - 4) >> 2`, the largest valid zero-based index, or `-1` for a null buffer. `0x10096310` reads a signed 16-bit index, returns null for a negative or too-large index, and otherwise uses that entry to locate the record at `buffer + 4 + offset`. Whether these routines receive any of this page's files is unverified.
 
 ### recordBytes
 
 The variable byte spans after the table are the records. Entry `i` marks a record's start; the next entry marks its end, and the last record ends at the file end. The unit is bytes per record. Across all `139,339` records in the 18 files, lengths are `2..1,479` bytes with `566` distinct lengths and no empty spans.
 
-When passed a matching buffer with marker `0x10`, `0x1008A890` XORs these bytes with `0x80`. `0x10096220` returns a pointer to the selected record start but does not inspect its contents. The record encoding and meaning are unverified.
+When passed a matching buffer with marker `0x10`, `0x1008A980` XORs these bytes with `0x80`. `0x10096310` returns a pointer to the selected record start but does not inspect its contents. The record encoding and meaning are unverified.
 
 ## Census
 
@@ -77,14 +77,14 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `payloadByteCountLe` | `Misc24Header` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `Misc24Header` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `Misc24Header` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A890`, `0x10096220`, `0x10096250`. No listed reader contains a block copy.
+Readers decoded: `0x1008A980`, `0x10096310`, `0x10096340`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-The prefix stays at bytes `0..3`. Check that its 24-bit count equals the file length minus four. If byte `3` is `0x10`, XOR every byte from offset `4` through EOF with `0x80`; byte `3` is then zero, matching `0x1008A890`. A zero marker leaves the bytes unchanged. Other marker values do not occur in these files.
+The prefix stays at bytes `0..3`. Check that its 24-bit count equals the file length minus four. If byte `3` is `0x10`, XOR every byte from offset `4` through EOF with `0x80`; byte `3` is then zero, matching `0x1008A980`. A zero marker leaves the bytes unchanged. Other marker values do not occur in these files.
 
 Read the first little-endian 32-bit word at offset `4`; it is the table byte length and the first record's relative start. Divide it by four to get the number of table entries. Each entry is relative to byte `4`; add four to get its absolute file position. The next entry ends a record, and the final record ends at EOF. The checks in the example validate the file data before returning spans.
 
@@ -149,16 +149,16 @@ static List<ReadOnlyMemory<byte>> ParseRecords(byte[] bytes)
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A890`
-- `0x10096250`
-- `0x10096220`
+- `0x1008A980`
+- `0x10096340`
+- `0x10096310`
 <!-- xidats:generated:end readers -->
 
 These routines describe the transform and generic offset-table access for buffers with this layout. No load of the 18 file ids on this page was observed, so their connection to these routines is unverified.
 
-- `0x1008A890` reads the byte at offset `3`; for `0x10`, it XORs bytes from offset `4` to the supplied length with `0x80` and then clears the marker.
-- `0x10096250` reads the first word at offset `4` and returns the largest valid record index, or `-1` for a null buffer.
-- `0x10096220` rejects a negative or out-of-range signed index; otherwise it returns the pointer at offset `4` plus the selected table offset.
+- `0x1008A980` reads the byte at offset `3`; for `0x10`, it XORs bytes from offset `4` to the supplied length with `0x80` and then clears the marker.
+- `0x10096340` reads the first word at offset `4` and returns the largest valid record index, or `-1` for a null buffer.
+- `0x10096310` rejects a negative or out-of-range signed index; otherwise it returns the pointer at offset `4` plus the selected table offset.
 
 ## Files
 
@@ -184,9 +184,3 @@ These routines describe the transform and generic offset-table access for buffer
 | 85299 | `ROM9/5/85.DAT` | 702504 | unknown |
 | 85330 | `ROM/355/7.DAT` | 689192 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 047c464ca37bd8d08f27795a2472650fbee5461ebf3760408666357f9de1ac8e -->

@@ -6,17 +6,17 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `301` files, ids `100..83936` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 299 / never-used 0 / unknown 2 / seen-unexplained 0` |
-| **Readers** | `0x10178DF0`<br>`0x10072FD0`<br>`0x10073430`<br>`0x10071270`<br>`0x10072030` |
+| **Readers** | `0x1017A4B0`<br>`0x100730C0`<br>`0x10073520`<br>`0x10071360`<br>`0x10072120` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
 These files are resource containers used by the zone map. During zone-map setup,
-`0x10178DF0` requests a resource using the zone ID: it uses `zoneId + 100` below
+`0x1017A4B0` requests a resource using the zone ID: it uses `zoneId + 100` below
 600, and `zoneId + 0x144F7` from 600 onward. The resulting DAT resource is
-looked up or loaded by `0x10072FD0`; its file bytes are passed to
-`0x10073430`, which walks the descriptors and sends each descriptor to
-`0x10071270` for type dispatch.
+looked up or loaded by `0x100730C0`; its file bytes are passed to
+`0x10073520`, which walks the descriptors and sends each descriptor to
+`0x10071360` for type dispatch.
 
 Each descriptor begins with a 16-byte header. Its packed word at offset `4`
 holds the low-seven-bit resource type and a length in 16-byte units. The length
@@ -87,21 +87,21 @@ struct ZoneDataChunkHeader {
 
 ### tag
 
-Four bytes at the start of each chunk. The container path in `0x10073430` and
-`0x10071270` selects the handler from `typeAndLength`, not these bytes. The tag
+Four bytes at the start of each chunk. The container path in `0x10073520` and
+`0x10071360` selects the handler from `typeAndLength`, not these bytes. The tag
 is carried as part of the descriptor passed to that handler; any type-specific
 interpretation depends on the chunk type and is unverified here. In the
 first header of the 301 files, the census finds 127 distinct tags; the most
 common are `d_at` (10), `d_ct` (9) and `d_zv` (9). The type dispatch at
-`0x10071270` branches on `typeAndLength`, not on `tag`.
+`0x10071360` branches on `typeAndLength`, not on `tag`.
 
 ### typeAndLength
 
-A little-endian 32-bit word at chunk offset `0x04`. `0x10073430` advances from
+A little-endian 32-bit word at chunk offset `0x04`. `0x10073520` advances from
 one descriptor to the next using `((word >> 7) & 0x7FFFF) * 16` bytes, and
-`0x10071270` selects the resource handler using `word & 0x7F`. The length is
+`0x10071360` selects the resource handler using `word & 0x7F`. The length is
 the whole chunk, including this 16-byte header; the payload therefore has
-`chunkBytes - 16` bytes. `0x10072030` also checks bit 27 in a resource node's
+`chunkBytes - 16` bytes. `0x10072120` also checks bit 27 in a resource node's
 word before registering it and sets that bit after registration. The role of
 the other high bits in this file header is unverified. In the first header of
 each of the 301 files, the word is `0x101`: type `1`, two length units, or 32
@@ -109,9 +109,9 @@ bytes for the complete chunk and 16 bytes for its payload.
 
 ### headerExtension
 
-The eight bytes at offsets `0x08..0x0F`. `0x10071270` passes the descriptor to
+The eight bytes at offsets `0x08..0x0F`. `0x10071360` passes the descriptor to
 the selected type handler, but a type-independent meaning for these bytes is
-unverified. `0x10073430` has reads at displacement `+0x08` after it has
+unverified. `0x10073520` has reads at displacement `+0x08` after it has
 created the root resource object; those accesses are to that object, not to the
 on-disk header. In the first header of all 301 files, these eight bytes are
 zero.
@@ -138,10 +138,10 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `tag` | `ZoneDataChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `ZoneDataChunkHeader` | `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `headerExtension` | `ZoneDataChunkHeader` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `typeAndLength` | `ZoneDataChunkHeader` | `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `headerExtension` | `ZoneDataChunkHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 
-Readers decoded: `0x10071270`, `0x10072030`, `0x10072FD0`, `0x10073430`, `0x10178DF0`. No listed reader contains a block copy.
+Readers decoded: `0x10071360`, `0x10072120`, `0x100730C0`, `0x10073520`, `0x1017A4B0`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -187,20 +187,20 @@ static int walkZoneData(const uint8_t *data, size_t size) {
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x10178DF0`
-- `0x10072FD0`
-- `0x10073430`
-- `0x10071270`
-- `0x10072030`
+- `0x1017A4B0`
+- `0x100730C0`
+- `0x10073520`
+- `0x10071360`
+- `0x10072120`
 <!-- xidats:generated:end readers -->
-- `0x10178DF0` requests the zone resource ID derived from the zone ID.
-- `0x10072FD0` reuses a cached DAT resource or reads its file and passes the
-  data buffer to `0x10073430`.
-- `0x10073430` builds the resource tree by stepping through descriptor lengths
+- `0x1017A4B0` requests the zone resource ID derived from the zone ID.
+- `0x100730C0` reuses a cached DAT resource or reads its file and passes the
+  data buffer to `0x10073520`.
+- `0x10073520` builds the resource tree by stepping through descriptor lengths
   and dispatching each descriptor.
-- `0x10071270` decodes type and length from the packed word and invokes the
+- `0x10071360` decodes type and length from the packed word and invokes the
   handler selected for that resource type.
-- `0x10072030` checks and sets bit 27 in the resource node's type-and-length
+- `0x10072120` checks and sets bit 27 in the resource node's type-and-length
   word to track registry insertion.
 
 ## Sources
@@ -265,7 +265,3 @@ static int walkZoneData(const uint8_t *data, size_t size) {
 
 251 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

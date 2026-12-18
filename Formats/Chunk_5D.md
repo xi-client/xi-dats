@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `287` files, ids `39833..84734` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 287 / seen-unexplained 0` |
-| **Readers** | `0x10073430`<br>`0x10071270`<br>`0x10071E00`<br>`0x1001DF60`<br>`0x1001E070`<br>`0x1001E0A0` |
+| **Readers** | `0x10073520`<br>`0x10071360`<br>`0x10071EF0`<br>`0x1001DF60`<br>`0x1001E070`<br>`0x1001E0A0` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-`Chunk_5D` stores a two-dimensional grid of byte height samples used to produce texture normal pixels. The Resource-chain reader at `0x10073430` sends each chunk to `0x10071270`; its type-`0x5D` case at `0x10071E00` copies the complete chunk. The type-specific reader at `0x1001DF60` copies the 16-bit width and height from payload offsets `+4` and `+6`, builds a registry key from two payload words, and points the texture at the first byte after the 32-byte payload prefix. During texture decode, `0x10039E50` checks texture flag bit 3 and calls `0x1001E0A0` for flagged data. That reader indexes the tail as height samples and writes one four-byte normal pixel for each grid position. The catalogue records 287 files containing this chunk. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The condition that loads these particular files is unverified.
+`Chunk_5D` stores a two-dimensional grid of byte height samples used to produce texture normal pixels. The Resource-chain reader at `0x10073520` sends each chunk to `0x10071360`; its type-`0x5D` case at `0x10071EF0` copies the complete chunk. The type-specific reader at `0x1001DF60` copies the 16-bit width and height from payload offsets `+4` and `+6`, builds a registry key from two payload words, and points the texture at the first byte after the 32-byte payload prefix. During texture decode, `0x10039E50` checks texture flag bit 3 and calls `0x1001E0A0` for flagged data. That reader indexes the tail as height samples and writes one four-byte normal pixel for each grid position. The catalogue records 287 files containing this chunk. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The condition that loads these particular files is unverified.
 
 ## Layout
 
@@ -52,23 +52,23 @@ struct Chunk5DPayloadTailByte {
 
 ### chunk_tag_bytes
 
-Four raw bytes at chunk offset `+0`. The dispatcher chooses the resource type from `type_and_length`, not these bytes; `0x10071E00` copies them with the complete chunk. The listed readers do not interpret the tag. Across all 6,737 chunks in 287 files, the census finds 2,373 distinct four-byte tags; the byte elements range from 32 (0x20) through 122 (0x7A). The most common four-byte values are `6B616265` (49), `646F6F72` (38), and `79756B61` (37).
+Four raw bytes at chunk offset `+0`. The dispatcher chooses the resource type from `type_and_length`, not these bytes; `0x10071EF0` copies them with the complete chunk. The listed readers do not interpret the tag. Across all 6,737 chunks in 287 files, the census finds 2,373 distinct four-byte tags; the byte elements range from 32 (0x20) through 122 (0x7A). The most common four-byte values are `6B616265` (49), `646F6F72` (38), and `79756B61` (37).
 
 ### type_and_length
 
-A 32-bit little-endian word at chunk offset `+4`. `0x10071270` uses bits 0–6 as the chunk type and bits 7–25 as the total chunk length in 16-byte units; `0x10073430` uses the encoded length to advance to the next chunk. `0x10071E00` copies this word with the complete chunk. The generated displacement matches at `0x1001DFE8` and `0x1001E0BC` are runtime accesses: the first increments a texture reference count at `+4`, and the second reads an output descriptor pointer at `+4`; neither reads this file word. Across all 6,737 chunks, the census finds 12 values: `2525` (1), `4573` (7), `8669` (13), `16861` (23), `33245` (286), `66013` (388), `131549` (1,693), `262621` (1,483), `524765` (1,894), `1049053` (629), `2097629` (251), and `4194781` (69).
+A 32-bit little-endian word at chunk offset `+4`. `0x10071360` uses bits 0–6 as the chunk type and bits 7–25 as the total chunk length in 16-byte units; `0x10073520` uses the encoded length to advance to the next chunk. `0x10071EF0` copies this word with the complete chunk. The generated displacement matches at `0x1001DFE8` and `0x1001E0BC` are runtime accesses: the first increments a texture reference count at `+4`, and the second reads an output descriptor pointer at `+4`; neither reads this file word. Across all 6,737 chunks, the census finds 12 values: `2525` (1), `4573` (7), `8669` (13), `16861` (23), `33245` (286), `66013` (388), `131549` (1,693), `262621` (1,483), `524765` (1,894), `1049053` (629), `2097629` (251), and `4194781` (69).
 
 ### copied_header_word_08
 
-A 32-bit word at chunk offset `+8`. The file value is not interpreted by the type-`0x5D` reader; `0x10071E00` copies it as part of the complete chunk. The generated access list also reports `+8` reads in `0x10073430`, at `0x1007365C`, `0x1007368C`, and `0x100736BF`; those instructions follow in-memory list links, rather than reading this file word. The census finds `0` in all 6,737 chunks.
+A 32-bit word at chunk offset `+8`. The file value is not interpreted by the type-`0x5D` reader; `0x10071EF0` copies it as part of the complete chunk. The generated access list also reports `+8` reads in `0x10073520`, at `0x1007374C`, `0x1007377C`, and `0x100737AF`; those instructions follow in-memory list links, rather than reading this file word. The census finds `0` in all 6,737 chunks.
 
 ### copied_header_word_0C
 
-A 32-bit word at chunk offset `+12`. The type-specific reader does not interpret it; `0x10071E00` copies it as part of the complete chunk. The census finds `0` in all 6,737 chunks.
+A 32-bit word at chunk offset `+12`. The type-specific reader does not interpret it; `0x10071EF0` copies it as part of the complete chunk. The census finds `0` in all 6,737 chunks.
 
 ### copied_payload_word_00
 
-A 32-bit word at payload offset `+0`. `0x10071E00` copies it with the complete chunk; `0x1001DF60` and its helper `0x1001E070` do not interpret it. The generated access list's numeric `+0x10` match at `0x1001DFDB` is unrelated to this word: that instruction compares a byte at `+0x10` from a runtime pointer, not from the file data. The tail pointer is formed by the separate `lea` at `0x1001DF9F`. The census finds `28770` (`0x7062`) in all 6,737 payloads. Its purpose is unverified.
+A 32-bit word at payload offset `+0`. `0x10071EF0` copies it with the complete chunk; `0x1001DF60` and its helper `0x1001E070` do not interpret it. The generated access list's numeric `+0x10` match at `0x1001DFDB` is unrelated to this word: that instruction compares a byte at `+0x10` from a runtime pointer, not from the file data. The tail pointer is formed by the separate `lea` at `0x1001DF9F`. The census finds `28770` (`0x7062`) in all 6,737 payloads. Its purpose is unverified.
 
 ### width
 
@@ -80,19 +80,19 @@ A signed 16-bit little-endian height in height samples at payload offset `+6`. `
 
 ### copied_payload_word_08
 
-A 32-bit word at payload offset `+8`. `0x10071E00` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The generated `+8` matches in `0x10073430` are reads of in-memory list links at `0x1007365C`, `0x1007368C`, and `0x100736BF`; they do not read this payload word. The census finds `0` in all 6,737 payloads. Its purpose is unverified.
+A 32-bit word at payload offset `+8`. `0x10071EF0` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The generated `+8` matches in `0x10073520` are reads of in-memory list links at `0x1007374C`, `0x1007377C`, and `0x100737AF`; they do not read this payload word. The census finds `0` in all 6,737 payloads. Its purpose is unverified.
 
 ### copied_payload_word_0C
 
-A 32-bit word at payload offset `+12`. `0x10071E00` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The generated `+0x1C` match at `0x1007186F` is a virtual call through a runtime object's vtable in `0x10071270`, not a read of this file word. The census finds `0` in all 6,737 payloads. Its purpose is unverified.
+A 32-bit word at payload offset `+12`. `0x10071EF0` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The generated `+0x1C` match at `0x1007195F` is a virtual call through a runtime object's vtable in `0x10071360`, not a read of this file word. The census finds `0` in all 6,737 payloads. Its purpose is unverified.
 
 ### copied_payload_word_10
 
-A 32-bit word at payload offset `+16`. `0x10071E00` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The generated `+0x10` match at `0x1001DFDB` is a runtime-byte comparison, not a read of this file word. The `+0x20` match at `0x1001E0B9` reads the texture's runtime pointer to the tail bytes; it does not read this on-disk word. The census finds `1886221666` (`0x706D7562`) in all 6,737 payloads. Its purpose is unverified.
+A 32-bit word at payload offset `+16`. `0x10071EF0` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The generated `+0x10` match at `0x1001DFDB` is a runtime-byte comparison, not a read of this file word. The `+0x20` match at `0x1001E0B9` reads the texture's runtime pointer to the tail bytes; it does not read this on-disk word. The census finds `1886221666` (`0x706D7562`) in all 6,737 payloads. Its purpose is unverified.
 
 ### copied_payload_word_14
 
-A 32-bit word at payload offset `+20`. `0x10071E00` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The census finds `538976288` (`0x20202020`) in all 6,737 payloads. Its purpose is unverified.
+A 32-bit word at payload offset `+20`. `0x10071EF0` copies it with the complete chunk; `0x1001DF60` and `0x1001E070` do not interpret it. The census finds `538976288` (`0x20202020`) in all 6,737 payloads. Its purpose is unverified.
 
 ### registry_key_word_18
 
@@ -100,7 +100,7 @@ A 32-bit little-endian word at payload offset `+24`. `0x1001E070` copies it into
 
 ### registry_key_word_1C
 
-A 32-bit little-endian word at payload offset `+28`. `0x1001E070` copies it into the fourth word of a 16-byte key buffer, which `0x1001DF60` passes with the resource to `0x100398E0`. It is the last four bytes of the key `.bumptex` + `registry_key_word_18` + this word. The generated `+0x1C` match at `0x1007186F` is a virtual call through a runtime object's vtable in `0x10071270`, not a read of this key word. The client uses the word as part of that key; its meaning beyond that role is unverified. Across all 6,737 payloads, the census finds 1,794 distinct values ranging from `538976288` (`0x20202020`) to `2050371694` (`0x7A36306E`). The most common values are `538976288` (501), `538976306` (86), `1664168055` (79), `538976305` (63), and `540094559` (58).
+A 32-bit little-endian word at payload offset `+28`. `0x1001E070` copies it into the fourth word of a 16-byte key buffer, which `0x1001DF60` passes with the resource to `0x100398E0`. It is the last four bytes of the key `.bumptex` + `registry_key_word_18` + this word. The generated `+0x1C` match at `0x1007195F` is a virtual call through a runtime object's vtable in `0x10071360`, not a read of this key word. The client uses the word as part of that key; its meaning beyond that role is unverified. Across all 6,737 payloads, the census finds 1,794 distinct values ranging from `538976288` (`0x20202020`) to `2050371694` (`0x7A36306E`). The most common values are `538976288` (501), `538976306` (86), `1664168055` (79), `538976305` (63), and `540094559` (58).
 
 ### payload_tail_byte
 
@@ -145,21 +145,21 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `chunk_tag_bytes` | `ResourceChunk5DHeader` | offset 0: not matched (every plain register read would match) |
-| `type_and_length` | `ResourceChunk5DHeader` | `0x1001DF60` (+0x4 at 0x1001DFE8); `0x1001E0A0` (+0x4 at 0x1001E0BC); `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `copied_header_word_08` | `ResourceChunk5DHeader` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `type_and_length` | `ResourceChunk5DHeader` | `0x1001DF60` (+0x4 at 0x1001DFE8); `0x1001E0A0` (+0x4 at 0x1001E0BC); `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `copied_header_word_08` | `ResourceChunk5DHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `copied_header_word_0C` | `ResourceChunk5DHeader` | none |
 | `copied_payload_word_00` | `Chunk5DPayloadPrefix` | `0x1001DF60` (+0x10 from the chunk start at 0x1001DFDB) |
-| `width` | `Chunk5DPayloadPrefix` | `0x1001DF60` (+0x4 at 0x1001DFE8); `0x1001E0A0` (+0x4 at 0x1001E0BC); `0x10071270` (+0x14 from the chunk start at 0x1007187A); `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623); `0x10073430` (+0x14 from the chunk start at 0x10073508, 0x10073606) |
-| `height` | `Chunk5DPayloadPrefix` | `0x10071270` (+0x16 from the chunk start at 0x100718A3, 0x1007190B) |
-| `copied_payload_word_08` | `Chunk5DPayloadPrefix` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
-| `copied_payload_word_0C` | `Chunk5DPayloadPrefix` | `0x10071270` (+0x1C from the chunk start at 0x1007186F) |
-| `copied_payload_word_10` | `Chunk5DPayloadPrefix` | `0x1001DF60` (+0x10 at 0x1001DFDB); `0x1001E0A0` (+0x20 from the chunk start at 0x1001E0B9); `0x10073430` (+0x20 from the chunk start at 0x1007358E) |
-| `copied_payload_word_14` | `Chunk5DPayloadPrefix` | `0x10071270` (+0x14 at 0x1007187A); `0x10071270` (+0x24 from the chunk start at 0x10071319, 0x1007132B, 0x10071361, 0x10071374); `0x10073430` (+0x14 at 0x10073508, 0x10073606); `0x10073430` (+0x24 from the chunk start at 0x100734F9, 0x10073573, 0x100735E9) |
+| `width` | `Chunk5DPayloadPrefix` | `0x1001DF60` (+0x4 at 0x1001DFE8); `0x1001E0A0` (+0x4 at 0x1001E0BC); `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10073520` (+0x14 from the chunk start at 0x100735F8, 0x100736F6) |
+| `height` | `Chunk5DPayloadPrefix` | `0x10071360` (+0x16 from the chunk start at 0x10071993, 0x100719FB) |
+| `copied_payload_word_08` | `Chunk5DPayloadPrefix` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| `copied_payload_word_0C` | `Chunk5DPayloadPrefix` | `0x10071360` (+0x1C from the chunk start at 0x1007195F) |
+| `copied_payload_word_10` | `Chunk5DPayloadPrefix` | `0x1001DF60` (+0x10 at 0x1001DFDB); `0x1001E0A0` (+0x20 from the chunk start at 0x1001E0B9); `0x10073520` (+0x20 from the chunk start at 0x1007367E) |
+| `copied_payload_word_14` | `Chunk5DPayloadPrefix` | `0x10071360` (+0x14 at 0x1007196A); `0x10071360` (+0x24 from the chunk start at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x10073520` (+0x14 at 0x100735F8, 0x100736F6); `0x10073520` (+0x24 from the chunk start at 0x100735E9, 0x10073663, 0x100736D9) |
 | `registry_key_word_18` | `Chunk5DPayloadPrefix` | none |
-| `registry_key_word_1C` | `Chunk5DPayloadPrefix` | `0x1001DF60` (+0x2C from the chunk start at 0x1001DFAA); `0x10071270` (+0x1C at 0x1007186F) |
+| `registry_key_word_1C` | `Chunk5DPayloadPrefix` | `0x1001DF60` (+0x2C from the chunk start at 0x1001DFAA); `0x10071360` (+0x1C at 0x1007195F) |
 | `payload_tail_byte` | `Chunk5DPayloadTailByte` | offset 0: not matched (every plain register read would match) |
 
-Readers decoded: `0x1001DF60`, `0x1001E070`, `0x1001E0A0`, `0x10071270`, `0x10071E00`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x1001DF60`, `0x1001E070`, `0x1001E0A0`, `0x10071360`, `0x10071EF0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -214,17 +214,17 @@ for (int offset = 0; offset < file.Length;)
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 - `0x1001DF60`
 - `0x1001E070`
 - `0x1001E0A0`
 <!-- xidats:generated:end readers -->
 
-- `0x10073430` walks a Resource file's chunk chain and advances by the encoded chunk length.
-- `0x10071270` selects the type-`0x5D` resource handler and calls its copy slot.
-- `0x10071E00` copies the complete chunk from its file buffer to runtime storage.
+- `0x10073520` walks a Resource file's chunk chain and advances by the encoded chunk length.
+- `0x10071360` selects the type-`0x5D` resource handler and calls its copy slot.
+- `0x10071EF0` copies the complete chunk from its file buffer to runtime storage.
 - `0x1001DF60` copies the width and height into texture metadata, builds its key and points the texture at the tail bytes.
 - `0x1001E070` copies the payload words at offsets `+24` and `+28` into the last two words of the key buffer.
 - `0x1001E0A0` reads the dimensions and height samples, then writes one four-byte normal pixel per grid location.
@@ -291,7 +291,3 @@ for (int offset = 0; offset < file.Length;)
 
 237 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

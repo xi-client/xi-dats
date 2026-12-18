@@ -11,7 +11,7 @@
 
 ## Description
 
-These files share a first byte of `0x0C`. This is the catalog's small unclassified-prefix group; it does not establish that the remaining bytes share one format. No September reader is listed for the group, and no client load is recorded for any of its 28 files. Their purpose, loader, and load timing are unverified.
+These files share a first byte of `0x0C`. This is the catalog's small unclassified-prefix group; it does not establish that the remaining bytes share one format. No reader is listed for the group, and no client load is recorded for any of its 28 files. Their purpose, loader, and load timing are unverified.
 
 ## Layout
 
@@ -30,7 +30,7 @@ struct Misc0CPrefix {
 
 ### `firstByte`
 
-Unit: one byte at file offset 0. The census reads the prefix once in each of the 28 files. Observed values are `12 (0xC)`. This byte is the shared prefix used to group these files; no further meaning is established. The client never reads this byte through an identified September reader; the reader list for this group is empty. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Use through an unidentified path remains unverified.
+Unit: one byte at file offset 0. The census reads the prefix once in each of the 28 files. Observed values are `12 (0xC)`. This byte is the shared prefix used to group these files; no further meaning is established. The client never reads this byte through an identified reader; the reader list for this group is empty. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Use through an unidentified path remains unverified.
 
 ## Census
 
@@ -70,7 +70,7 @@ static byte[] ReadMisc0CFile(string installRoot) {
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader has been tied to this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Whether an unidentified path uses these files remains unverified.
+No reader has been tied to this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Whether an unidentified path uses these files remains unverified.
 
 ## Files
 
@@ -106,9 +106,3 @@ No September reader has been tied to this group. The catalogue marks none of the
 | 86217 | `ROM/315/113.DAT` | 969232 | unknown |
 | 86220 | `ROM/306/60.DAT` | 957456 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 9cc40542aba87a6297f3bfed08a3b774f30e50a74d4939b36ba4b7117d602a5e -->

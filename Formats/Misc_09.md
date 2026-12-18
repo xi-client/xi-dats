@@ -15,7 +15,7 @@ This group holds the single unclassified file id `67613` (`ROM/216/45.DAT`, 3,77
 
 Each section begins with a little-endian 32-bit section tag. Section 0 starts with the tag `0x7FFFFFF0`; the other eight start with tags in the range `0x013EA068` through `0x013EA0C2`. Section 0 and the section bodies contain the ASCII strings `main`, `fdo1` and `fdi1`; no meaning has been verified for them.
 
-**Identification.** This is a zone event file with the [ZoneEvents](ZoneEvents.md) layout. The event-file read routine (`0x100AEB80`) maps event file numbers from `0x7D0` upward to DAT ids by adding 65,611, so file `67613` is event file `2002`. Event files from 2000 upward belong to zone overlays: the overlay number is the event file number minus 1,000, here overlay `1002` (Moblin Maze Mongers, "Sanitization Gamma"). The "sections" below are event blocks, and each "section tag" is the block's actor reference: `0x7FFFFFF0` is the local player, and the other values are NPC actor ids whose zone field (bits 12 to 23) is `0x3EA` = 1002. All eight NPC ids are in LandSandBoat's NPC list for overlay 1002 (for example `0x013EA0B4` SystemMaster). *Inferred:* `fdo1` and `fdi1` name fade-out and fade-in schedulers; ffximain uses the scheduler id `fdo0` for the zone fade-out.
+**Identification.** This is a zone event file with the [ZoneEvents](ZoneEvents.md) layout. The event-file read routine (`0x100AEC70`) maps event file numbers from `0x7D0` upward to DAT ids by adding 65,611, so file `67613` is event file `2002`. Event files from 2000 upward belong to zone overlays: the overlay number is the event file number minus 1,000, here overlay `1002` (Moblin Maze Mongers, "Sanitization Gamma"). The "sections" below are event blocks, and each "section tag" is the block's actor reference: `0x7FFFFFF0` is the local player, and the other values are NPC actor ids whose zone field (bits 12 to 23) is `0x3EA` = 1002. All eight NPC ids are in LandSandBoat's NPC list for overlay 1002 (for example `0x013EA0B4` SystemMaster). *Inferred:* `fdo1` and `fdi1` name fade-out and fade-in schedulers; ffximain uses the scheduler id `fdo0` for the zone fade-out.
 
 Sources for the identification: the event-file number mapping and the overlay rule are in ffximain (`EventStartState.cpp`, `EventMessageState.cpp`) and in [XiPackets](https://github.com/atom0s/XiPackets) (AGPL-3.0, packet `0x0032`); the NPC ids and overlay names are in [LandSandBoat](https://github.com/LandSandBoat/server)'s NPC list (GPL-3.0); the DAT path is listed as an event DAT in [FFXIDat](https://github.com/XiyanFlowC/FFXIDat)'s `defs.csv` (AGPL-3.0, adapted from XiEvents) and in [retail-resources](https://github.com/ffxi-dev/retail-resources) (no license; facts only).
 
@@ -137,7 +137,7 @@ For `ROM/216/45.DAT` the function finds `sectionCount` 9, header size 40, offset
 
 ## Readers
 
-The client reads this file with the event-data readers listed on [ZoneEvents](ZoneEvents.md): `0x100AEB80` queues the read, `0x100AEEA0` walks the block table, `0x100AF180` resolves each actor reference, and `0x100BD130`, `0x100BD1A0`, `0x100BCDD0`, `0x100BC280` and `0x100AF4C0` read the block fields. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
+The client reads this file with the event-data readers listed on [ZoneEvents](ZoneEvents.md): `0x100AEC70` queues the read, `0x100AEF90` walks the block table, `0x100AF270` resolves each actor reference, and `0x100BD220`, `0x100BD290`, `0x100BCEC0`, `0x100BC370` and `0x100AF5B0` read the block fields. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -150,8 +150,3 @@ _No reader functions documented yet._
 |---|---|---|---|
 | 67613 | `ROM/216/45.DAT` | 3776 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-

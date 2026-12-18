@@ -6,7 +6,7 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `536` files, ids `31264..31823` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 536 / seen-unexplained 0` |
-| **Readers** | `0x1029CBE0`<br>`0x1029CAE0`<br>`0x102960F0`<br>`0x10294700`<br>`0x102946A0`<br>`0x10293D00`<br>`0x10293BA0`<br>`0x10293E40` |
+| **Readers** | `0x1029E310`<br>`0x1029E210`<br>`0x10297820`<br>`0x10295E30`<br>`0x10295DD0`<br>`0x10295430`<br>`0x102952D0`<br>`0x10295570` |
 <!-- xidats:generated:end info -->
 
 ## Description
@@ -17,12 +17,12 @@ channel version and a fixed 80-byte ASCII note. The channel type selects the bod
 frame channel that stores raw per-frame floats, and `0x50003` is a playback channel that stores
 either raw floats or, per slot, a base value plus quantised per-frame deltas.
 
-The loader at `0x102960F0` opens a requested path, reads the common header through `0x1029CBE0`
-(magic) and `0x1029CAE0` (flags and type), and dispatches on the type. For a frame channel,
-`0x10294700` reads the version, note, time, slot count, slot kinds and frame count, and
-`0x102946A0` reads the raw float table. For a playback channel, `0x10293D00` reads the version, note,
-time, counts, step and compression flag, `0x10293BA0` reads either the raw table or the compressed
-per-slot records, and `0x10293E40` reads the trailing kind table. The files are in numeric ROM
+The loader at `0x10297820` opens a requested path, reads the common header through `0x1029E310`
+(magic) and `0x1029E210` (flags and type), and dispatches on the type. For a frame channel,
+`0x10295E30` reads the version, note, time, slot count, slot kinds and frame count, and
+`0x10295DD0` reads the raw float table. For a playback channel, `0x10295430` reads the version, note,
+time, counts, step and compression flag, `0x102952D0` reads either the raw table or the compressed
+per-slot records, and `0x10295570` reads the trailing kind table. The files are in numeric ROM
 folders 64 through 68. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. When game flow requests them is unknown.
 
 ## Layout
@@ -65,49 +65,49 @@ from `headerFlags` onward is byte-swapped as it is read.
 
 ### `magic`
 
-Unit: four bytes. `0x1029CBE0` reads them one at a time and compares the buffer with `SQBE` first,
+Unit: four bytes. `0x1029E310` reads them one at a time and compares the buffer with `SQBE` first,
 then with `SQLE`. A match to `SQLE` leaves the stream little-endian; a match to `SQBE` sets the
 byte-swap flag that makes every later four-byte read swap its bytes. Any other four bytes are
 refused. The census measures this field as `"SQLE"` in all 536 files.
 
 ### `headerFlags`
 
-Unit: dimensionless bit flags (`uint32_t`). `0x1029CAE0` reads the field and copies bit 0 into the
+Unit: dimensionless bit flags (`uint32_t`). `0x1029E210` reads the field and copies bit 0 into the
 stream decryption flag; when that flag is set, every later read is decrypted in place. Bits 1 and
 above are read but never tested. The census measures this field as `0` in all 536 files, so no file
 in this set carries a transformed payload.
 
 ### `channelType`
 
-Unit: format code (`uint32_t`). `0x1029CAE0` reads it into the caller's argument and `0x102960F0`
+Unit: format code (`uint32_t`). `0x1029E210` reads it into the caller's argument and `0x10297820`
 switches on it: `0x50001` selects the frame-channel reader and `0x50003` the playback-channel
 reader; `0x50002`, `0x50006` and `0x50009` route to other channel readers, and any other value is
 rejected. The census measures `0x50001` in 360 files and `0x50003` in 176 files.
 
 ### `channelVersion`
 
-Unit: format version (`uint32_t`). The frame reader `0x10294700` rejects a value below 4 and the
-playback reader `0x10293D00` rejects a value below 3. No other listed reader reads this field. The
+Unit: format version (`uint32_t`). The frame reader `0x10295E30` rejects a value below 4 and the
+playback reader `0x10295430` rejects a value below 3. No other listed reader reads this field. The
 census measures `3` in 176 files and `4` in 360 files.
 
 ### `text`
 
-Unit: 80 bytes. The frame reader `0x10294700` and the playback reader `0x10293D00` each read all 80
+Unit: 80 bytes. The frame reader `0x10295E30` and the playback reader `0x10295430` each read all 80
 bytes into a stack buffer and never interpret or use them. The census measures 394 distinct values;
 element values span `0 .. 255`, and the three most common notes each occur 8 times.
 
 ### `time`
 
 Unit: unknown; the file note labels this float `time=`, and neither reader converts or range-checks
-it. `0x10294700` stores it at frame-channel offset `+0x20`, and `0x10293D00` stores it at
-playback-channel offset `+0x20`; `0x10284F20` returns it as the channel time span, and `0x102960A0`
+it. `0x10295E30` stores it at frame-channel offset `+0x20`, and `0x10295430` stores it at
+playback-channel offset `+0x20`; `0x10286650` returns it as the channel time span, and `0x102977D0`
 copies it into a motion's duration. This field is part of the variable body, so the generated census
 does not classify it.
 
 ### `entryCount`
 
 Unit: slots. This `uint32_t` is the number of value slots, each holding one four-byte float per
-frame. `0x10294700` (frame) and `0x10293D00` (playback) read it into the channel's entry-size member
+frame. `0x10295E30` (frame) and `0x10295430` (playback) read it into the channel's entry-size member
 (`+0x1C`) and use it to allocate and size every later per-slot array; four consecutive slots whose
 kind is 1 form one quaternion. This field is part of the variable body, so the generated census does
 not classify it.
@@ -115,14 +115,14 @@ not classify it.
 ### `frameCount`
 
 Unit: frames. This `uint32_t` is the number of samples held by each slot. In a frame channel
-`0x10294700` reads it after the kind table into the channel's frame-count member (`+0x24`); in a
-playback channel `0x10293D00` reads it into the same member. `0x102946A0` and `0x10293BA0` use it to
-size the float table, and `0x10292DB0` uses it as the last valid frame index. This field is part of
+`0x10295E30` reads it after the kind table into the channel's frame-count member (`+0x24`); in a
+playback channel `0x10295430` reads it into the same member. `0x10295DD0` and `0x102952D0` use it to
+size the float table, and `0x102944E0` uses it as the last valid frame index. This field is part of
 the variable body, so the generated census does not classify it.
 
 ### `step`
 
-Unit: unknown; the file note labels it `step=`. `0x10293D00` reads this playback-channel float into
+Unit: unknown; the file note labels it `step=`. `0x10295430` reads this playback-channel float into
 the channel's quantization-step member (`+0x30`) without conversion or range checks. Sampling from a
 file does not use it: each compressed entry carries its own `quantizationScale`. It is used when the
 channel is recompressed and written. This field is part of the variable body, so the generated census
@@ -130,18 +130,18 @@ does not classify it.
 
 ### `compressionFlag`
 
-Unit: flag code (`uint32_t`) in playback channels. `0x10293D00` reads it into the caller's
-compression argument, and `0x10293BA0` branches on it: a nonzero value means each slot has its own
+Unit: flag code (`uint32_t`) in playback channels. `0x10295430` reads it into the caller's
+compression argument, and `0x102952D0` branches on it: a nonzero value means each slot has its own
 quantised `PlaybackEntry` and payload, while zero means all slots share one flat float table. This
 field is part of the variable body, so the generated census does not classify it.
 
 ### `valueKinds`
 
-Unit: categorical kind codes (`uint32_t`). In a frame channel `0x10294700` reads `entryCount` codes
+Unit: categorical kind codes (`uint32_t`). In a frame channel `0x10295E30` reads `entryCount` codes
 into the channel's type table after `entryCount` and before `frameCount`; in a playback channel
-`0x10293E40` reads `entryCount` codes into the type table after the payload. `0x1027D1D0` linearly
+`0x10295570` reads `entryCount` codes into the type table after the payload. `0x1027E900` linearly
 interpolates kinds 0 and 2 as scalars, treats kind 1 as four consecutive slots forming a quaternion,
-and skips other kinds without writing them. `0x1027D270` supplies a disabled entry's default from
+and skips other kinds without writing them. `0x1027E9A0` supplies a disabled entry's default from
 the same table: kind 1 becomes `(0, 0, 0, 1)`, kind 2 becomes `1`, and every other kind becomes `0`.
 This field is part of the variable body, so the generated census does not classify it.
 
@@ -149,37 +149,37 @@ This field is part of the variable body, so the generated census does not classi
 
 Unit: channel-specific; no physical unit is established by these file readers. These are
 `float[entryCount * frameCount]` raw samples, present in frame channels and in uncompressed playback
-channels. `0x102946A0` reads them for a frame channel and `0x10293BA0` reads them when
+channels. `0x10295DD0` reads them for a frame channel and `0x102952D0` reads them when
 `compressionFlag` is zero. The value of slot `s` at frame `f` is `values[f * entryCount + s]`, and a
 quaternion occupies its four consecutive slots. This field is part of the variable body, so the
 generated census does not classify it.
 
 ### `payloadByteCount`
 
-Unit: bytes. This `uint32_t` is the first field of a compressed playback entry. `0x10293BA0` reads
+Unit: bytes. This `uint32_t` is the first field of a compressed playback entry. `0x102952D0` reads
 it into the entry's size member, allocates exactly that many bytes, and reads exactly that many
 bytes for every entry, whatever decoder the bit width selects. This field is part of the variable
 body, so the generated census does not classify it.
 
 ### `quantizationBits`
 
-Unit: bits per delta sample. `0x10293BA0` reads this `uint32_t` into the entry's bit-width member and
-selects the decoder: 2, 4, 8 and 16 install the signed 2-, 4-, 8- and 16-bit decoders (`0x102934C0`,
-`0x10293540`, `0x10293590`, `0x102935C0`); any other value installs the constant decoder
-`0x102934B0`, which returns zero for every sample. This field is part of the variable body, so the
+Unit: bits per delta sample. `0x102952D0` reads this `uint32_t` into the entry's bit-width member and
+selects the decoder: 2, 4, 8 and 16 install the signed 2-, 4-, 8- and 16-bit decoders (`0x10294BF0`,
+`0x10294C70`, `0x10294CC0`, `0x10294CF0`); any other value installs the constant decoder
+`0x10294BE0`, which returns zero for every sample. This field is part of the variable body, so the
 generated census does not classify it.
 
 ### `quantizationScale`
 
 Unit: channel-value units per encoded magnitude step; the physical unit of the channel value is not
-identified by the reader. `0x10293BA0` reads this float into the entry's step member, and the
+identified by the reader. `0x102952D0` reads this float into the entry's step member, and the
 installed decoder multiplies each sample's sign-plus-magnitude value by it. This field is part of the
 variable body, so the generated census does not classify it.
 
 ### `baseValue`
 
 Unit: the same channel-specific unit as the decoded values, not identified by the reader.
-`0x10293BA0` reads this float into the entry's initial-value member and seeds the accumulated value
+`0x102952D0` reads this float into the entry's initial-value member and seeds the accumulated value
 for that slot, so it is the slot value at frame 0. This field is part of the variable body, so the
 generated census does not classify it.
 
@@ -190,7 +190,7 @@ Unit: packed bits stored in bytes. This is the delta payload of one compressed p
 2-bit: four samples per byte, sample `k` in bits `6 - 2 * (k mod 4)` of byte `k / 4`. 4-bit: two per
 byte, even `k` in the high nibble and odd `k` in the low nibble. 8-bit: one byte per sample. 16-bit:
 two bytes per sample, the first holding the sign and the high seven magnitude bits, the second the
-low eight bits. `0x10293BA0` reads exactly `payloadByteCount` bytes for every entry, including
+low eight bits. `0x102952D0` reads exactly `payloadByteCount` bytes for every entry, including
 `quantizationBits == 0`, where it decodes no sample and the slot stays at `baseValue` on every frame.
 This field is part of the variable body, so the generated census does not classify it.
 
@@ -219,11 +219,11 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 |---|---|---|
 | `magic` | `SqleHeader` | offset 0: not matched (every plain register read would match) |
 | `headerFlags` | `SqleHeader` | none |
-| `channelType` | `SqleHeader` | `0x10293BA0` (+0x8 at 0x10293C6B, 0x10293C80) |
-| `channelVersion` | `SqleHeader` | `0x10293BA0` (+0xC at 0x10293C16) |
+| `channelType` | `SqleHeader` | `0x102952D0` (+0x8 at 0x1029539B, 0x102953B0) |
+| `channelVersion` | `SqleHeader` | `0x102952D0` (+0xC at 0x10295346) |
 | `text` | `SqleHeader` | none |
 
-Readers decoded: `0x10293BA0`, `0x10293D00`, `0x10293E40`, `0x102946A0`, `0x10294700`, `0x102960F0`, `0x1029CAE0`, `0x1029CBE0`. No listed reader contains a block copy.
+Readers decoded: `0x102952D0`, `0x10295430`, `0x10295570`, `0x10295DD0`, `0x10295E30`, `0x10297820`, `0x1029E210`, `0x1029E310`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -241,11 +241,11 @@ Readers decoded: `0x10293BA0`, `0x10293D00`, `0x10293E40`, `0x102946A0`, `0x1029
    `time`, `entryCount`, `frameCount`, `step` and `compressionFlag`. If `compressionFlag` is 0, read
    `entryCount * frameCount` floats whose values are absolute. If it is nonzero, each slot has the 16-byte
    header described in `PlaybackEntry` and its payload: the client rebuilds the slot on demand the
-   way `0x10292DB0` does - frame 0 is `baseValue`, and every step from frame 1 on adds the next delta
+   way `0x102944E0` does - frame 0 is `baseValue`, and every step from frame 1 on adds the next delta
    sample, decoded as `+/-magnitude * quantizationScale`, to the previous frame's value. Read the
    `entryCount` 32-bit `valueKinds` last in either case.
 4. When the client blends between frames it uses kind 0 and kind 2 slots as scalars and kind 1 groups
-   of four slots as quaternions (`0x1027D1D0`). A disabled entry's default comes from `0x1027D270`:
+   of four slots as quaternions (`0x1027E900`). A disabled entry's default comes from `0x1027E9A0`:
    kind 1 becomes `(0, 0, 0, 1)`, kind 2 becomes `1`, and every other kind becomes `0`.
 
 The layout is exact. For example, `ROM/64/32.DAT` is 137 bytes = 96-byte file header + 20 bytes of
@@ -298,26 +298,26 @@ static float Delta(byte[] payload, uint bits, int k) { // sample k, frame k + 1 
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x1029CBE0`
-- `0x1029CAE0`
-- `0x102960F0`
-- `0x10294700`
-- `0x102946A0`
-- `0x10293D00`
-- `0x10293BA0`
-- `0x10293E40`
+- `0x1029E310`
+- `0x1029E210`
+- `0x10297820`
+- `0x10295E30`
+- `0x10295DD0`
+- `0x10295430`
+- `0x102952D0`
+- `0x10295570`
 <!-- xidats:generated:end readers -->
 
 Reader roles:
 
-- `0x1029CBE0` reads and validates the four-byte `SQBE` or `SQLE` magic and sets the byte-swap flag.
-- `0x1029CAE0` reads the header flags and channel type and enables the bit-0 decryption for later bytes.
-- `0x102960F0` opens the requested path, reads the common header and dispatches by channel type.
-- `0x10294700` reads frame-channel version, note, time, slot count, slot-kind codes and frame count.
-- `0x102946A0` reads the frame-channel float table into the channel's frame buffer.
-- `0x10293D00` reads playback-channel version, note, time, counts, step and compression flag.
-- `0x10293BA0` reads a playback channel's raw float table or compressed per-slot records.
-- `0x10293E40` reads the trailing playback kind table and initializes playback slot state.
+- `0x1029E310` reads and validates the four-byte `SQBE` or `SQLE` magic and sets the byte-swap flag.
+- `0x1029E210` reads the header flags and channel type and enables the bit-0 decryption for later bytes.
+- `0x10297820` opens the requested path, reads the common header and dispatches by channel type.
+- `0x10295E30` reads frame-channel version, note, time, slot count, slot-kind codes and frame count.
+- `0x10295DD0` reads the frame-channel float table into the channel's frame buffer.
+- `0x10295430` reads playback-channel version, note, time, counts, step and compression flag.
+- `0x102952D0` reads a playback channel's raw float table or compressed per-slot records.
+- `0x10295570` reads the trailing playback kind table and initializes playback slot state.
 
 ## Files
 
@@ -377,9 +377,3 @@ Reader roles:
 
 486 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 4f4fcb677dbb7ad75d75b5a816fa03c1da11510cff0a1bfe87990574238936d2 -->

@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `12032` files, ids `0..109441` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 12032 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10047C30` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10047C30` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-Type `0x05` chunks are embedded in resource-container DAT files; they are not standalone files. A resource request reaches `0x100731B0`, which reads the DAT file and passes the chunk chain to `0x10073430`; that walker calls `0x10071270` for every chunk. The low seven bits of the length word at chunk offset `+0x04` route the chunk. For type `0x05`, `0x10071270` constructs a type-specific object, and that object's load slot `0x10047C30` fills it from the chunk: it copies four words of the 16-byte header, four words of the 80-byte payload prefix, three later words, and the variable tail as unchanged bytes.
+Type `0x05` chunks are embedded in resource-container DAT files; they are not standalone files. A resource request reaches `0x100732A0`, which reads the DAT file and passes the chunk chain to `0x10073520`; that walker calls `0x10071360` for every chunk. The low seven bits of the length word at chunk offset `+0x04` route the chunk. For type `0x05`, `0x10071360` constructs a type-specific object, and that object's load slot `0x10047C30` fills it from the chunk: it copies four words of the 16-byte header, four words of the 80-byte payload prefix, three later words, and the variable tail as unchanged bytes.
 
 The gameplay meaning of the copied words and tail is unverified, and so is the specific event that requests the 12,032 catalogued files.
 
@@ -50,19 +50,19 @@ The fixed payload prefix is 80 bytes (chunk offset `0x10` through `0x5F`). The v
 
 ## Fields
 
-Counts, ranges and most-common values below are from the generated census: it read every one of the 12,032 catalogue files, covering 215,043 type-`0x05` chunks. Values are raw little-endian 32-bit words unless stated otherwise. Each use is taken from the September instructions of the readers listed on this page.
+Counts, ranges and most-common values below are from the generated census: it read every one of the 12,032 catalogue files, covering 215,043 type-`0x05` chunks. Values are raw little-endian 32-bit words unless stated otherwise. Each use is taken from the instructions of the readers listed on this page.
 
 ### chunkName
 
-Four bytes at chunk offset `+0x00`, part of the enclosing header. `0x10047C30` copies them unchanged to the in-memory object at `+0x20`. The census counts 14,610 distinct tags, with byte values from `0` to `126` (`0x7E`); the most common are `g000` (1,702 chunks), `g001` (1,698) and `gp00` (1,686). The chain walker `0x10073430` reads the copy at `+0x20` only for chunks whose type is `0x1B` or `0x20`, so for a type-`0x05` resource no listed reader reads it again and its gameplay meaning is unverified.
+Four bytes at chunk offset `+0x00`, part of the enclosing header. `0x10047C30` copies them unchanged to the in-memory object at `+0x20`. The census counts 14,610 distinct tags, with byte values from `0` to `126` (`0x7E`); the most common are `g000` (1,702 chunks), `g001` (1,698) and `gp00` (1,686). The chain walker `0x10073520` reads the copy at `+0x20` only for chunks whose type is `0x1B` or `0x20`, so for a type-`0x05` resource no listed reader reads it again and its gameplay meaning is unverified.
 
 ### encodedLengthAndType
 
-Little-endian 32-bit word at chunk offset `+0x04`. Bits `0..6` are the chunk type, and every one of the 215,043 type-`0x05` chunks has `0x05` in them (the census reports bits `0` and `2` always set). Bits `7..25` hold the chunk length in 16-byte units, including the 16-byte header, so the byte length is `((word >> 7) & 0x7FFFF) * 16`. `0x10071270` and `0x10073430` read exactly those fields to route and walk the chain, and `0x10047C30` copies the complete word to the in-memory object at `+0x24`. The census reports 87 distinct raw values from `0x00000785` to `0xF0000A85`; the census also finds bits `7..12` variable, bits `13..27` never set, and bits `28..31` set in some chunks, and the meaning of that last group is unverified.
+Little-endian 32-bit word at chunk offset `+0x04`. Bits `0..6` are the chunk type, and every one of the 215,043 type-`0x05` chunks has `0x05` in them (the census reports bits `0` and `2` always set). Bits `7..25` hold the chunk length in 16-byte units, including the 16-byte header, so the byte length is `((word >> 7) & 0x7FFFF) * 16`. `0x10071360` and `0x10073520` read exactly those fields to route and walk the chain, and `0x10047C30` copies the complete word to the in-memory object at `+0x24`. The census reports 87 distinct raw values from `0x00000785` to `0xF0000A85`; the census also finds bits `7..12` variable, bits `13..27` never set, and bits `28..31` set in some chunks, and the meaning of that last group is unverified.
 
 ### copiedHeaderWord08
 
-32-bit word at chunk offset `+0x08`, part of the enclosing header. `0x10047C30` copies it unchanged to the in-memory object at `+0x28`, but `0x10071270` overwrites that word with a caller link when it receives one, so the copied value does not survive into the object. The census classifies it `always zero`: it is `0` in every record.
+32-bit word at chunk offset `+0x08`, part of the enclosing header. `0x10047C30` copies it unchanged to the in-memory object at `+0x28`, but `0x10071360` overwrites that word with a caller link when it receives one, so the copied value does not survive into the object. The census classifies it `always zero`: it is `0` in every record.
 
 ### copiedHeaderWord0C
 
@@ -160,20 +160,20 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `chunkName` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `encodedLengthAndType` | `ResourceChunkHeader` | `0x10047C30` (+0x4 at 0x10047C51, 0x10047C6D, 0x10047C85); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `copiedHeaderWord08` | `ResourceChunkHeader` | `0x10047C30` (+0x8 at 0x10047C57, 0x10047C73); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `encodedLengthAndType` | `ResourceChunkHeader` | `0x10047C30` (+0x4 at 0x10047C51, 0x10047C6D, 0x10047C85); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `copiedHeaderWord08` | `ResourceChunkHeader` | `0x10047C30` (+0x8 at 0x10047C57, 0x10047C73); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `copiedHeaderWord0C` | `ResourceChunkHeader` | `0x10047C30` (+0xC at 0x10047C5D, 0x10047C7F) |
-| `copiedWord10` | `Chunk05PayloadPrefix` | `0x100731B0` (+0x10 from the chunk start at 0x100731EE) |
-| `copiedWord14` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x4 at 0x10047C51, 0x10047C6D, 0x10047C85); `0x10071270` (+0x14 from the chunk start at 0x1007187A); `0x100731B0` (+0x14 from the chunk start at 0x100731D1); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623); `0x10073430` (+0x14 from the chunk start at 0x10073508, 0x10073606) |
-| `copiedWord18` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x8 at 0x10047C57, 0x10047C73); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
-| `copiedWord1C` | `Chunk05PayloadPrefix` | `0x10047C30` (+0xC at 0x10047C5D, 0x10047C7F); `0x10071270` (+0x1C from the chunk start at 0x1007186F) |
-| `copiedWord20` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x20 from the chunk start at 0x10047CB2); `0x100731B0` (+0x10 at 0x100731EE); `0x10073430` (+0x20 from the chunk start at 0x1007358E) |
-| `copiedWord24` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x24 from the chunk start at 0x10047CB7); `0x10071270` (+0x14 at 0x1007187A); `0x10071270` (+0x24 from the chunk start at 0x10071319, 0x1007132B, 0x10071361, 0x10071374); `0x100731B0` (+0x14 at 0x100731D1); `0x10073430` (+0x14 at 0x10073508, 0x10073606); `0x10073430` (+0x24 from the chunk start at 0x100734F9, 0x10073573, 0x100735E9) |
+| `copiedWord10` | `Chunk05PayloadPrefix` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE) |
+| `copiedWord14` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x4 at 0x10047C51, 0x10047C6D, 0x10047C85); `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x100732A0` (+0x14 from the chunk start at 0x100732C1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10073520` (+0x14 from the chunk start at 0x100735F8, 0x100736F6) |
+| `copiedWord18` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x8 at 0x10047C57, 0x10047C73); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| `copiedWord1C` | `Chunk05PayloadPrefix` | `0x10047C30` (+0xC at 0x10047C5D, 0x10047C7F); `0x10071360` (+0x1C from the chunk start at 0x1007195F) |
+| `copiedWord20` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x20 from the chunk start at 0x10047CB2); `0x100732A0` (+0x10 at 0x100732DE); `0x10073520` (+0x20 from the chunk start at 0x1007367E) |
+| `copiedWord24` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x24 from the chunk start at 0x10047CB7); `0x10071360` (+0x14 at 0x1007196A); `0x10071360` (+0x24 from the chunk start at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x100732A0` (+0x14 at 0x100732C1); `0x10073520` (+0x14 at 0x100735F8, 0x100736F6); `0x10073520` (+0x24 from the chunk start at 0x100735E9, 0x10073663, 0x100736D9) |
 | `unreadWord28` | `Chunk05PayloadPrefix` | none |
-| `copiedWord2C` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x2C from the chunk start at 0x10047CBD); `0x10071270` (+0x1C at 0x1007186F) |
-| `unreadWords30To5F` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x20 at 0x10047CB2); `0x10073430` (+0x20 at 0x1007358E) |
+| `copiedWord2C` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x2C from the chunk start at 0x10047CBD); `0x10071360` (+0x1C at 0x1007195F) |
+| `unreadWords30To5F` | `Chunk05PayloadPrefix` | `0x10047C30` (+0x20 at 0x10047CB2); `0x10073520` (+0x20 at 0x1007367E) |
 
-Readers decoded: `0x10047C30`, `0x10071270`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10047C30` at 0x10047C9F, 0x10047CA6.
+Readers decoded: `0x10047C30`, `0x10071360`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10047C30` at 0x10047C9F, 0x10047CA6.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -232,15 +232,15 @@ int main() {
 
 ## Readers
 
-- `0x100731B0` resolves a requested DAT file and starts building its resource record tree.
-- `0x10073430` walks the chunk chain, constructs each chunk's resource object through `0x10071270`, and routes it by the object's type word.
-- `0x10071270` constructs the type-specific resource object for a chunk; type `0x05` uses the object whose load slot is `0x10047C30`.
+- `0x100732A0` resolves a requested DAT file and starts building its resource record tree.
+- `0x10073520` walks the chunk chain, constructs each chunk's resource object through `0x10071360`, and routes it by the object's type word.
+- `0x10071360` constructs the type-specific resource object for a chunk; type `0x05` uses the object whose load slot is `0x10047C30`.
 - `0x10047C30` fills the type-`0x05` object, copying the header words, the selected payload words and the variable tail.
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
 - `0x10047C30`
 <!-- xidats:generated:end readers -->
 
@@ -306,7 +306,3 @@ int main() {
 
 11982 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

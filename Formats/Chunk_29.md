@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `3139` files, ids `1300..102768` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 3139 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00`<br>`0x10034140` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0`<br>`0x10034140` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-On a resource cache miss, `0x100731B0` reads the DAT file and passes its bytes to `0x10073430`, which walks the chunk chain. For type `0x29`, `0x10071270` selects the resource type and `0x10071E00` copies the complete chunk into the resource object. The type-specific routine at `0x10034140` reads the first payload byte as a version value; a nonzero value takes the diagnostic path whose message is `Sk2 Version Error(%d)\n`. Which game feature requests the files containing this type remains unverified.
+On a resource cache miss, `0x100732A0` reads the DAT file and passes its bytes to `0x10073520`, which walks the chunk chain. For type `0x29`, `0x10071360` selects the resource type and `0x10071EF0` copies the complete chunk into the resource object. The type-specific routine at `0x10034140` reads the first payload byte as a version value; a nonzero value takes the diagnostic path whose message is `Sk2 Version Error(%d)\n`. Which game feature requests the files containing this type remains unverified.
 
 ## Layout
 
@@ -45,19 +45,19 @@ These offsets have not been checked against the census yet, so the struct above 
 
 ### copiedHeaderBytes0To3
 
-Four bytes at the start of the chunk header. `0x10071E00` copies them with the complete chunk into the resource object; the listed readers assign them no separate meaning. Their on-disk role is unverified. Across all 3,162 headers, they have 405 distinct sequences; element values range from 32 (0x20) to 122 (0x7A). The most common sequences are `636C6561` (275), `73616F20` (218), and `746F756D` (211).
+Four bytes at the start of the chunk header. `0x10071EF0` copies them with the complete chunk into the resource object; the listed readers assign them no separate meaning. Their on-disk role is unverified. Across all 3,162 headers, they have 405 distinct sequences; element values range from 32 (0x20) to 122 (0x7A). The most common sequences are `636C6561` (275), `73616F20` (218), and `746F756D` (211).
 
 ### packedTypeAndLength
 
-One little-endian 32-bit word. `0x10073430` uses the low seven bits to dispatch chunks and the encoded length to advance through the chain; `0x10071270` uses the type to select the resource path and the decoded length when allocating it; `0x10071E00` uses the length to copy the complete chunk. For this page, the low seven bits are `0x29`; bits 7–25 encode the total chunk length in 16-byte units. Across all 3,162 headers, the encoded word ranges from 27,817 (0x6CA9) to 65,833 (0x10129), with 118 distinct values; decoded chunk lengths range from 3,472 to 8,224 bytes.
+One little-endian 32-bit word. `0x10073520` uses the low seven bits to dispatch chunks and the encoded length to advance through the chain; `0x10071360` uses the type to select the resource path and the decoded length when allocating it; `0x10071EF0` uses the length to copy the complete chunk. For this page, the low seven bits are `0x29`; bits 7–25 encode the total chunk length in 16-byte units. Across all 3,162 headers, the encoded word ranges from 27,817 (0x6CA9) to 65,833 (0x10129), with 118 distinct values; decoded chunk lengths range from 3,472 to 8,224 bytes.
 
 ### copiedHeaderBytes8To15
 
-Eight bytes at offsets 8–15 of the chunk header. `0x10071E00` copies them with the complete chunk into the resource object; the listed readers assign them no separate meaning. Their on-disk role is unverified. All eight bytes are zero in all 3,162 headers.
+Eight bytes at offsets 8–15 of the chunk header. `0x10071EF0` copies them with the complete chunk into the resource object; the listed readers assign them no separate meaning. Their on-disk role is unverified. All eight bytes are zero in all 3,162 headers.
 
 ### version
 
-One byte at payload offset 0. `0x10071E00` copies the chunk from its start to resource-object offset `+0x20`, placing this byte at object offset `+0x30`; `0x10034140` reads it there. Zero skips its diagnostic path, while a nonzero value is passed with the `Sk2 Version Error(%d)\n` message and the byte is returned. Every one of the 3,162 version bytes is zero.
+One byte at payload offset 0. `0x10071EF0` copies the chunk from its start to resource-object offset `+0x20`, placing this byte at object offset `+0x30`; `0x10034140` reads it there. Zero skips its diagnostic path, while a nonzero value is passed with the `Sk2 Version Error(%d)\n` message and the byte is returned. Every one of the 3,162 version bytes is zero.
 
 ## Census
 
@@ -86,18 +86,18 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `copiedHeaderBytes0To3` | `ResourceChunk29Header` | offset 0: not matched (every plain register read would match) |
-| `packedTypeAndLength` | `ResourceChunk29Header` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `copiedHeaderBytes8To15` | `ResourceChunk29Header` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
-| `version` | `Chunk29PayloadPrefix` | `0x100731B0` (+0x10 from the chunk start at 0x100731EE) |
+| `packedTypeAndLength` | `ResourceChunk29Header` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `copiedHeaderBytes8To15` | `ResourceChunk29Header` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| `version` | `Chunk29PayloadPrefix` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE) |
 
-Readers decoded: `0x10034140`, `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10034140`, `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
-The use table matches memory displacements and does not track the pointer's origin. Its `+0x8` reads in `0x10073430` follow in-memory resource-list links, and its `+0x10` match in `0x100731B0` checks an existing cache node. The file's payload version byte is read by `0x10034140` after `0x10071E00` copies the chunk into resource-owned storage.
+The use table matches memory displacements and does not track the pointer's origin. Its `+0x8` reads in `0x10073520` follow in-memory resource-list links, and its `+0x10` match in `0x100732A0` checks an existing cache node. The file's payload version byte is read by `0x10034140` after `0x10071EF0` copies the chunk into resource-owned storage.
 
 ## Reading / Unpacking
 
-Walk the file as a sequence of 16-byte chunk headers. Decode the little-endian word at header offset 4; the chunk length is `((word >> 7) & 0x7FFFF) * 16`, including the header. When the low seven bits equal `0x29`, the first payload byte is the version value and the rest is variable data. The listed reader path copies the chunk as-is and applies no compression or encryption step. `0x10071E00` copies the chunk start to resource-object offset `+0x20`, so the payload version byte at chunk offset `+0x10` is the byte read at object offset `+0x30` by `0x10034140`. Preserve the remaining payload bytes because their layout is not established here.
+Walk the file as a sequence of 16-byte chunk headers. Decode the little-endian word at header offset 4; the chunk length is `((word >> 7) & 0x7FFFF) * 16`, including the header. When the low seven bits equal `0x29`, the first payload byte is the version value and the rest is variable data. The listed reader path copies the chunk as-is and applies no compression or encryption step. `0x10071EF0` copies the chunk start to resource-object offset `+0x20`, so the payload version byte at chunk offset `+0x10` is the byte read at object offset `+0x30` by `0x10034140`. Preserve the remaining payload bytes because their layout is not established here.
 
 ```csharp
 using System;
@@ -137,17 +137,17 @@ while (file.Position < file.Length)
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 - `0x10034140`
 <!-- xidats:generated:end readers -->
 
-- `0x100731B0` looks for an existing resource and, on a cache miss, reads its DAT file and calls `0x10073430`.
-- `0x10073430` walks the chunk chain, dispatching each record through `0x10071270` and linking the resulting resources.
-- `0x10071270` dispatches on the low seven type bits; type `0x29` selects this resource path.
-- `0x10071E00` copies the byte range specified by the packed length, starting at the chunk header, into resource-owned storage.
+- `0x100732A0` looks for an existing resource and, on a cache miss, reads its DAT file and calls `0x10073520`.
+- `0x10073520` walks the chunk chain, dispatching each record through `0x10071360` and linking the resulting resources.
+- `0x10071360` dispatches on the low seven type bits; type `0x29` selects this resource path.
+- `0x10071EF0` copies the byte range specified by the packed length, starting at the chunk header, into resource-owned storage.
 - `0x10034140` reads the copied first payload byte, passes nonzero values with the version diagnostic message, and returns the byte.
 
 ## Sources
@@ -212,7 +212,3 @@ while (file.Position < file.Length)
 
 3089 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

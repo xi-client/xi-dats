@@ -12,7 +12,7 @@
 ## Description
 
 These files share a zero-valued first byte, but this grouping does not establish one common file
-format. No September reader is documented for the set, and no client load is recorded for these
+format. No reader is documented for the set, and no client load is recorded for these
 files. Their purpose, loader, and load timing are unverified.
 
 ## Layout
@@ -76,7 +76,7 @@ static byte[] ReadMisc00File(string path) {
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader has been tied to these files. The available record shows no observed client
+No reader has been tied to these files. The available record shows no observed client
 loads, which does not prove the client never loads them. A reader and the point at which it may
 load these files remain unverified.
 
@@ -138,9 +138,3 @@ load these files remain unverified.
 
 23 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 8a7425bddd043ce602ba98509f7f67deec9ed4bd04d8767aac196474f0ce5875 -->

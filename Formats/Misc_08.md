@@ -6,14 +6,14 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `17` files, ids `6200..85894` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 3 / never-used 0 / unknown 14 / seen-unexplained 0` |
-| **Readers** | `0x1008A7D0`<br>`0x1008A890`<br>`0x10096250`<br>`0x10096220` |
+| **Readers** | `0x1008A8C0`<br>`0x1008A980`<br>`0x10096340`<br>`0x10096310` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-This group collects unclassified files whose first byte is `0x08`. Fourteen of the seventeen files use a four-byte prefix and a decoded offset table for variable-length records. In those fourteen files the first three bytes form a little-endian 24-bit count equal to the file length minus four, and byte 3 is `0x10`; the page name is the low byte of that count, not a separate type tag. September `0x1008A890` transforms the tail, and `0x10096250` and `0x10096220` index the table. What the record bytes encode is unverified.
+This group collects unclassified files whose first byte is `0x08`. Fourteen of the seventeen files use a four-byte prefix and a decoded offset table for variable-length records. In those fourteen files the first three bytes form a little-endian 24-bit count equal to the file length minus four, and byte 3 is `0x10`; the page name is the low byte of that count, not a separate type tag. `0x1008A980` transforms the tail, and `0x10096340` and `0x10096310` index the table. What the record bytes encode is unverified.
 
-The localized loader at `0x1008A7D0` selects a resource id from the active language table, reads that file, and calls `0x1008A890` with the buffer and its length. Its Japanese branch maps zone numbers 80, 118 and 166 to files 6200, 6238 and 6286. No other lookup is tied to this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
+The localized loader at `0x1008A8C0` selects a resource id from the active language table, reads that file, and calls `0x1008A980` with the buffer and its length. Its Japanese branch maps zone numbers 80, 118 and 166 to files 6200, 6238 and 6286. No other lookup is tied to this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
 
 Three files (ids 67611, 67612 and 67617, each 3,636 bytes) share the `0x08` first byte but not this layout. Their four-byte prefix is `08 00 00 00` and their bytes do not form the offset table described here. Their structure, caller and purpose are unverified.
 
@@ -35,25 +35,25 @@ struct Misc08FilePrefix {
 // uint8_t recordBytes[...];            // the records, from +0x04 + recordOffsets[0] to the end of the file
 ```
 
-Let B be file offset 4. After decoding, the first little-endian uint32 at B is both the byte length of the offset table and the offset of record 0, so the table holds that value divided by four entries, and every entry is the start of one record relative to B. September `0x10096250` returns (first value - 4) / 4, the greatest valid record index, one less than the entry count. Record i starts at B plus entry i. The table stores no lengths: a record other than the last runs up to the next entry, and the last record runs from its entry to the end of the file.
+Let B be file offset 4. After decoding, the first little-endian uint32 at B is both the byte length of the offset table and the offset of record 0, so the table holds that value divided by four entries, and every entry is the start of one record relative to B. `0x10096340` returns (first value - 4) / 4, the greatest valid record index, one less than the entry count. Record i starts at B plus entry i. The table stores no lengths: a record other than the last runs up to the next entry, and the last record runs from its entry to the end of the file.
 
 ## Fields
 
 ### payloadByteCountLe
 
-Three little-endian bytes at file offset 0. In the fourteen files whose byte 3 is `0x10` they equal the file length minus four; the census gives the classified values. The listed September readers never read these three bytes: `0x1008A890` reads byte 3 and uses the caller-supplied buffer length as its bound, and `0x10096250` reads the first table word at offset 4. In the three files whose marker is 0 the stored value is 8, which does not match the payload length.
+Three little-endian bytes at file offset 0. In the fourteen files whose byte 3 is `0x10` they equal the file length minus four; the census gives the classified values. The listed readers never read these three bytes: `0x1008A980` reads byte 3 and uses the caller-supplied buffer length as its bound, and `0x10096340` reads the first table word at offset 4. In the three files whose marker is 0 the stored value is 8, which does not match the payload length.
 
 ### descrambleMarker
 
-Byte 3 selects the transform. September `0x1008A890` reads this byte; when it is `0x10`, the routine XORs each byte from offset 4 up to, but not including, the supplied buffer length with `0x80` (no byte when that length is 4 or less), calls a routine that returns at once, and clears the marker. Any other value, zero included, skips the transform and leaves the marker as it is. The census records `0x10` in fourteen files and `0` in the three files that carry no offset table.
+Byte 3 selects the transform. `0x1008A980` reads this byte; when it is `0x10`, the routine XORs each byte from offset 4 up to, but not including, the supplied buffer length with `0x80` (no byte when that length is 4 or less), calls a routine that returns at once, and clears the marker. Any other value, zero included, skips the transform and leaves the marker as it is. The census records `0x10` in fourteen files and `0` in the three files that carry no offset table.
 
 ### recordOffsets
 
-The variable-length array of little-endian uint32 record offsets at B, decoded in the fourteen table files. Each entry is the start of one record, relative to B. Entry 0 also equals the table's byte length, so record 0 starts right after the table. September `0x10096250` reads entry 0 and returns (entry 0 - 4) / 4, the greatest valid record index, or -1 for a null buffer. `0x10096220` returns null for a negative signed 16-bit index or for one greater than that value; otherwise it returns B plus the selected entry. It handles every entry the same way, the last one included, so each entry is a record start; none of the listed readers uses an entry as the end of a record. Across the fourteen files the table holds 3,072 to 15,875 entries, so each file holds 3,072 to 15,875 records and the fourteen files hold 127,234 records in total. The entries of each file increase strictly.
+The variable-length array of little-endian uint32 record offsets at B, decoded in the fourteen table files. Each entry is the start of one record, relative to B. Entry 0 also equals the table's byte length, so record 0 starts right after the table. `0x10096340` reads entry 0 and returns (entry 0 - 4) / 4, the greatest valid record index, or -1 for a null buffer. `0x10096310` returns null for a negative signed 16-bit index or for one greater than that value; otherwise it returns B plus the selected entry. It handles every entry the same way, the last one included, so each entry is a record start; none of the listed readers uses an entry as the end of a record. Across the fourteen files the table holds 3,072 to 15,875 entries, so each file holds 3,072 to 15,875 records and the fourteen files hold 127,234 records in total. The entries of each file increase strictly.
 
 ### recordBytes
 
-The record area after the table in the fourteen table files. Record i begins at B plus entry i. A record other than the last ends where the next entry begins, and the last record ends at the end of the file. Apart from the XOR that `0x1008A890` applies to the whole tail, the listed readers never read the record bytes: `0x10096220` returns only a pointer to the start of the selected record. Across the fourteen files the spans between successive entries run from 2 to 1,303 bytes with 551 distinct lengths, and each file's last record, from its entry to the end of the file, holds 9 to 289 bytes, so every record spans 2 to 1,303 bytes. What the record bytes encode is unverified.
+The record area after the table in the fourteen table files. Record i begins at B plus entry i. A record other than the last ends where the next entry begins, and the last record ends at the end of the file. Apart from the XOR that `0x1008A980` applies to the whole tail, the listed readers never read the record bytes: `0x10096310` returns only a pointer to the start of the selected record. Across the fourteen files the spans between successive entries run from 2 to 1,303 bytes with 551 distinct lengths, and each file's last record, from its entry to the end of the file, holds 9 to 289 bytes, so every record spans 2 to 1,303 bytes. What the record bytes encode is unverified.
 
 ## Census
 
@@ -76,9 +76,9 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `payloadByteCountLe` | `Misc08FilePrefix` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `Misc08FilePrefix` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `Misc08FilePrefix` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A7D0`, `0x1008A890`, `0x10096220`, `0x10096250`. No listed reader contains a block copy.
+Readers decoded: `0x1008A8C0`, `0x1008A980`, `0x10096310`, `0x10096340`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -143,16 +143,16 @@ The parser returns 15,875 records from that file, the last one running from its 
 
 The localized loader is tied to three of these ids through the zone lookup. The other routines implement the matching byte transform and the indexed table lookup, but no caller is tied to the remaining table files.
 
-- `0x1008A7D0` selects a resource id from the active language table, reads the file, and calls `0x1008A890` with the buffer and its byte length.
-- `0x1008A890` checks byte 3; when it is `0x10`, it XORs each byte from offset 4 up to, but not including, the supplied buffer length with `0x80` (no byte when that length is 4 or less), calls a routine that returns at once, and clears the marker.
-- `0x10096250` returns (first table word - 4) / 4, the greatest valid record index, for a non-null buffer, and -1 for a null buffer.
-- `0x10096220` returns null for a negative signed 16-bit index or for one greater than the value `0x10096250` returns; otherwise it returns the buffer address plus 4 plus the selected entry, the start of that record.
+- `0x1008A8C0` selects a resource id from the active language table, reads the file, and calls `0x1008A980` with the buffer and its byte length.
+- `0x1008A980` checks byte 3; when it is `0x10`, it XORs each byte from offset 4 up to, but not including, the supplied buffer length with `0x80` (no byte when that length is 4 or less), calls a routine that returns at once, and clears the marker.
+- `0x10096340` returns (first table word - 4) / 4, the greatest valid record index, for a non-null buffer, and -1 for a null buffer.
+- `0x10096310` returns null for a negative signed 16-bit index or for one greater than the value `0x10096340` returns; otherwise it returns the buffer address plus 4 plus the selected entry, the start of that record.
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A7D0`
-- `0x1008A890`
-- `0x10096250`
-- `0x10096220`
+- `0x1008A8C0`
+- `0x1008A980`
+- `0x10096340`
+- `0x10096310`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -178,9 +178,3 @@ The localized loader is tied to three of these ids through the zone lookup. The 
 | 68814 | `ROM/216/70.DAT` | 1152780 | unknown |
 | 85894 | `ROM9/6/0.DAT` | 1157644 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 9fbf4175a289b36e0337e59c122039beebdd5077137d8742ea25004ccc9ca752 -->

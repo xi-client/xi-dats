@@ -18,7 +18,7 @@ Merit point definitions. Lists every available merit grouped by category, with
 max-merit caps, applicable jobs, and an index into the merit name `DmsgTable`.
 
 Confidence: this page comes from xi-tinkerer, which round-trip tests its parser.
-Only the parts marked as checked were compared with a September 2026 file.
+Only the parts marked as checked were compared with a retail file.
 
 ### ROM Index / Path
 
@@ -37,7 +37,7 @@ Names/descriptions for individual merits live in the `DmsgTable` registered as
 #### File header
 
 There is no file header: the 12-byte entries start at offset 0 and fill the file.
-This was checked on the September 2026 file for ID 88 (`ROM/147/118.DAT`). It is
+This was checked on the retail file for ID 88 (`ROM/147/118.DAT`). It is
 36,864 bytes, so it holds 3,072 entries, and the first 16-bit word of each entry
 is its index, from 0 to 3,071.
 
@@ -129,7 +129,3 @@ _No reader functions documented yet._
 <!-- xidats:generated:begin files -->
 _No files are catalogued under this name yet._
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

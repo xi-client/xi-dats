@@ -11,7 +11,7 @@
 
 ## Description
 
-This page groups 22 files whose first byte is `0xB8`. Across all 22 files, the first 188 bytes are followed by 256-byte blocks. Reading bytes 1–2 as a little-endian value gives exactly the number of following blocks, and byte 3 is `0x10`. This is a verified way to split the observed bytes; the meaning of the header tail and block contents is unknown. No September reader has been identified for this group, and none of the files appears in the observed client loads. Whether or when the client uses these files remains unverified.
+This page groups 22 files whose first byte is `0xB8`. Across all 22 files, the first 188 bytes are followed by 256-byte blocks. Reading bytes 1–2 as a little-endian value gives exactly the number of following blocks, and byte 3 is `0x10`. This is a verified way to split the observed bytes; the meaning of the header tail and block contents is unknown. No reader has been identified for this group, and none of the files appears in the observed client loads. Whether or when the client uses these files remains unverified.
 
 ## Layout
 
@@ -41,23 +41,23 @@ The count field is named as a candidate because its relationship to the block co
 
 ### leadingByte
 
-One byte at offset 0. It is constant at `184 (0xB8)` across all 22 headers and identifies this file group. The client-side meaning is unverified. No listed reader reads `leadingByte`; no September reader has been identified for this format, so its actual client use is unverified.
+One byte at offset 0. It is constant at `184 (0xB8)` across all 22 headers and identifies this file group. The client-side meaning is unverified. No listed reader reads `leadingByte`; no reader has been identified for this format, so its actual client use is unverified.
 
 ### recordCountCandidate
 
-The two bytes at offset 1, interpreted as a little-endian `uint16_t`. In every file this value equals `(file length - 188) / 256`, so it gives the number of following 256-byte blocks in the observed framing. The census has 20 distinct values from `2723 (0xAA3)` to `5330 (0x14D2)`; `3210 (0xC8A)` occurs in three headers. Its client-side meaning is unverified. No listed reader reads `recordCountCandidate`; no September reader has been identified for this format, so its actual client use is unverified.
+The two bytes at offset 1, interpreted as a little-endian `uint16_t`. In every file this value equals `(file length - 188) / 256`, so it gives the number of following 256-byte blocks in the observed framing. The census has 20 distinct values from `2723 (0xAA3)` to `5330 (0x14D2)`; `3210 (0xC8A)` occurs in three headers. Its client-side meaning is unverified. No listed reader reads `recordCountCandidate`; no reader has been identified for this format, so its actual client use is unverified.
 
 ### byte3
 
-One byte at offset 3. It is constant at `16 (0x10)` across all 22 headers; its meaning is unverified. No listed reader reads `byte3`; no September reader has been identified for this format, so its actual client use is unverified.
+One byte at offset 3. It is constant at `16 (0x10)` across all 22 headers; its meaning is unverified. No listed reader reads `byte3`; no reader has been identified for this format, so its actual client use is unverified.
 
 ### uninterpretedHeader
 
-The 184 bytes at offsets 4 through 187. Their meaning is unverified. The census finds 20 distinct arrays across 22 headers, with byte values from `0` through `255`; the most common array occurs three times. No listed reader reads `uninterpretedHeader`; no September reader has been identified for this format, so its actual client use is unverified.
+The 184 bytes at offsets 4 through 187. Their meaning is unverified. The census finds 20 distinct arrays across 22 headers, with byte values from `0` through `255`; the most common array occurs three times. No listed reader reads `uninterpretedHeader`; no reader has been identified for this format, so its actual client use is unverified.
 
 ### rawBytes
 
-The 256 bytes in each block after the 188-byte prefix. They are retained as raw data because no block fields or decoding steps have been verified. Across 87,940 blocks, the census finds 53,828 distinct arrays and byte values from `0` through `255`; the most common array occurs 133 times. No listed reader reads `rawBytes`; no September reader has been identified for this format, so its actual client use is unverified.
+The 256 bytes in each block after the 188-byte prefix. They are retained as raw data because no block fields or decoding steps have been verified. Across 87,940 blocks, the census finds 53,828 distinct arrays and byte values from `0` through `255`; the most common array occurs 133 times. No listed reader reads `rawBytes`; no reader has been identified for this format, so its actual client use is unverified.
 
 ## Census
 
@@ -117,7 +117,7 @@ for (int i = 0; i < recordCountCandidate; i++)
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader function has been identified for this group. The empty list does not prove that the client never reads these files; their client use and load timing remain unverified.
+No reader function has been identified for this group. The empty list does not prove that the client never reads these files; their client use and load timing remain unverified.
 
 ## Files
 
@@ -147,9 +147,3 @@ No September reader function has been identified for this group. The empty list 
 | 85915 | `ROM/288/112.DAT` | 1240508 | unknown |
 | 86209 | `ROM9/6/39.DAT` | 1035452 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 85821f409ad32f23c5c194e0056fd0a1f41ff2850dfd7551e1a4ffa712d66769 -->

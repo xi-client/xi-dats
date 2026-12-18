@@ -6,7 +6,7 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `21` files, ids `6126..86196` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 21 / seen-unexplained 0` |
-| **Readers** | `0x1008A890`<br>`0x10096250`<br>`0x10096220` |
+| **Readers** | `0x1008A980`<br>`0x10096340`<br>`0x10096310` |
 <!-- xidats:generated:end info -->
 
 ## Description
@@ -32,19 +32,19 @@ struct Misc90FilePrefix {
 
 ### prefixBytes
 
-The three bytes at offsets 0 through 2. Their meaning is unverified. None of the listed transform and table routines reads them: 0x1008A890 reads offset 3, while 0x10096250 and 0x10096220 access the table at offset 4. Across these files, the prefixes have 21 distinct values and element bytes range from 5 through 251; byte 0 is 0x90 in every file.
+The three bytes at offsets 0 through 2. Their meaning is unverified. None of the listed transform and table routines reads them: 0x1008A980 reads offset 3, while 0x10096340 and 0x10096310 access the table at offset 4. Across these files, the prefixes have 21 distinct values and element bytes range from 5 through 251; byte 0 is 0x90 in every file.
 
 ### descrambleMarker
 
-The byte at offset 3. It is 0x10 in all 21 files. 0x1008A890 checks this byte; when it equals 0x10, the routine XORs every byte from offset 4 to EOF with 0x80, then clears the marker.
+The byte at offset 3. It is 0x10 in all 21 files. 0x1008A980 checks this byte; when it equals 0x10, the routine XORs every byte from offset 4 to EOF with 0x80, then clears the marker.
 
 ### recordStartOffsets
 
-A variable-length array of little-endian uint32 values beginning at offset 4 after descrambling. Each value is a byte offset relative to the address at offset 4. The first entry equals the byte length of this table. 0x10096250 reads that entry and returns (entry - 4) >> 2, the largest valid index; 0x10096220 checks a signed index and returns the address at offset 4 plus the selected value. Across all files there are 199,873 offset entries, from 30,060 through 1,387,859.
+A variable-length array of little-endian uint32 values beginning at offset 4 after descrambling. Each value is a byte offset relative to the address at offset 4. The first entry equals the byte length of this table. 0x10096340 reads that entry and returns (entry - 4) >> 2, the largest valid index; 0x10096310 checks a signed index and returns the address at offset 4 plus the selected value. Across all files there are 199,873 offset entries, from 30,060 through 1,387,859.
 
 ### recordBytes
 
-Variable-length payloads after the offset table. An entry in recordStartOffsets marks each record start; the next entry marks its end, and the final record ends at EOF. 0x10096220 returns a pointer to the selected record, and 0x1008A890 transforms these bytes along with the table when the marker is 0x10. Across the 199,873 records, lengths range from 2 through 1,479 bytes, with 621 distinct lengths and no empty record. The record contents have not been semantically identified.
+Variable-length payloads after the offset table. An entry in recordStartOffsets marks each record start; the next entry marks its end, and the final record ends at EOF. 0x10096310 returns a pointer to the selected record, and 0x1008A980 transforms these bytes along with the table when the marker is 0x10. Across the 199,873 records, lengths range from 2 through 1,479 bytes, with 621 distinct lengths and no empty record. The record contents have not been semantically identified.
 
 ## Census
 
@@ -67,9 +67,9 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `prefixBytes` | `Misc90FilePrefix` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `Misc90FilePrefix` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `Misc90FilePrefix` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A890`, `0x10096220`, `0x10096250`. No listed reader contains a block copy.
+Readers decoded: `0x1008A980`, `0x10096310`, `0x10096340`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -132,14 +132,14 @@ static List<ReadOnlyMemory<byte>> DecodeRecords(byte[] source)
 The listed routines establish the transformation and table access for this layout. They do not establish whether any of the 21 file ids are passed to these routines or when that might happen.
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A890`
-- `0x10096250`
-- `0x10096220`
+- `0x1008A980`
+- `0x10096340`
+- `0x10096310`
 <!-- xidats:generated:end readers -->
 
-- 0x1008A890 applies the marker-controlled XOR after the four-byte prefix and clears the marker.
-- 0x10096250 derives the largest valid record index from the first table entry.
-- 0x10096220 rejects negative or out-of-range signed indices; otherwise it returns a pointer to the selected record.
+- 0x1008A980 applies the marker-controlled XOR after the four-byte prefix and clears the marker.
+- 0x10096340 derives the largest valid record index from the first table entry.
+- 0x10096310 rejects negative or out-of-range signed indices; otherwise it returns a pointer to the selected record.
 
 ## Files
 
@@ -168,9 +168,3 @@ The listed routines establish the transformation and table access for this layou
 | 85893 | `ROM9/5/127.DAT` | 1313684 | unknown |
 | 86196 | `ROM9/6/26.DAT` | 1053844 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked b9035dbbb01860f0bc1c091d3894ca6999e7fb56d7ccdd8b725e83ae6b3a67d4 -->
