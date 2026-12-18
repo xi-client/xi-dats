@@ -79,7 +79,7 @@ std::vector<uint8_t> readUnclassified05000500(std::istream& input) {
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September client reader VA has been identified for this group, and no load time is established. Whether the client consumes these files remains unverified.
+No client reader VA has been identified for this group, and no load time is established. Whether the client consumes these files remains unverified.
 
 ## Files
 
@@ -110,9 +110,3 @@ No September client reader VA has been identified for this group, and no load ti
 | 100428 | `ROM/324/81.DAT` | 512 | unknown |
 | 100429 | `ROM/324/82.DAT` | 512 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked cb35a2eb34b8be5697cbd627519eb7efe71ef9330b01bd23a70a82042275d534 -->

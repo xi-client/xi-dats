@@ -15,7 +15,7 @@
 
 The file is a section table followed by 339 sections. A 4-byte count at offset `0` gives `339`; next come `339` little-endian 32-bit sizes at offsets `4` through `1359` (`0x54F`); the sections follow at offset `1360` (`0x550`), each as large as its size entry. The 339 sizes run from `24` to `66,680` and sum to `726,500`, and `4 + 4 × 339 + 726,500 = 727,860`, the exact file length. Every section starts with a 4-byte tag and a 4-byte count, followed by a sorted sequence of that many 16-bit values; the bytes after that sequence differ per section and were not decoded.
 
-**Identification.** This is a zone event file with the [ZoneEvents](ZoneEvents.md) layout. The event-file read routine (`0x100AEB80`) maps event file numbers `0x3E8` to `0x7CF` to DAT ids by adding 56,881, so file `57881` is event file `1000`. FFXIDat's `defs.csv` (AGPL-3.0) labels `ROM/186/95` as the Aht Urhgan Whitegate event file, and retail-resources (no license; facts only) lists it as the events file of the second Whitegate zone entry. The section tags have zone field `0x032` = 50, Aht Urhgan Whitegate. Each "section" is an event block, and the "count followed by sorted 16-bit values" is `eventCount` followed by `eventOffsets`. Event files 1000 to 1999 take their messages from localized row 108 plus (event file − 1000); in English that is DAT `57945`, which xi-tinkerer (AGPL-3.0) also maps to zone 50. Which packet values make the server select event file 1000 has not been established. Its companion, event file 1001 (`57882`), is on [Misc_01](Misc_01.md).
+**Identification.** This is a zone event file with the [ZoneEvents](ZoneEvents.md) layout. The event-file read routine (`0x100AEC70`) maps event file numbers `0x3E8` to `0x7CF` to DAT ids by adding 56,881, so file `57881` is event file `1000`. FFXIDat's `defs.csv` (AGPL-3.0) labels `ROM/186/95` as the Aht Urhgan Whitegate event file, and retail-resources (no license; facts only) lists it as the events file of the second Whitegate zone entry. The section tags have zone field `0x032` = 50, Aht Urhgan Whitegate. Each "section" is an event block, and the "count followed by sorted 16-bit values" is `eventCount` followed by `eventOffsets`. Event files 1000 to 1999 take their messages from localized row 108 plus (event file − 1000); in English that is DAT `57945`, which xi-tinkerer (AGPL-3.0) also maps to zone 50. Which packet values make the server select event file 1000 has not been established. Its companion, event file 1001 (`57882`), is on [Misc_01](Misc_01.md).
 
 Field notes below that say no listed reader reads a field refer to this page's own reader list, which is still empty because the catalogue classifies the file by its first byte. The client reads these files through the event-data readers listed on [ZoneEvents](ZoneEvents.md).
 
@@ -137,7 +137,7 @@ int main(void) {
 
 ## Readers
 
-The client reads this file with the event-data readers listed on [ZoneEvents](ZoneEvents.md): `0x100AEB80` queues the read, `0x100AEEA0` walks the block table, `0x100AF180` resolves each actor reference, and `0x100BD130`, `0x100BD1A0`, `0x100BCDD0`, `0x100BC280` and `0x100AF4C0` read the block fields. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
+The client reads this file with the event-data readers listed on [ZoneEvents](ZoneEvents.md): `0x100AEC70` queues the read, `0x100AEF90` walks the block table, `0x100AF270` resolves each actor reference, and `0x100BD220`, `0x100BD290`, `0x100BCEC0`, `0x100BC370` and `0x100AF5B0` read the block fields. The catalogue has not recorded a load of this file, so when the server selects it has not been observed.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -150,8 +150,3 @@ _No reader functions documented yet._
 |---|---|---|---|
 | 57881 | `ROM/186/95.DAT` | 727860 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-

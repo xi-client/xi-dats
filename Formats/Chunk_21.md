@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `4425` files, ids `0..109110` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 4425 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x1003E6B0`<br>`0x10075520` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x1003E6B0`<br>`0x10075610` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-These are type `0x21` chunks inside the client’s Resource DAT files. When a resource is requested, `0x100731B0` reads its DAT data, `0x10073430` walks the chunk chain, and `0x10071270` dispatches each chunk by the low seven bits of its type-and-length word. The type-specific handler `0x1003E6B0` resolves the texture reference and either keeps a reference-only entry or builds runtime geometry from rows of vertices.
+These are type `0x21` chunks inside the client’s Resource DAT files. When a resource is requested, `0x100732A0` reads its DAT data, `0x10073520` walks the chunk chain, and `0x10071360` dispatches each chunk by the low seven bits of its type-and-length word. The type-specific handler `0x1003E6B0` resolves the texture reference and either keeps a reference-only entry or builds runtime geometry from rows of vertices.
 
 The catalogue contains 4,425 file IDs with this chunk. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game subsystem requests these files and when is unverified.
 
@@ -56,15 +56,15 @@ The 16-byte common header is followed by the 24-byte type-`0x21` payload header.
 
 ### header_tag
 
-Four bytes at chunk offset `0x00`. The client never reads this field in the listed readers `0x100731B0`, `0x10073430`, `0x10071270`, `0x1003E6B0`, or `0x10075520`; its meaning is unverified. The all-file census found 851 distinct four-byte values, with byte values from 0 to 255. The most frequent sequences were `00000000` (59,781 records), `80808080` (53,781), and `0000803F` (30,264).
+Four bytes at chunk offset `0x00`. The client never reads this field in the listed readers `0x100732A0`, `0x10073520`, `0x10071360`, `0x1003E6B0`, or `0x10075610`; its meaning is unverified. The all-file census found 851 distinct four-byte values, with byte values from 0 to 255. The most frequent sequences were `00000000` (59,781 records), `80808080` (53,781), and `0000803F` (30,264).
 
 ### type_and_length
 
-Little-endian 32-bit word at chunk offset `0x04`. `0x10073430` uses bits `7..25` to get the chunk length in 16-byte units, then advances by that length; `0x10071270` masks bits `0..6` to select the chunk handler. These reads ignore bits `26..31`. Across the all-file census, the word ranged from `0` to `4,290,772,992` (`0xFFC00000`) with 355 distinct values. Its most frequent values were `0` (85,136 records), `1065353216` (`0x3F800000`, 39,565), `2155905152` (`0x80808080`, 24,351), `3212836864` (`0xBF800000`, 20,990), and `1056964608` (`0x3F000000`, 14,772).
+Little-endian 32-bit word at chunk offset `0x04`. `0x10073520` uses bits `7..25` to get the chunk length in 16-byte units, then advances by that length; `0x10071360` masks bits `0..6` to select the chunk handler. These reads ignore bits `26..31`. Across the all-file census, the word ranged from `0` to `4,290,772,992` (`0xFFC00000`) with 355 distinct values. Its most frequent values were `0` (85,136 records), `1065353216` (`0x3F800000`, 39,565), `2155905152` (`0x80808080`, 24,351), `3212836864` (`0xBF800000`, 20,990), and `1056964608` (`0x3F000000`, 14,772).
 
 ### header_extension
 
-Eight bytes at chunk offset `0x08`. The client never reads these bytes in the listed readers `0x100731B0`, `0x10073430`, `0x10071270`, `0x1003E6B0`, or `0x10075520`; their meaning is unverified. The all-file census found 3,754 distinct eight-byte values, with byte values from 0 to 255. The most frequent sequences were `0000000080808080` (24,351 records), `0000803F00000000` (22,560), and `8080808000000000` (21,798).
+Eight bytes at chunk offset `0x08`. The client never reads these bytes in the listed readers `0x100732A0`, `0x10073520`, `0x10071360`, `0x1003E6B0`, or `0x10075610`; their meaning is unverified. The all-file census found 3,754 distinct eight-byte values, with byte values from 0 to 255. The most frequent sequences were `0000000080808080` (24,351 records), `0000803F00000000` (22,560), and `8080808000000000` (21,798).
 
 ### texture_scale_gate
 
@@ -80,11 +80,11 @@ Byte at payload offset `4`. After resolving the texture reference, `0x1003E6B0` 
 
 ### payload_byte_05
 
-Byte at payload offset `5`. The client never reads this byte in the listed readers `0x100731B0`, `0x10073430`, `0x10071270`, `0x1003E6B0`, or `0x10075520`; its meaning is unverified. The all-file census ranged from `0` to `255` (`0xFF`) with 40 distinct values. The most frequent were `0` (161,270 records), `128` (`0x80`, 20,569), `1` (9,181), `16` (`0x10`, 611), and `2` (546).
+Byte at payload offset `5`. The client never reads this byte in the listed readers `0x100732A0`, `0x10073520`, `0x10071360`, `0x1003E6B0`, or `0x10075610`; its meaning is unverified. The all-file census ranged from `0` to `255` (`0xFF`) with 40 distinct values. The most frequent were `0` (161,270 records), `128` (`0x80`, 20,569), `1` (9,181), `16` (`0x10`, 611), and `2` (546).
 
 ### payload_byte_06
 
-Byte at payload offset `6`. The client never reads this byte in the listed readers `0x100731B0`, `0x10073430`, `0x10071270`, `0x1003E6B0`, or `0x10075520`; its meaning is unverified. The all-file census ranged from `0` to `255` (`0xFF`) with 100 distinct values. The most frequent were `0` (72,638 records), `128` (`0x80`, 71,802), `1` (12,584), `112` (`0x70`, 8,095), and `248` (`0xF8`, 6,224).
+Byte at payload offset `6`. The client never reads this byte in the listed readers `0x100732A0`, `0x10073520`, `0x10071360`, `0x1003E6B0`, or `0x10075610`; its meaning is unverified. The all-file census ranged from `0` to `255` (`0xFF`) with 100 distinct values. The most frequent were `0` (72,638 records), `128` (`0x80`, 71,802), `1` (12,584), `112` (`0x70`, 8,095), and `248` (`0xF8`, 6,224).
 
 ### uv_scale_passthrough
 
@@ -92,7 +92,7 @@ Byte at payload offset `7`. `0x1003E6B0` tests this byte in geometry mode. A non
 
 ### texture_reference
 
-Fixed 16-byte key at payload offset `8`. `0x1003E6B0` passes these bytes to `0x10075520` for texture resolution and copies the same 16 bytes on the reference-copy path. The key is fixed-width data, not a NUL-terminated string. The all-file census found 7,800 distinct 16-byte values, with byte values from `0` to `255`. The most frequent were `0000803F000000008080808000000000` (6,880 records), `000000C000000000808080800000803F` (6,441), and `00000040000000008080808000000000` (6,137).
+Fixed 16-byte key at payload offset `8`. `0x1003E6B0` passes these bytes to `0x10075610` for texture resolution and copies the same 16 bytes on the reference-copy path. The key is fixed-width data, not a NUL-terminated string. The all-file census found 7,800 distinct 16-byte values, with byte values from `0` to `255`. The most frequent were `0000803F000000008080808000000000` (6,880 records), `000000C000000000808080800000803F` (6,441), and `00000040000000008080808000000000` (6,137).
 
 ### row_prefix
 
@@ -171,26 +171,26 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `header_tag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `type_and_length` | `ResourceChunkHeader` | `0x1003E6B0` (+0x4 at 0x1003E6D1); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `header_extension` | `ResourceChunkHeader` | `0x1003E6B0` (+0x8 at 0x1003E6D4, 0x1003E83C); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `type_and_length` | `ResourceChunkHeader` | `0x1003E6B0` (+0x4 at 0x1003E6D1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `header_extension` | `ResourceChunkHeader` | `0x1003E6B0` (+0x8 at 0x1003E6D4, 0x1003E83C); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `texture_scale_gate` | `Chunk21PayloadHeader` | offset 0: not matched (every plain register read would match) |
 | `row_count` | `Chunk21PayloadHeader` | `0x1003E6B0` (+0x2 at 0x1003E740, 0x1003E74B) |
-| `reference_copy_mode` | `Chunk21PayloadHeader` | `0x1003E6B0` (+0x4 at 0x1003E6D1); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
+| `reference_copy_mode` | `Chunk21PayloadHeader` | `0x1003E6B0` (+0x4 at 0x1003E6D1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
 | `payload_byte_05` | `Chunk21PayloadHeader` | none |
 | `payload_byte_06` | `Chunk21PayloadHeader` | none |
 | `uv_scale_passthrough` | `Chunk21PayloadHeader` | none |
-| `texture_reference` | `Chunk21PayloadHeader` | `0x1003E6B0` (+0x8 at 0x1003E6D4, 0x1003E83C); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `texture_reference` | `Chunk21PayloadHeader` | `0x1003E6B0` (+0x8 at 0x1003E6D4, 0x1003E83C); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `row_prefix` | `Chunk21RowHeader` | offset 0: not matched (every plain register read would match) |
 | `vertex_group_count` | `Chunk21RowHeader` | `0x1003E6B0` (+0x2 at 0x1003E740, 0x1003E74B) |
 | `row_marker` | `Chunk21RowHeader` | none |
 | `position_x` | `Chunk21Vertex` | offset 0: not matched (every plain register read would match) |
-| `position_y` | `Chunk21Vertex` | `0x1003E6B0` (+0x4 at 0x1003E6D1); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `position_z` | `Chunk21Vertex` | `0x1003E6B0` (+0x8 at 0x1003E6D4, 0x1003E83C); `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
-| `packed_color` | `Chunk21Vertex` | `0x1003E6B0` (+0xC at 0x1003E6D7); `0x10075520` (+0xC at 0x10075569) |
-| `texture_u` | `Chunk21Vertex` | `0x100731B0` (+0x10 at 0x100731EE) |
-| `texture_v` | `Chunk21Vertex` | `0x10071270` (+0x14 at 0x1007187A); `0x100731B0` (+0x14 at 0x100731D1); `0x10073430` (+0x14 at 0x10073508, 0x10073606) |
+| `position_y` | `Chunk21Vertex` | `0x1003E6B0` (+0x4 at 0x1003E6D1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `position_z` | `Chunk21Vertex` | `0x1003E6B0` (+0x8 at 0x1003E6D4, 0x1003E83C); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| `packed_color` | `Chunk21Vertex` | `0x1003E6B0` (+0xC at 0x1003E6D7); `0x10075610` (+0xC at 0x10075659) |
+| `texture_u` | `Chunk21Vertex` | `0x100732A0` (+0x10 at 0x100732DE) |
+| `texture_v` | `Chunk21Vertex` | `0x10071360` (+0x14 at 0x1007196A); `0x100732A0` (+0x14 at 0x100732C1); `0x10073520` (+0x14 at 0x100735F8, 0x100736F6) |
 
-Readers decoded: `0x1003E6B0`, `0x10071270`, `0x100731B0`, `0x10073430`, `0x10075520`. No listed reader contains a block copy.
+Readers decoded: `0x1003E6B0`, `0x10071360`, `0x100732A0`, `0x10073520`, `0x10075610`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -269,18 +269,18 @@ static class Chunk21Reader
 
 The verified resource path is:
 
-- `0x100731B0` reads a requested DAT resource and passes its bytes to the chunk walker.
-- `0x10073430` walks the chunk chain and invokes the type dispatcher for each entry.
-- `0x10071270` selects the type-`0x21` resource handler from the low seven type bits.
+- `0x100732A0` reads a requested DAT resource and passes its bytes to the chunk walker.
+- `0x10073520` walks the chunk chain and invokes the type dispatcher for each entry.
+- `0x10071360` selects the type-`0x21` resource handler from the low seven type bits.
 - `0x1003E6B0` resolves the texture reference and processes the optional rows and vertices.
-- `0x10075520` resolves the fixed 16-byte texture key to a texture entry.
+- `0x10075610` resolves the fixed 16-byte texture key to a texture entry.
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
 - `0x1003E6B0`
-- `0x10075520`
+- `0x10075610`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -341,7 +341,3 @@ The verified resource path is:
 
 4375 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

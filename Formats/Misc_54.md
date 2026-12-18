@@ -71,7 +71,7 @@ int read_bytes(const char *path) {
 
 ## Readers
 
-No September reader is documented for this classification. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. No reader VA has been tied to the 19 files.
+No reader is documented for this classification. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. No reader VA has been tied to the 19 files.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -102,9 +102,3 @@ _No reader functions documented yet._
 | 85331 | `ROM/355/35.DAT` | 684888 | unknown |
 | 85332 | `ROM/355/50.DAT` | 684888 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 40c9d4fb05134dccdeb99864f65942126b666766bf9fe9d20f2ac10ad3d7a11a -->

@@ -18,7 +18,7 @@ Status effect (debuff/buff) descriptions and icon images. One file holds the
 table for every status effect in the game.
 
 Confidence: this page comes from xi-tinkerer, which round-trip tests its parser.
-Only the parts marked as checked were compared with a September 2026 file.
+Only the parts marked as checked were compared with a retail file.
 
 ### ROM Index / Path
 
@@ -28,7 +28,7 @@ Only the parts marked as checked were compared with a September 2026 file.
 ### Binary Layout
 
 The file is a flat array of fixed-size entries: `file_size % 0x1800 == 0`.
-This was checked on the September 2026 file for ID 87 (`ROM/119/57.DAT`). It
+This was checked on the retail file for ID 87 (`ROM/119/57.DAT`). It
 holds 640 entries, and the last byte of each entry is `0xFF`.
 
 #### Entry (size 0x1800 bytes = 6144)
@@ -107,7 +107,3 @@ _No reader functions documented yet._
 <!-- xidats:generated:begin files -->
 _No files are catalogued under this name yet._
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

@@ -11,7 +11,7 @@
 
 ## Description
 
-This classifier group contains 19 DAT files whose first byte is `0x10`. Their first four bytes form a little-endian word: the low 24 bits give the number of bytes after the word, and the high byte is `0x10` in all 19 files. That decoded length equals each file's size minus four. No September reader is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The files' game role, loading time, and payload meaning remain unverified.
+This classifier group contains 19 DAT files whose first byte is `0x10`. Their first four bytes form a little-endian word: the low 24 bits give the number of bytes after the word, and the high byte is `0x10` in all 19 files. That decoded length equals each file's size minus four. No reader is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The files' game role, loading time, and payload meaning remain unverified.
 
 ## Layout
 
@@ -32,7 +32,7 @@ struct Misc10FileHeader {
 
 ### headerWord
 
-One little-endian 32-bit word. Its low 24 bits equal the payload length in bytes; its high byte is `0x10` in all 19 files. The decoded payload length equals the file size minus four. This describes the stored bits and does not establish that the high byte is a semantic type code. No listed reader reads this word, and no September reader VA is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Client use and the payload's meaning remain unverified.
+One little-endian 32-bit word. Its low 24 bits equal the payload length in bytes; its high byte is `0x10` in all 19 files. The decoded payload length equals the file size minus four. This describes the stored bits and does not establish that the high byte is a semantic type code. No listed reader reads this word, and no reader VA is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Client use and the payload's meaning remain unverified.
 
 ## Census
 
@@ -81,7 +81,7 @@ Console.WriteLine($"header byte={headerByte:X2}, payload={payload.Length} bytes"
 
 ## Readers
 
-No September reader VA is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The client-side role and any interpretation of the payload remain unverified.
+No reader VA is documented for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The client-side role and any interpretation of the payload remain unverified.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -112,9 +112,3 @@ _No reader functions documented yet._
 | 86216 | `ROM/315/112.DAT` | 947732 | unknown |
 | 86222 | `ROM/362/24.DAT` | 934676 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked cc15d8f197f058eb7a7ef0f8fdb091e7fdd415cb48a3748bb205da3453702f66 -->

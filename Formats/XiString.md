@@ -13,7 +13,7 @@
 
 Each file has a fixed header, a counted table of 12-byte entries, and a byte-data area. The entry offsets and lengths select successive byte ranges from that area. The catalogue has 91 XiString IDs across 53 physical paths; each of the 91 catalog rows has the same signature and version.
 
-No September client reader or load path is identified for this format. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The game purpose, loader, and load timing are unverified. The byte ranges can be extracted from the file, but their text encoding and client interpretation are not established here.
+No client reader or load path is identified for this format. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The game purpose, loader, and load timing are unverified. The byte ranges can be extracted from the file, but their text encoding and client interpretation are not established here.
 
 ## Layout
 
@@ -180,7 +180,7 @@ for (uint i = 0; i < entryCount; i++)
 
 ## Readers
 
-No September reader function has been identified for XiString. The client-side field uses and load timing remain unverified.
+No reader function has been identified for XiString. The client-side field uses and load timing remain unverified.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -244,9 +244,3 @@ _No reader functions documented yet._
 
 41 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 6465d8cb2a4cc747760312c37fda52b8878cb77944ab178a1641e35929e63885 -->

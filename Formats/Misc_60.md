@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `19` files, ids `6177..68537` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 19 / seen-unexplained 0` |
-| **Readers** | `0x1008A890`<br>`0x10096250`<br>`0x10096220` |
+| **Readers** | `0x1008A980`<br>`0x10096340`<br>`0x10096310` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-This page groups 19 otherwise unclassified files whose first byte is `0x60`. In these files that byte is the low byte of a three-byte length value, so it does not identify a semantic file type by itself. Each file has a four-byte prefix, then an XOR-obfuscated offset table and variable-length record bytes. The current catalogue reports no loads for these 19 file ids. The generic September readers below handle buffers with this structure, but no route from these ids to those readers is verified; the files' game purpose, owning subsystem, loader, and load timing are unverified.
+This page groups 19 otherwise unclassified files whose first byte is `0x60`. In these files that byte is the low byte of a three-byte length value, so it does not identify a semantic file type by itself. Each file has a four-byte prefix, then an XOR-obfuscated offset table and variable-length record bytes. The current catalogue reports no loads for these 19 file ids. The generic readers below handle buffers with this structure, but no route from these ids to those readers is verified; the files' game purpose, owning subsystem, loader, and load timing are unverified.
 
 ## Layout
 
@@ -29,21 +29,21 @@ struct Misc60FilePrefix {
 
 ### payloadByteCountLe
 
-The three bytes at offsets `0..2`, interpreted as a little-endian integer, equal the file size minus four in all 19 files. The client never reads this field in `0x1008A890`, `0x10096250`, or `0x10096220`: `0x1008A890` receives the buffer length as an argument, and the table routines begin at offset `4`. Whether other code uses the stored value is unverified.
+The three bytes at offsets `0..2`, interpreted as a little-endian integer, equal the file size minus four in all 19 files. The client never reads this field in `0x1008A980`, `0x10096340`, or `0x10096310`: `0x1008A980` receives the buffer length as an argument, and the table routines begin at offset `4`. Whether other code uses the stored value is unverified.
 
 ### descrambleMarker
 
-The byte at offset `3` is `0x10` in all 19 files. `0x1008A890` reads it; when it is `0x10`, that routine XORs every byte from offset `4` to the supplied buffer length with `0x80`, then writes zero to offset `3`. `0x10096250` and `0x10096220` use the buffer after this transformation but do not inspect the marker.
+The byte at offset `3` is `0x10` in all 19 files. `0x1008A980` reads it; when it is `0x10`, that routine XORs every byte from offset `4` to the supplied buffer length with `0x80`, then writes zero to offset `3`. `0x10096340` and `0x10096310` use the buffer after this transformation but do not inspect the marker.
 
 ### recordStartOffsets
 
-This variable-length array of little-endian `uint32_t` values begins at offset `4`, after descrambling. Its first value is the table's byte length, which is four times the number of entries. `0x10096250` reads the first value and computes the greatest valid index as `(firstValue - 4) >> 2` (returning `-1` for a null buffer). `0x10096220` checks the requested signed 16-bit index against that maximum, reads the selected value at `4 + 4 * index`, and returns the address `4 + value` from the buffer start. These generic readers' association with this group of file ids is unverified.
+This variable-length array of little-endian `uint32_t` values begins at offset `4`, after descrambling. Its first value is the table's byte length, which is four times the number of entries. `0x10096340` reads the first value and computes the greatest valid index as `(firstValue - 4) >> 2` (returning `-1` for a null buffer). `0x10096310` checks the requested signed 16-bit index against that maximum, reads the selected value at `4 + 4 * index`, and returns the address `4 + value` from the buffer start. These generic readers' association with this group of file ids is unverified.
 
 Parsing every file gives 178,881 offsets in total. Per-file tables are 512 to 50,660 bytes long and hold 128 to 12,665 entries. After XOR decoding, all entries begin at or after the table end, remain within the file, and increase strictly.
 
 ### recordBytes
 
-These variable-length byte spans follow the offset table. Each offset is relative to the address at file offset `4`; the next offset gives the span end, and the final span ends at EOF. `0x1008A890` XOR-decodes this area together with the offset table. `0x10096220` returns a pointer to the selected span but does not interpret its contents. Across all 178,881 spans, lengths range from 2 to 1,303 bytes with 571 distinct lengths. The record contents' meaning is unverified.
+These variable-length byte spans follow the offset table. Each offset is relative to the address at file offset `4`; the next offset gives the span end, and the final span ends at EOF. `0x1008A980` XOR-decodes this area together with the offset table. `0x10096310` returns a pointer to the selected span but does not interpret its contents. Across all 178,881 spans, lengths range from 2 to 1,303 bytes with 571 distinct lengths. The record contents' meaning is unverified.
 
 ## Census
 
@@ -66,14 +66,14 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `payloadByteCountLe` | `Misc60FilePrefix` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `Misc60FilePrefix` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `Misc60FilePrefix` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A890`, `0x10096220`, `0x10096250`. No listed reader contains a block copy.
+Readers decoded: `0x1008A980`, `0x10096310`, `0x10096340`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
 
-For each file, read the four-byte prefix and verify its three-byte little-endian length equals the file size minus four. The marker is `0x10` in all 19 files; matching `0x1008A890`, XOR every byte from offset `4` to EOF with `0x80`, then clear the marker. The first decoded `uint32_t` at offset `4` is the offset-table byte length. Read that many bytes as little-endian `uint32_t` entries. Each entry is relative to the address at file offset `4`; add four to get its absolute file position. Use the next entry as each span's end, and EOF for the last span.
+For each file, read the four-byte prefix and verify its three-byte little-endian length equals the file size minus four. The marker is `0x10` in all 19 files; matching `0x1008A980`, XOR every byte from offset `4` to EOF with `0x80`, then clear the marker. The first decoded `uint32_t` at offset `4` is the offset-table byte length. Read that many bytes as little-endian `uint32_t` entries. Each entry is relative to the address at file offset `4`; add four to get its absolute file position. Use the next entry as each span's end, and EOF for the last span.
 
 This C# parser reads a real file such as `ROM/27/65.DAT`. It validates the complete offset table before returning the record spans.
 
@@ -133,14 +133,14 @@ Console.WriteLine(ReadMisc60("ROM/27/65.DAT").Count); // 128 records
 
 These generic buffer readers match the decoded layout. The current catalogue does not show any of the 19 file ids reaching them.
 
-- `0x1008A890` applies the XOR transform when the marker at offset `3` is `0x10`, then clears the marker.
-- `0x10096250` derives the greatest record index from the first offset-table value.
-- `0x10096220` checks a signed record index and returns the address selected by its offset-table entry.
+- `0x1008A980` applies the XOR transform when the marker at offset `3` is `0x10`, then clears the marker.
+- `0x10096340` derives the greatest record index from the first offset-table value.
+- `0x10096310` checks a signed record index and returns the address selected by its offset-table entry.
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A890`
-- `0x10096250`
-- `0x10096220`
+- `0x1008A980`
+- `0x10096340`
+- `0x10096310`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -168,9 +168,3 @@ These generic buffer readers match the decoded layout. The current catalogue doe
 | 68536 | `ROM/364/114.DAT` | 828004 | unknown |
 | 68537 | `ROM/364/115.DAT` | 828004 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 37b12ed5d38bf75daf14e219988f8990f8330c09a1775be8cfa2c04a0053ea90 -->

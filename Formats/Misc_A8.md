@@ -6,7 +6,7 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `16` files, ids `6217..86200` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 16 / seen-unexplained 0` |
-| **Readers** | `0x1008A890`<br>`0x10096250`<br>`0x10096220` |
+| **Readers** | `0x1008A980`<br>`0x10096340`<br>`0x10096310` |
 <!-- xidats:generated:end info -->
 
 ## Description
@@ -33,19 +33,19 @@ struct MiscA8FilePrefix {
 
 ### fileSizeMinusFour
 
-Bytes 0 through 2 form an unsigned 24-bit little-endian value. In all 16 files it equals the file length minus four. The client never reads this field in the three listed readers: `0x1008A890` reads byte 3 and transforms bytes from offset 4, `0x10096250` reads the first table word at offset 4, and `0x10096220` reads a selected table word. Whether another client path uses the size value is unverified.
+Bytes 0 through 2 form an unsigned 24-bit little-endian value. In all 16 files it equals the file length minus four. The client never reads this field in the three listed readers: `0x1008A980` reads byte 3 and transforms bytes from offset 4, `0x10096340` reads the first table word at offset 4, and `0x10096310` reads a selected table word. Whether another client path uses the size value is unverified.
 
 ### descrambleMarker
 
-Byte 3 is `0x10` in all 16 files. September `0x1008A890` checks it at `0x1008A895`; when it is `0x10`, the routine XORs every byte from offset 4 up to, but not including, the supplied length with `0x80`, then clears byte 3. `0x10096250` and `0x10096220` read the decoded table but do not read the marker.
+Byte 3 is `0x10` in all 16 files. `0x1008A980` checks it at `0x1008A985`; when it is `0x10`, the routine XORs every byte from offset 4 up to, but not including, the supplied length with `0x80`, then clears byte 3. `0x10096340` and `0x10096310` read the decoded table but do not read the marker.
 
 ### recordStartOffsets
 
-This variable-length array begins at offset 4 after decoding. Its little-endian 32-bit values are byte offsets relative to the address at offset 4. The first value equals the table length in bytes, so the entry count is that value divided by four. September `0x10096250` reads the first value and computes the highest valid index as `(value - 4) >> 2`; `0x10096220` rejects a negative or out-of-range signed index, then returns the address at offset 4 plus the selected value. Each file holds between 7,297 and 11,403 entries, and its table is between 29,188 and 45,612 bytes long.
+This variable-length array begins at offset 4 after decoding. Its little-endian 32-bit values are byte offsets relative to the address at offset 4. The first value equals the table length in bytes, so the entry count is that value divided by four. `0x10096340` reads the first value and computes the highest valid index as `(value - 4) >> 2`; `0x10096310` rejects a negative or out-of-range signed index, then returns the address at offset 4 plus the selected value. Each file holds between 7,297 and 11,403 entries, and its table is between 29,188 and 45,612 bytes long.
 
 ### recordBytes
 
-The records follow the offset table. Each offset marks a record start; the next offset marks its end, and the final record ends at EOF. September `0x10096220` returns a pointer to the selected record. Record lengths range from 4 to 1,479 bytes, and no record is empty. The internal structure, text encoding, and game meaning of the record bytes are unverified.
+The records follow the offset table. Each offset marks a record start; the next offset marks its end, and the final record ends at EOF. `0x10096310` returns a pointer to the selected record. Record lengths range from 4 to 1,479 bytes, and no record is empty. The internal structure, text encoding, and game meaning of the record bytes are unverified.
 
 ## Census
 
@@ -68,9 +68,9 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `fileSizeMinusFour` | `MiscA8FilePrefix` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `MiscA8FilePrefix` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `MiscA8FilePrefix` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A890`, `0x10096220`, `0x10096250`. No listed reader contains a block copy.
+Readers decoded: `0x1008A980`, `0x10096310`, `0x10096340`. No listed reader contains a block copy.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -130,16 +130,16 @@ static List<ReadOnlyMemory<byte>> ReadRecords(byte[] source)
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A890`
-- `0x10096250`
-- `0x10096220`
+- `0x1008A980`
+- `0x10096340`
+- `0x10096310`
 <!-- xidats:generated:end readers -->
 
 These routines match the transform and offset-table operations in the files. No link from these routines to the 16 file ids or to a game feature is established.
 
-- `0x1008A890` applies the marker-controlled XOR to bytes after the prefix and clears the marker.
-- `0x10096250` derives the highest valid record index from the first offset-table word.
-- `0x10096220` rejects negative or out-of-range signed indices; otherwise it returns the selected record address.
+- `0x1008A980` applies the marker-controlled XOR to bytes after the prefix and clears the marker.
+- `0x10096340` derives the highest valid record index from the first offset-table word.
+- `0x10096310` rejects negative or out-of-range signed indices; otherwise it returns the selected record address.
 
 ## Files
 
@@ -163,9 +163,3 @@ These routines match the transform and offset-table operations in the files. No 
 | 85912 | `ROM9/6/18.DAT` | 1233068 | unknown |
 | 86200 | `ROM9/6/30.DAT` | 1057452 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 84669c0a3051d7bde93497d39be879ceb3e3c92eb54525974c844b798f2cee1c -->

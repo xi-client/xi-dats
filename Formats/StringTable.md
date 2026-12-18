@@ -81,7 +81,3 @@ _No reader functions documented yet._
 <!-- xidats:generated:begin files -->
 _No files are catalogued under this name yet._
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

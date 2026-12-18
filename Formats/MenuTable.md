@@ -15,8 +15,8 @@ four-character tags. Two kinds exist:
 
 - **Data menu** (file `81`, `ROM/118/114.DAT`, 403,344 bytes, one file for every language). It holds the game
   tables the client copies into memory at boot: the spell table (`mgc_`), the job-ability and weapon-skill
-  table (`comm`), the augment rank tables (`mnc2`), the Monstrosity species order (`mon_`) and a skill
-  table used by songs (`levc`).
+  table (`comm`), the augment rank tables (`mnc2`), the Monstrosity species order (`mon_`) and the song-area skill
+  table (`levc`).
 - **Text menu** (file `80`, `ROM/118/113.DAT`, 472,272 bytes, Japanese; file `82`, `ROM/118/115.DAT`, 481,392
   bytes, English). It holds named text categories such as mission and quest titles and descriptions. Each
   chunk payload begins with the eight bytes `menu    `.
@@ -31,8 +31,7 @@ The catalogue lists these files under the chunk-type pages [Chunk_49](Chunk_49.m
 classifies a container by its chunk types.
 
 Unless a line says otherwise, the facts on this page come from the client source in
-[ffximain](https://github.com/xi-client/ffximain), whose addresses are for the `34A63990` image; September 2026
-`471011C8` addresses are given where ffximain's name catalogue maps them. Names and readings taken from community
+[ffximain](https://github.com/xi-client/ffximain). Names and readings taken from community
 projects are credited where they are used and in [Sources](#sources). Lines marked *inferred* are conclusions drawn
 from layout or use, not from a named field.
 
@@ -80,7 +79,7 @@ struct MonPayload {                         // "mon_"
 };
 
 struct LevcPayload {                        // "levc"
-    uint16_t skillTenths[256];              // inferred meaning
+    uint16_t skillTenths[256];              // by song level; meaning inferred
 };
 
 struct SpellRecord {                        // "mgc_", 0x64 bytes, stored rotated
@@ -191,8 +190,8 @@ in-memory node plus `0x30`, i.e. the payload that follows the client's own resou
 
 ### mnc2: augment rank tables
 
-Read only by the item-help augment text builder (`AugmentTextRecord::DecodeHeader`, September `0x10101360`, and
-`AppendValuePairs`, `0x10101470`). The payload has three parts:
+Read only by the item-help augment text builder (`AugmentTextRecord::DecodeHeader`, `0x101015A0`, and
+`AppendValuePairs`, `0x101016B0`). The payload has three parts:
 
 - **`rankAmounts[2][32]`** (`+0x0000`): two rows of 32 unsigned words.
 - **`detail[1024]`** (`+0x0080`): 12-byte records. Each holds four signed opcode indices into `opcodes` and a
@@ -212,7 +211,7 @@ code reads a count.
 ### mon_: Monstrosity species order
 
 512 unsigned words, read by the Monstrosity species list (`CXiEntityVisibilityFilterRecordList::RebuildRecords`,
-`34A63990` `0x10143E30`, September `0x10142940`). The list walks the words in order, so the table is the display
+`0x10143E30`). The list walks the words in order, so the table is the display
 order of the species menu:
 
 - `0`: empty slot, skipped.
@@ -224,12 +223,33 @@ Each shown row uses item resource `value + 0xF000` for its name and help text. x
 
 ### levc: song skill table
 
-256 unsigned words. The client reads it in one place: when the action-menu state resolver
-(`MenuActionState::ResolveMenuActionState`, September `0x1022B8E0`) shows a gauge for a song (spell `magicType` 5),
-it takes `levc[jobLevel[10]]`, divides by 10, and compares the character's string-instrument skill against it:
-`((skill & 0x7FFF) << 8) / value − 256`, clamped to `0..256`. `jobLevel[10]` is the Bard level of the song.
-*Inferred:* each word is a skill value in tenths for the given level. The values have not been checked against a
-local file (see [Gaps](#gaps)).
+256 unsigned words, indexed by level. The client reads the table in one place, and only to size the
+**Area Display** circle for a song played on a string instrument.
+
+Area Display is a retail option (Config, Misc. 3; the `/areaeffect` command toggles the same setting). While you
+pick the target for an area spell or ability, it draws a circle on the ground around the target and marks the
+characters standing inside it. For most actions the circle's radius comes from the action's own range data. For
+songs, a string instrument makes the area grow with the player's skill:
+
+1. Each frame of target selection, the action-menu state resolver
+   (`MenuActionState::ResolveMenuActionState`, `0x1022CFF0`) checks the sixteen equipment slots. When an equipped
+   item's mode byte is 4 and the selected spell is a song (`magicType` 5), it reads `levc[jobLevel[10]]`, where
+   `jobLevel[10]` is the Bard level of the song, and divides the word by 10.
+2. It works out `((stringSkill & 0x7FFF) << 8) / (levc / 10) − 256` and clamps it to `0..256`. `stringSkill` is skill
+   slot 41, String Instrument.
+3. That number is a radius scale. The circle and the in-range marks use
+   `baseRadius × (256 + scale) / 256`, capped at 40, so the circle runs from 1× the song's radius (skill at or
+   below the table value) to 2× (skill at twice the table value or more).
+
+The client returns before any of this in Monstrosity, so the circle is never resized there.
+
+*Confirmed in the client source:* the single read of the table, the formula, the clamp, the skill slot, the Bard
+level index, the song check and the radius use. *Inferred:* that each word is a String Instrument skill value in
+tenths for a song of that level, and that equipment mode byte 4 marks a string instrument. Community sources
+describe the same game rule independently: harp songs start at 10′ and grow with String skill to 20′
+([HorizonXI wiki, String Instrument](https://horizonffxi.wiki/String_Instrument), CC BY-SA 4.0; the fact is stated here in our own words).
+The circle is only a display; the server decides who the song actually reaches. The table values have
+not been checked against a local file (see [Gaps](#gaps)).
 
 ### mgc_: spell records
 
@@ -248,17 +268,17 @@ keeps the table as the spell list.
 - **`skill`** (`+0x08`): the magic skill, using the skill numbers `0x20` divine through `0x2C` geomancy
   (xi-tinkerer). Not read by the client paths traced.
 - **`mpCost`** (`+0x0A`).
-- **`castTime`** (`+0x0C`): the cast bar uses `castTime × 20` (cast-bar code, `34A63990` `0x1022CAE0`).
+- **`castTime`** (`+0x0C`): the cast bar uses `castTime × 20` (cast-bar code, `0x1022CAE0`).
   *Inferred:* units of a quarter second.
-- **`recastTime`** (`+0x0D`): the recast timer is set to `recastTime × 15` (`SetSpellRecastTimer`, September
-  `0x1022B330`). *Inferred:* units of a quarter second.
+- **`recastTime`** (`+0x0D`): the recast timer is set to `recastTime × 15` (`SetSpellRecastTimer`,
+  `0x1022CA40`). *Inferred:* units of a quarter second.
 - **`jobLevel[24]`** (`+0x0E`): the level at which each job learns the spell, indexed by job number
   (1 WAR, 2 MNK, 3 WHM, 4 BLM, 5 RDM, 6 THF, 7 PLD, 8 DRK, 9 BST, 10 BRD, 11 RNG, 12 SAM, 13 NIN, 14 DRG, 15 SMN,
   16 BLU, 17 COR, 18 PUP, 19 DNC, 20 SCH, 21 GEO, 22 RUN, 23 MON). `0xFFFF` means the job cannot learn it
   (xi-tinkerer). The client compares each word unsigned with the job's level or job points; *inferred:* values
   above 99 are job-point requirements.
 - **`listOrder`** (`+0x3E`): the sort key for the spell selection list (`MagicSpellList::RebuildFilteredEntries`,
-  September `0x1022C070`).
+  `0x1022D780`).
 - **`iconId`** (`+0x40`) and **`iconOverride`** (`+0x42`): the client uses `iconOverride` unless it is `0xFFFF`,
   in which case it uses `iconId`. Values of `0x3E8` and above select a type-6 icon numbered `value − 0x3E8`.
 - **`requirements`** (`+0x44`): flag byte; the client tests bit 5.
@@ -349,10 +369,10 @@ The `end\0` chunk has type 0 and no payload; it closes the file.
 
 The client reads these files as follows:
 
-- **Boot** (`InitializeBootResources`, September `0x101671D0`, called from `CXiNetMain::Boot`): loads row 91
+- **Boot** (`InitializeBootResources`, `0x10168890`, called from `CXiNetMain::Boot`): loads row 91
   (file 81), finds the five data sections, decodes all 1,024 spell and 2,816 ability records in place, and keeps the
   five table pointers.
-- **Menu text directory** (`dmsg::LoadImageDirectory`, September `0x1022EC50`, from the menu-subsystem setup):
+- **Menu text directory** (`dmsg::LoadImageDirectory`, `0x10230360`, from the menu-subsystem setup):
   reads row 90 (file 80 or 82) in 0x200-byte steps from offset 32 and records, for up to 32 sections, the 16 bytes at
   payload offset 0 (`menu    ` plus the category name) as a key and the payload's file offset. It stops at `end`.
   The two lookup helpers for this directory have no identified retail callers, so the code that reads the entry
@@ -369,7 +389,8 @@ _No reader functions documented yet._
 - File `83` has the `mgc_` and `comm` chunk types but is only 98,384 bytes, far less than the 0x19000 + 0x21000 bytes
   those tables take in file 81. xi-tools calls `118/116` "mgc_ icon data". No public source and no client reader
   identifies it.
-- The mnc2 opcode count, the levc meaning and the text chunk-type split are inferred as noted.
+- The mnc2 opcode count, the meaning of each levc word, the string-instrument mode byte and the text chunk-type
+  split are inferred as noted.
 - `comm` `+0x03`, `+0x04` and `+0x06` are read three different ways by community projects; this page follows the
   client.
 - Element and skill in spell records are community readings; the client paths traced do not read them.
@@ -385,7 +406,9 @@ _No reader functions documented yet._
   `src/ui/menu/status/monstrosity/CXiEntityVisibilityFilterRecordList.cpp`,
   `src/ui/menu/battle/MenuActionState.cpp`, `src/dat/records/PackedBitStream.cpp`,
   `src/dat/records/LocalizedDatSelectResourceIdTable.cpp`, `src/engine/text/strings/DmsgImageDirectory.cpp`,
-  `src/motion/resource/ProcessorRegistry.cpp`.
+  `src/motion/resource/ProcessorRegistry.cpp`, `src/actor/target/CTkInputCtrl.cpp`,
+  `src/world/actor/entity/YyObject.cpp`, `CYyWorldEntity.cpp`, `EntityAggroUpdater.cpp`,
+  `src/ui/menu/battle/CXiPendingInventoryRecordList.cpp`, `src/chat/command/ConfigValueCommands.cpp`.
 - [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0): section parser, record walks, text
   entry layout, string rotation, enum values and test facts
   ([`crates/dats/src/formats/menu_table.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/formats/menu_table.rs),
@@ -398,6 +421,10 @@ _No reader functions documented yet._
 - [Ashita v4](https://github.com/AshitaXI/Ashita-v4beta) SDK headers (LGPL-3.0): ability field names compared.
 - [ShiningFantasia](https://github.com/clanofartisans/ShiningFantasia) (GPL-3.0): other `comm` and `mon_` readings.
 - [xi-tools](https://github.com/vekien/xi-tools) (GPL-3.0): section offsets of file 81 and the text category list.
+- [HorizonXI wiki](https://horizonffxi.wiki/String_Instrument) (CC BY-SA 4.0): the in-game size of harp song
+  areas, used to check the `levc` reading.
+- [Square Enix FFXI forum thread on Area Display in Monstrosity](https://forum.square-enix.com/ffxi/threads/63430-Monstrosity-Area-Display-doesn-t-function):
+  where the Area Display option sits and that it does not show in Monstrosity.
 
 See [References](../References.md) for the full list of community projects.
 
@@ -406,7 +433,3 @@ See [References](../References.md) for the full list of community projects.
 <!-- xidats:generated:begin files -->
 _No files are catalogued under this name yet._
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

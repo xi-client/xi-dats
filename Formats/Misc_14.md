@@ -11,7 +11,7 @@
 
 ## Description
 
-These 23 files share a counted table shape: a 24-byte prefix followed by 256-byte records. Their purpose and loading time in the September client are unverified; no reader function has been tied to this group. The internal meaning of each record is also unverified.
+These 23 files share a counted table shape: a 24-byte prefix followed by 256-byte records. Their purpose and loading time in the client are unverified; no reader function has been tied to this group. The internal meaning of each record is also unverified.
 
 ## Layout
 
@@ -37,23 +37,23 @@ struct Misc14Record {
 
 ### formatTag
 
-One byte at offset `0x00`; the census measures `0x14` in all 23 headers. It groups these files by their first byte. The client never reads it in the listed reader set; no September reader VA is associated with this page, so use outside that set is unverified.
+One byte at offset `0x00`; the census measures `0x14` in all 23 headers. It groups these files by their first byte. The client never reads it in the listed reader set; no reader VA is associated with this page, so use outside that set is unverified.
 
 ### recordCount
 
-A little-endian 16-bit count at offset `0x01`, measured in 256-byte records. For every file, `24 + recordCount * 256` equals its full byte length. The census range is `239..6631` across 21 distinct values; `3398` and `4681` each occur twice. The client never reads it in the listed reader set; no September reader VA is associated with this page, so use outside that set is unverified.
+A little-endian 16-bit count at offset `0x01`, measured in 256-byte records. For every file, `24 + recordCount * 256` equals its full byte length. The census range is `239..6631` across 21 distinct values; `3398` and `4681` each occur twice. The client never reads it in the listed reader set; no reader VA is associated with this page, so use outside that set is unverified.
 
 ### headerByte3
 
-One byte at offset `0x03`; the census measures `0x10` in all 23 headers. Its meaning is unverified. The client never reads it in the listed reader set; no September reader VA is associated with this page, so use outside that set is unverified.
+One byte at offset `0x03`; the census measures `0x10` in all 23 headers. Its meaning is unverified. The client never reads it in the listed reader set; no reader VA is associated with this page, so use outside that set is unverified.
 
 ### headerBytes
 
-Twenty bytes at offsets `0x04` through `0x17`. They are retained as uninterpreted header data. Across 23 headers, the census finds 21 distinct 20-byte sequences, with element values spanning `0..255`. The client never reads them in the listed reader set; no September reader VA is associated with this page, so use outside that set is unverified.
+Twenty bytes at offsets `0x04` through `0x17`. They are retained as uninterpreted header data. Across 23 headers, the census finds 21 distinct 20-byte sequences, with element values spanning `0..255`. The client never reads them in the listed reader set; no reader VA is associated with this page, so use outside that set is unverified.
 
 ### recordBytes
 
-The 256 uninterpreted bytes in each record. Across 90,806 records in all 23 files, the census finds 58,125 distinct 256-byte sequences, with element values spanning `0..255`. No September reader VA is associated with this page, so the client never reads them in the listed reader set; interpretation and use outside that set are unverified.
+The 256 uninterpreted bytes in each record. Across 90,806 records in all 23 files, the census finds 58,125 distinct 256-byte sequences, with element values spanning `0..255`. No reader VA is associated with this page, so the client never reads them in the listed reader set; interpretation and use outside that set are unverified.
 
 ## Census
 
@@ -108,7 +108,7 @@ static IReadOnlyList<ReadOnlyMemory<byte>> ParseMisc14(byte[] data)
 
 ## Readers
 
-No September reader function has been identified for this group. Its client use and loading time remain unverified.
+No reader function has been identified for this group. Its client use and loading time remain unverified.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -143,9 +143,3 @@ _No reader functions documented yet._
 | 68828 | `ROM/288/59.DAT` | 1198360 | unknown |
 | 69123 | `ROM/281/99.DAT` | 988440 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 2c1aab6974787d82c8116d0e2e3190041416cfcd6ad353ecd922e22f1b7640d8 -->

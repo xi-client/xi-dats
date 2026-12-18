@@ -11,7 +11,7 @@
 
 ## Description
 
-This page groups 34 DAT files whose byte at file offset 0 is `0x4C`. That shared byte is the only common structure established for this group; the purpose and layout of the remaining bytes are unverified. No September reader or loader has been identified for these files. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Whether or when the client uses them is unknown.
+This page groups 34 DAT files whose byte at file offset 0 is `0x4C`. That shared byte is the only common structure established for this group; the purpose and layout of the remaining bytes are unverified. No reader or loader has been identified for these files. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Whether or when the client uses them is unknown.
 
 ## Layout
 
@@ -30,7 +30,7 @@ struct Misc4CFilePrefix {
 
 ### `groupByte`
 
-Unit: one unsigned byte at file offset 0. It is the byte used to collect files on this page. The census reports `76` (`0x4C`) in all 34 files. The client never reads this byte through an identified September reader; no reader functions are listed for this group. Use through an unidentified path remains unverified.
+Unit: one unsigned byte at file offset 0. It is the byte used to collect files on this page. The census reports `76` (`0x4C`) in all 34 files. The client never reads this byte through an identified reader; no reader functions are listed for this group. Use through an unidentified path remains unverified.
 
 ## Census
 
@@ -72,7 +72,7 @@ if (unclassifiedBytes.Length != remainingLength)
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-No September reader function has been identified for this group. Its client use and load timing remain unknown.
+No reader function has been identified for this group. Its client use and load timing remain unknown.
 
 ## Files
 
@@ -114,9 +114,3 @@ No September reader function has been identified for this group. Its client use 
 | 68817 | `ROM/216/73.DAT` | 1147984 | unknown |
 | 85325 | `ROM/342/81.DAT` | 716624 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 063ee3b7391b3f803a405d91c000c519cdb1f953a3c8c7d203686002bdcafdef -->

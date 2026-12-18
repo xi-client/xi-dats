@@ -15,8 +15,8 @@ These seven files share a first byte of `0x01`. That byte only places them in th
 
 **Identification.** Six of the seven files are identified; they share only the first byte.
 
-- **Weather pattern tables (7033 `ROM/27/78`, 7037 `ROM/188/67`).** Event instruction `0x72` (`XiEvent::GetWeather`, September `0x100B84B0`) reads DAT `7033`, or `7037` when the event's work value 2 is 100 or more, then copies the three bytes at `6480 × weatherPattern + 3 × (time mod 2160)` into zone work values 2 to 4. A pattern is therefore 6,480 bytes: 2,160 three-byte slots. Both files are whole numbers of patterns (246,240 / 6,480 = 38 and 336,960 / 6,480 = 52). [ResourceExtractor](https://github.com/Windower/ResourceExtractor) (no license; facts only) reads the same files as weather, pairs them with the zone-to-pattern files `ROM/27/77` (zones 0 to 99) and `ROM/188/66` (zones 100 and up), describes the 2,160 slots as 30 days × 12 months × 6 years, and treats `0xFF` as no weather. [XiEvents](https://github.com/atom0s/XiEvents) (AGPL-3.0) documents instruction `0x72` with the same choice of files.
-- **Event files (57882 `ROM/186/96`, 67638 to 67640 `ROM/371/59` to `61`).** Through the event-file read routine (`0x100AEB80`) these are event files `1001`, `2027`, `2028` and `2029`, with the [ZoneEvents](ZoneEvents.md) layout. FFXIDat's `defs.csv` (AGPL-3.0) labels `ROM/186/96` as the second Aht Urhgan Whitegate event file (its companion, event file 1000, is [Misc_53](Misc_53.md)). Event files 2027 to 2029 are zone overlays 1027 to 1029; [LandSandBoat](https://github.com/LandSandBoat/server) (GPL-3.0) and retail-resources (no license; facts only) name them as the Reisenjima Henge areas of The Voracious Resurgence missions 6-2 and 6-3. Their first word `1` would be a block count of one; that has not been checked against the bytes.
+- **Weather pattern tables (7033 `ROM/27/78`, 7037 `ROM/188/67`).** Event instruction `0x72` (`XiEvent::GetWeather`, `0x100B85A0`) reads DAT `7033`, or `7037` when the event's work value 2 is 100 or more, then copies the three bytes at `6480 × weatherPattern + 3 × (time mod 2160)` into zone work values 2 to 4. A pattern is therefore 6,480 bytes: 2,160 three-byte slots. Both files are whole numbers of patterns (246,240 / 6,480 = 38 and 336,960 / 6,480 = 52). [ResourceExtractor](https://github.com/Windower/ResourceExtractor) (no license; facts only) reads the same files as weather, pairs them with the zone-to-pattern files `ROM/27/77` (zones 0 to 99) and `ROM/188/66` (zones 100 and up), describes the 2,160 slots as 30 days × 12 months × 6 years, and treats `0xFF` as no weather. [XiEvents](https://github.com/atom0s/XiEvents) (AGPL-3.0) documents instruction `0x72` with the same choice of files.
+- **Event files (57882 `ROM/186/96`, 67638 to 67640 `ROM/371/59` to `61`).** Through the event-file read routine (`0x100AEC70`) these are event files `1001`, `2027`, `2028` and `2029`, with the [ZoneEvents](ZoneEvents.md) layout. FFXIDat's `defs.csv` (AGPL-3.0) labels `ROM/186/96` as the second Aht Urhgan Whitegate event file (its companion, event file 1000, is [Misc_53](Misc_53.md)). Event files 2027 to 2029 are zone overlays 1027 to 1029; [LandSandBoat](https://github.com/LandSandBoat/server) (GPL-3.0) and retail-resources (no license; facts only) name them as the Reisenjima Henge areas of The Voracious Resurgence missions 6-2 and 6-3. Their first word `1` would be a block count of one; that has not been checked against the bytes.
 - **33187 (`ROM/76/25`).** Not identified. It is the id just before [Misc_8A](Misc_8A.md)'s file 33188.
 
 The field notes below describe only the shared first byte. The readers named above are not yet in this page's generated reader list.
@@ -78,7 +78,7 @@ static byte[] ReadMisc01File(string installRoot) {
 _No reader functions documented yet._
 <!-- xidats:generated:end readers -->
 
-See **Identification** in the Description: `0x100B84B0` reads files 7033 and 7037, and the event-data readers on [ZoneEvents](ZoneEvents.md) read files 57882 and 67638 to 67640. No reader of file 33187 has been identified.
+See **Identification** in the Description: `0x100B85A0` reads files 7033 and 7037, and the event-data readers on [ZoneEvents](ZoneEvents.md) read files 57882 and 67638 to 67640. No reader of file 33187 has been identified.
 
 ## Files
 
@@ -93,8 +93,3 @@ See **Identification** in the Description: `0x100B84B0` reads files 7033 and 703
 | 67639 | `ROM/371/60.DAT` | 160 | unknown |
 | 67640 | `ROM/371/61.DAT` | 160 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-

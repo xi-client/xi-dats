@@ -6,16 +6,16 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `20` files, ids `6150..86203` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 2 / mapped 8 / never-used 0 / unknown 10 / seen-unexplained 0` |
-| **Readers** | `0x1008A7D0`<br>`0x1008A890`<br>`0x1008A8D0`<br>`0x10096250`<br>`0x10096220`<br>`0x10096410`<br>`0x100AE1E0`<br>`0x100AE2D0`<br>`0x100AE180`<br>`0x1025B4F0`<br>`0x1025B560` |
+| **Readers** | `0x1008A8C0`<br>`0x1008A980`<br>`0x1008A9C0`<br>`0x10096340`<br>`0x10096310`<br>`0x10096500`<br>`0x100AE2D0`<br>`0x100AE3C0`<br>`0x100AE270`<br>`0x1025CC20`<br>`0x1025CC90` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-These 20 files use a four-byte header and a decoded offset-table container. The first byte, 0x20, is the low byte of the three-byte payload length; it is not a separate type field. September 0x1008A890 transforms the tail, and 0x10096250 and 0x10096220 use its offset table to find variable-length records. The contents of those records have not been semantically identified.
+These 20 files use a four-byte header and a decoded offset-table container. The first byte, 0x20, is the low byte of the three-byte payload length; it is not a separate type field. 0x1008A980 transforms the tail, and 0x10096340 and 0x10096310 use its offset table to find variable-length records. The contents of those records have not been semantically identified.
 
-The localized loader at 0x1008A7D0 selects a resource id from the active language table. In the Japanese table, entry 0x6B is 6120; zone numbers below 256 add directly to that base. This formula selects ids 6150, 6223, 6244, 6257, 6274, 6313, and 6350 for zone numbers 30, 103, 124, 137, 154, 193, and 230. For zone number 265, entry 0x6E has Japanese base 85291, so the same loader formula selects file 85300. The event-message request at 0x100AE1E0 can also select 85300 from message number 265.
+The localized loader at 0x1008A8C0 selects a resource id from the active language table. In the Japanese table, entry 0x6B is 6120; zone numbers below 256 add directly to that base. This formula selects ids 6150, 6223, 6244, 6257, 6274, 6313, and 6350 for zone numbers 30, 103, 124, 137, 154, 193, and 230. For zone number 265, entry 0x6E has Japanese base 85291, so the same loader formula selects file 85300. The event-message request at 0x100AE2D0 can also select 85300 from message number 265.
 
-For the French table, entry 0x6D has base 86191. The override branch in 0x1008A7D0 selects files 86201 and 86203 for override values 1010 and 1012; 0x100AE1E0 reaches those same ids for event-message numbers 2010 and 2012. These formulas describe possible resource selections, not observed loads. The selector for ids 55938, 55951, 56099, 56341, 56353, 56449, 56458, 56460, 56509, and 56511 is unverified. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
+For the French table, entry 0x6D has base 86191. The override branch in 0x1008A8C0 selects files 86201 and 86203 for override values 1010 and 1012; 0x100AE2D0 reaches those same ids for event-message numbers 2010 and 2012. These formulas describe possible resource selections, not observed loads. The selector for ids 55938, 55951, 56099, 56341, 56353, 56449, 56458, 56460, 56509, and 56511 is unverified. The catalogue marks none of these files as seen loaded; that does not show they are never loaded.
 
 ## Layout
 
@@ -41,19 +41,19 @@ Let B be file offset 4. After decoding, the first uint32_t at B is both the byte
 
 ### payloadByteCountLe
 
-This three-byte little-endian unsigned value counts the bytes after the four-byte prefix; it equals file length minus four in all 20 files. The leading 0x20 is the low byte of this count and does not identify record content. The client routines listed here do not interpret these three bytes as the file size: 0x1008A7D0 and 0x100AE1E0 obtain the length from the file manager, 0x1008A890 uses that supplied length as its loop bound, and 0x100AE2D0 copies the complete buffer using the read-completion length. The record accessors start at offset 4.
+This three-byte little-endian unsigned value counts the bytes after the four-byte prefix; it equals file length minus four in all 20 files. The leading 0x20 is the low byte of this count and does not identify record content. The client routines listed here do not interpret these three bytes as the file size: 0x1008A8C0 and 0x100AE2D0 obtain the length from the file manager, 0x1008A980 uses that supplied length as its loop bound, and 0x100AE3C0 copies the complete buffer using the read-completion length. The record accessors start at offset 4.
 
 ### descrambleMarker
 
-The byte at offset 3 is 0x10 in every file. September 0x1008A890 reads this byte; when it is 0x10, the function XORs each byte from offset 4 through the supplied file length with 0x80, calls 0x1008A8D0, and clears the marker. Other marker values skip this transform. The XOR applies to the offset table and record data.
+The byte at offset 3 is 0x10 in every file. 0x1008A980 reads this byte; when it is 0x10, the function XORs each byte from offset 4 through the supplied file length with 0x80, calls 0x1008A9C0, and clears the marker. Other marker values skip this transform. The XOR applies to the offset table and record data.
 
 ### recordStartOffsets
 
-This variable-length array consists of little-endian 32-bit offsets starting at file offset 4, after the XOR step. Its first value gives the table byte length, so the entry count is that value divided by four. September 0x10096250 reads the first entry and returns (firstOffset - 4) >> 2, the greatest valid index. 0x10096220 rejects a negative signed 16-bit index or one above that limit, reads the selected entry, and returns B + entry. The twenty files contain 190005 entries; table sizes range from 28788 to 67764 bytes.
+This variable-length array consists of little-endian 32-bit offsets starting at file offset 4, after the XOR step. Its first value gives the table byte length, so the entry count is that value divided by four. 0x10096340 reads the first entry and returns (firstOffset - 4) >> 2, the greatest valid index. 0x10096310 rejects a negative signed 16-bit index or one above that limit, reads the selected entry, and returns B + entry. The twenty files contain 190005 entries; table sizes range from 28788 to 67764 bytes.
 
 ### recordBytes
 
-The byte ranges between successive offsets are the stored records. 0x10096220 returns a pointer to the selected record, and 0x10096410 routes the current localized message buffer through that accessor. 0x1008A890 decodes these bytes with the offset table. Record boundaries are fully described by the offsets, but the meaning of individual record bytes is unverified. Across all 20 files, record spans are 2 to 1479 bytes.
+The byte ranges between successive offsets are the stored records. 0x10096310 returns a pointer to the selected record, and 0x10096500 routes the current localized message buffer through that accessor. 0x1008A980 decodes these bytes with the offset table. Record boundaries are fully described by the offsets, but the meaning of individual record bytes is unverified. Across all 20 files, record spans are 2 to 1479 bytes.
 
 ## Census
 
@@ -76,9 +76,9 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `payloadByteCountLe` | `Misc20FileHeader` | offset 0: not matched (every plain register read would match) |
-| `descrambleMarker` | `Misc20FileHeader` | `0x1008A890` (+0x3 at 0x1008A895) |
+| `descrambleMarker` | `Misc20FileHeader` | `0x1008A980` (+0x3 at 0x1008A985) |
 
-Readers decoded: `0x1008A7D0`, `0x1008A890`, `0x1008A8D0`, `0x10096220`, `0x10096250`, `0x10096410`, `0x100AE180`, `0x100AE1E0`, `0x100AE2D0`, `0x1025B4F0`, `0x1025B560`. Block copies (a field may move without a displacement read): `0x100AE2D0` at 0x100AE319, 0x100AE321.
+Readers decoded: `0x1008A8C0`, `0x1008A980`, `0x1008A9C0`, `0x10096310`, `0x10096340`, `0x10096500`, `0x100AE270`, `0x100AE2D0`, `0x100AE3C0`, `0x1025CC20`, `0x1025CC90`. Block copies (a field may move without a displacement read): `0x100AE3C0` at 0x100AE409, 0x100AE411.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -148,30 +148,30 @@ The parser returns all 7830 records from that file. The full audit read all 20 f
 
 ## Readers
 
-- 0x1008A7D0 chooses a localized resource id, obtains the file size, reads the complete file, and calls the descrambler.
-- 0x1008A890 checks the marker, XORs the tail when it is 0x10, calls 0x1008A8D0, and clears the marker.
-- 0x1008A8D0 is called after the transform and returns without accessing the buffer.
-- 0x10096250 derives the greatest valid record index from the first table word.
-- 0x10096220 checks the signed record index and returns the address selected by the offset table.
-- 0x10096410 supplies the current localized message buffer to the indexed record accessor.
-- 0x100AE1E0 maps an event-message number to a localized resource, reuses a matching buffer, or queues a file read.
-- 0x100AE2D0 copies a completed event-message read into its allocated buffer.
-- 0x100AE180 waits for the read and descrambles a newly loaded buffer.
-- 0x1025B4F0 selects the active language's resource-id table.
-- 0x1025B560 reads the requested resource id from that table.
+- 0x1008A8C0 chooses a localized resource id, obtains the file size, reads the complete file, and calls the descrambler.
+- 0x1008A980 checks the marker, XORs the tail when it is 0x10, calls 0x1008A9C0, and clears the marker.
+- 0x1008A9C0 is called after the transform and returns without accessing the buffer.
+- 0x10096340 derives the greatest valid record index from the first table word.
+- 0x10096310 checks the signed record index and returns the address selected by the offset table.
+- 0x10096500 supplies the current localized message buffer to the indexed record accessor.
+- 0x100AE2D0 maps an event-message number to a localized resource, reuses a matching buffer, or queues a file read.
+- 0x100AE3C0 copies a completed event-message read into its allocated buffer.
+- 0x100AE270 waits for the read and descrambles a newly loaded buffer.
+- 0x1025CC20 selects the active language's resource-id table.
+- 0x1025CC90 reads the requested resource id from that table.
 
 <!-- xidats:generated:begin readers -->
-- `0x1008A7D0`
-- `0x1008A890`
-- `0x1008A8D0`
-- `0x10096250`
-- `0x10096220`
-- `0x10096410`
-- `0x100AE1E0`
+- `0x1008A8C0`
+- `0x1008A980`
+- `0x1008A9C0`
+- `0x10096340`
+- `0x10096310`
+- `0x10096500`
 - `0x100AE2D0`
-- `0x100AE180`
-- `0x1025B4F0`
-- `0x1025B560`
+- `0x100AE3C0`
+- `0x100AE270`
+- `0x1025CC20`
+- `0x1025CC90`
 <!-- xidats:generated:end readers -->
 
 ## Files
@@ -200,9 +200,3 @@ The parser returns all 7830 records from that file. The full audit read all 20 f
 | 86201 | `ROM9/6/31.DAT` | 1050916 | fixed |
 | 86203 | `ROM9/6/33.DAT` | 1027876 | fixed |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 33ea1bb52f174a4de701746c64fdae813d46a01385d1bdd4712d275aeeaaa42f -->

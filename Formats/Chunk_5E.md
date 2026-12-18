@@ -6,12 +6,12 @@
 | **PS2 Name** | `unknown` |
 | **Files** | `68` files, ids `1316..102714` (see [catalogue](../Catalog/ROM.md)) |
 | **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 68 / seen-unexplained 0` |
-| **Readers** | `0x100731B0`<br>`0x10073430`<br>`0x10071270`<br>`0x10071E00` |
+| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0` |
 <!-- xidats:generated:end info -->
 
 ## Description
 
-`Chunk_5E` is a resource-container chunk, not a standalone DAT format. When a DAT is requested, `0x100731B0` obtains its bytes and passes them to `0x10073430`, which walks the chunk chain. `0x10071270` selects the resource handler from the low seven bits of each chunk's type-and-length word; for type `0x5E`, the selected loader copies the descriptor with `0x10071E00`.
+`Chunk_5E` is a resource-container chunk, not a standalone DAT format. When a DAT is requested, `0x100732A0` obtains its bytes and passes them to `0x10073520`, which walks the chunk chain. `0x10071360` selects the resource handler from the low seven bits of each chunk's type-and-length word; for type `0x5E`, the selected loader copies the descriptor with `0x10071EF0`.
 
 The catalogue contains 68 files with this chunk. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. What requests these files is unverified.
 
@@ -37,19 +37,19 @@ The variable payload begins at offset `0x10`; the second struct models it as raw
 
 ### copiedHeaderBytes0To3
 
-These four bytes are copied with the complete descriptor by `0x10071E00`; the type-`0x5E` loading path does not compare or decode them. Across all 68 headers, the census finds 36 distinct four-byte sequences. Each byte is between `0x20` and `0x7A`; the most frequent sequences decode as `prom` (5 headers), `samo` (4), and `sel2` (4). What the sequences identify is unverified.
+These four bytes are copied with the complete descriptor by `0x10071EF0`; the type-`0x5E` loading path does not compare or decode them. Across all 68 headers, the census finds 36 distinct four-byte sequences. Each byte is between `0x20` and `0x7A`; the most frequent sequences decode as `prom` (5 headers), `samo` (4), and `sel2` (4). What the sequences identify is unverified.
 
 ### typeAndLength
 
-This little-endian 32-bit word stores the type in bits 0–6 and the total chunk length in 16-byte units in bits 7–25. `0x10073430` uses those parts to dispatch and advance through the chunk chain; `0x10071270` selects the type-`0x5E` resource handler and calculates its allocation size; `0x10071E00` uses the length bits to copy the descriptor. Across all 68 chunks, the census records `0x35E` twice and `0x3DE` 66 times. They encode total lengths of 96 and 112 bytes, respectively, including the 16-byte header.
+This little-endian 32-bit word stores the type in bits 0–6 and the total chunk length in 16-byte units in bits 7–25. `0x10073520` uses those parts to dispatch and advance through the chunk chain; `0x10071360` selects the type-`0x5E` resource handler and calculates its allocation size; `0x10071EF0` uses the length bits to copy the descriptor. Across all 68 chunks, the census records `0x35E` twice and `0x3DE` 66 times. They encode total lengths of 96 and 112 bytes, respectively, including the 16-byte header.
 
 ### copiedHeaderBytes8To15
 
-These eight bytes are copied with the complete descriptor by `0x10071E00`; the type-`0x5E` loading path does not decode them. All eight bytes are zero in all 68 chunk headers. The `+8` accesses in `0x10073430` are to in-memory resource nodes while it links the resource tree, not to these input header bytes. Their purpose is unverified.
+These eight bytes are copied with the complete descriptor by `0x10071EF0`; the type-`0x5E` loading path does not decode them. All eight bytes are zero in all 68 chunk headers. The `+8` accesses in `0x10073520` are to in-memory resource nodes while it links the resource tree, not to these input header bytes. Their purpose is unverified.
 
 ### payloadByte
 
-This field represents one byte of the variable payload, which starts at chunk offset `0x10`. `0x10071E00` copies the complete chunk, including this payload, to runtime storage at offset `0x20` without transforming it. Across the 68 chunks, the census counts 6,496 payload bytes with 180 distinct values from `0` through `255`; the most frequent are `0` (2,454), `128` (807), `66` (506), `255` (395), and `140` (100). No meaning or later use for individual payload bytes is established.
+This field represents one byte of the variable payload, which starts at chunk offset `0x10`. `0x10071EF0` copies the complete chunk, including this payload, to runtime storage at offset `0x20` without transforming it. Across the 68 chunks, the census counts 6,496 payload bytes with 180 distinct values from `0` through `255`; the most frequent are `0` (2,454), `128` (807), `66` (506), `255` (395), and `140` (100). No meaning or later use for individual payload bytes is established.
 
 ## Census
 
@@ -75,11 +75,11 @@ Reads in listed readers: every listed reader was decoded and each memory read is
 | Field | Struct | Reads at this displacement |
 |---|---|---|
 | `copiedHeaderBytes0To3` | `ResourceChunk5EHeader` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `ResourceChunk5EHeader` | `0x10071E00` (+0x4 at 0x10071E08); `0x10073430` (+0x4 at 0x10073449, 0x100734B0, 0x1007357F, 0x10073623) |
-| `copiedHeaderBytes8To15` | `ResourceChunk5EHeader` | `0x10073430` (+0x8 at 0x1007365C, 0x1007368C, 0x100736BF) |
+| `typeAndLength` | `ResourceChunk5EHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
+| `copiedHeaderBytes8To15` | `ResourceChunk5EHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
 | `payloadByte` | `ResourceChunk5EPayloadByte` | offset 0: not matched (every plain register read would match) |
 
-Readers decoded: `0x10071270`, `0x10071E00`, `0x100731B0`, `0x10073430`. Block copies (a field may move without a displacement read): `0x10071E00` at 0x10071E1F, 0x10071E26.
+Readers decoded: `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
 <!-- xidats:generated:end census -->
 
 ## Reading / Unpacking
@@ -127,16 +127,16 @@ ReadType5E("ROM/97/66.DAT", (header, payload) =>
 ## Readers
 
 <!-- xidats:generated:begin readers -->
-- `0x100731B0`
-- `0x10073430`
-- `0x10071270`
-- `0x10071E00`
+- `0x100732A0`
+- `0x10073520`
+- `0x10071360`
+- `0x10071EF0`
 <!-- xidats:generated:end readers -->
 
-- `0x100731B0` reads a requested DAT and passes its bytes to the resource-tree reader.
-- `0x10073430` walks the chunk chain using the encoded lengths and calls the resource dispatcher for each descriptor.
-- `0x10071270` selects the type-`0x5E` resource handler using the low seven type bits.
-- `0x10071E00` copies the full encoded chunk length from the descriptor into runtime storage, beginning at offset `0x20`.
+- `0x100732A0` reads a requested DAT and passes its bytes to the resource-tree reader.
+- `0x10073520` walks the chunk chain using the encoded lengths and calls the resource dispatcher for each descriptor.
+- `0x10071360` selects the type-`0x5E` resource handler using the low seven type bits.
+- `0x10071EF0` copies the full encoded chunk length from the descriptor into runtime storage, beginning at offset `0x20`.
 
 ## Files
 
@@ -196,9 +196,3 @@ ReadType5E("ROM/97/66.DAT", (header, payload) =>
 
 18 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 817d1107dee918b875d33026a4614fed362f24ccdc417d87b17b1ea57a1f2e40 -->

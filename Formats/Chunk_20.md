@@ -11,7 +11,7 @@
 
 ## Description
 
-Type 0x20 entries provide resource keys and image data to the September client's texture path. Function `0x1001D800` checks the variant bits and looks up or creates texture state. Function `0x1001D8E0` passes the key, variant, and selection flag to `0x1001D940`, which copies the key and dimensions, chooses the image layout, and selects a pixel-data pointer.
+Type 0x20 entries provide resource keys and image data to the client's texture path. Function `0x1001D800` checks the variant bits and looks up or creates texture state. Function `0x1001D8E0` passes the key, variant, and selection flag to `0x1001D940`, which copies the key and dimensions, chooses the image layout, and selects a pixel-data pointer.
 
 The catalogue contains 49,131 DAT files with at least one type-0x20 entry. Their reachability is unknown, so the screens and load timing for these assets are unverified.
 
@@ -376,7 +376,3 @@ In `ROM/0/0.DAT`, the type-0x20 chunk at 0x4A4A0 has flags 0xB1, layout 8, stora
 
 49081 more files; the full list is in the [catalogue](../Catalog/ROM.md).
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._

@@ -13,7 +13,7 @@
 
 The 20 listed files all begin with byte `0xD8`, and every file length is divisible by four. The first little-endian word equals `0x10000000 + file size - 4` in every file. This is an observed byte relationship; whether that word is an address, extent marker, or another value is unverified.
 
-No September reader VA is identified for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The game purpose, the meaning of the remaining words, and whether an unobserved client path reads them are unverified. The layout below preserves the observed four-byte units without assigning semantic meaning to the data words.
+No reader VA is identified for this group. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The game purpose, the meaning of the remaining words, and whether an unobserved client path reads them are unverified. The layout below preserves the observed four-byte units without assigning semantic meaning to the data words.
 
 ## Layout
 
@@ -34,11 +34,11 @@ struct DataWord {
 
 ### leadingWord
 
-One little-endian 32-bit word at file offset `0`. Its value is `0x10000000 + file size - 4` in all 20 files. This arithmetic relation is verified from the files; the word's purpose is unverified. The observed values range from `268448472` to `269653720` and have 19 distinct values. No listed reader reads this field: there are no September reader functions documented for this group, so client use is unverified.
+One little-endian 32-bit word at file offset `0`. Its value is `0x10000000 + file size - 4` in all 20 files. This arithmetic relation is verified from the files; the word's purpose is unverified. The observed values range from `268448472` to `269653720` and have 19 distinct values. No listed reader reads this field: there are no reader functions documented for this group, so client use is unverified.
 
 ### dataWord
 
-One little-endian 32-bit word in the stream beginning at file offset `4`; the unit is one four-byte word. The census below reports its values across every word of every file. The observed values range from `2` to `4294642496` and include more than 65,536 distinct values. Its semantic meaning is unverified. No listed reader reads this field: there are no September reader functions documented for this group, so client use is unverified.
+One little-endian 32-bit word in the stream beginning at file offset `4`; the unit is one four-byte word. The census below reports its values across every word of every file. The observed values range from `2` to `4294642496` and include more than 65,536 distinct values. Its semantic meaning is unverified. No listed reader reads this field: there are no reader functions documented for this group, so client use is unverified.
 
 ## Census
 
@@ -117,9 +117,3 @@ _No reader functions documented yet._
 | 85327 | `ROM/353/57.DAT` | 691420 | unknown |
 | 85906 | `ROM9/6/12.DAT` | 1157084 | unknown |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the September 2026 retail client (image 471011C8)._
-
-<!-- xidats:checked 06dbe60390c3c9c620527ed9e9f26fd70b50313903e03330cf927a599ae76c93 -->
