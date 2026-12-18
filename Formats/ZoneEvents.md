@@ -13,7 +13,7 @@
 
 Zone event files hold the per-entity event tables and bytecode used when event scripts run in a zone. The client selects an event file while initializing a zone event, loads it asynchronously, then walks its blocks and starts the blocks that match the current event and loaded entities.
 
-For zone IDs 0 through 255, the event-file ID is `5820 + zoneId`. For IDs 256 through 511, it is `84991 + (zoneId - 256)`. The file's block directory pairs each entity block with its byte length so the client can advance to the next block.
+For zone IDs 0 through 255, the event-file ID is `5820 + zoneId`. For IDs 256 through 511, it is `84991 + (zoneId - 256)`. The event-file read routine `0x100AEB80` takes an event file number rather than a zone id and continues the same rule: numbers below `0x100` add 5,820, `0x100` to `0x3E7` add 84,735, `0x3E8` to `0x7CF` add 56,881, and `0x7D0` and up add 65,611. Numbers from 2000 up are zone overlays, numbered event file − 1,000 (ffximain `EventMessageState.cpp`; [XiPackets](https://github.com/atom0s/XiPackets) packet `0x0032`, AGPL-3.0), and 1000 and 1001 are the two Aht Urhgan Whitegate event files. Files in those ranges are currently catalogued on [Misc_01](Misc_01.md), [Misc_09](Misc_09.md), [Misc_0B](Misc_0B.md), [Misc_12](Misc_12.md), [Misc_15](Misc_15.md), [Misc_1F](Misc_1F.md), [Misc_53](Misc_53.md) and [Misc_B1](Misc_B1.md). The file's block directory pairs each entity block with its byte length so the client can advance to the next block.
 
 ## Layout
 
@@ -1186,4 +1186,3 @@ This reading path is verified against the September client by disassembly and by
 
 _This data is current as of the September 2026 retail client (image 471011C8)._
 
-<!-- xidats:checked d4098652bed15ed35ddd4423f7a91e90ae68c1321fe106ecd595d16a4def4bbc -->
