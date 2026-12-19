@@ -17,6 +17,8 @@ Three leading lines begin with `;` and are comment text: `;rme infomation` (spel
 
 No client reader function has been identified for this group, and the catalogue records no observed client load of the file. That does not show the client never loads it. The purpose, loader, load timing and field meanings remain unverified.
 
+The nine lines in the December 11 sample use 49 distinct byte values. The longest line spans 56 bytes before LF.
+
 ## Layout
 
 | Property | Value |
@@ -90,7 +92,7 @@ Reads in listed readers: no reader functions are listed for this page yet.
 
 ## Reading / Unpacking
 
-The file is plain text with no compression, encryption or scrambling. Read the file as bytes and split it on the line feed byte `0x0A`. Each line is ASCII. A line whose first byte is `;` is a comment. A line beginning with `#resourcefile` carries three tab-separated tokens: the literal `#resourcefile`, a type (`Rmp` here) and a resource name. A line beginning with `#file` carries two leading tab characters after the literal `#file`, followed by a path; it follows the `#resourcefile` line it belongs to.
+The file is plain text with no compression, encryption or scrambling. Read the file as bytes and split it on the line feed byte `0x0A`. Each line is ASCII. The observed text convention begins comment lines with `;`. A line beginning with `#resourcefile` carries three tab-separated tokens: the literal `#resourcefile`, a type (`Rmp` here) and a resource name. A line beginning with `#file` carries two leading tab characters after the literal `#file`, followed by a path; it follows the `#resourcefile` line it belongs to.
 
 The sample below parses `ROM/187/12.DAT`, verifies the first-line struct and prints every line classified as comment, resource or file directive.
 
@@ -144,7 +146,7 @@ For `ROM/187/12.DAT` the function reads the title `rme infomation`, then classif
 
 ## Readers
 
-No client reader function has been identified for this format, and no reader address is listed. The container and its line directives are documented from the stored bytes only; the loading path, purpose and load timing remain unverified.
+No client reader function has been identified for this format, and no reader address is listed. The text file and its line directives are documented from the stored bytes only; the loading path, purpose and load timing remain unverified.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -157,3 +159,7 @@ _No reader functions documented yet._
 |---|---|---|---|
 | 2686 | `ROM/187/12.DAT` | 310 | unknown |
 <!-- xidats:generated:end files -->
+
+---
+
+_This data is current as of the December 2026 retail client (image 34A63990) and the December 11, 2026 DAT snapshot._

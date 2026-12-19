@@ -9,6 +9,8 @@
 | **Readers** | none documented yet |
 <!-- xidats:generated:end info -->
 
+> The generated catalogue blocks record an earlier inventory. The measurements below use the December 11 DAT snapshot. File IDs identify the measured set even when the first byte has changed.
+
 ## Description
 
 `Misc_53` contains one unclassified DAT file, id `57881` (`ROM/186/95.DAT`, 727,860 bytes). Its first four bytes are a little-endian `339` (`0x00000153`), so its first byte is `0x53`; that first byte is the classification prefix for this page, and the four bytes together are the section count rather than a separate tag.
@@ -17,7 +19,28 @@ The file is a section table followed by 339 sections. A 4-byte count at offset `
 
 **Identification.** This is a zone event file with the [ZoneEvents](ZoneEvents.md) layout. The event-file read routine (`0x100AEC70`) maps event file numbers `0x3E8` to `0x7CF` to DAT ids by adding 56,881, so file `57881` is event file `1000`. FFXIDat's `defs.csv` (AGPL-3.0) labels `ROM/186/95` as the Aht Urhgan Whitegate event file, and retail-resources (no license; facts only) lists it as the events file of the second Whitegate zone entry. The section tags have zone field `0x032` = 50, Aht Urhgan Whitegate. Each "section" is an event block, and the "count followed by sorted 16-bit values" is `eventCount` followed by `eventOffsets`. Event files 1000 to 1999 take their messages from localized row 108 plus (event file − 1000); in English that is DAT `57945`, which xi-tinkerer (AGPL-3.0) also maps to zone 50. Which packet values make the server select event file 1000 has not been established. Its companion, event file 1001 (`57882`), is on [Misc_01](Misc_01.md).
 
-Field notes below that say no listed reader reads a field refer to this page's own reader list, which is still empty because the catalogue classifies the file by its first byte. The client reads these files through the event-data readers listed on [ZoneEvents](ZoneEvents.md).
+## December event block checks
+
+The first little-endian 32-bit word counts blocks. Read that many 32-bit byte sizes, then consume consecutive blocks in directory order. Each row below accounts for the entire file. The event file number is the input that would select this DAT at `0x100AEC70`. This mapping alone establishes neither a zone identity nor an observed load.
+
+| DAT | Event file | Blocks | Block bytes | Events per block | References per block | Code bytes | IDs equal to 0xFFFE |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 57881 | 1000 | 339 | 24–66680 | 1–212 | 0–934 | 1–63540 | 1 |
+
+Block offsets are relative to the start of each block. All integers are little-endian.
+
+| Offset | Stored value | Evidence |
+|---|---|---|
+| 0 | 32-bit actor reference | The first word of each section identifies the actor for resolution. |
+| 4 | 32-bit event count E | `0x100BD220` scans E IDs. `0x100BD290` sign-extends the low 16 bits for placement. Every E here fits. |
+| 8 | E unsigned 16-bit code offsets | All are below the measured code length. |
+| 8 + 2E | E unsigned 16-bit IDs | `0x100BD220` accepts the requested ID or `0xFFFE`. |
+| 8 + 4E | 16-bit reference count R, then 16 skipped bits | The skipped word is zero in every block. |
+| 12 + 4E | R 32-bit reference values | `0x100BD290` advances past this array and one more word of 32 bits. |
+| 12 + 4E + 4R | 32-bit code length L | Measured from the files. The setup routine skips this word. |
+| 16 + 4E + 4R | L code bytes | Zero to three `0xFF` bytes complete the four-byte alignment. |
+
+Source cross-check at `ffximain` commit `121b315eff` against image `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145` in `src/game/event/session/EventStartState.cpp`, `src/game/event/vm/EventDataState.cpp` and `src/game/event/vm/XiEvent.cpp`.
 
 ## Layout
 
@@ -41,13 +64,13 @@ The four-byte header is followed by `sectionCount` little-endian 32-bit section 
 
 The size table ends at `4 + 4 × 339 = 1360` (`0x550`). The 339 size values are `151` distinct values, minimum `24` and maximum `66,680`, summing to `726,500`; the sections are stored back to back in table order and the last one ends at byte `727,860`.
 
-Every section starts with a 4-byte tag at section offset `0` and a 4-byte count at section offset `4`; the count is followed at section offset `8` by a sorted sequence of that many little-endian `uint16` values, all smaller than the section size. The section counts run from `1` to `212`. The 339 section tags are unique: section 0 begins with `0x7FFFFFF0`, and the other 338 all have the form `0x0103HHLL`, with `131` tags having `HH` = `0x20`, `108` having `HH` = `0x21`, and `99` having `HH` = `0x22`; `LL` ranges from `0x01` through `0xFD`. The bytes after the 16-bit sequence vary from section to section and their structure is unverified.
+Every section starts with a 4-byte tag at section offset `0` and a 4-byte count at section offset `4`; the count is followed at section offset `8` by a sorted sequence of that many little-endian `uint16` values, all smaller than the section size. The section counts run from `1` to `212`. The 339 section tags are unique: section 0 begins with `0x7FFFFFF0`, and the other 338 all have the form `0x0103HHLL`, with `131` tags having `HH` = `0x20`, `108` having `HH` = `0x21`, and `99` having `HH` = `0x22`; `LL` ranges from `0x01` through `0xFD`. The event IDs follow this offset sequence. The block table gives the rest of the layout.
 
 ## Fields
 
 ### sectionCount
 
-Little-endian `uint32_t` at file offset `0`, whose unit is sections (and matching size entries). The census reports `339` (`0x153`) in the one header. Bytes `1` through `3` are the upper three bytes `01 00 00` of the value, so the first byte `0x53` that places the file in the `Misc_53` group is the low byte of this count. The count equals the number of 32-bit size entries that follow at offset `4` and the number of sections after the size table, and `4 + 4 × 339 + 726,500 = 727,860`, the exact file length. No listed reader reads this field and no reader VA is documented for this group, so the client never reads it through a documented reader; its client interpretation beyond the on-disk layout, its loading path and its load timing are unverified.
+Little-endian `uint32_t` at file offset `0`, whose unit is sections (and matching size entries). The census reports `339` (`0x153`) in the one header. Bytes `1` through `3` are the upper three bytes `01 00 00` of the value, so the first byte `0x53` that places the file in the `Misc_53` group is the low byte of this count. The count equals the number of 32-bit size entries that follow at offset `4` and the number of sections after the size table, and `4 + 4 × 339 + 726,500 = 727,860`, the exact file length.
 
 ## Census
 
