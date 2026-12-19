@@ -1,5 +1,7 @@
 # `Misc_8A`
 
+The generated tables below preserve the previous catalogue and census. The authored observations were checked against the December 11, 2026 data snapshot; reachability and reader tables have not been regenerated.
+
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
@@ -37,15 +39,15 @@ struct Misc8AEntry {
 
 ### entryId
 
-Little-endian `uint16_t` at file offset 0 of each six-byte slot. In the 133 populated slots it is a nonzero identifier from 1 through 315, with 128 distinct identifiers per file (five identifiers occur twice in the sequence); the 37 padding slots hold 0. Both files list the same identifier sequence in the same order. The census values column records the full distribution over all slots. No client reader has been identified for this format, so the client never reads this field through an identified reader; its meaning and use remain unverified.
+Little-endian `uint16_t` at file offset 0 of each six-byte slot. In the 133 populated slots it is a nonzero identifier from 1 through 315, with 128 distinct identifiers per file (identifiers 61, 80, 100, 102 and 119 each occur twice in the sequence); the 37 padding slots hold 0. Both files list the same identifier sequence in the same order. The census values column records the full distribution over all slots. No client reader has been identified for this format, so client use remains unverified.
 
 ### payloadOffset
 
-Little-endian `uint16_t` at file offset 2 of each six-byte slot, giving the byte offset of the entry's chunk inside the paired payload file (id 33189 for index file 33188, id 33191 for index file 33190). Populated entries start at 0 and each offset equals the sum of the preceding lengths, so they partition the whole paired payload (19,075 bytes for the first pair, 24,814 bytes for the second). Padding slots hold 0. No client reader has been identified for this format, so the client never reads this field through an identified reader; its meaning and use remain unverified.
+Little-endian `uint16_t` at file offset 2 of each six-byte slot, giving the byte offset of the entry's chunk inside the paired payload file (id 33189 for index file 33188, id 33191 for index file 33190). Populated entries start at 0 and each offset equals the sum of the preceding lengths, so they partition the whole paired payload (19,075 bytes for the first pair, 24,814 bytes for the second). Padding slots hold 0. No client reader has been identified for this format, so client use remains unverified.
 
 ### payloadLength
 
-Little-endian `uint16_t` at file offset 4 of each six-byte slot, the length in bytes of the entry's chunk in the paired payload file. Every populated entry has a nonzero length, and each offset plus length stays within the paired file; the final one reaches its end exactly. Padding slots hold 0. No client reader has been identified for this format, so the client never reads this field through an identified reader; its meaning and use remain unverified.
+Little-endian `uint16_t` at file offset 4 of each six-byte slot, the length in bytes of the entry's chunk in the paired payload file. In file 33188 populated lengths range from 19 to 456 bytes; in file 33190 they range from 24 to 460 bytes. Every populated entry has a nonzero length, and each offset plus length stays within the paired file; the final one reaches its end exactly. Padding slots hold 0. No client reader has been identified for this format, so client use remains unverified.
 
 ## Census
 
@@ -89,8 +91,13 @@ static void ParseMisc8A(string indexFile, string payloadFile)
         ushort offset = BinaryPrimitives.ReadUInt16LittleEndian(index.AsSpan(at + 2, 2));
         ushort length = BinaryPrimitives.ReadUInt16LittleEndian(index.AsSpan(at + 4, 2));
         if (id == 0 && offset == 0 && length == 0)
+        {
+            for (int pad = at; pad < index.Length; pad++)
+                if (index[pad] != 0)
+                    throw new InvalidDataException("nonzero byte after padding begins");
             break;
-        if (offset != nextOffset || offset + length > payload.Length)
+        }
+        if (id == 0 || length == 0 || offset != nextOffset || offset + length > payload.Length)
             throw new InvalidDataException("entry does not continue the payload");
         Console.WriteLine($"id {id}: {length} bytes at {offset}, first byte 0x{payload[offset]:X2}");
         nextOffset = offset + length;
@@ -116,3 +123,7 @@ _No reader functions documented yet._
 | 33188 | `ROM/76/26.DAT` | 1020 | unknown |
 | 33190 | `ROM/119/64.DAT` | 1020 | unknown |
 <!-- xidats:generated:end files -->
+
+---
+
+_Data observations rechecked against the December 11, 2026 snapshot. Client instruction evidence, where identified, uses the December 2026 image (34A63990)._

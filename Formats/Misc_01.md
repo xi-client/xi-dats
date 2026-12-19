@@ -13,6 +13,8 @@
 
 These seven files share a first byte of `0x01`. That byte only places them in the catalog's small unclassified-prefix group; it does not establish one common file format. The files fall into three different four-byte prefixes: two files begin `01 02 FF 01` (ids 7033 and 7037), one begins `01 00 00 03` (id 33187), and four begin `01 00 00 00` (ids 57882, 67638, 67639 and 67640). The three 160-byte files 67638, 67639 and 67640 have identical bytes.
 
+In the December 11 sample the two large files have 82,080 and 112,320 consecutive three-byte units respectively, containing 86 and 147 distinct triplets. File 57882 and the three 160-byte files start with a little-endian word of 32 bits equal to 1 followed by the file length minus eight (28 and 152 respectively).
+
 **Identification.** Six of the seven files are identified; they share only the first byte.
 
 - **Weather pattern tables (7033 `ROM/27/78`, 7037 `ROM/188/67`).** Event instruction `0x72` (`XiEvent::GetWeather`, `0x100B85A0`) reads DAT `7033`, or `7037` when the event's work value 2 is 100 or more, then copies the three bytes at `6480 × weatherPattern + 3 × (time mod 2160)` into zone work values 2 to 4. A pattern is therefore 6,480 bytes: 2,160 three-byte slots. Both files are whole numbers of patterns (246,240 / 6,480 = 38 and 336,960 / 6,480 = 52). [ResourceExtractor](https://github.com/Windower/ResourceExtractor) (no license; facts only) reads the same files as weather, pairs them with the zone-to-pattern files `ROM/27/77` (zones 0 to 99) and `ROM/188/66` (zones 100 and up), describes the 2,160 slots as 30 days × 12 months × 6 years, and treats `0xFF` as no weather. [XiEvents](https://github.com/atom0s/XiEvents) (AGPL-3.0) documents instruction `0x72` with the same choice of files.

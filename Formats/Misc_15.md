@@ -9,6 +9,8 @@
 | **Readers** | none documented yet |
 <!-- xidats:generated:end info -->
 
+> The generated catalogue blocks record an earlier inventory. The measurements below use the December 11 DAT snapshot. File IDs identify the measured set even when the first byte has changed.
+
 ## Description
 
 This group holds the single unclassified file id `67615` (`ROM/216/47.DAT`, 9,544 bytes), whose first byte is `0x15`. Its first 32-bit word is the section count `21`, followed by twenty-one 32-bit section sizes and then the twenty-one sections concatenated in order. The header occupies 88 bytes (`0x58`), the sizes sum to 9,456, and that sum plus the 88-byte header equals the 9,544-byte file length.
@@ -19,7 +21,28 @@ Each section begins with a little-endian 32-bit section tag and its length is a 
 
 Sources for the identification: the event-file number mapping and the overlay rule are in ffximain (`EventStartState.cpp`, `EventMessageState.cpp`) and in [XiPackets](https://github.com/atom0s/XiPackets) (AGPL-3.0, packet `0x0032`); the NPC ids and overlay names are in [LandSandBoat](https://github.com/LandSandBoat/server)'s NPC list (GPL-3.0); the DAT path is listed as an event DAT in [FFXIDat](https://github.com/XiyanFlowC/FFXIDat)'s `defs.csv` (AGPL-3.0, adapted from XiEvents) and in [retail-resources](https://github.com/ffxi-dev/retail-resources) (no license; facts only).
 
-Field notes below that say no listed reader reads a field refer to this page's own reader list, which is still empty because the catalogue classifies the file by its first byte. The client reads these files through the event-data readers listed on [ZoneEvents](ZoneEvents.md).
+## December event block checks
+
+The first little-endian 32-bit word counts blocks. Read that many 32-bit byte sizes, then consume consecutive blocks in directory order. Each row below accounts for the entire file. The event file number is the input that would select this DAT at `0x100AEC70`. This mapping alone establishes neither a zone identity nor an observed load.
+
+| DAT | Event file | Blocks | Block bytes | Events per block | References per block | Code bytes | IDs equal to 0xFFFE |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 67615 | 2004 | 21 | 24–1852 | 1–15 | 0–70 | 1–1547 | 0 |
+
+Block offsets are relative to the start of each block. All integers are little-endian.
+
+| Offset | Stored value | Evidence |
+|---|---|---|
+| 0 | 32-bit actor reference | The first word of each section identifies the actor for resolution. |
+| 4 | 32-bit event count E | `0x100BD220` scans E IDs. `0x100BD290` sign-extends the low 16 bits for placement. Every E here fits. |
+| 8 | E unsigned 16-bit code offsets | All are below the measured code length. |
+| 8 + 2E | E unsigned 16-bit IDs | `0x100BD220` accepts the requested ID or `0xFFFE`. |
+| 8 + 4E | 16-bit reference count R, then 16 skipped bits | The skipped word is zero in every block. |
+| 12 + 4E | R 32-bit reference values | `0x100BD290` advances past this array and one more word of 32 bits. |
+| 12 + 4E + 4R | 32-bit code length L | Measured from the files. The setup routine skips this word. |
+| 16 + 4E + 4R | L code bytes | Zero to three `0xFF` bytes complete the four-byte alignment. |
+
+Source cross-check at `ffximain` commit `121b315eff` against image `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145` in `src/game/event/session/EventStartState.cpp`, `src/game/event/vm/EventDataState.cpp` and `src/game/event/vm/XiEvent.cpp`.
 
 ## Layout
 
@@ -71,19 +94,19 @@ The twenty-one sections of this file are:
 
 ### sectionCount
 
-Little-endian `uint32_t` at file offset `0`. The census reports `21 (0x15)` in the one file. It is the number of section size words that follow it and the number of concatenated sections. No reader function has been tied to this group, so the client never reads this field through an identified reader; whether and how the client uses it remains unverified.
+Little-endian `uint32_t` at file offset `0`. The census reports `21 (0x15)` in the one file. It is the number of section size words that follow it and the number of concatenated sections.
 
 ### sectionSizes
 
-Twenty-one little-endian `uint32_t` values at file offsets `4` through `87` (`0x04` through `0x57`), one per section in section order. In this file the twenty-one values are 440, 980, 1852, 132, 24, 24, 124, 24, 396, 292, 588, 1016, 504, 852, 444, 176, 188, 276, 948, 44 and 132; their sum is 9,456, which equals the file length (9,544) minus the 88-byte header. The census reports the array as a single 84-byte value, shown in the Census section. No reader function has been tied to this group, so the client never reads this array through an identified reader; its unit and meaning are established only by the file layout.
+Twenty-one little-endian `uint32_t` values at file offsets `4` through `87` (`0x04` through `0x57`), one per section in section order. In this file the twenty-one values are 440, 980, 1852, 132, 24, 24, 124, 24, 396, 292, 588, 1016, 504, 852, 444, 176, 188, 276, 948, 44 and 132; their sum is 9,456, which equals the file length (9,544) minus the 88-byte header. The census reports the array as a single 84-byte value, shown in the Census section.
 
 ### sectionTag
 
-The first four bytes of each section, a little-endian `uint32_t`. In this file section 0 begins with `0x7FFFFFF0` and sections 1 through 20 begin with the tags in the table above. No reader function has been tied to this group, so the client never reads these tags through an identified reader; their meaning remains unverified.
+The first four bytes of each section, a little-endian `uint32_t`. In this file section 0 begins with `0x7FFFFFF0` and sections 1 through 20 begin with the tags in the table above.
 
 ### sectionBody
 
-The bytes of each section after its four-byte `sectionTag`, of length `sectionSizes[i] - 4`. The twenty-one bodies hold 436, 976, 1,848, 128, 20, 20, 120, 20, 392, 288, 584, 1,012, 500, 848, 440, 172, 184, 272, 944, 40 and 128 bytes in section order; they are preserved raw by the container and their internal structure is unverified. At section offset 4 the 32-bit word is 5, 2, 2, 2, 1, 1, 3, 1, 9, 9, 15, 14, 11, 12, 11, 2, 2, 6, 7, 2 and 2 for sections 0 through 20; the bytes at section offsets 8 and 9 are zero in every section, and the 16-bit word at section offset 10 is `0x0001` in seventeen sections, `0xFFFF` in sections 4, 5 and 7 and `0x0000` in section 20. Section 0 and sections 15 and 16 contain the ASCII labels `main`, `fdo1` and `fdi1`, with no verified meaning. No reader function has been tied to this group, so the client never reads these body bytes through an identified reader.
+The bytes of each section after its four-byte `sectionTag`, of length `sectionSizes[i] - 4`. The twenty-one bodies hold 436, 976, 1,848, 128, 20, 20, 120, 20, 392, 288, 584, 1,012, 500, 848, 440, 172, 184, 272, 944, 40 and 128 bytes in section order; they are preserved raw by the container and the December event block table describes their structure. At section offset 4 the 32-bit word is 5, 2, 2, 2, 1, 1, 3, 1, 9, 9, 15, 14, 11, 12, 11, 2, 2, 6, 7, 2 and 2 for sections 0 through 20; the bytes at section offsets 8 and 9 are zero in every section, and the 16-bit word at section offset 10 is `0x0001` in seventeen sections, `0xFFFF` in sections 4, 5 and 7 and `0x0000` in section 20. Section 0 and sections 15 and 16 contain the ASCII labels `main`, `fdo1` and `fdi1`, with no verified meaning.
 
 ## Census
 

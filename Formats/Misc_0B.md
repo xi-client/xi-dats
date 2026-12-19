@@ -9,6 +9,8 @@
 | **Readers** | none documented yet |
 <!-- xidats:generated:end info -->
 
+> The generated catalogue blocks record an earlier inventory. The measurements below use the December 11 DAT snapshot. File IDs identify the measured set even when the first byte has changed.
+
 ## Description
 
 The catalogue groups this file under the small unclassified prefix `0x0B` because its first byte is `0x0B`. In the single catalogued file, that byte is also the low byte of a little-endian 32-bit section count. The file is 5,236 bytes long and begins with a table of eleven section lengths: the first four bytes hold the count `11`, the next eleven little-endian `uint32_t` words hold the byte length of each section, and the eleven sections follow in order. The table occupies 48 bytes (`0x30`); the eleven lengths sum to 5,188 bytes, exactly the remaining file size.
@@ -19,7 +21,28 @@ Every section is at least 24 bytes long. Section 0 begins with the 32-bit word `
 
 Sources for the identification: the event-file number mapping and the overlay rule are in ffximain (`EventStartState.cpp`, `EventMessageState.cpp`) and in [XiPackets](https://github.com/atom0s/XiPackets) (AGPL-3.0, packet `0x0032`); the NPC ids and overlay names are in [LandSandBoat](https://github.com/LandSandBoat/server)'s NPC list (GPL-3.0); the DAT path is listed as an event DAT in [FFXIDat](https://github.com/XiyanFlowC/FFXIDat)'s `defs.csv` (AGPL-3.0, adapted from XiEvents) and in [retail-resources](https://github.com/ffxi-dev/retail-resources) (no license; facts only).
 
-Field notes below that say no listed reader reads a field refer to this page's own reader list, which is still empty because the catalogue classifies the file by its first byte. The client reads these files through the event-data readers listed on [ZoneEvents](ZoneEvents.md).
+## December event block checks
+
+The first little-endian 32-bit word counts blocks. Read that many 32-bit byte sizes, then consume consecutive blocks in directory order. Each row below accounts for the entire file. The event file number is the input that would select this DAT at `0x100AEC70`. This mapping alone establishes neither a zone identity nor an observed load.
+
+| DAT | Event file | Blocks | Block bytes | Events per block | References per block | Code bytes | IDs equal to 0xFFFE |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 67618 | 2007 | 11 | 24–1852 | 1–5 | 0–70 | 1–1547 | 0 |
+
+Block offsets are relative to the start of each block. All integers are little-endian.
+
+| Offset | Stored value | Evidence |
+|---|---|---|
+| 0 | 32-bit actor reference | The first word of each section identifies the actor for resolution. |
+| 4 | 32-bit event count E | `0x100BD220` scans E IDs. `0x100BD290` sign-extends the low 16 bits for placement. Every E here fits. |
+| 8 | E unsigned 16-bit code offsets | All are below the measured code length. |
+| 8 + 2E | E unsigned 16-bit IDs | `0x100BD220` accepts the requested ID or `0xFFFE`. |
+| 8 + 4E | 16-bit reference count R, then 16 skipped bits | The skipped word is zero in every block. |
+| 12 + 4E | R 32-bit reference values | `0x100BD290` advances past this array and one more word of 32 bits. |
+| 12 + 4E + 4R | 32-bit code length L | Measured from the files. The setup routine skips this word. |
+| 16 + 4E + 4R | L code bytes | Zero to three `0xFF` bytes complete the four-byte alignment. |
+
+Source cross-check at `ffximain` commit `121b315eff` against image `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145` in `src/game/event/session/EventStartState.cpp`, `src/game/event/vm/EventDataState.cpp` and `src/game/event/vm/XiEvent.cpp`.
 
 ## Layout
 
@@ -42,7 +65,7 @@ struct Misc0BHeader {
 
 ### sectionCount
 
-Little-endian `uint32_t` at file offset `0`. The census reads it once in the single file and reports the value `11`. It gives the number of section-length words that follow it at offset `4` and the number of concatenated sections after that table. No client reader function has been identified for this format, so the client never reads this field through an identified reader; the reader list for this page is empty, and whether an unidentified loader uses the count is unverified.
+Little-endian `uint32_t` at file offset `0`. The census reads it once in the single file and reports the value `11`. It gives the number of section-length words that follow it at offset `4` and the number of concatenated sections after that table.
 
 ## Census
 

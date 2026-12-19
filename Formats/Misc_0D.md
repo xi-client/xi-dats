@@ -11,13 +11,13 @@
 
 ## Description
 
-`Misc_0D` holds one unclassified DAT file, id `100498` (`ROM/342/14.DAT`, 15,369 bytes), whose first four bytes are `0D 0A 0D 0A`. The file is an English plain-text staff-credits document stored as CRLF-terminated lines: it has 1,754 lines, each ending in `0D 0A` (1,003 empty and 751 non-empty), the longest 32 bytes. Splitting at every `0D 0A` gives one more, empty, piece after the last terminator. Every byte is printable ASCII (`0x20` through `0x7E`) or part of a CRLF pair except one byte `0xA9` at offset 15,305, which stands for the copyright symbol on the `2002-2015` line.
+`Misc_0D` holds one unclassified DAT file, id `100498` (`ROM/342/14.DAT`, 15,369 bytes), whose first four bytes are `0D 0A 0D 0A`. The file is an English plain-text staff-credits document stored as CRLF-terminated lines. There are 1,754 CRLF-terminated lines, of which 1,003 are empty and 751 non-empty. The longest line is 32 bytes. Splitting the whole file on CRLF also yields a final empty string after the last terminator. Every byte is printable ASCII (`0x20` through `0x7E`) or part of a CRLF pair except one byte `0xA9` at offset 15,305, which stands for the copyright symbol on the `2002-2015` line.
 
 The text opens with `FINAL FANTASY XI` and `ONLINE`, lists the development team, localization, sound, PlayOnline viewer, community and service, quality assurance, information systems, marketing, legal, Square Enix, Inc. and Square Enix Ltd. Europe staff, contributers, special thanks, and closing greetings, then ends with `Produced by` / `SQUARE ENIX CO., LTD.` and the copyright notice. Some accented names in the stored text use literal ASCII punctuation instead of accented characters (for example `Cl[ment`, `Kr~ger` and `W~rz-Maurus`).
 
-No compression, encryption or scrambling is applied.
+The stored bytes are plain text. The event-text setup routine at `0x101647F0` loads resource number `100498 + messageId` via `0x101A0000`. Input opcode `0x71`, subcommand `0x50`, reaches that routine at `0x100B8205` with a work-variable value for `messageId`. Therefore message id zero selects this DAT. The catalogue records no observed load, and the event script that selects this exact file was not identified.
 
-**Reader.** Event scripts show this text. Event instruction `0x71` with sub-operation `0x50` takes a number from the event's work value 2 and calls `CXiSub_10163130::EnsureEventTextAndUpdateGeometry` (`0x101647F0`), which loads DAT `100498 + number` through `CEventText::LoadTextDat` (`0x101A0000`). That routine asks for the file's size, reads the whole file into one buffer, counts its lines and starts the scrolling text; it accepts CRLF, CR or LF as line ends. So this file is credits text number 0, and DAT ids above `100498` may hold more such texts. The same module separately loads the installer's `credits.dat`, which is a different file. [XiEvents](https://github.com/atom0s/XiEvents) (AGPL-3.0) documents sub-operation `0x50` of instruction `0x71` only as related to the character-creation menu; the ffximain source is more specific. The catalogue has not recorded a load of this file.
+ Event scripts show this text. Event instruction `0x71` with sub-operation `0x50` takes a number from the event's work value 2 and calls `CXiSub_10163130::EnsureEventTextAndUpdateGeometry` (`0x101647F0`), which loads DAT `100498 + number` through `CEventText::LoadTextDat` (`0x101A0000`). That routine asks for the file's size, reads the whole file into one buffer, counts its lines and starts the scrolling text; it accepts CRLF, CR or LF as line ends. So this file is credits text number 0, and DAT ids above `100498` may hold more such texts. The same module separately loads the installer's `credits.dat`, which is a different file. [XiEvents](https://github.com/atom0s/XiEvents) (AGPL-3.0) documents sub-operation `0x50` of instruction `0x71` only as related to the character-creation menu; the ffximain source is more specific. The catalogue has not recorded a load of this file.
 
 ## Layout
 
@@ -33,7 +33,7 @@ struct TextByte {
 
 ### value
 
-One stored byte at the current file offset, without any unit beyond a byte. No listed reader reads this byte and no reader VA is documented for this group, so the client never reads this field through a documented reader and its client interpretation is unverified. The census measures every byte of the one catalogued file: 15,369 bytes, of which 1,754 are `0x0D` and 1,754 are `0x0A`; the remaining bytes are printable ASCII except the single `0xA9` at offset 15,305.
+One stored byte at the current file offset. The text line scanner `0x101A0430` tests each byte for NUL, CR (`0x0D`) or LF (`0x0A`). It consumes CRLF together and returns the start of the next line. `0x101A0470` also tests the separator bytes while rendering a line. Exact glyph interpretation of the copyright symbol and punctuation substitutions remains unverified. The census measures every byte of the one catalogued file: 15,369 bytes, of which 1,754 are `0x0D` and 1,754 are `0x0A`; the remaining bytes are printable ASCII except the single `0xA9` at offset 15,305.
 
 ## Census
 
@@ -55,7 +55,7 @@ Reads in listed readers: no reader functions are listed for this page yet.
 
 ## Reading / Unpacking
 
-Read the whole file as bytes. It is plain 8-bit text with no header and no record table; every line ends with the two-byte sequence `0D 0A`. Splitting at those two bytes yields 1,754 lines. Decode line bytes as ASCII or Latin-1: the only non-ASCII byte is `0xA9` at offset 15,305. No decompression, character-set translation or byte-order conversion is needed.
+Read the whole file as bytes. It is plain 8-bit text with no header and no record table; every line ends with the two-byte sequence `0D 0A`. Splitting at those two bytes yields 1,754 lines. Decode line bytes as Latin-1 to preserve the copyright symbol `0xA9` at offset 15,305. The client reads the bytes unchanged, adds any requested leading and trailing LF padding, and appends NUL in its in-memory buffer. The file itself contains no NUL.
 
 ```csharp
 using System;
@@ -88,7 +88,15 @@ static void ParseMisc0D(string path)
 
 ## Readers
 
-See **Reader** in the Description: `0x101647F0` requests the file and `0x101A0000` reads and scrolls it. They are not yet in the generated reader list.
+The catalogue records no observed load. The following reader chain is established from the December retail code.
+
+- `0x101647F0` adds 100498 to the requested message id and calls the text loader.
+- `0x101A0000` queries the resource size at `0x101C61B0`, reads it through `0x101C5E00`, and calls `0x101A00C0`.
+- `0x101A00C0` initializes the text buffer with LF padding and a terminating NUL, and counts lines through `0x101A0430`.
+- `0x101A0430` advances past a CR, LF or CRLF line terminator and returns null at the NUL terminator.
+- `0x101A0470` renders the line text, testing CR and LF and passing text to the glyph renderer.
+
+The exact event script that requests file 100498 remains unverified.
 
 <!-- xidats:generated:begin readers -->
 _No reader functions documented yet._
@@ -101,3 +109,7 @@ _No reader functions documented yet._
 |---|---|---|---|
 | 100498 | `ROM/342/14.DAT` | 15369 | unknown |
 <!-- xidats:generated:end files -->
+
+---
+
+_This data is current as of the December 2026 retail client (image 34A63990) and the December 11, 2026 DAT snapshot._
