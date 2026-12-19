@@ -191,12 +191,16 @@ static class Chunk04Reader
             throw new InvalidDataException("invalid mnc2 payload");
         int opcodeCount = (p.Length - fixedSize) / 76;
         for (int i = 0; i < 64; i++)
+        {
             ushort rankAmount = BinaryPrimitives.ReadUInt16LittleEndian(p.Slice(i * 2, 2));
+        }
         for (int r = 0; r < 1024; r++)
         {
             int record = 0x80 + r * 12;
             for (int slot = 0; slot < 4; slot++)
+            {
                 short opcodeIndex = BinaryPrimitives.ReadInt16LittleEndian(p.Slice(record + slot * 2, 2));
+            }
             uint detailFlags = BinaryPrimitives.ReadUInt32LittleEndian(p.Slice(record + 8, 4));
         }
         for (int d = 0; d < opcodeCount; d++)
@@ -205,7 +209,9 @@ static class Chunk04Reader
             short opcodeKind = BinaryPrimitives.ReadInt16LittleEndian(p.Slice(definition + 8, 2));
             ushort selectionMask = BinaryPrimitives.ReadUInt16LittleEndian(p.Slice(definition + 10, 2));
             for (int k = 0; k < 32; k++)
+            {
                 short rankValue = BinaryPrimitives.ReadInt16LittleEndian(p.Slice(definition + 12 + k * 2, 2));
+            }
         }
     }
 
@@ -214,7 +220,9 @@ static class Chunk04Reader
         if (p.Length % 2 != 0)
             throw new InvalidDataException("invalid mon_ payload");
         for (int i = 0; i < p.Length / 2; i++)
+        {
             ushort id = BinaryPrimitives.ReadUInt16LittleEndian(p.Slice(i * 2, 2));
+        }
     }
 
     static void DecodeLevc(ReadOnlySpan<byte> p)
@@ -222,7 +230,9 @@ static class Chunk04Reader
         if (p.Length % 2 != 0)
             throw new InvalidDataException("invalid levc payload");
         for (int i = 0; i < p.Length / 2; i++)
+        {
             ushort tenths = BinaryPrimitives.ReadUInt16LittleEndian(p.Slice(i * 2, 2));
+        }
     }
 }
 ```
