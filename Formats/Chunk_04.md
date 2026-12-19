@@ -129,8 +129,8 @@ struct Mnc2OpcodeDefinition {
 
 struct Mnc2MenuData {
     uint16_t rankAmounts[2][32];              // +0x0000
-    Mnc2DetailRecord detailRecords[1024];     // +0x0080, each 12 bytes
-    Mnc2OpcodeDefinition opcodeDefinitions[]; // +0x3080, each 76 bytes
+    struct Mnc2DetailRecord detailRecords[1024];     // +0x0080, each 12 bytes
+    struct Mnc2OpcodeDefinition opcodeDefinitions[]; // +0x3080, each 76 bytes
 };
 #pragma pack(pop)
 ```
