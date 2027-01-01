@@ -50,7 +50,7 @@ Those paths serve 82,790 file IDs; counting aliases again would repeat the same 
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | tag | uint8_t[4] | Four-byte resource identifier, compared by resource searches | 106,422 distinct values; exactly four bytes, no required terminator or padding; byte range 0 to 154. Many identifiers use ASCII, but treat the field as four opaque bytes |
+| +0x00 | tag | uint8_t[4] | Four-byte resource identifier, compared by resource searches | 106,422 distinct values; exactly four bytes, no required terminator or padding; byte range 0 to 154. Many identifiers use ASCII, but treat the field as four exact bytes |
 | +0x04 | typeAndLength | uint32_t | Packed type, total length, version, and flags | 17,800 values from `0x00000080` to `0xF0000A85`; lengths 16 to 8,269,536 bytes, aligned to 16 bytes; type values below |
 | +0x08 | parentCell | uint32_t | Initial parent handle cell; loading a child replaces it with its parent's handle cell | `0` (2,028,313 records), `0x00EC4F14` (1), `0x00EC527C` (2); not a file offset |
 | +0x0C | nextResourceCell | uint32_t | Initial registry link; registration replaces it with the previous registry head | Four values; not a file offset |
@@ -99,24 +99,28 @@ The files contain the types below. The client also creates the two absent dedica
 | `0x5D` | [Height maps](../Formats/Chunk_5D.md) | 6,666 |
 | `0x5E` | [Radial actor blur](../Formats/Chunk_5E.md) | 68 |
 | `0x58` | Sound resource; same playback class as type 0x3D | 0 |
-| `0x5F` | Menu-help resource; preparation and disposal call menu-manager handlers that immediately return. | 0 |
+| `0x5F` | Menu-help resource; preparing or releasing it has no effect. | 0 |
 | 0x02–0x03, 0x08–0x18, 0x1A, 0x1D–0x1E, 0x22–0x24, 0x26–0x28, 0x2C–0x2D, 0x32–0x35, 0x37–0x3C, 0x3F–0x44, 0x46–0x48, 0x4B–0x4C, 0x4E, 0x50, 0x52, 0x55–0x57, 0x5A, 0x5C, 0x60–0x7F | Generic byte payload; no dedicated resource class | 0 |
 
 ### Version and flags
 
 The version is `(typeAndLength >> 28) & 7`.
-Its stored values are:
+Going by its original name (`ver_num`), this is the version number.
+These are numbered revisions; a version number alone does not describe the payload.
+The client uses the type and the fields described on each format page to read the payload.
 
-| Value | Meaning | Records |
-|---|---|---|
-| 0 | PS2 YmResourceHeader names this ver_num: resource version 0. | 2,014,745 |
-| 1 | PS2 YmResourceHeader names this ver_num: resource version 1. | 12,269 |
-| 2 | PS2 YmResourceHeader names this ver_num: resource version 2. | 59 |
-| 3 | PS2 YmResourceHeader names this ver_num: resource version 3. | 604 |
-| 4 | PS2 YmResourceHeader names this ver_num: resource version 4. | 104 |
-| 5 | PS2 YmResourceHeader names this ver_num: resource version 5. | 35 |
-| 6 | PS2 YmResourceHeader names this ver_num: resource version 6. | 363 |
-| 7 | PS2 YmResourceHeader names this ver_num: resource version 7. | 137 |
+Stored version numbers and counts:
+
+| Version | Records |
+|---|---|
+| 0 | 2,014,745 |
+| 1 | 12,269 |
+| 2 | 59 |
+| 3 | 604 |
+| 4 | 104 |
+| 5 | 35 |
+| 6 | 363 |
+| 7 | 137 |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
@@ -142,6 +146,9 @@ A handle cell holds a pointer to a loaded resource, so links remain usable when 
 The root's parent cell points to the root itself after tree construction.
 The tag, type, and length survive the descriptor copy; the link fields become memory state.
 Payload bytes are interpreted by their resource type, so the shared header does not imply a shared payload layout.
+
+Going by the values, three headers retain old memory links in two bitmap test containers.
+Loading installs new parent and registry links; the saved numbers are not DAT offsets.
 
 ### Preparation order
 
@@ -178,22 +185,3 @@ while offset < len(data):
     print(f"{offset:08X} {tag!r} type={kind:02X} bytes={size}")
     offset += size
 ```
-
-## Not known yet
-
-PS2 YmResourceHeader calls bits 28..30 ver_num, the resource version number. These are numbered revisions, not names for eight resource classes. A version number alone does not describe the payload.
-Going by the values, three headers retain old memory links. They occur in two bitmap test containers. Loading installs new parent and registry links; the saved numbers are not DAT offsets.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource class selected by the header type. |
-| `0x10071EF0` | Copies the descriptor and payload into the resource object. |
-| `0x10073520` | Builds a resource tree and records each group end. |
-| `0x10073840` | Links streamed records and records each group end. |
-| `0x10072120` | Registers resources and replaces the registry link and registered flag. |
-| `0x100723B0` | Searches resources by type and tag. |
-| `0x10073B50` | Selects resource types for each preparation pass. |
-| `0x10047CE0` | Tests ancestor tags and bit 31 when setting up effect attachment behavior. |
-| `0x100537C0` | Marks copied effect generators with bit 26. |

@@ -75,7 +75,7 @@ Every stored float and all 57,306,780 reconstructed samples are finite: no NaN o
 | +0x04 | headerFlags | uint32_t | Payload transformation flags. | Bit flags: each number is the sum of the masks of the bits that are on. All 532 are 0 (no masks); bits below. |
 | +0x08 | channelType | uint32_t | Selects body layout. | Channel-type table below. The avatar memory reader accepts frame, playback, and key channels; the file reader also accepts Maya and stream-array channels. |
 | +0x0C | channelVersion | uint32_t | Body version. | 4: 360 frame files; 3: 176 playback files. Memory reader accepts exactly these; file readers accept frame >=4, playback >=3. |
-| +0x10 | note | char[80] | Exporter's descriptive label, discarded during loading. | 394 distinct 80-byte blocks, containing 362 distinct ASCII labels. ASCII prefix lengths: 58, 59, 61, 62, 66, 67, 68, 69, 70, 71, 72 bytes, followed by NUL. Remaining bytes are not zero padding. |
+| +0x10 | note | char[80] | Exporter's descriptive label, discarded during loading. | 394 distinct 80-byte blocks, containing 362 distinct ASCII labels. ASCII prefix lengths: 58, 59, 61, 62, 66, 67, 68, 69, 70, 71, 72 bytes, followed by NUL. Remaining bytes are leftovers from the full 80-byte label buffer written by the exporter, not zero padding; preserve them. |
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -162,7 +162,7 @@ For 16-bit samples, consume the high byte first, including in an `SQLE` file.
 
 ### Connected properties
 
-For a model, read slots in skeleton tree order: each joint first, then its children, then its siblings.
+Motion slots store no bone names. For a model, read slots in skeleton tree order: each joint first, then its children, then its siblings.
 Each joint's model definition selects its channels: translation x/y/z, rotation quaternion x/y/z/w, then scale x/y/z.
 Translation uses model coordinates; quaternion components and scale factors are dimensionless.
 A camera field-of-view channel supplies one angle in degrees; a camera transform channel supplies sixteen matrix elements.
@@ -236,49 +236,6 @@ if __name__ == '__main__':
     duration, kinds, rows = read_motion(sys.argv[1])
     print(duration, len(kinds), len(rows))
 ```
-
-## Not known yet
-
-Motion slots have no stored bone names. Model channels follow the linked skeleton tree, using each joint’s translation, quaternion, and scale counts. Camera bindings supply a matrix or field-of-view angle.
-These are leftover bytes after the descriptive label. The exporter writes the entire 80-byte stack buffer, including bytes after its first NUL. Loading discards the label.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x102524E0` | Requests body or head channel DAT data. |
-| `0x10252640` | Builds the loaded channel and adjusts the special duration. |
-| `0x10286770` | Selects the in-memory channel layout. |
-| `0x102868F0` | Reads frame metadata, kinds, and values from memory. |
-| `0x10286B20` | Reads playback metadata, packed entries or raw values, and kinds from memory. |
-| `0x10297820` | Opens a channel file and dispatches its type. |
-| `0x1029E310` | Reads SQLE or SQBE byte-order marker. |
-| `0x1029E210` | Reads common flags and type. |
-| `0x10295E30` | Reads frame-channel metadata and kinds. |
-| `0x10295DD0` | Reads raw frame samples. |
-| `0x10295430` | Reads playback-channel metadata. |
-| `0x102952D0` | Reads compressed playback entries or raw samples. |
-| `0x10295570` | Reads playback kinds. |
-| `0x102944E0` | Accumulates deltas to reconstruct a requested frame. |
-| `0x10294BE0` | Returns zero delta for constant entries. |
-| `0x10294BF0` | Decodes signed 2-bit deltas. |
-| `0x10294C70` | Decodes signed 4-bit deltas. |
-| `0x10294CC0` | Decodes signed 8-bit deltas. |
-| `0x10294CF0` | Decodes signed 16-bit deltas, high byte first. |
-| `0x1027E900` | Interpolates scalars and quaternion groups. |
-| `0x1027E9A0` | Supplies disabled-slot defaults. |
-| `0x102977D0` | Copies channel time span into motion duration. |
-| `0x10297720` | Divides elapsed motion time by duration. |
-| `0x1027E840` | Maps normalized time to sample frames. |
-| `0x1027F4C0` | Converts elapsed microseconds to playback seconds. |
-| `0x10280000` | Applies channel values to camera field of view or transform. |
-| `0x10292910` | Passes camera field of view to perspective setup. |
-| `0x10285340` | Converts the field-of-view angle from degrees for projection. |
-| `0x1027E180` | Walks skeleton nodes in motion-slot order. |
-| `0x10292F10` | Reads enabled translation, rotation, and scale components for one joint. |
-| `0x10294F70` | Chooses a delta width, including 32 when 16 bits cannot preserve the requested precision. |
-| `0x10297150` | Samples a sparse channel using explicit key times. |
-| `0x102A62E0` | Evaluates a Maya channel at normalized playback time. |
 
 ## Files
 

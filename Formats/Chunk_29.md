@@ -76,7 +76,7 @@ The parts follow without internal gaps:
 | Short suffix | In three chunks with `PointHeader.stored == 0`: one `ShortSuffix`. |
 | Alignment tail | Remaining 0 to 14 bytes, in steps of 2; preserve them. |
 
-The short suffix occurs in `ROM/7/109.DAT`, `ROM/7/110.DAT`, and `ROM/326/64.DAT`. The client’s ordinary bounds and gaze accessors use the full-suffix offsets. A sphere slot filled with eighteen `0xCD` bytes is stored filler; retain its index when editing. The full suffix contains no sphere count.
+The short suffix occurs in `ROM/7/109.DAT`, `ROM/7/110.DAT`, and `ROM/326/64.DAT`. The client uses three bounds boxes even for the short suffix, and gaze data begins 72 bytes after the suffix starts. The short suffix cannot hold that full layout. A sphere slot filled with eighteen `0xCD` bytes is stored filler; retain its index when editing. The full suffix contains no sphere count.
 
 ## Fields
 
@@ -95,7 +95,7 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `parent` | `uint8_t` | Index into this chunk’s Bone array; bone zero is the root and its own parent. | 0 to 117 indices; each non-root parent precedes its child. |
-| 0x01 | `stored` | `uint8_t` | Stored in the file; bone calculations never read this byte. Values are 0 or 1. | `0` (96,815); `1` (75,304) |
+| 0x01 | `stored` | `uint8_t` | Stored in the file; the client does not use this byte for bone, point, bounds, gaze, or collision-sphere lookup. | `0` (96,815); `1` (75,304) |
 | 0x02 | `rotation` | `float[4]` | Resting local quaternion, ordered x, y, z, w. | Each component: -1 to 1; unitless. |
 | 0x12 | `translation` | `float[3]` | Resting local translation added to the motion pose. | X: -23.1809 to 24.5874; Y: -20 to 16.4944; Z: -20 to 23.8797 model units. |
 
@@ -104,7 +104,7 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `pointCount` | `uint16_t` | Number of attachment-point records. | `128` points. |
-| 0x02 | `stored` | `uint16_t` | Stored in the file; point and bounds lookup never reads this word. Values are 0 or 65535. | `0` (3); `65535` (2,960) |
+| 0x02 | `stored` | `uint16_t` | Stored in the file; the client does not use this word for bone, point, bounds, gaze, or collision-sphere lookup. | `0` (3); `65535` (2,960) |
 
 ### ModelPoint
 
@@ -129,6 +129,7 @@ For example, parent 0 attaches a bone to the root; parent 1 attaches it to Bone 
 | 0x10 | `front` | `float` | Front Z coordinate. | -0.6 to 25 model units; full suffix. Short suffix: `0.5`. |
 | 0x14 | `back` | `float` | Back Z coordinate. | -26 to 0.95 model units; full suffix. Short suffix: `-0.5`. |
 
+The boxes control screen visibility and model width, height, and depth scaling.
 Bounds 0 serves motion states 0, 4, 7, 28, and 31. Bounds 2 serves states 2 and 3. Bounds 1 serves states 1, 6, 38–43, 50–53, and 56–62. Other states use bounds 1 for chocobo or mounted motion and bounds 0 otherwise.
 
 ### GazeLimits
@@ -255,57 +256,7 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-Bone.stored is 0 or 1. PointHeader.stored is 0 or 65535. Neither affects bone, point, bounds, gaze, or collision-sphere lookup.
-The short suffix contains one box and 36 zero bytes. Normal bounds access still uses three boxes, and gaze access starts 72 bytes after the suffix begins. The short suffix cannot supply that full layout.
-
-Some attachment records name bones outside their skeleton. Their intended targets have not been established.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource selected by the chunk type. |
-| `0x10071EF0` | Copies the shared chunk header and payload into resource storage. |
-| `0x10034140` | Reads the skeleton version during preparation. |
-| `0x10034190` | Displays version and bone count. |
-| `0x100342A0` | Reads bone count to allocate matrices and use flags. |
-| `0x10034330` | Reads bone count while selecting the current skeleton. |
-| `0x100343C0` | Reads bone count and parent indices while building matrices. |
-| `0x10034620` | Combines resting quaternion and translation with the current pose. |
-| `0x10034760` | Copies resting bone transforms into the pose. |
-| `0x100347D0` | Reads bone count and hierarchy during matrix updates. |
-| `0x10034B80` | Reads parent indices to rebuild a suffix of bone matrices. |
-| `0x100351F0` | Indexes the 26-byte attachment-point records. |
-| `0x10035210` | Uses bone count to locate the point header. |
-| `0x10035250` | Uses point count to locate the bounds. |
-| `0x10035270` | Indexes gaze records after three bounds. |
-| `0x10035290` | Locates collision spheres after three gaze records. |
-| `0x100352A0` | Reads bone count to clear bone-use flags. |
-| `0x100352F0` | Reads bone count while rebuilding ancestor-use flags. |
-| `0x10035330` | Reads parent indices while marking ancestors. |
-| `0x10035370` | Returns bone count. |
-| `0x10035390` | Returns a bone’s parent index. |
-| `0x1002A780` | Reads attachment-point rotation, translation, and bone index. |
-| `0x1002A890` | Copies an attachment-point translation. |
-| `0x1002A8B0` | Adds an attachment-point translation. |
-| `0x1002A900` | Builds an attachment-point transform. |
-| `0x1002B140` | Uses gaze projection limits. |
-| `0x1002B390` | Transforms a collision-sphere center through its bone matrix. |
-| `0x10023BD0` | Uses collision-sphere radii in cloth collision. |
-| `0x100CFBF0` | Returns the first bounds record. |
-| `0x100CFC30` | Selects bounds by current motion state. |
-| `0x100D09D0` | Reads left/right bounds for width scale. |
-| `0x100D0AA0` | Reads top/bottom bounds for height scale. |
-| `0x100D0B70` | Reads front/back bounds for depth scale. |
-| `0x1002AC60` | Reads gaze limits and attachment-point bone indices while turning joints. |
-| `0x10034C70` | Reads gaze limits for indexed bone rotations. |
-| `0x10034F30` | Clamps a direction with the stored gaze limits. |
-| `0x10035170` | Reads bone count while translating cached bone matrices. |
-| `0x1002A9B0` | Reads an attachment point’s bone index. |
-| `0x100C64C0` | Projects model bounds into screen space and controls actor visibility. |
-| `0x100CFD00` | Reads all six bounds coordinates to build screen bounds. |
+- Which bones should the out-of-range attachment indices select?
 
 ## Files
 

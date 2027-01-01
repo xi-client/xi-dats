@@ -79,7 +79,7 @@ No float field contains NaN or infinity.
 The layout accounts for all 8,451,600 payload bytes; source and color views share 40 bytes in total.
 Counts and row indices use integer steps of one.
 All stored and expanded stream offsets are byte offsets aligned to 4 bytes.
-Positions use model-coordinate units and binary32 precision rather than a fixed grid; normal components and UVs are dimensionless.
+Positions use local model-coordinate units and binary32 precision rather than a fixed grid; drawing transforms them into world coordinates, with no fixed metre conversion stored in the file; normal components and UVs are dimensionless.
 
 ### MorphHeader
 
@@ -105,9 +105,10 @@ For example, stored `130 = 2 + 0x80`: blend two targets and enable alpha testing
 Bits 0..6 together encode the count; they are not independent flags.
 A count at most 0 selects the weight fallback and contributes no target rows (0 records in the files).
 The client sign-extends the low seven target-count bits; the installed target counts are 2 through 5.
-The client normalizes the supplied weights by their sum, then forms weighted sums of position and normal rows independently.
+The client normalizes the blend weights by their sum, then forms weighted sums of position and normal rows independently.
+The blended positions also determine the mesh’s screen bounds.
 If the sum is below the smallest positive normal float, the client sets the weight of the target with the largest saved selection weight to 1.
-It keeps the other supplied weights and uses the resulting weights without normalization.
+It keeps the other blend weights and uses the resulting weights without normalization.
 The first target wins equal selection weights.
 Texture resolution replaces the first four key bytes with a texture pointer.
 
@@ -123,12 +124,14 @@ Texture resolution replaces the first four key bytes with a texture pointer.
 |---|---|---|---|---|
 | 0x00 | `xyzAndUnused` | `uint32_t` | Signed components in bits 0..9, 10..19, 20..29; divide each by 512. | Each component: -1 to 0.998047, step 1/512; top-bit values below. |
 
+The client discards bits 30..31 when extracting signed X, Y, and Z. Changing these bits does not change the normal.
+
 | Value of bits 30..31 | Meaning | Records |
 |---|---|---|
-| 0 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 406,233 |
-| 1 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 4 |
-| 2 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 62 |
-| 3 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 0 |
+| 0 | No effect on the normal. | 406,233 |
+| 1 | No effect on the normal. | 4 |
+| 2 | No effect on the normal. | 62 |
+| 3 | No effect on the normal. | 0 |
 
 ### RowIndex
 
@@ -145,7 +148,7 @@ Every position index is less than `positionRows`; every normal index is less tha
 | 0x00 | `bgra` | `uint32_t` | Packed color 0xAARRGGBB. | B, G, R: 0 to 255; A: 0 to 128; word: 0 to 2164240817. |
 
 A channel value of 0 contributes no color or opacity. With the resource texture, 128 reaches full intensity because drawing doubles each color channel and saturates at 255.
-When a distortion caller supplies its own texture, drawing uses the stored color without doubling.
+When distortion drawing uses its own texture, drawing uses the stored color without doubling.
 
 ### TextureCoordinates
 
@@ -153,7 +156,7 @@ When a distortion caller supplies its own texture, drawing uses the stored color
 |---|---|---|---|---|
 | 0x00 | `uv` | `float[2]` | One texture-coordinate pair per triangle corner; one unit spans the texture. | u: 0 to 6; v: -1 to 7. |
 
-A distortion caller can supply projected UVs in the blended vertex buffer instead of using this stream.
+Distortion drawing can use projected UVs in the blended vertex buffer instead of using this stream.
 
 ### StoredByte
 
@@ -217,26 +220,6 @@ if __name__ == '__main__':
     for mesh in read(sys.argv[1]):
         print(len(mesh['targets']), len(mesh['positionIndices'])//3)
 ```
-
-## Not known yet
-
-The first word is 1 in every installed chunk. It has no reader beyond copying the resource bytes.
-Positions use the model’s local coordinates. Drawing applies the model-to-world transform; the file stores no fixed metre conversion.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the morph mesh resource for type 0x25. |
-| `0x10071EF0` | Copies the descriptor and variable streams into the resource. |
-| `0x1003F420` | Resolves the texture key. |
-| `0x1003F430` | Resource disposal slot; no effect. |
-| `0x1003F8A0` | Blends position and packed-normal targets using element weights. |
-| `0x1003F440` | Reads indices, colors, and UVs, then draws the blended mesh. |
-| `0x1003FBB0` | Draws the morph-model effect element. |
-| `0x1003FC30` | Blends and projects position rows to compute screen bounds. |
-| `0x10043590` | Builds distorted blended geometry and supplies projected UVs. |
-| `0x10075610` | Resolves the fixed-width texture key in place. |
 
 ## Files
 

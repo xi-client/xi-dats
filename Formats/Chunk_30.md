@@ -96,7 +96,7 @@ The files contain 2,609 chunks in 20 physical DAT files. File-ID aliases of one 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `name` | `char[16]` | Form lookup name; spaces are significant. | ASCII; exactly 16 bytes, space padded; 510 distinct names. |
-| 0x10 | `stored` | `uint8_t` | Stored control byte; the parser reads only the following button count. It is always 1. | `1` (2,609) |
+| 0x10 | `stored` | `uint8_t` | Stored control byte; the client does not use it. The following byte gives the button count. | `1` (2,609) |
 | 0x11 | `buttonCount` | `uint8_t` | Number of following button records. | `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `8`; `9`; `10`; `11`; `12`; `13`; `14`; `15`; `16`; `17`; `18`; `19`; `20`; `21`; `22`; `23`; `24`; `25`; `36`; `87` buttons. |
 | 0x12 | `padding` | `uint8_t[14]` | Padding. | Always 0. |
 
@@ -113,7 +113,7 @@ The files contain 2,609 chunks in 20 physical DAT files. File-ID aliases of one 
 | 0x0C | `height` | `int16_t` | Height of the frame or button. | 2 to 768 layout pixels; integer step 1. |
 | 0x0E | `minX` | `int16_t` | Horizontal correction used by frame compensation or button mouse hit testing. | `-256`; `-160`; `-86`; `0`; `1`; `26`; `465`; `480` layout pixels; integer step 1. |
 | 0x10 | `minY` | `int16_t` | Vertical correction used by frame compensation or button mouse hit testing. | `-224`; `-20`; `-8`; `0`; `5`; `8`; `28`; `32`; `34`; `155`; `242` layout pixels; integer step 1. |
-| 0x12 | `storedOpenAnim` | `uint8_t` | PS2 FRSOURCEREC names this opening-animation selector openAnim. It is zero in every installed frame. | `0` (2,609) |
+| 0x12 | `storedOpenAnim` | `uint8_t` | Going by its original name (`openAnim`), this is the opening-animation selector. | `0` (2,609) |
 | 0x13 | `anchor` | `uint8_t` | Screen-edge anchoring mode. | 0–3 in the files; meanings and counts directly below. |
 | 0x14 | `resourceCount` | `uint8_t` | Number of image references. | `1`; `2`; `6`; `7` references. |
 | 0x15 | `helpLength` | `uint8_t` | ASCII help-ID length, excluding its terminator. | `0`; `1`; `2`; `3`; `4` bytes. |
@@ -154,15 +154,15 @@ Record padding: `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `15` bytes; always zero-
 | 0x0E | `minX` | `int16_t` | Horizontal correction used by frame compensation or button mouse hit testing. | `-168`; `-16`; `-12`; `-10`; `-7`; `-2`; `-1`; `0`; `9`; `13`; `14`; `17`; `19`; `22`; `24`; `26`; `27`; `28`; `31`; `34`; `36` layout pixels; integer step 1. |
 | 0x10 | `minY` | `int16_t` | Vertical correction used by frame compensation or button mouse hit testing. | `-4`; `-3`; `-2`; `-1`; `0`; `2`; `4`; `6` layout pixels; integer step 1. |
 | 0x12 | `number` | `int16_t` | One-based selection number matched by navigation and command lookup. | 1 to 87 selection IDs; integer step 1. |
-| 0x14 | `storedCheck` | `uint8_t` | PS2 BRSOURCEREC names this check byte chkDD. It is zero in every installed button. | `0` (13,412). |
-| 0x15 | `storedPrevious` | `uint8_t` | PS2 BRSOURCEREC names this previous jump target jpBefore. It belongs to button navigation. | 0 to 255. |
-| 0x16 | `storedNext` | `uint8_t` | PS2 BRSOURCEREC names this next jump target jpNext. It belongs to button navigation. | 0 to 255. |
+| 0x14 | `storedCheck` | `uint8_t` | Going by its original name (`chkDD`), this is a check byte. | `0` (13,412). |
+| 0x15 | `storedPrevious` | `uint8_t` | Going by its original name (`jpBefore`), this is the previous navigation jump target. | 0 to 255. |
+| 0x16 | `storedNext` | `uint8_t` | Going by its original name (`jpNext`), this is the next navigation jump target. | 0 to 255. |
 | 0x17 | `up` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x18 | `down` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x19 | `right` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x1A | `left` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x1B | `resourceCount` | `uint8_t` | Number of image references. | `1`; `2`; `3` references. |
-| 0x1C | `storedCommandLength` | `uint8_t` | PS2 BRSOURCEREC names this command-string length commandLen. Every installed value is zero. | `0` (13,412) |
+| 0x1C | `storedCommandLength` | `uint8_t` | Going by its original name (`commandLen`), this is the command-string length. | `0` (13,412) |
 | 0x1D | `helpLength` | `uint8_t` | ASCII help-ID length, excluding terminator. | `0`; `1`; `2`; `3`; `4` bytes. |
 | 0x1E | `titleLength` | `uint8_t` | ASCII title-ID length, excluding terminator. | `0`; `1`; `2`; `3` bytes. |
 | 0x1F | `padding` | `uint8_t` | Padding. | Always 0. |
@@ -190,42 +190,42 @@ Record padding: `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `8`; `10`; `12`; `15` by
 
 | Name | Meaning | Records |
 |---|---|---|
-| `anc     anc s   ` | Image-set lookup name | 8 |
-| `anc     anc2s   ` | Image-set lookup name | 112 |
-| `anc     anc_auct` | Image-set lookup name | 6 |
-| `anc     anc_equi` | Image-set lookup name | 76 |
-| `anc     anc_item` | Image-set lookup name | 24 |
-| `anc     anc_s   ` | Image-set lookup name | 1,601 |
-| `anc     anc_shop` | Image-set lookup name | 6 |
-| `anc     anc_trac` | Image-set lookup name | 6 |
-| `anc     kaipage ` | Image-set lookup name | 116 |
-| `menu    buff    ` | Image-set lookup name | 222 |
-| `menu    cfilter ` | Image-set lookup name | 392 |
-| `menu    comwin  ` | Image-set lookup name | 1,140 |
-| `menu    evitem  ` | Image-set lookup name | 60 |
-| `menu    fep     ` | Image-set lookup name | 130 |
-| `menu    frames  ` | Image-set lookup name | 1,915 |
-| `menu    framesde` | Image-set lookup name | 1 |
-| `menu    framesfr` | Image-set lookup name | 1 |
-| `menu    framesus` | Image-set lookup name | 2 |
-| `menu    key1top ` | Image-set lookup name | 468 |
-| `menu    key1topu` | Image-set lookup name | 174 |
-| `menu    key2top ` | Image-set lookup name | 156 |
-| `menu    keytops3` | Image-set lookup name | 4,282 |
-| `menu    lobbyps2` | Image-set lookup name | 556 |
-| `menu    lobbywin` | Image-set lookup name | 344 |
-| `menu    numctrl ` | Image-set lookup name | 84 |
-| `menu    prvdunge` | Image-set lookup name | 37 |
-| `menu    quest   ` | Image-set lookup name | 186 |
-| `menu    windowps` | Image-set lookup name | 7,501 |
-| `menu    yubi    ` | Image-set lookup name | 36 |
-| `screens mvcr1   ` | Image-set lookup name | 6 |
-| `screens mvcr2   ` | Image-set lookup name | 6 |
-| `screens mvcr3   ` | Image-set lookup name | 6 |
-| `screens mvcr4   ` | Image-set lookup name | 6 |
-| `screens mvcr5   ` | Image-set lookup name | 6 |
-| `screens mvcr6   ` | Image-set lookup name | 6 |
-| `screens sqsoft  ` | Image-set lookup name | 6 |
+| `anc     anc s   ` | Select shapes from the `anc     anc s   ` [image set](Chunk_31.md). | 8 |
+| `anc     anc2s   ` | Select shapes from the `anc     anc2s   ` [image set](Chunk_31.md). | 112 |
+| `anc     anc_auct` | Select shapes from the `anc     anc_auct` [image set](Chunk_31.md). | 6 |
+| `anc     anc_equi` | Select shapes from the `anc     anc_equi` [image set](Chunk_31.md). | 76 |
+| `anc     anc_item` | Select shapes from the `anc     anc_item` [image set](Chunk_31.md). | 24 |
+| `anc     anc_s   ` | Select shapes from the `anc     anc_s   ` [image set](Chunk_31.md). | 1,601 |
+| `anc     anc_shop` | Select shapes from the `anc     anc_shop` [image set](Chunk_31.md). | 6 |
+| `anc     anc_trac` | Select shapes from the `anc     anc_trac` [image set](Chunk_31.md). | 6 |
+| `anc     kaipage ` | Select shapes from the `anc     kaipage ` [image set](Chunk_31.md). | 116 |
+| `menu    buff    ` | Select shapes from the `menu    buff    ` [image set](Chunk_31.md). | 222 |
+| `menu    cfilter ` | Select shapes from the `menu    cfilter ` [image set](Chunk_31.md). | 392 |
+| `menu    comwin  ` | Select shapes from the `menu    comwin  ` [image set](Chunk_31.md). | 1,140 |
+| `menu    evitem  ` | Select shapes from the `menu    evitem  ` [image set](Chunk_31.md). | 60 |
+| `menu    fep     ` | Select shapes from the `menu    fep     ` [image set](Chunk_31.md). | 130 |
+| `menu    frames  ` | Select shapes from the `menu    frames  ` [image set](Chunk_31.md). | 1,915 |
+| `menu    framesde` | Select shapes from the `menu    framesde` [image set](Chunk_31.md). | 1 |
+| `menu    framesfr` | Select shapes from the `menu    framesfr` [image set](Chunk_31.md). | 1 |
+| `menu    framesus` | Select shapes from the `menu    framesus` [image set](Chunk_31.md). | 2 |
+| `menu    key1top ` | Select shapes from the `menu    key1top ` [image set](Chunk_31.md). | 468 |
+| `menu    key1topu` | Select shapes from the `menu    key1topu` [image set](Chunk_31.md). | 174 |
+| `menu    key2top ` | Select shapes from the `menu    key2top ` [image set](Chunk_31.md). | 156 |
+| `menu    keytops3` | Select shapes from the `menu    keytops3` [image set](Chunk_31.md). | 4,282 |
+| `menu    lobbyps2` | Select shapes from the `menu    lobbyps2` [image set](Chunk_31.md). | 556 |
+| `menu    lobbywin` | Select shapes from the `menu    lobbywin` [image set](Chunk_31.md). | 344 |
+| `menu    numctrl ` | Select shapes from the `menu    numctrl ` [image set](Chunk_31.md). | 84 |
+| `menu    prvdunge` | Select shapes from the `menu    prvdunge` [image set](Chunk_31.md). | 37 |
+| `menu    quest   ` | Select shapes from the `menu    quest   ` [image set](Chunk_31.md). | 186 |
+| `menu    windowps` | Select shapes from the `menu    windowps` [image set](Chunk_31.md). | 7,501 |
+| `menu    yubi    ` | Select shapes from the `menu    yubi    ` [image set](Chunk_31.md). | 36 |
+| `screens mvcr1   ` | Select shapes from the `screens mvcr1   ` [image set](Chunk_31.md). | 6 |
+| `screens mvcr2   ` | Select shapes from the `screens mvcr2   ` [image set](Chunk_31.md). | 6 |
+| `screens mvcr3   ` | Select shapes from the `screens mvcr3   ` [image set](Chunk_31.md). | 6 |
+| `screens mvcr4   ` | Select shapes from the `screens mvcr4   ` [image set](Chunk_31.md). | 6 |
+| `screens mvcr5   ` | Select shapes from the `screens mvcr5   ` [image set](Chunk_31.md). | 6 |
+| `screens mvcr6   ` | Select shapes from the `screens mvcr6   ` [image set](Chunk_31.md). | 6 |
+| `screens sqsoft  ` | Select shapes from the `screens sqsoft  ` [image set](Chunk_31.md). | 6 |
 
 Names beginning `menu    frames`, `menu    comwin`, or `menu    key1top` are replaced with the client’s localized image-set name during loading. The exact name `menu    lobbyps2` becomes `menu    lobbywin`. These replacements affect the loaded copy.
 
@@ -295,47 +295,6 @@ def read_dat(path, output=print):
 if __name__ == "__main__":
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-Kinds 2 and 5 are reserved mappings for states 7 and 9. Normal button and frame state setters never enter those states, so these appearances have no active screen role.
-PS2 BRSOURCEREC names these jpBefore and jpNext: previous and next navigation jump targets.
-PS2 FRSOURCEREC names openAnim as the opening-animation selector. PS2 BRSOURCEREC names chkDD and commandLen as a check byte and command-string length. The control byte has no defined runtime operation.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource selected by the chunk type. |
-| `0x10071EF0` | Copies the shared chunk header and payload into resource storage. |
-| `0x10118520` | Registers the serialized form during resource preparation. |
-| `0x10118540` | Uses the leading 16-byte form name to remove the registered form. |
-| `0x1011C590` | Reads form name and button count; creates frame, buttons, and cursor. |
-| `0x1011C730` | Copies bytes and advances the form-stream cursor. |
-| `0x1011C930` | Reads frame header, image references, help ID, title ID, and length. |
-| `0x1011CC30` | Reads the equivalent button data. |
-| `0x1011CB70` | Copies image-reference fields and advances the cursor. |
-| `0x1011CBA0` | Selects the frame’s cursor reference by kind. |
-| `0x1011A950` | Reads frame width and height. |
-| `0x1011A970` | Reads frame position and screen anchor. |
-| `0x1011AAD0` | Selects frame shapes through image-reference kind, number, and name. |
-| `0x1011ADF0` | Maps runtime control state to image-reference kind. |
-| `0x1011AFD0` | Reads button number, position, and size. |
-| `0x1011B180` | Selects button shapes through image references. |
-| `0x1011A230` | Reads button minX/minY when testing mouse hits. |
-| `0x1011B3B0` | Reads button cursor offsets. |
-| `0x1011BCF0` | Reads frame minX for window compensation. |
-| `0x1011BD10` | Reads frame minY for window compensation. |
-| `0x1011BE70` | Reads skip-anchor setting, anchor, and frame geometry on restoration. |
-| `0x1011C7A0` | Reads selection number and signed directional links. |
-| `0x1011C820` | Checks the button number while returning its parsed command. |
-| `0x1011CE90` | Uses frame cursor offsets and its kind-6 image reference. |
-| `0x1011BFB0` | Returns the frame’s stored Y coordinate. |
-| `0x10118D50` | Reads frame minX/minY while drawing animated menu layers. |
-| `0x10121850` | Reads frame reference count and copied image names when an image set is removed. |
-| `0x1011B3F0` | Resolves the copied cursor image name and shape index. |
 
 ## Files
 

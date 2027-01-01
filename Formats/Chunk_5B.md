@@ -98,6 +98,9 @@ Values cover one chunk in one file: one header, eight rows, and 96 model-number 
 | 245 | Plant model; resource 33172 | 1 |
 | 999 | No plant model; skip model loading | 16 |
 
+Going by the values, rows 0–7 are fruit seeds, herb seeds, grain seeds, vegetable seeds, cactus stems, tree cuttings, tree saplings, and wildgrass seeds.
+Going by the values, columns 0–11 are empty, planted, first sprouts, first sprouts continued, first feeding, second sprouts, second sprouts continued, second feeding, second sprouts continued again, third sprouts, mature, and wilted.
+
 Each row starts immediately after the preceding row. Columns 0 and 1 contain 999 in all eight rows.
 The client selects row `seedNumber - 1` and column `growthStep` from inventory attributes.
 A negative row selects row 0. The shared resource mapping also accepts signed model numbers below 0 as `modelNumber + 32927`; none occur in this table. All model numbers other than 999 in this file are below 256,
@@ -131,20 +134,6 @@ while pos < len(data):
             print(unpack_from("<" + str(n) + "i", payload, offset + 4))
     pos += size
 ```
-
-## Not known yet
-
-Going by the values, rows 0–7 are fruit seeds, herb seeds, grain seeds, vegetable seeds, cactus stems, tree cuttings, tree saplings, and wildgrass seeds.
-Going by the values, columns 0–11 are empty, planted, first sprouts, first sprouts continued, first feeding, second sprouts, second sprouts continued, second feeding, second sprouts continued again, third sprouts, mature, and wilted.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x101D47E0` | Loads the room resource and retains its type-0x5B child. |
-| `0x101D7580` | Resolves a row offset and reads the selected model number. |
-| `0x101CF120` | Selects plant kind and growth step from inventory attributes; skips model 999. |
-| `0x101CE4C0` | Converts the selected model number to a resource id. |
 
 ## Files
 

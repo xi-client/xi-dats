@@ -13,7 +13,7 @@
 An image set names an indexed collection of menu shapes, including font glyphs, frames, icons, and color swatches.
 Each shape contains zero or more textured quadrilaterals: four-corner drawing pieces.
 The client registers sets during resource preparation and resolves their [texture keys](Chunk_20.md) when reading or refreshing shapes.
-Draw routines use the corners, colors, texture rectangle, and blend settings together.
+Drawing uses the corners, colors, texture rectangle, and blend settings together, with optional scaling, rotation, clipping, and tinting. Text selects glyph shapes and advances by their corner-derived width; damage numbers also use glyph shapes.
 
 ## Layout
 
@@ -80,11 +80,13 @@ File-ID aliases count once.
 | 0x00 | `setKey` | `char[16]` | Registry name; set lookup compares 16 bytes without case. | ASCII; fixed 16 bytes with space padding, no terminator; 1,102 distinct values; byte range 32 to 121. |
 | 0x10 | `referenceCount` | `uint8_t` | Number of auxiliary names immediately following this header. | 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 15, 16, 17, 21, 22, 24, 25, 26, 27, 30, 35, 40, 41, 50, 51, 88, 242 names; client also accepts 0. |
 
+When names repeat, ordinary shape lookup returns the earliest registered match. Name-color loading searches from the most recently registered set instead.
+
 ### ImageSetReference
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `referenceKey` | `char[16]` | Saved auxiliary name; runtime quad lookup never reads this name. Each quad uses its own textureKey. | ASCII; fixed 16 bytes with space padding, no terminator; 1,484 distinct values; byte range 32 to 122. |
+| 0x00 | `referenceKey` | `char[16]` | Auxiliary name copied into the set’s name list; the client does not use it for texture lookup. Each quad uses its own textureKey. | ASCII; fixed 16 bytes with space padding, no terminator; 1,484 distinct values; byte range 32 to 122. |
 
 ### ShapeTableHeader
 
@@ -102,7 +104,7 @@ File-ID aliases count once.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `vertexXY` | `int16_t[4][2]` | Four local drawing-coordinate pairs in serialized order. | x: -912 to 1280; y: -848 to 816; integer pixel units before draw scaling. |
+| 0x00 | `vertexXY` | `int16_t[4][2]` | Four local drawing-coordinate pairs in stored order. | x: -912 to 1280; y: -848 to 816; integer pixel units before draw scaling. |
 | 0x10 | `textureWidth` | `int16_t` | Horizontal extent of the source rectangle. | 1 to 1024 texels, integer step 1. |
 | 0x12 | `textureHeight` | `int16_t` | Vertical extent of the source rectangle. | 1 to 1024 texels, integer step 1. |
 | 0x14 | `textureLeft` | `int16_t` | Left source coordinate. | 0 to 772 texels, integer step 1. |
@@ -145,7 +147,7 @@ Zero leaves both axes unchanged (136,897 quads); 954 quads reverse U alone and 2
 
 The four corners are submitted as a triangle strip, two joined triangles using vertex order 0, 1, 2, 3.
 Ordinary draws scale local corners and add the draw origin, with a half-pixel offset of -0.5.
-The first-quad draw can instead use a rectangle supplied by the caller.
+The first-quad draw can instead use a rectangle set by the drawing code.
 The source rectangle and destination corners are independent; textureWidth is not the destination quad width.
 The client derives shape bounds from all four corners of every quad.
 
@@ -159,7 +161,7 @@ RGB bytes below 255 increase by one during loading; 255 stays 255.
 Stored RGB 127 becomes intensity 128; stored zero becomes 1.
 Stored alpha 0 is transparent; alpha 127 becomes 192 after the conversion below.
 Alpha 0 and 255 stay unchanged; other alpha bytes become `trunc(min(255, (alpha+1)*1.5))`.
-The runtime color word is `A<<24 | R<<16 | G<<8 | B`.
+The color word in memory is `A<<24 | R<<16 | G<<8 | B`.
 Font-glyph extraction reads the first quad's UVs and subtracts one from its corner-derived width and height.
 Name-color and HP-color lookup read the adjusted corner colors.
 
@@ -253,59 +255,6 @@ def read_dat(path, emit=print):
 if __name__ == '__main__':
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-The auxiliary names are copied into list nodes but never used as texture lookup keys. Quads resolve their own textureKey values.
-
-## Client functions
-
-Addresses identify image SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the image-set resource for type 0x31. |
-| `0x10071EF0` | Copies the serialized resource and payload. |
-| `0x1011F500` | Registers the image-set payload during preparation. |
-| `0x10121810` | Allocates and appends the registered set. |
-| `0x1011F630` | Reads the set key, auxiliary names, shape count, and shapes. |
-| `0x1011F780` | Copies bytes and advances the set parser's cursor. |
-| `0x1011F8E0` | Reads quad counts, loads each quad, and computes shape bounds. |
-| `0x1011FA30` | Copies bytes and advances the quad parser's cursor. |
-| `0x1011FA60` | Reads all quad fields and adjusts vertex colors. |
-| `0x1011FC50` | Resolves the texture name and computes normalized, mirrored UVs. |
-| `0x1011F570` | Destroys the auxiliary name list and the counted shapes. |
-| `0x1011F870` | Destroys a shape's quad list. |
-| `0x10121850` | Finds a set by name, removes it, and releases its shapes. |
-| `0x1011F520` | Removes a registered set using its stored name. |
-| `0x10121970` | Finds a set by case-insensitive 16-byte name for removal. |
-| `0x101219D0` | Finds the shape table by case-insensitive set name. |
-| `0x10121A30` | Searches set names from the end of the registry. |
-| `0x10121ED0` | Refreshes registered image sets after a frame-resource change. |
-| `0x1011F820` | Visits every nonempty shape to refresh texture bindings. |
-| `0x101215F0` | Refreshes each quad's texture and UVs. |
-| `0x10121A90` | Selects font glyph shapes and copies their first-quad geometry. |
-| `0x10121CB0` | Selects damage-number glyph shapes and copies first-quad geometry. |
-| `0x10121000` | Reads first-quad UVs and corner dimensions for font glyphs. |
-| `0x10121080` | Returns an adjusted corner color for names or HP display. |
-| `0x1011F7B0` | Draws an indexed shape at unit scale. |
-| `0x1011F7F0` | Returns an indexed shape. |
-| `0x1011F810` | Returns the set's shape table. |
-| `0x101210E0` | Draws a shape's quads using stored geometry and caller tint. |
-| `0x10121170` | Draws a selected range of quads. |
-| `0x10121200` | Draws quads with optional scaling about shape bounds. |
-| `0x10121360` | Draws quads with explicit scale and color. |
-| `0x10121480` | Draws quads with rotation. |
-| `0x101214F0` | Draws quads with a supplied transform. |
-| `0x10121580` | Draws the first quad with optional dimension overrides. |
-| `0x1011FD80` | Draws corners with a screen origin and stored blend selectors. |
-| `0x1011FF00` | Scales, tints, clips, and draws a quad. |
-| `0x101202F0` | Builds a rotation transform for a quad. |
-| `0x10120360` | Reads signed corners and blend selectors for transformed drawing. |
-| `0x101204E0` | Draws a scaled quad using stored or overridden source dimensions. |
-| `0x10120850` | Draws prepared vertices with stored blend selectors. |
-| `0x10120880` | Applies blendEnabled and the three color selectors, then draws a triangle strip. |
-| `0x1023C800` | Selects glyph shapes from text and advances by their corner-derived width. |
 
 ## Files
 

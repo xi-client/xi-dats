@@ -39,7 +39,7 @@ struct MeshHeader {             // 0x34 bytes
     Section sections[6];         // +0x06; commands, remap, counts, indices, vertices, secondary
     uint16_t drivenSingle;       // +0x2A; cloth only
     uint16_t drivenPaired;       // +0x2C; cloth only
-    uint32_t renderOffset16;     // +0x2E; cloth edge table, otherwise replaced at runtime
+    uint32_t renderOffset16;     // +0x2E; cloth edge table, otherwise replaced while the game runs
     uint16_t renderWords;        // +0x32; cloth edge table length
 };
 struct SkinnedHeaderV1 {        // 0x40 bytes; node kind 0, version 1
@@ -201,12 +201,12 @@ Offsets are aligned to 2 bytes; integer word ranges have step 1, except entries 
 | 0x01 | `setupComplete` | `uint8_t` | One-time setup latch; set to 1 in memory after pointer expansion. | Always 0 on disk. |
 | 0x02 | `nodeAndRemap` | `uint8_t` | Low seven bits select kind; bit 7 enables bone remapping for kind 0. | Packed kind and flag; kind 0 = skinned mesh (41,215), kind 1 = cloth (52). Bit 7 adds mask `0x80`; see bits below. |
 | 0x03 | `drawMode` | `uint8_t` | Marks material selector groups for omission in the skinned draw path. | 23 stored values; effects and counts below. |
-| 0x04 | `renderFlags` | `uint8_t` | Mirrored rendering and runtime vertex-buffer state. | Bit flags: each number is the sum of the masks of the bits that are on. See renderFlags bits below; `0` = ordinary streams, `1` = ordinary and mirrored streams. |
+| 0x04 | `renderFlags` | `uint8_t` | Mirrored rendering and vertex-buffer state in memory. | Bit flags: each number is the sum of the masks of the bits that are on. See renderFlags bits below; `0` = ordinary streams, `1` = ordinary and mirrored streams. |
 | 0x05 | `padding05` | `uint8_t` | Padding. | Always 0. |
 | 0x06 | `sections` | `Section[6]` | Offsets and word counts for the six sections. | See per-entry table above. |
 | 0x2A | `drivenSingle` | `uint16_t` | Kind 1: prefix of single vertices driven directly by bones on later cloth updates. | Kind 1: 12 values: 3, 5, 7, 8, 9, 10, 13, 17, 19, 35, 50, 56 vertices. Kind 0 values below. |
 | 0x2C | `drivenPaired` | `uint16_t` | Kind 1: prefix of paired vertices driven directly by bones on later cloth updates. | Kind 1: 7 values: 0, 2, 4, 6, 8, 19, 24 vertices. Kind 0 values below. |
-| 0x2E | `renderOffset16` | `uint32_t` | Kind 1: edge-table offset in payload-relative words. Kind 0: runtime buffer-pointer storage. | 72 to 97713 2-byte words. |
+| 0x2E | `renderOffset16` | `uint32_t` | Kind 1: edge-table offset in payload-relative words. Kind 0: buffer-pointer storage in memory. | 72 to 97713 2-byte words. |
 | 0x32 | `renderWords` | `uint16_t` | Kind 1: total edge-table length in 2-byte words. | Kind 1: 16 values: 172, 308, 428, 556, 624, 632, 832, 896, 932, 1044, 1048, 1396, 1420, 1432, 1612, 1964. Kind 0: always 0. |
 
 Kind 0 stores `drivenSingle`: 0, 123; `drivenPaired`: 0, 79. These counts only control cloth updates.
@@ -216,7 +216,7 @@ Kind 0 stores `drivenSingle`: 0, 123; `drivenPaired`: 0, 79. These counts only c
 | `nodeAndRemap` | 0 | `0x01` | Low kind bit; kind 1 adds cloth simulation, kind 0 uses skeletal skinning. | 52 |
 | `nodeAndRemap` | 7 | `0x80` | Map 7-bit matrix selectors through the bone remap table. | 35,493 |
 | `renderFlags` | 0 | `0x01` | Draw mirrored position and normal streams in kind 0. | 23,547 |
-| `renderFlags` | 1 | `0x02` | Vertex-buffer companion created; runtime state. | 0 |
+| `renderFlags` | 1 | `0x02` | Vertex-buffer companion created; state in memory. | 0 |
 | `nodeAndRemap` | 1..6 | `0x7E` | Upper bits of the kind selector; no mesh-node kind beyond 0 and 1 is defined. Never set in the files. | 0 |
 | `renderFlags` | 2..7 | `0xFC` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
@@ -465,13 +465,14 @@ Bits 8..14 and low-byte bits 1..3 do not affect texture or material control sele
 Only texture controls use bit 0; it is never set on disk. Material controls ignore that bit.
 Triangle lists store three indices per triangle. A strip shares the previous two vertices and alternates winding.
 The `0x0043` and `0x4353` commands contribute indices to cloth normal construction; the draw paths step over them.
+The client processes the primary command stream and any nonempty secondary stream.
 The on-disk textured records interleave indices and UV data per triangle or strip vertex; they are not separate index and UV arrays.
 
 ### TextureCommand
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `opcode` | `uint16_t` | Texture control; runtime bit 0 means resolved. | 0x8000 (87,933); bit 0 marks a resolved name in memory. |
+| 0x00 | `opcode` | `uint16_t` | Texture control; bit 0 in memory means resolved. | 0x8000 (87,933); bit 0 marks a resolved name in memory. |
 | 0x02 | `textureName` | `char[16]` | Exact key of a texture resource. | ASCII; exactly 16 bytes; space-padded, no NUL bytes; 11,340 distinct keys; character codes 32 to 122. |
 
 All 16 texture-name bytes take part in matching, including spaces; keep them intact.
@@ -488,7 +489,7 @@ All 16 texture-name bytes take part in matching, including spaces; keep them int
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `color` | `uint32_t` | Packed color; byte order is B, G, R, A. RGB tints the actor color; drawing fixes alpha at 128. | `0x00808080` (40,185); `0x80808080` (47,497); neutral RGB = 128. |
-| 0x04 | `storedHeader` | `uint32_t[2]` | Stored in the file; material shading does not interpret these words. Preserve the listed constants. | Always `{0x45800000, 0x3F800000}`. |
+| 0x04 | `storedHeader` | `uint32_t[2]` | Stored in the file; material shading does not interpret these words. Preserve the listed constants; their float bit patterns are 4096.0 and 1.0. | Always `{0x45800000, 0x3F800000}`. |
 | 0x0C | `modeWord` | `uint16_t` | Bits 8..11 select a material-usage slot; remaining bits are zero in the files. | 8 values; selectors and counts below. |
 | 0x0E | `environmentEnabled` | `uint16_t` | Nonzero selects the actor environment texture when available and cube maps are supported. | `0` (86,980); `1` (702); 0 = off, nonzero = on. |
 | 0x10 | `lightScale` | `float` | Scales diffuse light RGB; kind 0 also scales ambient RGB, and kind 1 derives emissive RGB. | 24 values: 0.3, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.51, 1.6, 1.7, 1.8, 1.9, 2, 13, 16, 18, 20; dimensionless. |
@@ -498,10 +499,10 @@ All 16 texture-name bytes take part in matching, including spaces; keep them int
 | 0x24 | `environmentBlend` | `float` | Half this value supplies texture-factor alpha for environment/reflection blending. | 0 to 255; alpha units before division by 2. |
 | 0x28 | `reflectionEnabled` | `float` | Nonzero enables reflection mapping when the environment-map path is inactive and cube maps are supported. | 7 values; enabling test and counts below. |
 
-The files use selectors 0 through 7. The client also reads selectors 8 through 15; selector 8 supplies the runtime override.
+The files use selectors 0 through 7. The client also reads selectors 8 through 15; selector 8 supplies the override used while drawing.
 A nonzero byte in the selected model-usage slot skips following geometry.
 Slots 0 through 8 start clear; the `drawMode` switch sets the slots described below.
-Selectors 9 through 11 read model bytes that have no defined initial value.
+Selectors 9 through 11 read model bytes that have no defined initial value, so they have no predictable selection result; no installed material uses them.
 
 During kind-0 buffer preparation, selectors 1 through 4 enable the override path.
 A selector-4 material with nonzero `mode8Override` is changed to selector 8 in memory.
@@ -518,7 +519,7 @@ For kind 1, emissive R/G/B is `max(lightScale - 1.5, 0)`; stored color supplies 
 | `1280` | Skip geometry for drawMode 18. | 3,256 |
 | `1536` | Skip geometry for drawMode 50. | 2,388 |
 | `1792` | Skip geometry for drawMode 34. | 3,008 |
-| `2048` | Skip geometry for drawMode 5 or 6; runtime override slot. | 0 |
+| `2048` | Skip geometry for drawMode 5 or 6; override slot used while drawing. | 0 |
 | `2304` | Selector 9 tests an unwritten model byte. No installed material uses it. | 0 |
 | `2560` | Selector 10 tests an unwritten model byte. No installed material uses it. | 0 |
 | `2816` | Selector 11 tests an unwritten model byte. No installed material uses it. | 0 |
@@ -559,44 +560,44 @@ A UV seam can reuse a source index with different UVs; the client creates an add
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `indices` | `uint16_t[3]` | Source indices; strip continuations are single uint16_t indices. | 0 to 1008; step 1. |
-| 0x06 | `attributeWord` | `uint32_t` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 34 stored values, listed below; four bytes. |
+| 0x06 | `attributeWord` | `uint32_t` | Going by the values, packed BGRA face color with alpha 128. Index-only commands use the triangle indices for cloth normals without drawing this color. | 34 stored values, listed below; four bytes. |
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0x80000000` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 55 |
-| `0x80030303` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x80150318` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x8015100D` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 6 |
-| `0x801B1410` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 7 |
-| `0x80222129` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 25 |
-| `0x80262530` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x8027170C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 4 |
-| `0x80331919` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 15 |
-| `0x80352620` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 3 |
-| `0x8042364B` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x80564D47` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 7 |
-| `0x80574D48` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 14 |
-| `0x80646451` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
-| `0x806C2E1E` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
-| `0x806F2506` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 5 |
-| `0x80797979` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 12 |
-| `0x807A4936` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 3 |
-| `0x807A633A` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x807D2222` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 6 |
-| `0x8080743C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 75 |
-| `0x80808080` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 321 |
-| `0x80869EA8` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x8091763C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x809A9A9A` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
-| `0x80B2B2B2` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 150 |
-| `0x80B8A8A7` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
-| `0x80C8C8C8` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
-| `0x80D6CDC0` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 4 |
-| `0x80D97200` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 288 |
-| `0x80E0B95C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
-| `0x80ECE8E3` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
-| `0x80FEDAB1` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 5 |
-| `0x80FFFFFF` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 295 |
+| `0x80000000` | Red 0, green 0, blue 0; not drawn. | 55 |
+| `0x80030303` | Red 3, green 3, blue 3; not drawn. | 2 |
+| `0x80150318` | Red 21, green 3, blue 24; not drawn. | 2 |
+| `0x8015100D` | Red 21, green 16, blue 13; not drawn. | 6 |
+| `0x801B1410` | Red 27, green 20, blue 16; not drawn. | 7 |
+| `0x80222129` | Red 34, green 33, blue 41; not drawn. | 25 |
+| `0x80262530` | Red 38, green 37, blue 48; not drawn. | 2 |
+| `0x8027170C` | Red 39, green 23, blue 12; not drawn. | 4 |
+| `0x80331919` | Red 51, green 25, blue 25; not drawn. | 15 |
+| `0x80352620` | Red 53, green 38, blue 32; not drawn. | 3 |
+| `0x8042364B` | Red 66, green 54, blue 75; not drawn. | 2 |
+| `0x80564D47` | Red 86, green 77, blue 71; not drawn. | 7 |
+| `0x80574D48` | Red 87, green 77, blue 72; not drawn. | 14 |
+| `0x80646451` | Red 100, green 100, blue 81; not drawn. | 1 |
+| `0x806C2E1E` | Red 108, green 46, blue 30; not drawn. | 1 |
+| `0x806F2506` | Red 111, green 37, blue 6; not drawn. | 5 |
+| `0x80797979` | Red 121, green 121, blue 121; not drawn. | 12 |
+| `0x807A4936` | Red 122, green 73, blue 54; not drawn. | 3 |
+| `0x807A633A` | Red 122, green 99, blue 58; not drawn. | 2 |
+| `0x807D2222` | Red 125, green 34, blue 34; not drawn. | 6 |
+| `0x8080743C` | Red 128, green 116, blue 60; not drawn. | 75 |
+| `0x80808080` | Red 128, green 128, blue 128; not drawn. | 321 |
+| `0x80869EA8` | Red 134, green 158, blue 168; not drawn. | 2 |
+| `0x8091763C` | Red 145, green 118, blue 60; not drawn. | 2 |
+| `0x809A9A9A` | Red 154, green 154, blue 154; not drawn. | 2 |
+| `0x80B2B2B2` | Red 178, green 178, blue 178; not drawn. | 150 |
+| `0x80B8A8A7` | Red 184, green 168, blue 167; not drawn. | 1 |
+| `0x80C8C8C8` | Red 200, green 200, blue 200; not drawn. | 1 |
+| `0x80D6CDC0` | Red 214, green 205, blue 192; not drawn. | 4 |
+| `0x80D97200` | Red 217, green 114, blue 0; not drawn. | 288 |
+| `0x80E0B95C` | Red 224, green 185, blue 92; not drawn. | 1 |
+| `0x80ECE8E3` | Red 236, green 232, blue 227; not drawn. | 1 |
+| `0x80FEDAB1` | Red 254, green 218, blue 177; not drawn. | 5 |
+| `0x80FFFFFF` | Red 255, green 255, blue 255; not drawn. | 295 |
 
 ### EndCommand
 
@@ -736,67 +737,6 @@ def read_dat(path, output=print):
 if __name__ == '__main__':
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-Selectors 9 through 11 test unwritten model bytes. Their result is not defined, and no installed material selects them.
-Material shading never interprets these words. They contain 4096.0 and 1.0 bit patterns, plus the listed fixed interior words.
-Going by the values, attributeWord is a packed BGRA face color with alpha 128. The index-only commands supply cloth-normal triangles without drawing that color.
-
-## Client functions
-
-Addresses below identify functions in the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the mesh resource for chunk type 0x2A. |
-| `0x10071EF0` | Copies the resource header and payload. |
-| `0x1002D7F0` | Prepares kind 0 or kind 1 and sets the setup latch. |
-| `0x1002D8F0` | Expands six word offsets and creates the kind-0 vertex-buffer companion. |
-| `0x10022470` | Expands the cloth offsets, including edges and sweep points. |
-| `0x10029F70` | Uses the low seven bits of nodeAndRemap to create the model node. |
-| `0x1002CB80` | Counts indices using every command’s stored length; handles material selector override. |
-| `0x1002CE20` | Reads triangles, strips, indices, and floating-point UVs into draw buffers. |
-| `0x1002D340` | Builds mirrored source vertices using packed sign selectors. |
-| `0x1002F200` | Skins single/paired vertices and applies optional bone remapping. |
-| `0x100309B0` | Transforms one single position and normal. |
-| `0x10030A40` | Combines two weighted position and normal contributions. |
-| `0x1002DC10` | Draws kind 0, reads textures/materials, and selects material groups. |
-| `0x100224D0` | Draws kind 1 using dynamic triangles and strips. |
-| `0x10023290` | Reads 12/32-byte cloth vertices and driven-prefix counts. |
-| `0x10023700` | Integrates cloth particles and relaxes both edge sets. |
-| `0x10023BD0` | Uses sweep points for cloth-edge collisions. |
-| `0x10023FF0` | Reads a 16-bit sweep-point index. |
-| `0x10024900` | Rebuilds cloth normals from all four geometry opcodes. |
-| `0x1003AF10` | Matches all 16 bytes of a texture name. |
-| `0x1002D9A0` | Walks command lengths and repacks textured records into separated index/attribute runs. |
-| `0x100732A0` | Loads a DAT on first request; reuses its registered root on later requests. |
-| `0x10073520` | Walks chunk headers and dispatches resource creation. |
-| `0x100223E0` | Encodes all eight interior pointers as word offsets. |
-| `0x1002D880` | Encodes the six common pointers before an arena move. |
-| `0x1002D8E0` | Restores common pointers after an arena move. |
-| `0x1002D860` | Reads kind and releases the kind-0 buffer companion. |
-| `0x1002D980` | Visits primary commands and any nonempty secondary stream. |
-| `0x1002DA70` | Separates triangle-list indices from attributes in memory. |
-| `0x1002DB20` | Separates strip indices from attributes in memory. |
-| `0x1002C990` | Prepares source counts, command buffers, and mirrored vertex data. |
-| `0x1002D310` | Reads the resource source-vertex pointer. |
-| `0x1002CCB0` | Sizes index and UV buffers from command counts. |
-| `0x1002F1D0` | Chooses scalar or SIMD skinning. |
-| `0x100300B0` | Selects ordinary or mirrored SIMD skinning. |
-| `0x100300C0` | Skins source positions/normals using packed matrix selectors. |
-| `0x100303B0` | Skins both ordinary and mirrored streams. |
-| `0x10023010` | Expands textured triangle corners into cloth draw vertices. |
-| `0x100230D0` | Expands textured strip corners into cloth draw vertices. |
-| `0x100231C0` | Prepares cloth staging positions for a model update. |
-| `0x100231F0` | Reads vertex counts to translate cloth staging positions. |
-| `0x100235C0` | Transforms a cloth position using one bone matrix. |
-| `0x10023620` | Combines paired cloth position contributions. |
-| `0x10024020` | Reads cloth edge indices and fixed flags during swept collision. |
-| `0x10024A70` | Accumulates normals from index-only triangle lists. |
-| `0x10024B60` | Accumulates normals from textured triangle lists. |
-| `0x10024C50` | Accumulates normals from index-only strips. |
-| `0x10024E30` | Accumulates normals from textured strips. |
 
 ## Files
 

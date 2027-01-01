@@ -10,7 +10,7 @@
 
 ## What it is
 
-This chunk holds a named scenery model: bounds, texture names, vertices, and triangle indices. [Zone layout placements](Chunk_1C.md) refer to its 16-byte name. The client prepares the model when its resource group is processed. A triangle strip reuses two previous vertices for each new triangle; the mesh kind chooses strips or separate triangle lists.
+This chunk holds a named scenery model: bounds, texture names, vertices, and triangle indices. [Zone layout placements](Chunk_1C.md) refer to its 16-byte name. The client prepares the model when its resource group is processed and registers it by name in the active zone layer. Placements can select near, medium, and far variants of that name. The model can also be drawn as an effect at an explicit position and orientation. A triangle strip reuses two previous vertices for each new triangle; the mesh kind chooses strips or separate triangle lists.
 
 ## Layout
 
@@ -70,7 +70,7 @@ The fixed header is followed by `groupCount` slots, or nine slots when version i
 
 ## Fields
 
-The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,959 parts, 27,429,698 vertices and 53,742,056 indices. Every model was read to its last byte.
+The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,959 parts, 27,429,698 vertices and 53,742,056 indices. The layout accounts for every payload byte.
 
 ### ModelHeader
 
@@ -97,8 +97,8 @@ The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `partCount` | `int32_t` | Number of sequential parts. | 1 to 35 parts |
-| 0x04 | `bounds` | `float[6]` | Saved group box. Preparation copies it, but culling uses the model box and collision uses triangles. | Same as the model box in 63,563 of 73,961 groups |
-| 0x1C | `storedLast` | `uint32_t` | Stored in the file; group preparation and drawing never interpret this word. Values range from 0 to 15531. | 0 to 15531 |
+| 0x04 | `bounds` | `float[6]` | Saved group box. Preparation copies it, but visibility tests use the transformed model box and line collision uses triangles. | Same as the model box in 63,563 of 73,961 groups |
+| 0x1C | `storedLast` | `uint32_t` | Stored in the file; the client does not use it during group preparation or drawing. | 0 to 15531 |
 
 ### ModelPart
 
@@ -155,10 +155,10 @@ Four empty models store `(2000000, -2000000)` for all three bounds pairs and hav
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Static vertex layout; triangle list. | 623 |
-| 1 | Static vertex layout; triangle strip. | 70781 |
+| 0 | Fixed vertex layout; triangle list. | 623 |
+| 1 | Fixed vertex layout; triangle strip. | 70781 |
 | 2 | Morph vertex layout; triangle list. | 966 |
-| 3 | Static vertices on the shader path; primitive count is indexCount minus 2, with initial triangle-list primitive selection. | 0 |
+| 3 | Fixed vertices on the shader path; primitive count is indexCount minus 2, with initial triangle-list primitive selection. | 0 |
 
 A kind-1 model can be promoted to kind 3 in memory when the shader path is available.
 Kind 2 adds `positionDelta * morphFraction` to each base position: fraction 0 keeps the base, and fraction 1 adds the full displacement.
@@ -191,7 +191,7 @@ Version 5 stores everything from offset 8 up to the length in `storedPrefix` scr
 1. **XOR.** Start with the table byte for `scrambleKey ^ 0xF0`. Each data byte is XORed with a rotated copy of the running value, which grows by 1, 2, 3 ... as it goes.
 2. **Swap.** Only if `swapMarker` is `0xFFFF`: the data is treated as two halves, and some 8-byte blocks trade places with the block at the same position in the other half. A second table decides which.
 
-The decoding tables and steps were checked against the retail client and files. [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0) has the same table values and a similar decoder; we have not established whether this sample used it.
+[xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0) has the same table values and a similar decoder.
 
 Save the sample as `reader.py` and run `python reader.py path/to/file.DAT`. It lists every model with its parts. Pure Python takes a while on a large zone file.
 
@@ -278,30 +278,6 @@ for tag, kind, payload in chunks(pathlib.Path(sys.argv[1]).read_bytes()):
             at += 4 + 2 * ((index_count + 1) & ~1)
             print("   ", texture.decode("ascii", "replace"), vertices, "vertices", index_count, "indices")
 ```
-
-## Not known yet
-
-Group preparation and drawing never interpret the last word. Its values range from 0 to 15531.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the dedicated zone-model resource. |
-| `0x10071EF0` | Copies the descriptor and payload. |
-| `0x10178540` | Constructs the model reference. |
-| `0x10178590` | Prepares its model node and supplies the resource/texture owner. |
-| `0x1017A9B0` | Loads the mesh into the active layer’s named-model list. |
-| `0x10171390` | Builds bounds, groups, texture references, vertex streams, and index buffers. |
-| `0x1017C6A0` | Matches a placement name and its near/medium/far variants. |
-| `0x1017BDD0` | Transforms model bounds for a placed scenery node. |
-| `0x1017E080` | Draws model parts, including vertex morph frames. |
-| `0x1017F4E0` | Projects and lights model vertices on the CPU. |
-| `0x10184B50` | Draws a model using an explicit transform. |
-| `0x10184E20` | Draws a model as an effect at an explicit transform. |
-| `0x10185460` | Draws a model in a post-pass group. |
-| `0x1016DC90` | Tests a segment against model triangles. |
-| `0x101721F0` | Builds triangle-derived tangent data for the shader path. |
 
 ## Files
 

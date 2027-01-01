@@ -41,7 +41,7 @@ If an added volume has no `FTABLEn.DAT`, the client skips that volume and still 
 If its FTABLE is present, its VTABLE must supply as many bytes as the root VTABLE.
 A missing VTABLE or a shorter read makes table loading fail.
 
-The alternate named-path mode reads separate tables supplied by startup configuration.
+The alternate named-path mode reads separate tables selected by startup configuration.
 Each entry is eight bytes: a 32-bit byte offset from the table start to a null-terminated path,
 then a second 32-bit word. A zero offset means the entry has no path.
 The client uses the first table with a nonzero offset for the requested ID.
@@ -92,7 +92,7 @@ These layouts describe what the client accepts. The installed tables above use F
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | `+0x00` | `pathOffset` | `uint32_t` | Byte offset from the named table start to a null-terminated path. | The client accepts 0 for no path, or an offset inside the table; integer byte steps. |
-| `+0x04` | `storedWord` | `uint32_t` | The second word has no established meaning. Path lookup and ID enumeration read only the first word. No alternate named-path table was found in the installed snapshot. | Unknown |
+| `+0x04` | `storedWord` | `uint32_t` | Stored second word; path lookup and file-ID enumeration use only `pathOffset`. | Unknown |
 
 For normal installed-file mode, the path is `ROM/folder/file.DAT` for volume 1, and `ROMn/folder/file.DAT` otherwise.
 The client also has a CD-ROM mode. It loads `CDTABLE.DAT` as little-endian 16-bit words,
@@ -162,14 +162,4 @@ xi-tinkerer's DAT path and ID-mapping code, Ashita's `dats.lua` FTABLE/VTABLE lo
 
 ## Not known yet
 
-The second word has no established meaning. Path lookup and ID enumeration read only the first word. No alternate named-path table was found in the installed snapshot.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x101C4AC0` | Loads the root tables and merges additional volume tables. |
-| `0x101C4FC0` | Loads the CD-ROM file-number table from `CDTABLE.DAT`. |
-| `0x101C5150` | Turns a file ID into an installed-file path, CD-ROM path, or named-table path. |
-| `0x101C0940` | Resolves a file ID and reads a requested byte range. |
-| `0x101C5A60` | Loads a named-path table and sets its file-ID limit. |
+- What does `storedWord` in a named-path entry mean?

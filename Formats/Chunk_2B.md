@@ -54,14 +54,14 @@ The files contain 125,094 chunks in 16,090 physical DAT files. File-ID aliases o
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `version` | `uint8_t` | Format version; 0 is the defined motion layout. | `0` (125,094); nonzero versions only trigger a diagnostic. |
-| 0x01 | `initialized` | `uint8_t` | Runtime preparation latch; the client sets it to 1 after fixups. | `0` (125,094) |
+| 0x01 | `initialized` | `uint8_t` | Preparation latch; the client sets it to 1 after updating the loaded data. | `0` (125,094) |
 | 0x02 | `boneCount` | `int16_t` | Number of motion-bone records. | 1 to 120 records; integer step 1. |
 | 0x04 | `keyCount` | `int16_t` | Keys per animated scalar channel, before preparation. | 1 to 501 key positions; integer step 1. |
-| 0x06 | `phaseRate` | `float` | Playback phase multiplier. | 0.01 to 66 unitless. |
+| 0x06 | `phaseRate` | `float` | Playback phase multiplier; phase is the position between animation keys. | 0.01 to 66 unitless. |
 
 ### keyCount and phaseRate
 
-On preparation, the client subtracts one from a nonzero `keyCount` and uses the result as the phase limit. Keep the disk count when reading key arrays. Normal phase advancement is `frameStep * phaseRate * 0.5 * queueSpeed`. A phase limit of 2 with `phaseRate == 1` advances exactly one key position per update. The samplers interpolate the current key and its successor.
+On preparation, the client subtracts one from a nonzero `keyCount` and uses the result as the phase limit. Keep the disk count when reading key arrays. Normal phase advancement is `frameStep * phaseRate * 0.5 * queueSpeed`. A phase limit of 2 with `phaseRate == 1` advances exactly one key position per update. The samplers interpolate the current key and its successor. Motion scheduling uses the prepared phase limit divided by `phaseRate` as its duration ratio. A newly queued motion can synchronize with the preceding motion using its phase limit and rate.
 
 ### Preparation changes
 
@@ -149,27 +149,6 @@ def read_dat(path, output=print):
 if __name__ == "__main__":
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource selected by the chunk type. |
-| `0x10071EF0` | Copies the shared chunk header and payload into resource storage. |
-| `0x10019730` | Reads version, counts, channels, constants, and keys while preparing the loaded motion. |
-| `0x10019A50` | Walks motion-bone records and dispatches replacement or blend sampling. |
-| `0x10019B30` | Reads channels, constants, and neighboring keys to replace one bone pose. |
-| `0x10019EE0` | Reads the same data and blends one bone pose into an existing pose. |
-| `0x1001A2B0` | Displays version, bone count, phase limit, and phase rate. |
-| `0x1001A8E0` | Reads the prepared phase limit and rate while advancing playback. |
-| `0x1001AC50` | Finds a named type-0x2B resource for a motion queue. |
-| `0x1001AD00` | Reads phase limits and rates to synchronize a new motion with the queue tail. |
-| `0x1005E750` | Returns prepared phase limit divided by phase rate. |
-| `0x100580B0` | Reads motion phase limit and duration ratio for scheduler-driven playback. |
 
 ## Files
 

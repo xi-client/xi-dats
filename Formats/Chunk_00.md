@@ -32,6 +32,9 @@ Every end record has tag bytes `65 6E 64 00` (`end` followed by NUL), packed typ
 The word means type `0x00` and one 16-byte unit, including the header.
 The client closes groups by type, independently of their tags.
 
+Searches use the matching end handle to skip a group already visited.
+The client finishes its loaded tree at the first matching root end; later end records are outside that tree.
+
 ## Reading it
 
 1. Read the shared header and extract the type and total byte length.
@@ -59,19 +62,6 @@ while offset < len(data):
     offset += size
 ```
 
-## Not known yet
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource class selected by the header type. |
-| `0x10071EF0` | Copies the descriptor and payload into the resource object. |
-| `0x10073520` | Builds a resource tree and records each group end. |
-| `0x10073840` | Links streamed records and records each group end. |
-| `0x100723B0` | Uses a group end handle to skip a previously searched group. |
-| `0x10072700` | Uses a group end handle to skip a previously searched group. |
-| `0x100744C0` | Closes the current query nesting level at an end record. |
 
 ## Files
 

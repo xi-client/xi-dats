@@ -86,7 +86,7 @@ For example, `1 = 0x00000001`: prepend “Main hand:”.
 | 0x0A | `operand` | `int16_t` | Candidate mask, nested opcode, or item-help message ID, selected by `opcode`. | 97 stored values from 0 to 4096; masks, nested opcodes and weapon-skill labels below. |
 | 0x0C | `rankValues` | `int16_t[32]` | Display value selected by rank 0 through 31. Zero displays a separator line (item-help message 1023). | −25 to 500, integer step; 148 distinct values; units depend on the attribute |
 
-The client accepts ordinary signed opcodes below 2048 as [item-help label IDs](DMsg.md). They display the selected rank value; `operand` is not used. For example, 18 displays Accuracy and 41 displays Damage taken as a percentage. Opcode 353 multiplies its value by ten. A selected rank value of 0 displays the separator message 1023 instead of expanding the opcode.
+The client accepts ordinary signed opcodes below 2048 as [item-help label IDs](DMsg.md). They display the selected rank value; `operand` is not used. A label ID outside the installed text table displays no text. For example, 18 displays Accuracy and 41 displays Damage taken as a percentage. Opcode 353 multiplies its value by ten. A selected rank value of 0 displays the separator message 1023 instead of expanding the opcode.
 
 **Ordinary opcodes in the files**
 
@@ -401,31 +401,6 @@ while at < len(data):
     at += size
 ```
 
-## Not known yet
-
-Stored in the file; the client never reads the eight-byte augment-definition prefix. The 1,996 definitions contain 222 different prefixes.
-An ordinary augment opcode is a localized item-help text row number. A row outside the installed table displays no text. It does not select an undocumented extra property.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x100730C0` | Loads a requested resource file. |
-| `0x10073520` | Creates and links chunks into a resource tree. |
-| `0x10071360` | Creates base resource objects for type 0x04. |
-| `0x10071EF0` | Copies the descriptor and payload. |
-| `0x10074400` | Starts a resource type-and-name query. |
-| `0x10074470` | Matches the requested type and name. |
-| `0x100744C0` | Advances the resource query. |
-| `0x10168890` | Finds the three named tables and retains their payload pointers at boot. |
-| `0x10101590` | Returns the augment table pointer. |
-| `0x101015A0` | Reads rank amounts, detail indices, and display flags. |
-| `0x101016B0` | Expands definitions into item-help messages and values. |
-| `0x10101B90` | Reads operand mask bits and the selected rank value. |
-| `0x1013C770` | Uses copied detail flag bit 0 to prepend item-help message 1312. |
-| `0x10143E30` | Reads species and variants in menu order and filters unavailable entries. |
-| `0x1022CFF0` | Reads a skill-table word for spell targeting-area scaling. |
-| `0x1009AFB0` | Converts the skill adjustment to a displayed radius. |
 
 ## Files
 

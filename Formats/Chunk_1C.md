@@ -10,7 +10,7 @@
 
 ## What it is
 
-This chunk places [scenery models](Chunk_2E.md) and supplies the terrain collision used for movement and ground tests. It also groups visible objects and assigns their [lighting environments](Chunk_2F.md). The client prepares it with its [zone resource](ZoneData.md). A quadtree divides space into four children per node, allowing whole groups of scenery to be skipped outside the view.
+This chunk places [scenery models](Chunk_2E.md) and provides the terrain collision used for movement and ground tests. It also groups visible objects and assigns their [lighting environments](Chunk_2F.md). The client prepares it with its [zone resource](ZoneData.md). A quadtree divides space into four children per node, allowing whole groups of scenery to be skipped outside the view.
 
 ## Layout
 
@@ -132,6 +132,10 @@ In version 27 everything after the first 8 bytes is scrambled; see [Unscrambling
 
 Each collision mesh stores its header, vertices, normals, then triangles. Vertex count is `(normalsOffset - verticesOffset) / 12`; normal count is `(trianglesOffset - normalsOffset) / 12`. The next mesh begins at `trianglesOffset + 8 * triangleCount`. The instance array has 192-byte records from version 26 onward; versions 23 and 24 store 112-byte records. A cell is its four-byte header, `header & 0x7FF` pairs, then a four-byte trailing link. The next cell begins after that link. The cell-head table has `(X1 * X2 / 4) * (Z1 * Z2 / 4)` four-byte entries, indexed as `z * (X1 * X2 / 4) + x`. Each head is zero or a payload-relative cell offset; stored trailing links are zero.
 
+Going by the values, versions 23 and 24 store 112-byte collision instances: a 4x4 transform at +0x00, a 3x3 normal matrix at +0x40, a flag-like word at +0x64, an optional counted placement-index-list offset at +0x68, and four zero bytes at +0x6C. The normal matrix is either row-normalized from the transform or all zero. The current client steps through legacy instances in 128-byte strides.
+
+Going by the values, the 2,632 version-26 bytes outside the described records comprise 2,456 zero bytes between blocks, 112 bytes of eight-byte stamps, and 64 final zero alignment bytes. The gaps are 8 bytes after each of 279 tree nodes, 12 bytes before each tree block, and 4 bytes before each collision-mesh block. Each of the fourteen tails starts with `tshimono` or `nako\0\1\0\1`; eight tails have eight additional zero bytes. Preserve these gaps and tails.
+
 ## Fields
 
 The numbers cover all 667 layouts in 647 DAT files, after unscrambling: 1,128,251 placements, 495,497 tree nodes, 1,247,477 collision meshes, 17,340,197 triangles, 5,707,006 collision cells. Values for collision instances cover the 1,079,584 records of versions 26 and 27. One very old test layout (version 9, `ROM/0/116.DAT`, which no file ID points to) has a damaged group list.
@@ -149,9 +153,9 @@ The numbers cover all 667 layouts in 647 DAT files, after unscrambling: 1,128,25
 | 0x10 | `elementLayout` | `uint32_t` | Version at least 21: root TreeNode offset in payload bytes; earlier: number of groups. | Version 21 and up: 148 to 1691196 bytes, multiples of 4. Older versions: 0, 1, 2 or 67 groups |
 | 0x14 | `groupsOffset` | `uint32_t` | Payload-relative group stream offset, immediately after placements. | 116 to 1555632 bytes, multiples of 4 |
 | 0x18 | `lightsOffset` | `uint32_t` | Payload-relative offset of 256 LightEntry records; 0 means absent. | 920 to 2127568 bytes, multiples of 4 |
-| 0x1C | `layerCode` | `uint8_t` | Runtime layer type minus one; 0 builds the collision grid; 2 selects an animated-path layer. | Layer-code table below. |
+| 0x1C | `layerCode` | `uint8_t` | Layer type used by the loaded zone, minus one; 0 builds the collision grid; 2 selects an animated-path layer. | Layer-code table below. |
 | 0x1D | `searchFlags` | `uint8_t` | Collision search options; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; for example, `12 = 0x04 + 0x08` enables both wider searches. |
-| 0x1E | `padding` | `uint8_t[2]` | Two zero bytes; purpose unknown. | Always 0 |
+| 0x1E | `padding` | `uint8_t[2]` | Stored bytes; keep both zero. | Always 0 |
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -181,11 +185,11 @@ Collision searchFlags
 
 | Bit | Mask | Meaning | Layouts with it set |
 |---|---|---|---|
-| 0 | 0x01 | Stored, without an effect on searches. | Copied to collision-search state +0x34138; purpose unknown. |
+| 0 | 0x01 | Copied to collision-search state +0x34138; the client does not use it for searches. | — |
 | 2 | 0x04 | Search a wider area in collision checks. | 3 |
 | 3 | 0x08 | Search a wider area in line checks. | 2 |
-| 4 | 0x10 | Stored, without an effect on searches. | Copied to collision-search state +0x3413B; purpose unknown. |
-| 1, 5..7 | 0xE2 | Never set, not used by the client. | Purpose unknown; clear in surveyed layouts. |
+| 4 | 0x10 | Copied to collision-search state +0x3413B; the client does not use it for searches. | — |
+| 1, 5..7 | 0xE2 | Never set, not used by the client. | 0 |
 
 ### Placement
 
@@ -199,23 +203,23 @@ Collision searchFlags
 | 0x38 | `innerLod` | `float` | Inner level-of-detail distance, in scene units; squared at load. | 0 to 1210 scene units; 10 is the most common |
 | 0x3C | `outerLod` | `float` | Outer level-of-detail distance candidate, in scene units; max(innerLod, outerLod) is squared at load. | 0 to 1200 scene units |
 | 0x40 | `cull` | `float` | Cull distance in scene units before zone scaling; squared at load and used when placement flag bit 0 is set. | 0 to 1120 scene units |
-| 0x44 | `storedHead` | `uint8_t` | Copied to placement node +0x09; purpose unknown. | 0 to 255; 0 in 1,045,804 |
-| 0x45 | `storedMiddle` | `uint8_t` | Copied to placement node +0x0A; purpose unknown. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
+| 0x44 | `storedHead` | `uint8_t` | Copied to the loaded placement at +0x09; the client does not use it. | 0 to 255; 0 in 1,045,804 |
+| 0x45 | `storedMiddle` | `uint8_t` | Copied to the loaded placement at +0x0A; the client does not use it. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
 | 0x46 | `flags` | `uint8_t` | Placement draw options; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `7 = 0x01 + 0x02 + 0x04`. |
-| 0x47 | `storedTail` | `uint8_t` | Copied to placement node +0x0D; purpose unknown. | 0 (193,671)<br>1 (934,581) |
+| 0x47 | `storedTail` | `uint8_t` | Copied to the loaded placement at +0x0D; the client does not use it. | 0 (193,671)<br>1 (934,581) |
 | 0x48 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
 | 0x4C | `areaKey` | `char[4]` | Four-letter key of the [lighting and weather area](Chunk_2F.md) that lights this object; none = the zone's normal one. | none (928,884), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
 | 0x50 | `recordKey` | `uint32_t` | Placement key compared with the current submap and used by keyed lookup. | 0 to 999; 0 = none |
-| 0x54 | `lightIndices` | `uint32_t[4]` | Four 1-based indices into the layout’s LightEntry array; 0 means no light. | Light 1: 0 to 251<br>Light 2: 0 to 8738<br>Light 3: 0 to 8738<br>Light 4: 0 to 8738<br>Versions below 18 force all four runtime indices to zero, regardless of these file words |
+| 0x54 | `lightIndices` | `uint32_t[4]` | Four 1-based indices into the layout’s LightEntry array; 0 means no light. | Light 1: 0 to 251<br>Light 2: 0 to 8738<br>Light 3: 0 to 8738<br>Light 4: 0 to 8738<br>Versions below 18 force all four loaded indices to zero, regardless of these file words |
 
 Placement flags and names
 
 | Bit | Mask | Meaning | Placements with it set |
 |---|---|---|---|
 | 0 | 0x01 | Use the placement’s distance factor in the cull test. | 746,697 |
-| 1 | 0x02 | No effect in the placement setup path. | Purpose unknown; placement setup extracts bits 0 and 2 only. |
+| 1 | 0x02 | No effect; placement setup uses bits 0 and 2 only. | — |
 | 2 | 0x04 | Queue this placement for deferred drawing. | 400 |
-| 3..7 | 0xF8 | Never set, not used by the client. | Purpose unknown; placement setup extracts bits 0 and 2 only. |
+| 3..7 | 0xF8 | Never set, not used by the client; placement setup uses bits 0 and 2 only. | 0 |
 
 Level of detail (LOD) chooses a near, medium, or far model according to camera distance. A final nonblank `h`, `m`, or `l` in a name selects its variant family. The client tries the original name, then the medium, high, and low variants. A leading underscore enables alpha testing. A leading `#` selects clamp texture addressing without alpha testing. Other names use wrap addressing without alpha testing. Group keys whose first byte is `_` or `@` collect up to four drawable members per post-pass group.
 
@@ -258,7 +262,7 @@ Level of detail (LOD) chooses a near, medium, or far model according to camera d
 |---|---|---|---|---|
 | 0x00 | `key` | `char[4]` | Four-letter name of a light in the zone; zero = empty slot. | 7,742 different keys; four zero bytes = none |
 | 0x04 | `runtimeSlot` | `uint32_t` | Replaced by the claimed light-pool entry pointer during loading. | Always 0 in the files |
-| 0x08 | `carried` | `uint8_t[68]` | 68 opaque bytes carried inside each 76-byte record; purpose unknown. | Always 0 |
+| 0x08 | `carried` | `uint8_t[68]` | Stored bytes within the 76-byte light record; the client uses the key and claimed light pointer, and does not use these bytes. | Always 0 |
 
 ### CollisionSection
 
@@ -304,14 +308,14 @@ All masked triangle indices address their corresponding vertex or normal arrays.
 | Material | Meaning | Triangles |
 |---|---|---|
 | 0 | No special footsteps. | 2,995,191 |
-| 1 | Own footstep sound and effect. | 836,376 |
-| 2 | Own footstep sound and effect. | 747,097 |
-| 3 | Own footstep sound and effect, and footprints. | 153,605 |
-| 4 | Own footstep sound and effect, and footprints. | 299,647 |
-| 5 | Own footstep sound and effect. | 9,221,606 |
-| 6 | Own footstep sound and effect. | 765,990 |
-| 7 | Own footstep sound and effect. | 2,024,637 |
-| 8 | Own footstep sound and effect, and footprints. | 35,929 |
+| 1 | Select ground sound/effect key character `1`. | 836,376 |
+| 2 | Select ground sound/effect key character `2`. | 747,097 |
+| 3 | Select ground sound/effect key character `3`, and footprints. | 153,605 |
+| 4 | Select ground sound/effect key character `4`, and footprints. | 299,647 |
+| 5 | Select ground sound/effect key character `5`. | 9,221,606 |
+| 6 | Select ground sound/effect key character `6`. | 765,990 |
+| 7 | Select ground sound/effect key character `7`. | 2,024,637 |
+| 8 | Select ground sound/effect key character `8`, and footprints. | 35,929 |
 | 9 | Water: footsteps, footprints off, water effects. | 260,119 |
 | 10 | Select ground sound/effect key character `:`; no footprints or water-entry effect. | 0 |
 | 11 | Select ground sound/effect key character `;`; no footprints or water-entry effect. | 0 |
@@ -392,7 +396,11 @@ The grid is centered on world X=0, Z=0. Each cell is four scene units wide. Worl
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `offset` | `uint32_t` | Cell-head offset into the payload; the trailing cell link becomes a runtime chain pointer. | 0 after every cell. In the grid, 0 = empty, otherwise the start of a cell |
+| 0x00 | `offset` | `uint32_t` | Cell-head offset into the payload; the trailing cell link becomes a chain pointer while the game runs. | 0 after every cell. In the grid, 0 = empty, otherwise the start of a cell |
+
+The client skips ordinary preparation for a layout named `fune`.
+It adds collision nodes when an additional layer loads and removes those nodes when that layer is released.
+Visible placements use their lights and model state in the main draw and fog passes; the client projects their positions to the screen.
 
 ## Reading it
 
@@ -482,52 +490,10 @@ for tag, kind, payload in chunks(pathlib.Path(sys.argv[1]).read_bytes()):
     print("   ", mesh_count, "collision meshes,", triangles, "triangles")
 ```
 
+
 ## Not known yet
 
-Going by the values, versions 23 and 24 use 112-byte collision instances: a 4x4 transform at +0x00, a 3x3 normal matrix at +0x40, flag-like word at +0x64, optional counted placement-index-list offset at +0x68, and four zero bytes at +0x6C. The normal matrix is either row-normalized from the transform or all zero. The current client selects a 128-byte legacy stride, so its handling of these old files remains unresolved.
-
-Going by the values, the 2,632 version-26 bytes comprise 2,456 zero bytes between typed blocks, 112 bytes of eight-byte exporter stamps, and 64 final zero alignment bytes. The gaps are 8 bytes after each of 279 tree nodes, 12 bytes before each tree block, and 4 bytes before each collision-mesh block. Each of the fourteen tails starts with `tshimono` or `nako\0\1\0\1`; eight tails have eight additional zero bytes.
-
-- Terrain names for material values other than water; numeric footstep dispatch alone does not establish those names.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the dedicated zone-layout resource. |
-| `0x10071EF0` | Copies the serialized payload. |
-| `0x10178620` | Constructs the resource. |
-| `0x10178670` | Prepares layouts except resources named fune. |
-| `0x1017AAF0` | Builds placements, transforms, groups, the visibility tree, lights, and collision state. |
-| `0x1017C640` | Finds the model set named by one placement. |
-| `0x1017C6A0` | Resolves near/medium/far model variants and name-based alpha modes. |
-| `0x1017C5F0` | Resolves counted placement-index lists. |
-| `0x1017DEE0` | Turns tree offsets and placement indices into runtime references. |
-| `0x1017DF70` | Culls tree bounds and draws or queues visible placements. |
-| `0x10183270` | Tests the eight bounding corners against the view. |
-| `0x1017BD90` | Claims light-pool entries from the 256-entry table. |
-| `0x10179DE0` | Finds or allocates a light-pool slot for a key. |
-| `0x1017BD50` | Releases claimed layout-light references. |
-| `0x1017C010` | Builds post-pass groups from placement group keys. |
-| `0x10188240` | Collects environment-area keys from placements. |
-| `0x10188370` | Connects placements to their lighting/fog area objects. |
-| `0x1017BCA0` | Finds a placement by its record key. |
-| `0x1017BCF0` | Sets placement draw states using group and submap keys. |
-| `0x1017CBD0` | Walks visible scenery for the main zone draw pass. |
-| `0x1017E080` | Draws a visible placement and reads its lights and model state. |
-| `0x1017F4E0` | Applies LOD distance, culling, area lighting, and CPU projection. |
-| `0x10185460` | Draws one placement in a fog post-pass. |
-| `0x10169610` | Builds the first terrain collision grid and relocates collision structures. |
-| `0x101692A0` | Relocates and inserts collision nodes from an additional layer. |
-| `0x10169060` | Removes a layer’s collision nodes from the grid. |
-| `0x1016C890` | Reads instances, triangle indices, normals, and material/surface flags during terrain intersection. |
-| `0x1016EC40` | Builds transformed collision candidates for terrain traces. |
-| `0x1016E310` | Builds collision candidates for an alternate terrain trace. |
-| `0x10169B30` | Draws collision-grid debug geometry; no caller. |
-| `0x10182890` | Reads the five-bit map cell ID at a world position. |
-| `0x101F8D10` | Uses that ID to find map grid coordinates. |
-| `0x101F95D0` | Filters party markers by that map cell ID. |
-| `0x100D4CB0` | Uses terrain materials for footsteps, footprint markers, and water effects. |
+- Which terrain surface names correspond to materials other than water?
 
 ## Files
 

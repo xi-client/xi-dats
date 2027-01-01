@@ -100,24 +100,6 @@ while pos < len(data):
     pos += size
 ```
 
-## Not known yet
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x101D47E0` | Loads file 32922 and retains its type-0x59 resource. |
-| `0x101D48A0` | Maps the furnishing item number to a record. |
-| `0x101CEA70` | Reads model number, footprint, and height during construction. |
-| `0x101D01B0` | Returns the X footprint after facing rotation. |
-| `0x101D0200` | Returns the Z footprint after facing rotation. |
-| `0x101D0290` | Returns support height. |
-| `0x101D02A0` | Tests hanging flag bit 0. |
-| `0x101D02B0` | Tests support flag bit 1. |
-| `0x101D02C0` | Tests raised-placement flag bit 2. |
-| `0x101D02D0` | Tests inventory-model flag bit 3. |
-| `0x101CE4C0` | Maps model numbers to resource ids. |
-
 ## Files
 
 <!-- xidats:generated:begin files -->

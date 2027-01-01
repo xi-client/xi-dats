@@ -10,7 +10,7 @@
 
 ## What it is
 
-The main table supplies ability icons, costs, recast groups, and targeting rules. The client decodes its 2,816 records during boot. Ability menus and target selection read the decoded table. A second file holds 1,024 records with English names in a different layout; keep its values separate. Ability names used by the main table also work with [menu text tables](MenuTable.md).
+The main table stores ability icons, costs, recast groups, and targeting rules. The client decodes its 2,816 records from DAT 81 during boot. Ability menus and target selection read the decoded table. A second file holds 1,024 records with English names in a different layout; keep its values separate. Current displayed names and help come from separate localized [menu text tables](MenuTable.md), indexed by ability ID. The client does not use the older name table for the ability menu.
 
 ## Layout
 
@@ -70,7 +70,7 @@ Ability values cover all 2,816 main-table records. Name values cover all 1,024 n
 | +0x03 | fallbackIconId | uint8_t | Icon used when the configured icon mode selects the fallback | Value meanings and record counts below. |
 | +0x04 | listIconId | uint16_t | Icon selector; below 1000 uses image set 5, otherwise image set 6 at id minus 1000 | 18 to 1085; 314 distinct values; the client accepts 65535 to select the fallback icon |
 | +0x06 | manaCost | uint16_t | MP cost, or required charge count for categories 9, 15, and 18 | 0 to 248; 70 distinct values |
-| +0x08 | sharedTimerId | uint16_t | Shared recast-timer slot | 0 to 900; 238 distinct values |
+| +0x08 | sharedTimerId | uint16_t | Shared recast-timer slot; abilities with the same slot share a countdown and charge count | 0 to 900; 238 distinct values |
 | +0x0A | validTargets | uint16_t | Target-selection bit mask | Bit flags: each number is the sum of the masks of the bits that are on. See validTargets bits below. |
 | +0x0C | tpCost | uint16_t | Minimum TP in displayed TP units: 1000 is one weapon-skill threshold. 0 needs no TP; 9999 and 65535 are literal requirements, with no sentinel shortcut. | 29 values: 0, 100, 200, 250, 300, 350, 400, 450, 500, 600, 650, 700, 750, 800, 1000, 1200, 1250, 1300, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2500, 3000, 9999, 65535; 65535 occurs in the files |
 | +0x0E | menuCategoryId | uint8_t | Nonzero opens this ability submenu | Value meanings and record counts below. |
@@ -135,11 +135,12 @@ Charge counts use the matching main or support job level. Categories 9 and 15 us
 For category 18, the recast display tests Beastmaster as main job or Scholar as support job.
 The ability-menu usability check instead tests Beastmaster as support job.
 The category-15 formula uses integer division that truncates toward zero.
+The client finds a learned ability in the charge group to calculate its available charges.
 The base period covers all charges before timer adjustments; divide the adjusted period by the charge count for one charge.
 
 ### fallbackIconId
 
-Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). The examples identify records that use each shape.
+Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). Several abilities can use the same icon; these numbers do not identify abilities. The examples identify records that use each shape.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -157,7 +158,7 @@ Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md
 | `43` | Image-set 5 shape; used by Ukko's Fury | 52 |
 | `44` | Image-set 5 shape; used by Shoulder Tackle | 45 |
 | `45` | Image-set 5 shape; used by Wasp Sting | 64 |
-| `46` | Image-set 5 shape; used by . | 2,162 |
+| `46` | Image-set 5 shape; used by records whose name is `.` | 2,162 |
 | `47` | Image-set 5 shape; used by Energy Steal | 109 |
 | `48` | Image-set 5 shape; used by Fire Shot | 1 |
 | `49` | Image-set 5 shape; used by Ice Shot | 1 |
@@ -393,6 +394,8 @@ The client tests this word only for `targetRuleKind = 43` and `targetRuleSubtype
 
 ### Range selectors
 
+Pet blood pacts use two distance rules: one from the selected ability for the pet, and one from a paired ability for the player. Other abilities use the selected record’s range.
+
 | Value | Meaning | Records |
 |---|---|---|
 | `0` | 0 distance units | 1,242 |
@@ -474,7 +477,7 @@ An older copy of the ability table, with English names in it. 469 of its records
 
 **AbilityNameRecord.fallbackIconId**
 
-Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). The examples identify records that use each shape.
+Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). Several abilities can use the same icon; these numbers do not identify abilities. The examples identify records that use each shape.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -492,7 +495,7 @@ Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md
 | `43` | Image-set 5 shape; used by Invincible | 10 |
 | `44` | Image-set 5 shape; used by Hundred Fists | 23 |
 | `45` | Image-set 5 shape; used by Manafont | 7 |
-| `46` | Image-set 5 shape; used by . | 618 |
+| `46` | Image-set 5 shape; used by records whose name is `.` | 618 |
 | `47` | Image-set 5 shape; used by Blood Weapon | 17 |
 | `48` | Image-set 5 shape; used by Fire Shot | 1 |
 | `49` | Image-set 5 shape; used by Ice Shot | 1 |
@@ -503,7 +506,7 @@ Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md
 | `54` | Image-set 5 shape; used by Light Shot | 1 |
 | `55` | Image-set 5 shape; used by Dark Shot | 1 |
 | `65` | Image-set 5 shape; used by Fighter's Roll | 18 |
-| `66` | Image-set 5 shape; used by . | 7 |
+| `66` | Image-set 5 shape; used by records whose name is `.` | 7 |
 
 **AbilityNameRecord.validTargets**
 
@@ -560,51 +563,6 @@ while at < len(data):
 ```
 
 The boot decoder applies the parameter rule. The name variant needs the separate rule above to recover text.
-
-## Not known yet
-
-The 1,024-row name variant is a legacy table. Current boot reads the 2,816-row ability table in DAT 81, while localized name and help files supply displayed text.
-Icon numbers are image-set shape indices, not an ability-name enum. Timer slots group abilities sharing a recast countdown. Target rules select equipment checks and player, pet, or selected targets; their behavior defines the values.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource object for this chunk type. |
-| `0x10071EF0` | Copies the complete chunk into the resource. |
-| `0x100732A0` | Loads the DAT resource bytes. |
-| `0x10073520` | Walks the resource chunk chain. |
-| `0x10074400` | Starts the category query used to find the ability table. |
-| `0x10168890` | Finds category 83 and decodes 2,816 records at boot. |
-| `0x1021FF80` | Applies the parameter-record byte rotation. |
-| `0x10224320` | Finds the learned member of a charge group. |
-| `0x102243A0` | Computes charge counts and charge periods from category. |
-| `0x10224530` | Finds a named ability and returns its identifier. |
-| `0x102247E0` | Lists learned abilities with MP costs. |
-| `0x10224AF0` | Installs range rules, including paired pet abilities. |
-| `0x10224BC0` | Builds target-display rules and TP adjustments. |
-| `0x10224DF0` | Interpolates the three TP points. |
-| `0x102258B0` | Opens an ability submenu or starts target selection. |
-| `0x10225D50` | Copies required TP into the ability subwindow. |
-| `0x10226190` | Draws an ability icon using both icon fields. |
-| `0x10226280` | Checks MP, TP, level, and menu category for usability. |
-| `0x10226830` | Reads sharedTimerId for recast time. |
-| `0x10226930` | Computes available charges from the adjusted recharge period. |
-| `0x10226930` | Reads sharedTimerId for charge count. |
-| `0x101F6280` | Draws an ability list row using both icon fields. |
-| `0x1022EA80` | Resolves cursor target type to a player, pet, or input target. |
-| `0x1008F5F0` | Uses display state to choose target-area highlights. |
-| `0x1022EC20` | Resolves display state from cursor class and pet mode. |
-| `0x1022E9A0` | Converts target modes to single-target or area-display outputs. |
-| `0x10222450` | Resolves fallback and preferred icon indices to image-set shapes. |
-| `0x1009AFB0` | Converts the TP adjustment to a displayed radius. |
-| `0x10224750` | Finds a learned ability by category and ordinal. |
-| `0x10224950` | Resolves weapon-skill and pet-command names to identifiers. |
-| `0x10224E70` | Installs weapon-skill range and target-query rules. |
-| `0x10224EF0` | Reads weapon-skill area range, target mode, and cursor target type. |
-| `0x102255D0` | Builds the ability list by category and required level. |
-| `0x102257C0` | Rebuilds ability rows after learned-order changes. |
-| `0x10225870` | Returns a record using an explicit or selected ability identifier. |
 
 ## Files
 

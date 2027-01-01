@@ -12,7 +12,7 @@
 
 Spell records drive the magic menu, MP checks, cast bars, recast timers, icons, and targeting.
 File 81 supplies the 1,024-record table decoded during boot.
-File 83 contains a separate 768-record table with shorter records and embedded English names.
+File 83 contains an older, separate 768-record table with shorter records and embedded English names. The client uses localized text files for current spell names and does not load this shorter table for the magic menu.
 These are sections of [menu tables](MenuTable.md); [ability records](Chunk_53.md) use the same byte rotation.
 
 ## Layout
@@ -87,7 +87,7 @@ the second covers all 768 short records. Array value counts count array elements
 | `+0x06` | `targetInfo` | `uint16_t` | Target-selection mask. | Bit flags: each number is the sum of the masks of the bits that are on. See targetInfo bits below. |
 | `+0x08` | `skill` | `uint16_t` | Going by the values, the magic skill associated with the spell. | Values below. |
 | `+0x0A` | `magicPointCost` | `uint16_t` | Base MP cost. | 0 to 666 MP; 221 distinct values |
-| `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout in thirds of a second; 0 means zero duration. Example: 12 = 4 seconds. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
+| `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout in thirds of a second; 0 means zero duration. Example: 12 = 4 seconds. A nominal quarter-second cast duration reaches 75% of the bar; an action-completion message can close the bar earlier. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
 | `+0x0D` | `recastTime` | `uint8_t` | Recast duration in quarter seconds; 0 means zero duration. Example: 240 = 60 seconds. | 0 to 240 integer duration units; 86 distinct values |
 | `+0x0E` | `useLevel` | `uint16_t[24]` | Job requirement words indexed by job id; main job can use job points when its jobPointMask bit is set. | 1 to 65,535 level or job points; 65535 is unavailable; 102 distinct values |
 | `+0x3E` | `sortIndex` | `uint16_t` | Order in the spell list. | 0 to 973; 952 distinct values |
@@ -347,7 +347,7 @@ Before casting, the client can expand mask 1 to mask 5 for category 5 with statu
 | 3 | `0x8` | Scholar requires status 377; the normal spell list requires Scholar as main job. | 2 |
 | 4 | `0x10` | Main-job check requires Monstrosity job 23 or status 79. | 1 |
 | 5 | `0x20` | Requires Geomancer main job; enables the separate area-radius display for category 7. | 30 |
-| 6 | `0x40` | Going by the values, marks the `-ra` elemental spells, such as Fira and Thundara II. | 18 |
+| 6 | `0x40` | Going by the values, marks the `-ra` elemental spells, such as Fira and Thundara II. It does not add a client-side requirement. | 18 |
 | 7 | `0x80` | Going by the values, marks Death and Full Cure. It does not add a client-side requirement. | 2 |
 
 For example, `6 = 0x2 + 0x4`: the requirements of each set bit apply together.
@@ -704,51 +704,6 @@ for path in ("ROM/118/114.DAT", "ROM/118/116.DAT"):
             print(path, len(rows), unpack_from("<H", rows[1])[0])
         pos += size
 ```
-
-## Not known yet
-
-File 83 is a legacy short-record table. Boot reads file 81 and decodes 1,024 100-byte spell records; current spell names come from localized text files. No current loading path for the short table is identified.
-Going by the values, bit 6 marks the -ra elemental spells. Bit 7 marks Death and Full Cure. Neither adds a client-side requirement.
-
-The bar lasts stored castTime divided by 3 seconds. A nominal quarter-second cast time reaches 75% of that bar. Action-completion messages can close it earlier.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10168890` | Selects the long table and decodes 1,024 records. |
-| `0x1021FF80` | Rotates each record using selector bytes 2, 11, and 12. |
-| `0x1022CA40` | Reads spell id and recast duration to update the timer. |
-| `0x1022CAE0` | Reads cast duration for the cast bar. |
-| `0x1022CB40` | Walks all 1,024 records and scans 24 requirement words. |
-| `0x1022CEE0` | Checks level or spent job points using the job mask. |
-| `0x1022CF60` | Reads the distance index. |
-| `0x1022CFF0` | Reads category, area, cursor, requirement, and charge fields for targeting. |
-| `0x1022D780` | Builds spell-list order from category and sortIndex. |
-| `0x1022DAB0` | Filters the spell list by category and availability. |
-| `0x1022DE80` | Returns the indexed spell record. |
-| `0x1022DEB0` | Reads targetInfo before starting target selection. |
-| `0x1022E570` | Selects preferred or fallback icon. |
-| `0x10222450` | Resolves icon type and index. |
-| `0x1022E640` | Checks MP cost and spell availability. |
-| `0x1015A830` | Translates targetInfo bits to required and excluded target masks. |
-| `0x10102520` | Expands a self-only target mask for selected status effects. |
-| `0x10102330` | Applies job, level, requirement-flag, and job-point rules. |
-| `0x10102290` | Converts status effects to the flags used by job checks. |
-| `0x10102140` | Uses requirement bits 0 and 1 in MP-cost adjustments. |
-| `0x10101F40` | Collects active status effects for MP-cost adjustments. |
-| `0x1022EA80` | Resolves the cursor class to an input, self, or pet target. |
-| `0x1008F5F0` | Uses display state to choose target-area highlights. |
-| `0x1022EC20` | Converts cursor class and pet mode to display state. |
-| `0x1022E9A0` | Converts target modes to single-target or area-display outputs. |
-| `0x101E0DF0` | Reads spell icons while rebuilding blue-magic list rows. |
-| `0x101E1420` | Reads blue-magic job requirement word. |
-| `0x101E14F0` | Reads blue-magic job requirement word. |
-| `0x101F6280` | Draws preferred or fallback spell icons in list cells. |
-| `0x1022CCE0` | Matches a spell name and checks job availability. |
-| `0x1022CDF0` | Matches a spell name and checks its learned bitmap bit. |
-| `0x1022DDA0` | Filters spell list rows by category. |
-| `0x1022E450` | Reads MP cost, category, and requirements for the selected spell details. |
 
 ## Files
 

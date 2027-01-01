@@ -53,10 +53,16 @@ Curves contain 2 to 69 keys, in integer steps of 1.
 The stored output is not restricted to `0..1`.
 Color channels multiply the sampled output by `255` (`1 = 255`, full intensity); sound levels multiply it by `127` (`1 = 127`, full requested level). A scale output of 1 keeps the original size; 0 collapses that axis. Position output is a displacement in the model coordinate system.
 Rotation callers treat two output units as one full turn, then wrap the result into radians around zero.
-Some effect commands replace the first key's value with a runtime starting value for one sample, then restore it.
+Some effect commands replace the first key's value with a starting value from the active effect for one sample, then restore it.
 The payload contains no interpolation selector; camera flags and effect command status select linear or eased sampling.
 
 Unassigned DAT paths contain another 1,178 chunks in 102 files. They follow the same key and padding layout.
+
+For zone weather morphing, the client uses `max(0, 1 - sample)`.
+Resetting a curve replaces it with two keys: `(0,0)` and `(1,1)`.
+Preparing and releasing a curve have no effect on its stored keys.
+
+Curve names belong to resource groups and can repeat in other files. Searches try the containing group, its parents, and the always-loaded resource group.
 
 ## Reading it
 
@@ -112,40 +118,10 @@ if __name__ == "__main__":
         print(repr(name), keys)
 ```
 
+
 ## Not known yet
 
-- In-game activation labels for curve consumers, and the 318 effect references unresolved within their serialized group, parent groups and standing resources. Static consumer mappings are available separately; identical four-byte names are not global identities.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the type-0x19 resource. |
-| `0x10071EF0` | Copies the complete chunk into its resource object. |
-| `0x100723B0` | Finds a loaded resource by type and four-byte name. |
-| `0x10054580` | Preparation callback; no effect. |
-| `0x10054590` | Disposal callback; no effect. |
-| `0x100545A0` | Resets a curve to two keys: `(0,0)` and `(1,1)`. |
-| `0x10054600` | Samples with linear interpolation and clamps input to `0..1`. |
-| `0x100548A0` | Samples with quadratic easing within each segment. |
-| `0x100545D0` | Samples linearly with a temporary first-value override. |
-| `0x100547F0` | Samples with easing and a temporary first-value override. |
-| `0x100546A0` | Alternate eased sampler with a temporary first-value override. |
-| `0x10054750` | Alternate quadratic eased sampler. |
-| `0x10054960` | Walks keys until the terminal time. |
-| `0x1003D160` | Samples a named curve for camera transition progress. |
-| `0x1005EAB0` | Samples a curve to control actor path progress. |
-| `0x1017BAB0` | Uses `max(0, 1-sample)` for a zone element's weather morph value. |
-| `0x100496F0` | Samples curves for effect emission timing and initial values. |
-| `0x1004A980` | Samples effect curves for transforms, texture scrolling, color, sound, and path progress. |
-| `0x1004E4A0` | Samples an unscaled effect value. |
-| `0x1004E530` | Samples an unscaled work-area curve. |
-| `0x1004E4E0` | Samples with the work key's first-value override. |
-| `0x1003DE80` | Samples a rotation with a first-value override and converts it to radians. |
-| `0x1003DF10` | Samples a time-of-day rotation and converts it to radians. |
-| `0x10047BB0` | Samples a direct rotation and converts it to radians. |
-| `0x1004E570` | Multiplies a curve sample by 255 for byte-valued channels. |
-| `0x1004E5C0` | Multiplies a curve sample by 127 for sound level. |
+- Where do the 318 effect references without a matching curve in their group, parents, or always-loaded resources find their curves?
 
 ## Files
 

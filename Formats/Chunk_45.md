@@ -10,7 +10,7 @@
 
 ## What it is
 
-This chunk supplies model settings for footsteps, weapon motions, attachments, and size. The client applies the settings when it binds a [skeleton](Chunk_29.md) or attaches an equipment model. A chunk named `moun` instead supplies eight race-specific rotation offsets and eight motion-name digits for a mount’s rider. An attachment point is a named-purpose position carried by a model bone.
+This chunk stores model settings for footsteps, weapon motions, attachments, and size. The client applies the settings when it binds a [skeleton](Chunk_29.md) or attaches an equipment model. A chunk named `moun` instead stores eight race-specific rotation offsets and eight motion-name digits for a mount’s rider. An attachment point is a named-purpose position carried by a model bone.
 
 ## Layout
 
@@ -282,7 +282,11 @@ The draw/sheath selector becomes the final digit of `in1N`/`ot1N` for the main w
 
 Ranged-kind selectors become two decimal digits in `lcNN` or `lsNN`. A scheduler mode of 1 maps kinds above 2 to `00`; mode 2 selects `11` for kind 11 and `10` otherwise. Other modes use the nonnegative kind directly.
 
-A nonnegative weapon-motion index selects `raceMotionBase + index`; for example, 0 selects the first weapon-motion file and 1 the next. The offsets name files, not weapon categories. A nonnegative attachment key selects the skeleton model-point entry with that key; for example, keys 112 and 121 are distinct attachment points. The named purposes of individual points are not encoded here.
+Body/waist variants apply to queued motions, magic and techniques, ranged attachments, chairs, events, emotes, and paired motions.
+
+A nonnegative weapon-motion index selects `raceMotionBase + index`; for example, 0 selects the first weapon-motion file and 1 the next. The offsets name files, not weapon categories; the same offset can name different motions for different races. A nonnegative attachment key selects the skeleton model-point entry with that key; for example, keys 112 and 121 are distinct attachment points. The named purposes of individual points are not encoded here.
+
+When both `legMode` and `sizeFoot` are 2, the client adjusts the ground-facing direction using contact points on the model.
 
 ### Scale and mount overrides
 
@@ -349,59 +353,6 @@ def read_dat(path, output=print):
 if __name__ == "__main__":
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-Weapon-motion selectors are race-relative resource offsets. No complete physical weapon-category naming map is established.
-PS2 KzCib names waistType as waist_type and secondaryWeaponInOut as inout_wep1. These are body-motion and secondary draw/sheath selectors.
-Value 100 has no dedicated behavior. It is retained in actor attack-schedule slots, but playback does not read those copied slots.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource selected by the chunk type. |
-| `0x10071EF0` | Copies the shared chunk header and payload into resource storage. |
-| `0x10021DD0` | Displays appearance fields and scales. |
-| `0x100CF300` | Applies normal attributes or mount mapping while binding a model. |
-| `0x100D0C40` | Copies equipment-slot attributes into actor settings. |
-| `0x10022120` | Converts a copied scale byte from percent. |
-| `0x10022270` | Copies eight mount rotation bytes. |
-| `0x10022300` | Copies eight mount motion digits. |
-| `0x100222B0` | Converts a race-selected mount rotation byte to radians. |
-| `0x10022340` | Reads a race-selected mount motion digit. |
-| `0x100D2F20` | Uses copied weapon-motion and shield selectors to choose motion resources. |
-| `0x100D4CB0` | Uses copied limb mode, foot material, and size for footsteps and water contacts. |
-| `0x1005E3C0` | Returns copied ranged weapon kind for scheduler names. |
-| `0x100580B0` | Builds scheduler names from copied footstep, draw/sheath, and ranged-kind selectors. |
-| `0x100D6760` | Uses copied leg mode to select the notice-height point. |
-| `0x100D6850` | Tests copied leg mode and foot size for the normal-blend condition. |
-| `0x100CF840` | Copies four scale bytes when binding a skeleton. |
-| `0x10022190` | Reads the first signed chair race-scale byte. |
-| `0x100221E0` | Reads the second signed chair race-scale byte. |
-| `0x1005E380` | Returns copied footstep material. |
-| `0x1005E390` | Returns copied footstep size. |
-| `0x1005E3A0` | Returns copied main draw/sheath selector. |
-| `0x1005E3B0` | Returns copied secondary draw/sheath selector. |
-| `0x100D2FC0` | Uses main draw/sheath selector for the battle-in schedule name. |
-| `0x100D2FE0` | Uses main draw/sheath selector for the battle-out schedule name. |
-| `0x100CD630` | Uses waist type while adding queued motions. |
-| `0x100D26D0` | Uses waist type for magic or technique motion resources. |
-| `0x100D2B00` | Uses waist type for ranged-subactor motion resources. |
-| `0x100D2CB0` | Uses waist type for chair motion resources. |
-| `0x100D2060` | Uses waist type for pending event motion resources. |
-| `0x100D1D70` | Uses waist type for emote resources. |
-| `0x100D2550` | Uses waist type for paired motion resources. |
-| `0x100D2310` | Uses waist type for event motion variants. |
-| `0x100D28F0` | Uses waist type for current-state paired motions. |
-| `0x100D2E60` | Uses waist and weapon-motion selectors to resolve motion IDs. |
-| `0x100CBED0` | Uses leg mode during actor drawing and water effects. |
-| `0x1002A140` | Uses copied primary/secondary attachment selectors during pose evaluation. |
-| `0x1002A380` | Uses copied attachment selector for a special bone matrix. |
-| `0x10022380` | Converts copied mount scale override from percent. |
-| `0x100223B0` | Converts copied mount height override from hundredths of model units. |
 
 ## Files
 

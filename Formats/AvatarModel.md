@@ -13,10 +13,13 @@ These paired files hold the body and head models used by the character preview.
 DMB contains textures, shaders, bind matrices, names, and links between model parts.
 DMP contains shapes, skeletons, and skin weights, which make vertices follow bones.
 The client requests each pair when selecting a race or head and combines it with [avatar motion](AvatarMotion.md).
+A file opened by name uses the same base name with a `.dmp` extension for its companion.
 A shader supplies the color, lighting, and texture settings used to draw a shape.
 
 ## Layout
 
+An updater changes bones, applies skin weights, or sorts triangles before drawing. A bind matrix places a shape in its resting pose before animation moves it.
+Pointer and callback slots reserve space for memory addresses and client operations; the loader replaces their saved markers.
 All multibyte numbers are little-endian. A `float` is IEEE 754 binary32.
 Offsets below start at the containing struct, except `DmbHeader`, which starts at file offset zero.
 The first file has signature `DMB\0`; its companion is the next file id and has no whole-file header.
@@ -355,8 +358,8 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 |---|---|---|---|---|
 | 0x00 | `signature` | `uint32_t` | File signature. | `DMB\0` in all 80 files |
 | 0x04 | `headerWord` | `uint32_t` | Reserved header word. The writer explicitly sets it to zero. | Always 0. |
-| 0x08 | `modelAllocation` | `uint32_t` | Runtime owner of the DMB allocation; replaced with its buffer address. | 0 in all 80 values |
-| 0x0C | `extraAllocation` | `uint32_t` | Extra runtime allocation; cleared on load. | 0 in all 80 values |
+| 0x08 | `modelAllocation` | `uint32_t` | Owner of the DMB allocation; replaced with its buffer address. | 0 in all 80 values |
+| 0x0C | `extraAllocation` | `uint32_t` | Extra allocation while the game runs; cleared on load. | 0 in all 80 values |
 | 0x10 | `type` | `uint32_t` | Model object type. | `0x1C0001`: 80 records |
 | 0x14 | `id` | `uint32_t` | Object identifier; zero in saved objects. | 0 in all 80 values |
 | 0x18 | `validate` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 80 values |
@@ -364,41 +367,41 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x20 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 80 values |
 | 0x24 | `active` | `uint8_t` | Enables generic updater calls when nonzero. | 0 in all 80 values; 0 disables generic updates |
 | 0x25 | `activePadding` | `uint8_t`[3] | Padding | always 0 |
-| 0x28 | `update` | `uint32_t` | Runtime update callback slot; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x2C | `textures` | `uint32_t` | Runtime pointer slot for the textures table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x30 | `textureFlags` | `uint32_t` | Runtime pointer slot for the textureFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x28 | `update` | `uint32_t` | Update callback slot; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x2C | `textures` | `uint32_t` | Pointer slot for the textures table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x30 | `textureFlags` | `uint32_t` | Pointer slot for the textureFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x34 | `textureCount` | `uint32_t` | Number of texture entries. | 8 values: 2, 3, 4, 5, 6, 7, 8, 9 |
 | 0x38 | `textureCapacity` | `uint32_t` | Allocated texture slots; used to size word tables. | 8 values: 2, 3, 4, 5, 6, 7, 8, 9 |
-| 0x3C | `shaders` | `uint32_t` | Runtime pointer slot for the shaders table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x40 | `shaderFlags` | `uint32_t` | Runtime pointer slot for the shaderFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x3C | `shaders` | `uint32_t` | Pointer slot for the shaders table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x40 | `shaderFlags` | `uint32_t` | Pointer slot for the shaderFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x44 | `shaderCount` | `uint32_t` | Number of shader entries. | 13 values: 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18 |
 | 0x48 | `shaderCapacity` | `uint32_t` | Allocated shader slots; used to size word tables. | 13 values: 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18 |
-| 0x4C | `updaters` | `uint32_t` | Runtime pointer slot for the updaters table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x50 | `updaterFlags` | `uint32_t` | Runtime pointer slot for the updaterFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x4C | `updaters` | `uint32_t` | Pointer slot for the updaters table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x50 | `updaterFlags` | `uint32_t` | Pointer slot for the updaterFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x54 | `updaterCount` | `uint32_t` | Number of updater entries. | 9 values: 4, 5, 6, 7, 9, 10, 11, 12, 13 |
 | 0x58 | `updaterCapacity` | `uint32_t` | Allocated updater slots; used to size word tables. | 9 values: 20, 21, 22, 23, 25, 26, 27, 28, 29 |
-| 0x5C | `shapes` | `uint32_t` | Runtime pointer slot for the shapes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x60 | `matrices` | `uint32_t` | Runtime pointer slot for the matrices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x64 | `shapeFlags` | `uint32_t` | Runtime pointer slot for the shapeFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x5C | `shapes` | `uint32_t` | Pointer slot for the shapes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x60 | `matrices` | `uint32_t` | Pointer slot for the matrices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x64 | `shapeFlags` | `uint32_t` | Pointer slot for the shapeFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x68 | `shapeCount` | `uint32_t` | Number of shape entries. | 7 values: 3, 4, 5, 6, 7, 8, 9 |
 | 0x6C | `shapeCapacity` | `uint32_t` | Allocated shape slots; used to size word tables. | 7 values: 3, 4, 5, 6, 7, 8, 9 |
-| 0x70 | `auxiliary` | `uint32_t` | Runtime pointer slot for the auxiliary table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x74 | `auxiliaryFlags` | `uint32_t` | Runtime pointer slot for the auxiliaryFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x70 | `auxiliary` | `uint32_t` | Pointer slot for the auxiliary table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x74 | `auxiliaryFlags` | `uint32_t` | Pointer slot for the auxiliaryFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x78 | `auxiliaryCount` | `uint32_t` | Number of auxiliary entries. | 20 values: 14, 16, 17, 19, 20, 21, 22, 23, 26, 27, 34, 35, 36, 38, 39, 41, 42, 43, 44, 45 |
 | 0x7C | `auxiliaryCapacity` | `uint32_t` | Allocated auxiliary slots; used to size word tables. | 20 values: 14, 16, 17, 19, 20, 21, 22, 23, 26, 27, 34, 35, 36, 38, 39, 41, 42, 43, 44, 45 |
-| 0x80 | `tags` | `uint32_t` | Runtime pointer slot for the tags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x84 | `tagTypes` | `uint32_t` | Runtime pointer slot for the tagTypes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x88 | `tagIndices` | `uint32_t` | Runtime pointer slot for the tagIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x80 | `tags` | `uint32_t` | Pointer slot for the tags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x84 | `tagTypes` | `uint32_t` | Pointer slot for the tagTypes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x88 | `tagIndices` | `uint32_t` | Pointer slot for the tagIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x8C | `tagCount` | `uint32_t` | Number of tag entries. | 16 values: 9, 11, 12, 13, 14, 15, 18, 20, 26, 27, 29, 30, 31, 32, 33, 34 |
 | 0x90 | `tagCapacity` | `uint32_t` | Allocated tag slots; used to size word tables. | 16 values: 9, 11, 12, 13, 14, 15, 18, 20, 26, 27, 29, 30, 31, 32, 33, 34 |
-| 0x94 | `files` | `uint32_t` | Runtime pointer slot for the files table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x98 | `fileTypes` | `uint32_t` | Runtime pointer slot for the fileTypes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x9C | `fileIndices` | `uint32_t` | Runtime pointer slot for the fileIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x94 | `files` | `uint32_t` | Pointer slot for the files table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x98 | `fileTypes` | `uint32_t` | Pointer slot for the fileTypes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x9C | `fileIndices` | `uint32_t` | Pointer slot for the fileIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0xA0 | `fileCount` | `uint32_t` | Number of file entries. | 17 values: 9, 10, 11, 12, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27 |
 | 0xA4 | `fileCapacity` | `uint32_t` | Allocated file slots; used to size word tables. | 17 values: 9, 10, 11, 12, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27 |
-| 0xA8 | `shaderIndices` | `uint32_t` | Runtime pointer slot for the shaderIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0xAC | `sceneIndices` | `uint32_t` | Runtime pointer slot for the sceneIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0xB0 | `shapeIndices` | `uint32_t` | Runtime pointer slot for the shapeIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0xA8 | `shaderIndices` | `uint32_t` | Pointer slot for the shaderIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0xAC | `sceneIndices` | `uint32_t` | Pointer slot for the sceneIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0xB0 | `shapeIndices` | `uint32_t` | Pointer slot for the shapeIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0xB4 | `sceneCount` | `uint32_t` | Number of scene entries. | 0 in all 80 values |
 | 0xB8 | `flags` | `uint32_t` | Model state flags; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
 
@@ -424,8 +427,8 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x08 | `validate` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 561 values |
 | 0x0C | `destroy` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 561 values |
 | 0x10 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 561 values |
-| 0x14 | `textureId` | `uint32_t` | Runtime GPU texture id; reset to -1 on load. | `0xFFFFFFFF` in all 561 values |
-| 0x18 | `paletteId` | `uint32_t` | Runtime GPU palette id; reset to -1 on load. | `0xFFFFFFFF` in all 561 values |
+| 0x14 | `textureId` | `uint32_t` | Graphics-device texture id; reset to -1 on load. | `0xFFFFFFFF` in all 561 values |
+| 0x18 | `paletteId` | `uint32_t` | Graphics-device palette id; reset to -1 on load. | `0xFFFFFFFF` in all 561 values |
 | 0x1C | `imageReference` | `uint32_t` | Image presence marker; -1 means no image. | `0xEFBEDDBA` in all 561 values |
 | 0x20 | `flags` | `uint32_t` | Texture state; bits identify file, generated, or skipped-load textures. | Bit flags: each number is the sum of the masks of the bits that are on. See Texture bits below. |
 
@@ -483,9 +486,9 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x14 | `color` | `float`[3] | Color components. | 29 values: 0.25, 0.325, 0.35, 0.375, 0.4, 0.425, 0.45, 0.475, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625, 0.65, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.875, 0.9, 0.925, 0.95, 0.975, 1; no NaN or infinity |
 | 0x20 | `ambient` | `float` | Ambient-light multiplier. | 9 values: 0, 0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 1; no NaN or infinity |
 | 0x24 | `diffuse` | `float` | Diffuse-light multiplier. | 23 values: 0.125, 0.25, 0.4, 0.475, 0.5, 0.55, 0.575, 0.6, 0.62, 0.625, 0.65, 0.67, 0.675, 0.7, 0.725, 0.75, 0.775, 0.8, 0.825, 0.85, 0.9, 0.95, 1; no NaN or infinity |
-| 0x28 | `specular` | `float` | Specular-light multiplier. | 1 in all 781 values; no NaN or infinity |
+| 0x28 | `specular` | `float` | Highlight-light multiplier. | 1 in all 781 values; no NaN or infinity |
 | 0x2C | `shininess` | `float` | Specular highlight setting. | 3 values: 0.8, 0.9, 1; no NaN or infinity |
-| 0x30 | `transparency` | `float` | Transparency; zero is opaque. | 0 in all 781 values; no NaN or infinity |
+| 0x30 | `transparency` | `float` | Transparency; zero blocks the background completely. | 0 in all 781 values; no NaN or infinity |
 | 0x34 | `metallic` | `uint8_t` | Nonzero selects metallic material lighting. | 0 (off): 649 records; 1 (on): 132 records |
 | 0x35 | `padding` | `uint8_t`[3] | Padding | always 0 |
 
@@ -495,13 +498,13 @@ Shader `type` values:
 |---|---|---|
 | 0xF0001 | Generic color, highlight, reflection, and refraction passes. | 509 |
 | 0xF0002 | Sixteen-color lighting ramp and optional highlight pass. | 148 |
-| 0xF0003 | Runtime glow shader; no serialized DMB layout. | 0 |
-| 0xF0004 | Runtime two-pass cartoon shading; no serialized DMB layout. | 0 |
+| 0xF0003 | Glow shader created while the game runs; no stored DMB layout. | 0 |
+| 0xF0004 | Two-pass cartoon shading; no stored DMB layout. | 0 |
 | 0xF0005 | Directional highlight using normals or tangents. | 124 |
-| 0xF0006 | Runtime material and texture shading with an additive second pass; no serialized DMB layout. | 0 |
-| 0xF0007 | Runtime directional ambient-map shading; no serialized DMB layout. | 0 |
+| 0xF0006 | Material and texture shading with an additive second pass; no stored DMB layout. | 0 |
+| 0xF0007 | Directional ambient-map shading; no stored DMB layout. | 0 |
 
-The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader. The other values name runtime drawing branches, with no records in these files.
+The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader. The other values name drawing paths, with no records in these files.
 
 ### GenericShader
 
@@ -569,7 +572,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | 0x1 | Exported as `uvPersp`; No effect when drawing | 0 |
-| 1 | 0x2 | Extra material draw before the regular pass; exported as `edgeAA` | 0 |
+| 1 | 0x2 | Extra material draw before the regular pass, including shadow layers; saved as `edgeAA` | 0 |
 | 2-31 | 0xFFFFFFFC | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `GenericShader.cull`
@@ -675,7 +678,7 @@ Anisotropic `bitFlags` bits 1 and 2 store `drawTriangleCount - 1`: 0 means one t
 | 0x00 | `flags` | `uint32_t` | Block kind and optional root transform; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See ResourceBlockHeader bits below. |
 | 0x04 | `payloadBytes` | `uint32_t` | Payload length in bytes, excluding this 64-byte header. | 208 to 129440; 489 distinct values |
 | 0x08 | `resourceName` | `char`[8] | ASCII name, seven bytes plus NUL. | Seven ASCII bytes followed by NUL; 80 distinct names across 1,092 blocks. |
-| 0x10 | `translation` | `float`[3] | Translation vector. | 0 in all 3,276 values; no NaN or infinity |
+| 0x10 | `translation` | `float`[3] | Translation vector in preview scene coordinates. | 0 in all 3,276 values; no NaN or infinity |
 | 0x1C | `translationW` | `float` | Fourth translation component; not applied by the loader. | 1 in all 1,092 values; no NaN or infinity |
 | 0x20 | `rotation` | `float`[4] | Quaternion XYZW; quaternion stores a rotation in four numbers. | 2 values: 0, 1; no NaN or infinity |
 | 0x30 | `scale` | `float`[3] | Scale factors on three axes. | 2 values: 0, 1; no NaN or infinity |
@@ -773,7 +776,7 @@ The payload type identifies what follows:
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `subdivisions` | `int32_t` | Spherigon subdivision count; zero draws ordinary triangles. | 0 in all 506 values |
+| 0x00 | `subdivisions` | `int32_t` | Subdivision count for smoothing curved surfaces; zero draws ordinary triangles. | 0 in all 506 values |
 
 ### Skeleton
 
@@ -785,14 +788,14 @@ The payload type identifies what follows:
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `translation` | `float`[3] | Translation vector. | -2.0195 to 15.9659; 3938 distinct values; no NaN or infinity |
+| 0x00 | `translation` | `float`[3] | Translation vector in preview scene coordinates. | -2.0195 to 15.9659; 3938 distinct values; no NaN or infinity |
 | 0x0C | `rotation` | `float`[4] | Quaternion XYZW; quaternion stores a rotation in four numbers. | -0.807906 to 1; 6710 distinct values; no NaN or infinity |
 | 0x1C | `scale` | `float`[3] | Scale factors on three axes. | 1 in all 15,891 values; no NaN or infinity; dimensionless |
 | 0x28 | `translationChannels` | `int32_t` | Translation animation channel count. | 0 = no animated components; 3 = XYZ components. Both occur in the files; positive counts enable XYZ motion input. |
 | 0x2C | `rotationChannels` | `int32_t` | Rotation animation channel count. | 0 = no animated components; 4 = quaternion XYZW. Both occur in the files; positive counts enable quaternion motion input. |
 | 0x30 | `scaleChannels` | `int32_t` | Scale animation channel count. | 0 = no animated components; 3 = XYZ components. Both occur in the files; positive counts enable XYZ motion input. |
-| 0x34 | `radius` | `int32_t` | Integer radius, converted numerically to float. | 0 in all 5,297 values |
-| 0x38 | `influence` | `int32_t` | Integer influence, converted numerically to float. | 0 in all 5,297 values |
+| 0x34 | `radius` | `int32_t` | Integer radius, converted numerically to float; it does not affect skin deformation. | 0 in all 5,297 values |
+| 0x38 | `influence` | `int32_t` | Integer influence, converted numerically to float; it does not affect skin deformation. | 0 in all 5,297 values |
 | 0x3C | `parent` | `int32_t` | Parent bone index; first bone uses -1 and has no parent. | -1 to 121; 119 distinct values |
 
 ### Skin
@@ -800,7 +803,7 @@ The payload type identifies what follows:
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `clusterCount` | `int32_t` | Number of weighted bone groups. | 55 values: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 37, 38, 39, 40, 42, 44, 45, 48, 50, 52, 53, 54, 57, 60, 61, 62, 67, 69, 71, 74, 75, 79, 91, 95 |
-| 0x04 | `idMax` | `int32_t` | Largest cluster size in the files; equals the maximum `Cluster.valueCount` in the same skin. | 7 to 2754 vertex ids; 200 distinct values |
+| 0x04 | `idMax` | `int32_t` | Largest cluster size in the files; equals the maximum `Cluster.valueCount` in the same skin. Must be positive; it does not size cluster arrays or limit vertex IDs. | 7 to 2754 vertex ids; 200 distinct values |
 
 ### Cluster
 
@@ -811,7 +814,7 @@ The payload type identifies what follows:
 
 ### Word tables
 
-All table elements are 32-bit words. A pointer table contains `0xEFBEDDBA` in every serialized slot.
+All table elements are 32-bit words. A pointer table contains `0xEFBEDDBA` in every stored slot.
 Counts include spare slots: the 1,280 unused updater slots contain zero flags.
 Auxiliary entries, shape indices, and scene indices are rebuilt during loading.
 
@@ -822,7 +825,7 @@ Auxiliary entries, shape indices, and scene indices are rebuilt during loading.
 | `updaters` | Updater pointer slots. | `0xEFBEDDBA` in all 2,012 values |
 | `shapes` | Shape pointer slots. | `0xEFBEDDBA` in all 506 values |
 | `matrices` | Unset marker consumes one inline matrix; another word packs skeleton updater in high 16 bits and bone index in low 16 bits. | `0xEFBEDDBA` in all 506 values |
-| `auxiliary` | Owned runtime objects; rebuilt on load. | `0xEFBEDDBA` in all 2,740 values |
+| `auxiliary` | Objects owned by the model while the game runs; rebuilt on load. | `0xEFBEDDBA` in all 2,740 values |
 | `tags` | Tag string pointer slots. | `0xEFBEDDBA` in all 2,074 values |
 | `files` | File name pointer slots. | `0xEFBEDDBA` in all 1,653 values |
 | `tagTypes` | Object class for each tag. | Class table below. |
@@ -962,7 +965,7 @@ ResourceBlockHeader names contain exactly seven ASCII bytes before NUL, with 80 
 The 80-byte descriptions are skipped by the payload readers; preserve all bytes when editing.
 Bytes after their first NUL are not padding and are not required to be zero.
 
-Material colors, lighting multipliers, transparency, shininess, and shader strengths are dimensionless. RGB components use 0 for no color and 1 for full color. A lighting multiplier of 0 removes that contribution; 1 keeps its full contribution. Transparency is subtracted from 1 to make alpha: 0 is opaque and 1 transparent.
+Material colors, lighting multipliers, transparency, shininess, and shader strengths are dimensionless. RGB components use 0 for no color and 1 for full color. A lighting multiplier of 0 removes that contribution; 1 keeps its full contribution. Transparency is subtracted from 1 to make alpha: 0 blocks the background completely and 1 is transparent.
 Highlight size is dimensionless; the renderer stores `1 - phongSize` as its highlight parameter.
 
 ### Bone channels and parent links
@@ -972,7 +975,7 @@ The counts connect the skeleton's transform components with [motion channels](Av
 Translation uses three components, rotation uses four quaternion components, and scale uses three components.
 For every bone after the first, `parent` selects another bone in the same skeleton.
 The first bone's parent is -1 and is skipped when building the hierarchy.
-Radius and influence are signed integers on disk, even though runtime joints store them as floats.
+Radius and influence are signed integers on disk, even though joints while the game runs store them as floats.
 
 ## Reading it
 
@@ -1008,74 +1011,6 @@ while pos < len(data):
     pos = (end + 15) & ~15 if end < len(data) else end
 assert pos == len(data)
 ```
-
-## Not known yet
-
-Translations use preview scene coordinates. Bone radius and influence are zero in every installed model and do not affect skin deformation.
-User slots carry application-defined data; subdivision uses a free slot to classify vertex topology.
-idMax must be positive or the skin loader rejects the block. It does not size the cluster arrays or limit vertex IDs.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x1024E910` | Requests body and head preview models for a race. |
-| `0x10253D40` | Queues DMB and the next file id as DMP. |
-| `0x10254000` | Resolves the two completed reads into a model. |
-| `0x102870D0` | Recognizes DMB files through the header reader. |
-| `0x10287120` | Reads the 16-byte DMB prefix and tests its signature. |
-| `0x10287300` | Writes the signature and clears the reserved header words before saving. |
-| `0x10289490` | Opens DMB and a same-named `.dmp` companion. |
-| `0x102896E0` | Locates tables and sequences resource construction. |
-| `0x10289E00` | Resolves textures, image records, pixels, and palettes. |
-| `0x1028A080` | Resolves shader records and texture indices. |
-| `0x1028A2A0` | Converts a texture index or unset marker to a runtime reference. |
-| `0x1028A2E0` | Assigns inline bind matrices. |
-| `0x1028A350` | Resolves padded tag and file strings. |
-| `0x1028A4F0` | Clears the auxiliary-object tables. |
-| `0x1028A530` | Clears scene and shape indices. |
-| `0x1028A590` | Reads shape blocks and attaches shaders. |
-| `0x1028A720` | Builds skeleton, skin, and sort updaters. |
-| `0x1028AC10` | Resolves packed skeleton references in matrix slots. |
-| `0x1027B1E0` | Finds a tag by object type and index. |
-| `0x1027B2D0` | Finds a file name by object type and index. |
-| `0x1029B260` | Dispatches shape SQLE types. |
-| `0x1029B360` | Reads vertex data, mesh commands, and subdivisions. |
-| `0x1029B490` | Reads counted vertex attribute arrays. |
-| `0x1029B570` | Reads points using the shared vertex arrays. |
-| `0x1029B610` | Reads curves, subdivision precision, and point counts. |
-| `0x102AAF80` | Names attribute slots as points, normals, UVs, and other fields. |
-| `0x102AD5F0` | Walks triangle-list and strip command groups. |
-| `0x102AD9B0` | Writes the triangle mesh description and data. |
-| `0x1029C520` | Reads the skeleton SQLE envelope. |
-| `0x1029C650` | Builds bones and parent links. |
-| `0x10292E00` | Stores translation, rotation, and scale channel counts. |
-| `0x1029C1B0` | Reads the skin SQLE envelope. |
-| `0x1029C300` | Reads bone clusters, vertex ids, and weights. |
-| `0x1029AAE0` | Draws anisotropic shaders using the selected tangent stream. |
-| `0x10292290` | Applies generic shader textures and blend controls. |
-| `0x1029A7C0` | Applies sampling colors and highlight settings. |
-| `0x1029D400` | Copies sixteen RGBA colors into the lighting ramp. |
-| `0x102856A0` | Applies the shader depth-bias adjustment. |
-| `0x10291500` | Handles shader flags that request an extra material draw. |
-| `0x10291720` | Handles the same extra-draw flags in shadow layers. |
-| `0x1029CAD0` | Stores a triangle-sort interval and its shape. |
-| `0x1029C980` | Sorts triangles after the specified number of updater calls. |
-| `0x10299CD0` | Prints image row order and palette format. |
-| `0x10282F60` | Selects the texture format from bytes per pixel. |
-| `0x10282C40` | Uploads indexed, RGB, or RGBA pixels. |
-| `0x10283100` | Uploads RGB or RGBA palette entries. |
-| `0x1029AD40` | Selects normal or tangent streams while preparing an anisotropic shape. |
-| `0x102A4C00` | Applies material color and lighting values. |
-| `0x10285650` | Stores one minus the dimensionless highlight-size setting. |
-| `0x102833B0` | Copies the address mode to both texture-coordinate axes. |
-| `0x102834E0` | Selects repeat for zero address mode and edge clamp for nonzero. |
-| `0x1029A4D0` | Creates a radial highlight texture and sets texture flag bit 1. |
-| `0x1029A540` | Creates an anisotropic lookup texture and sets texture flag bit 2. |
-| `0x1027B980` | Frees skipped-load texture placeholders when bit 3 is set. |
-| `0x10279010` | Reads the anisotropic draw count from bits 1 and 2. |
-| `0x10279020` | Clamps and stores the anisotropic draw count. |
-| `0x102A3650` | Dispatches the seven runtime shader types. |
 
 ## Files
 

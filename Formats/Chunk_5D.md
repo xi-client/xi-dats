@@ -53,7 +53,7 @@ File-ID aliases count once.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[2]` | Going by the values, a bump-map signature. Texture preparation identifies the resource by chunk type, without checking these bytes. | ASCII `bp`, exactly two bytes, no terminator or padding; 1 distinct value (6,666). |
-| 0x02 | `effectDivisor` | `int16_t` | Generic countdown divisor if this resource is selected by that command. Normal-map drawing uses width, height, and height samples instead. | 0 (6,666); dimensionless divisor, unused by the normal-map path. |
+| 0x02 | `effectDivisor` | `int16_t` | Countdown divisor for effect generator command 0x1D if it selects this resource. Normal-map drawing uses width, height, and height samples instead. | 0 (6,666); dimensionless divisor, unused by the normal-map path. |
 | 0x04 | `width` | `int16_t` | Number of samples in each row; also supplies the horizontal wrap mask. | 16, 32, 64, 128, 256, 512, 1024 samples, all powers of two. |
 | 0x06 | `height` | `int16_t` | Number of rows; supplies the vertical wrap mask together with width. | 16, 32, 64, 128, 256, 512, 1024 rows, all powers of two. |
 | 0x08 | `padding` | `uint8_t[8]` | Padding. | Always 0. |
@@ -61,6 +61,7 @@ File-ID aliases count once.
 | 0x18 | `textureName` | `char[8]` | Last eight bytes of the texture-registry key. | ASCII, fixed 8 bytes, space padding, no terminator; 3,010 distinct values; byte range 32 to 126. |
 
 Normal-map preparation reads dimensions and samples. It creates the texture key from .bumptex plus textureName, without consulting the saved signature or group label.
+The client uses the same key to release the registered texture when the resource is released.
 The full 16-byte texture key is `.bumptex` followed by `textureName`, including all spaces.
 
 ### HeightSample
@@ -132,24 +133,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-Normal-map drawing does not use effectDivisor. Whether the generic countdown command selects a height-map resource remains unproved.
-Going by the values, bp and bump identify bump-map data. Texture lookup instead combines the resource tag with the .bumptex prefix.
-
-## Client functions
-
-Addresses identify image SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the height-map resource for type 0x5D. |
-| `0x10071EF0` | Copies the resource header and height-map payload. |
-| `0x1001DF60` | Registers the texture with dimensions and a pointer to height samples. |
-| `0x1001E070` | Forms the `.bumptex` key from the stored name. |
-| `0x10039A80` | Creates the texture used for the generated normal pixels. |
-| `0x10039E50` | Selects normal-map generation during texture upload. |
-| `0x1001E0A0` | Reads the grid and writes one packed normal pixel per sample. |
-| `0x1001E000` | Forms the key again and releases the registered normal-map texture. |
-| `0x1004E8D0` | Generic effect command 0x1D reads payload 0x02 as its countdown divisor. |
+- Do any effect generators select a height map for countdown command 0x1D?
 
 ## Files
 
