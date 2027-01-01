@@ -83,9 +83,9 @@ the second covers all 768 short records. Array value counts count array elements
 |---|---|---|---|---|
 | `+0x00` | `spellId` | `int16_t` | Spell action id; equals record index. | 0 to 1,023; 1,024 distinct values |
 | `+0x02` | `category` | `int16_t` | Magic menu category. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` |
-| `+0x04` | `element` | `uint16_t` | Element of the spell. Not used by the client. | Values below. |
+| `+0x04` | `element` | `uint16_t` | Going by the values, element of the spell. Not used by the client. | Values below. |
 | `+0x06` | `targetInfo` | `uint16_t` | Target-selection mask. | Bits below. |
-| `+0x08` | `skill` | `uint16_t` | Magic skill the spell uses. Not used by the client. | Values below. |
+| `+0x08` | `skill` | `uint16_t` | Going by the values, magic skill the spell uses. Not used by the client. | Values below. |
 | `+0x0A` | `magicPointCost` | `uint16_t` | Base MP cost. | 0 to 666 MP; 221 distinct values |
 | `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout: stored value × 20 ticks = value / 3 seconds. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
 | `+0x0D` | `recastTime` | `uint8_t` | Recast duration: stored value × 15 ticks = value / 4 seconds. | 0 to 240 integer duration units; 86 distinct values |
@@ -414,7 +414,7 @@ An older copy of the same table, with English names in it. Its fields mean the s
 | `+0x02` | `category` | `uint16_t` | Magic menu category. | Values below. |
 | `+0x04` | `element` | `uint16_t` | Element, as above. | 0, 1, 2, 3, 4, 5, 6, 7, 15 |
 | `+0x06` | `targetInfo` | `uint16_t` | Who the spell can target, as above. | 1, 5, 29, 32, 63, 157 |
-| `+0x08` | `skill` | `uint16_t` | Magic skill, as above. | 1, 32, 33, 34, 35, 36, 37, 38, 39, 40 |
+| `+0x08` | `skill` | `uint16_t` | Going by the values, 1 marks blue-magic records; other numbers follow the long table. | 1, 32, 33, 34, 35, 36, 37, 38, 39, 40 |
 | `+0x0A` | `magicPointCost` | `uint16_t` | MP cost. | 0 to 674; 158 different values |
 | `+0x0C` | `castTime` | `uint8_t` | Casting time, in the same unit as above. | 0 to 80; 54 different values |
 | `+0x0D` | `recastTime` | `uint8_t` | Recast time in quarter seconds. | 0 to 240; 101 different values |

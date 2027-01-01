@@ -1,9 +1,5 @@
 # File IDs and DAT paths
 
-<!-- xidats:generated:begin info -->
-Generated content goes here.
-<!-- xidats:generated:end info -->
-
 ## What it is
 
 The client uses numeric file IDs to find DAT files containing models, textures, text, and other game data.
@@ -167,9 +163,3 @@ xi-tinkerer's DAT path and ID-mapping code, Ashita's `dats.lua` FTABLE/VTABLE lo
 | `0x101C5150` | Turns a file ID into an installed-file path, CD-ROM path, or named-table path. |
 | `0x101C0940` | Resolves a file ID and reads a requested byte range. |
 | `0x101C5A60` | Loads a named-path table and sets its file-ID limit. |
-
-## Files
-
-<!-- xidats:generated:begin files -->
-Generated content goes here.
-<!-- xidats:generated:end files -->
