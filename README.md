@@ -2,17 +2,24 @@
 
 How Final Fantasy XI (FFXI) stores its data: how the client finds each DAT file, how each format is laid out, and which client code reads it.
 
+New to FFXI's files? Start with [how the client finds a file](/Basics/FileSystem.md), then read about the [resource container](/Basics/ResourceContainer.md), the box that most files come in.
+
 What you can find here:
 
-  * [Basics](/Basics): how the DAT file system works (index tables, volumes, ID to path) and the resource container shared by most formats.
-  * [Formats](/Formats): one page per file format or group of similar files. A finished page gives the layout, the fields, how to read the file, and any client functions known to read it. Many pages only list their files so far.
-  * [Catalog](/Catalog): generated tables of every file that the client's index tables point to (ID, path, size, format, and any known way the client reaches it), plus a list of the files in the install's other data folders. "Seen loaded" is "no" for every file so far. That doesn't mean the client never loads them.
-  * [Tables](/Tables): data decoded from DAT contents, such as the [storage slip lists](/Tables/StorageSlips.md), and the [FFXIDat names](/Tables/FFXIDatNames.md) still to be verified.
-  * [Unused](/Unused.md): files on disk that no ID in the client's index tables points to.
+  * [Basics](/Basics): how the client turns a file ID into a DAT file, and the container that most DAT files share.
+  * [Formats](/Formats/README.md): one page per format, listed by subject: models, zones, effects, sounds, items, text, events. Each page says what the data is for, lays out every field, lists the values each field can have, and shows how to read it.
+  * [Catalog](/Catalog): every file the client's index tables point to, with its ID, path, size and format, plus the files in the install's other data folders.
+  * [Tables](/Tables): data read out of the DAT files, such as the [storage slip lists](/Tables/StorageSlips.md), and a [comparison with the names FFXIDat uses](/Tables/FFXIDatNames.md).
+  * [Unused](/Unused.md): files on disk that no file ID points to.
+  * [References](/References.md): other public projects that read these files.
 
-Client addresses (`0x10…`) are virtual addresses in `FFXiMain.dll` at its usual base `0x10000000`, as in the current retail client (December 2026, image `34A63990…`). They move when Square Enix updates the client.
+## How to read a format page
 
-Tools draft the pages from the client install, and the descriptions are written separately. Pages try to say what hasn't been checked against the client, but a page without a note may still have mistakes. Some older pages haven't been fully checked and say so at the top.
+  * **Layout** gives the structures as C++ structs. Numbers are little-endian unless the page says otherwise.
+  * **Fields** has one row per field. The Values column gives the full list when a field has up to 64 different values, and otherwise the lowest and highest value with the unit.
+  * "In the files" means measured across every file of the installed game, not a sample. "The client accepts" means the client's code handles the value, even if no file uses it.
+  * **Not known yet** lists what we could not work out. If you can answer one, please open an issue.
+  * Addresses such as `0x10071360` are functions in `FFXiMain.dll` at its usual base `0x10000000`, in the December 2026 retail client (image `34A63990…`). They move when Square Enix updates the client.
 
 # Contributing
 
@@ -42,7 +49,7 @@ Final Fantasy XI is copyright Square Enix Co., Ltd. FINAL FANTASY, VANA'DIEL, TE
   * [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno: DAT parsers and the community's practical knowledge of these formats.
   * [Ashita](https://github.com/AshitaXI/Ashita-v4beta): the FTABLE/VTABLE lookup and zone data helpers.
   * [FFXIDat](https://github.com/XiyanFlowC/FFXIDat) by XiyanFlowC: community notes on the DAT layouts.
-  * [XiEvents](https://github.com/atom0s/XiEvents) and [XiPackets](https://github.com/atom0s/XiPackets) by atom0s: the inspiration for this project. The way xi-dats is organized and licensed is based on these projects. XiEvents is also a source for the [event strings](/Formats/EventStrings.md) and [file system](/Basics/FileSystem.md) pages.
+  * [XiEvents](https://github.com/atom0s/XiEvents) and [XiPackets](https://github.com/atom0s/XiPackets) by atom0s: the inspiration for this project. The way xi-dats is organized and licensed is based on these projects. XiEvents is also a source for the [event scripts](/Formats/ZoneEvents.md) and [file system](/Basics/FileSystem.md) pages.
 
 Pages list the community projects they are known to have used. [References](/References.md) lists other public projects that document or parse these files, with their licenses. If a credit is missing, please open an issue.
 

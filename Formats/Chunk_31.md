@@ -1,345 +1,329 @@
-# `Chunk_31`
+# Image sets (chunk type 0x31)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `2159` files, ids `0..101693` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 2159 / seen-unexplained 0` |
-| **Readers** | `0x10071360`<br>`0x10071EF0`<br>`0x1011F500`<br>`0x10121810`<br>`0x1011F630`<br>`0x1011F780`<br>`0x1011F8E0`<br>`0x1011FA30`<br>`0x1011FA60`<br>`0x1011FC50` |
+| **Files** | 1427 files under 2159 file IDs, from 0 to 101693 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 1472 to 4315296 bytes |
+| **Chunks** | 1667 |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-Type `0x31` is a named image set: a table of drawing batches, each containing zero or more textured quadrilaterals. The sets include menu graphics and font shapes. For example, `ROM/0/1.DAT` contains the key `font    fontshp `, while `ROM/0/0.DAT` contains `menu    ncol    `. A DAT may contain several image sets alongside textures and other resource chunks; the catalogue counts containing files, not individual image sets.
-
-During resource loading, the client selects the type-49 resource interface, copies the serialized chunk into it, and registers the image set. Registration reads the set key, dependency keys, batches and quadrilaterals. Each quadrilateral resolves its own texture key and computes normalized texture coordinates. This describes the load-time reader; the exact schedule of every containing file is unverified.
-
-The ranges below cover all **2,399 type-0x31 chunks in 2,159 catalogue files**, comprising **21,122 batches and 138,680 quadrilaterals** in the data. Counts and byte boundaries were checked for every chunk, including empty batches. They are observations, not additional format limits.
+An image set names an indexed collection of menu shapes, including font glyphs, frames, icons, and color swatches.
+Each shape contains zero or more textured quadrilaterals: four-corner drawing pieces.
+The client registers sets during resource preparation and resolves their [texture keys](Chunk_20.md) when reading or refreshing shapes.
+Draw routines use the corners, colors, texture rectangle, and blend settings together.
 
 ## Layout
 
-All multibyte values are little-endian. Structures are packed with no implicit alignment. These are consecutive pieces of a variable-length stream, not alternative fixed-size records for the entire DAT.
+All multibyte integers are little-endian; structures are packed with no implicit alignment.
+Offsets start at the payload after the shared [16-byte resource header](../Basics/ResourceContainer.md).
 
 ```cpp
+#include <stdint.h>
 #pragma pack(push, 1)
-struct ResourceChunkHeader {
-    uint8_t chunkName[4];       // +0x00
-    uint32_t typeAndLength;     // +0x04
-    uint32_t copiedHeader8;     // +0x08
-    uint32_t copiedHeader12;    // +0x0C
-};                             // 16 bytes
-struct ImageSetPrefix {
-    uint8_t setKey[16];         // chunk +0x10
-    uint8_t referenceCount;     // chunk +0x20
-};                             // 17 bytes
+struct ImageSetHeader {            // 17 bytes
+    char setKey[16];              // +0x00
+    uint8_t referenceCount;       // +0x10
+};
 struct ImageSetReference {
-    uint8_t referenceKey[16];   // chunk +0x21 + 16*i
+    char referenceKey[16];        // +0x00
 };
-struct ImageSetBatchTable {
-    uint16_t batchCount;        // chunk +0x21 + 16*referenceCount
+struct ShapeTableHeader {
+    uint16_t shapeCount;          // +0x00
 };
-struct ImageSetBatch {
-    uint8_t quadCount;          // followed immediately by quadCount quads
+struct ShapeHeader {
+    uint8_t quadCount;            // +0x00
 };
-struct ImageSetQuad {
-    int16_t vertexXY[8];        // +0x00: x0,y0,x1,y1,x2,y2,x3,y3
-    int16_t textureWidth;       // +0x10
-    int16_t textureHeight;      // +0x12
-    int16_t textureLeft;        // +0x14
-    int16_t textureTop;         // +0x16
-    uint8_t mirrorFlags;        // +0x18
-    uint8_t vertexRgba[16];     // +0x19: R0,G0,B0,A0,...,R3,G3,B3,A3
-    uint8_t copiedParameters[4];// +0x29: four separate byte copies
-    uint8_t textureKey[16];     // +0x2D
-};                             // 61 bytes
+struct ImageQuad {                 // 61 bytes
+    int16_t vertexXY[4][2];       // +0x00; x0,y0,x1,y1,x2,y2,x3,y3
+    int16_t textureWidth;         // +0x10
+    int16_t textureHeight;        // +0x12
+    int16_t textureLeft;          // +0x14
+    int16_t textureTop;           // +0x16
+    uint8_t mirrorFlags;          // +0x18
+    uint8_t vertexRgba[4][4];     // +0x19; R,G,B,A per corner
+    uint8_t blendEnabled;         // +0x29
+    uint8_t blendMinuend;         // +0x2A
+    uint8_t blendSubtrahend;      // +0x2B
+    uint8_t blendAddend;          // +0x2C
+    char textureKey[16];          // +0x2D
+};
 #pragma pack(pop)
 ```
 
-After the batch count, repeat `ImageSetBatch` and its quads exactly `batchCount` times. There is no per-batch alignment. Let `Q` be the sum of all `quadCount` values. The consumed chunk length is `35 + 16*referenceCount + batchCount + 61*Q` bytes, including the resource header. The chunk length encoded in `typeAndLength` rounds this up to a multiple of 16. All observed chunks leave 0..15 trailing bytes. Those bytes are skipped, have observed byte values 0..255, and are **not guaranteed zero**. They have no separately read field in these readers.
+| Part | Start and extent |
+|---|---|
+| Set header | Payload 0x00, 17 bytes. |
+| Auxiliary name list | Payload 0x11; `referenceCount` consecutive 16-byte ImageSetReference records. |
+| Shape count | Payload `17 + 16*referenceCount`, two bytes. |
+| Shapes | Repeat ShapeHeader and its `quadCount` ImageQuad records `shapeCount` times. |
+| Alignment tail | Remaining 0 to 15 bytes through the chunk end; preserve stored bytes. |
+
+No alignment occurs between shapes or quads.
+A zero quadCount consumes its one-byte ShapeHeader and retains the shape's index.
+The client stores a null shape at that index.
+With `Q` total quads and `S` shapes, the used payload length is `19 + 16*referenceCount + S + 61*Q`.
+The 8,585,728 payload bytes divide into 8,562,832 structured bytes and 22,896 alignment bytes.
+Two chunks have nonzero alignment bytes; tail byte values range from 0 to 255.
 
 ## Fields
 
-### chunkName
+Values cover **1,667 chunks in 1,427 physical DAT files**, with 2,915 auxiliary names, 20,464 shapes, and 138,755 quads.
+File-ID aliases count once.
 
-Four raw identifier bytes, copied with the resource header; no terminator is required. `0x10071EF0` copies these four bytes along with the rest of the serialized chunk, and no listed reader branches on their value. There are 110 distinct values, ranging lexicographically from `an10` to `yubi`; examples include `ncol`, `fram` and `font`. This is distinct from the 16-byte set key. Further interpretation of the four-byte identifier by other resource consumers is unverified.
+### ImageSetHeader
 
-### typeAndLength
-
-Packed unsigned word. Bits 0..6 select the resource type (`49` here). Bits 7..25 encode the total chunk length in **16-byte units**, including the 16-byte header: `chunkBytes = ((typeAndLength >> 7) & 0x7FFFF) * 16`. Observed packed values are 1,073..7,153,201, giving chunk lengths 128..894,144 bytes. Bits 26..31 are zero in every observed type-0x31 chunk; their meaning is unverified. `0x10071360` reads this word, masks bits 0..6 for the type switch and derives the body allocation length by subtracting 16 from the decoded size; `0x10071EF0` reads it again to copy the full encoded length.
-
-### copiedHeader8
-
-Unsigned 32-bit value at chunk offset 8. `0x10071EF0` copies it with the complete serialized chunk, and no listed reader reads the copy again, so the client never reads it in the readers listed on this page. Observed range 0..0. Its semantic meaning is unverified; it is not a pointer or offset used by the image-set deserializer.
-
-### copiedHeader12
-
-Unsigned 32-bit value at chunk offset 12. `0x10071EF0` copies it with the complete serialized chunk, and no listed reader reads the copy again, so the client never reads it in the readers listed on this page. Observed range 0..0. Its semantic meaning is unverified; no interpretation is needed to delimit this stream.
-
-### setKey
-
-Sixteen raw key bytes, copied into the registered set. `0x1011F630` copies all 16 bytes, through the byte-copy helper `0x1011F780`, into the set object at `+0x24`; none of the listed readers compares or branches on the copied bytes afterward. Treat the key as fixed width; preserve case and spaces. There are 1,102 distinct keys, lexicographically `20th    em_103_1` through `us_data m_sky_03`. Examples show an eight-byte group followed by an eight-byte name, such as `menu    ncol    `. The deserializer copies all 16 bytes without splitting or trimming them.
-
-### referenceCount
-
-Unsigned byte giving the number of following 16-byte dependency keys. `0x1011F630` reads this byte, allocates one list entry per unit, and loops that many times; a zero value skips the loop. Unit: keys. Observed range 1..242; 1 occurs in 2,238 chunks. The reader's byte count permits zero even though none was observed.
-
-### referenceKey
-
-One 16-byte dependency key per reference, copied by `0x1011F630` into a newly allocated list entry and skipped over with a 16-byte cursor advance. No inline texture data accompanies it. There are 1,484 distinct keys, lexicographically `20th    em_103_1` through `white   wm      `. For example, the `ncol` set references `FONT    font    `. Preserve the full fixed-width value. The quad's texture selection uses `textureKey`, not an integer index into this list.
-
-### batchCount
-
-Unsigned little-endian 16-bit count of batches. `0x1011F630` copies it to the set object at `+0x3C`, allocates a pointer table of `batchCount + 1` entries, and drives its batch loop from it. Unit: batches. Observed range 1..845. The extra null sentinel is runtime state and is absent from the file.
-
-### quadCount
-
-Unsigned byte count of 61-byte quadrilaterals in this batch. `0x1011F8E0` reads it, allocates that many quad objects, and returns failure when the resulting child list is empty; its parent then clears that batch's pointer while retaining the table position. Unit: quads. Observed range 0..234. A zero count consumes only this byte. Do not omit the empty batch from an index-based parser.
-
-### vertexXY
-
-Four signed 16-bit `(x,y)` pairs, in serialized order. They become the quad's local drawing coordinates. `0x1011FA60` reads the interleaved pairs into separate runtime x and y arrays, and `0x1011F8E0` scans those four x and four y values for the batch's signed minimum and maximum. Unit: local drawing-coordinate units; no scale conversion occurs while reading. Observed x range -912..1280; y range -848..816. No axis-aligned rectangle or particular winding should be assumed.
-
-### textureWidth
-
-Signed 16-bit horizontal texture-coordinate extent. `0x1011FA60` copies it to the quad object at `+0x8`; `0x1011FC50` adds it to `textureLeft` and divides by the resolved texture's width. Observed range 1..1024, in texture texels. It is not the destination quad width.
-
-### textureHeight
-
-Signed 16-bit vertical texture-coordinate extent. `0x1011FA60` copies it to the quad object at `+0xA`; `0x1011FC50` adds it to `textureTop` and divides by the resolved texture's height. Observed range 1..1024, in texture texels.
-
-### textureLeft
-
-Signed 16-bit starting horizontal texture coordinate. `0x1011FA60` copies it to the quad object at `+0xC`; `0x1011FC50` divides it by the resolved texture's width to form one u endpoint. Observed range 0..772, in texture texels. With mirroring clear, the two normalized u coordinates are `textureLeft / atlasWidth` and `(textureLeft + textureWidth) / atlasWidth`.
-
-### textureTop
-
-Signed 16-bit starting vertical texture coordinate. `0x1011FA60` copies it to the quad object at `+0xE`; `0x1011FC50` divides it by the resolved texture's height to form one v endpoint. Observed range -1..482, in texture texels. With mirroring clear, the two normalized v coordinates are `textureTop / atlasHeight` and `(textureTop + textureHeight) / atlasHeight`. Preserve the observed negative value; the reader sign-extends it.
-
-### mirrorFlags
-
-Unsigned flag byte. `0x1011FA60` copies it to the quad object at `+0x1C`; `0x1011FC50` tests bit 0 to swap the two u endpoints and bit 1 to swap the two v endpoints. Observed distinct values: 0, 1, 2, 3. Other bits are not tested by this UV setup, and their meaning is unverified.
-
-### vertexRgba
-
-Four interleaved unsigned `(red,green,blue,alpha)` byte groups, one per vertex. `0x1011FA60` reads the 16 bytes in order and applies the conversions below. Each channel has observed range 0..127 in the file. The reader increments each RGB byte unless it is already 255. Alpha 0 and 255 are preserved; other alpha values become `truncate(min(255, (alpha + 1) * 1.5))`. It then packs runtime color as `(A << 24) | (R << 16) | (G << 8) | B`. The constants read by the multiply and clamp are the 32-bit floats 1.5 and 255.0. These are encoded intensity values, not four planar arrays or already packed runtime colors.
-
-### copiedParameters
-
-Four bytes read individually into runtime offsets `0x2D..0x30` of the quad. `0x1011FA60` copies each byte to `+0x2D`, `+0x2E`, `+0x2F` and `+0x30`; no listed reader reads those destinations again, so the client never reads them in the readers listed on this page. Observed values by serialized array index: `[0]` is 0 or 1; `[1]`, `[2]` and `[3]` are each 0, 1 or 2. Their downstream rendering meanings and units are **unverified**; preserve them verbatim rather than interpreting them as padding or inventing enum names.
-
-### textureKey
-
-Sixteen raw bytes used to resolve the quad's texture in the texture registry. `0x1011FA60` copies all 16 bytes to the quad object at `+0x32`; `0x1011FC50` passes them to texture resolution, stores the result at `+0x4C`, and returns failure when resolution produces nothing. There are 1,482 distinct keys, lexicographically `20th    em_103_1` through `white   wm      `; examples include `font    font    ` and `menu    keytopHD`. The UV setup returns failure if texture resolution fails. Keys are fixed width and may be entirely occupied without a null terminator.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`2,159` of `2,159` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `ResourceChunkHeader` | repeated after the 0-byte payload prefix (as many as fit) | 538,651 | 2,159 |
-| `ImageSetPrefix` | repeated after the 0-byte payload prefix (as many as fit) | 505,581 | 2,159 |
-| `ImageSetReference` | repeated after the 0-byte payload prefix (as many as fit) | 538,651 | 2,159 |
-| `ImageSetBatchTable` | repeated after the 0-byte payload prefix (as many as fit) | 4,309,208 | 2,159 |
-| `ImageSetBatch` | repeated after the 0-byte payload prefix (as many as fit) | 8,618,416 | 2,159 |
-| `ImageSetQuad` | repeated after the 0-byte payload prefix (as many as fit) | 139,337 | 2,159 |
-
-| Field | Type | Offset | Class | Values |
+| Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `chunkName` | `uint8_t[4]` | +0x00 | widely variable | 31,197 distinct; element values 0 .. 255 (0xFF); most common `7F7F7F7F` ×53,538, `20202020` ×10,548, `7F7F7F20` ×8,115 |
-| `typeAndLength` | `uint32_t` | +0x04 | widely variable | 0 .. 4294967295 (0xFFFFFFFF), 31,119 distinct; most common `2139062143 (0x7F7F7F7F)` ×53,788, `538976288 (0x20202020)` ×11,887, `0` ×9,864, `545226623 (0x207F7F7F)` ×8,124, `2139062016 (0x7F7F7F00)` ×6,609 |
-| `copiedHeader8` | `uint32_t` | +0x08 | widely variable | 0 .. 4294967295 (0xFFFFFFFF), 31,163 distinct; most common `2139062143 (0x7F7F7F7F)` ×53,459, `538976288 (0x20202020)` ×10,593, `0` ×10,357, `545226623 (0x207F7F7F)` ×8,119, `1970169197 (0x756E656D)` ×7,393 |
-| `copiedHeader12` | `uint32_t` | +0x0C | widely variable | 0 .. 4294967295 (0xFFFFFFFF), 31,837 distinct; most common `2139062143 (0x7F7F7F7F)` ×51,587, `538976288 (0x20202020)` ×11,681, `0` ×9,676, `2139062016 (0x7F7F7F00)` ×8,794, `545226623 (0x207F7F7F)` ×8,126 |
-| `setKey` | `uint8_t[16]` | +0x00 | widely variable | more than 65,536 distinct; element values 0 .. 255 (0xFF); most common `7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×3,679, `007F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×3,618, `7F7F7F7F7F7F7F7F7F7F7F7F7F7F0100` ×3,590 |
-| `referenceCount` | `uint8_t` | +0x10 | contiguous range | 0 .. 255 (0xFF), 256 distinct; most common `0` ×125,584, `127 (0x7F)` ×97,470, `32 (0x20)` ×53,468, `1` ×29,160, `110 (0x6E)` ×13,981 |
-| `referenceKey` | `uint8_t[16]` | +0x00 | widely variable | more than 65,536 distinct; element values 0 .. 255 (0xFF); most common `7F7F7F7F7F7F7F7F7F7F7F7F7F010002` ×4,244, `007F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×4,158, `7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F01` ×3,752 |
-| `batchCount` | `uint16_t` | +0x00 | widely variable | 0 .. 65535 (0xFFFF), 3,552 distinct; most common `32639 (0x7F7F)` ×666,071, `8224 (0x2020)` ×278,947, `0` ×244,707, `1` ×81,462, `8319 (0x207F)` ×62,617 |
-| `quadCount` | `uint8_t` | +0x00 | contiguous range | 0 .. 255 (0xFF), 256 distinct; most common `0` ×2,140,477, `127 (0x7F)` ×1,653,710, `32 (0x20)` ×919,152, `1` ×437,363, `110 (0x6E)` ×238,450 |
-| `vertexXY` | `int16_t[8]` | +0x00 | widely variable | 48,756 distinct; element values -32768 .. 32639 (0x7F7F); most common `7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F01` ×1,052, `7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×891, `007F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×837 |
-| `textureWidth` | `int16_t` | +0x10 | widely variable | -32768 .. 32639 (0x7F7F), 1,572 distinct; most common `32639 (0x7F7F)` ×22,152, `8224 (0x2020)` ×8,962, `0` ×7,623, `1` ×2,508, `8319 (0x207F)` ×2,055 |
-| `textureHeight` | `int16_t` | +0x12 | widely variable | -32768 .. 32639 (0x7F7F), 1,602 distinct; most common `32639 (0x7F7F)` ×22,508, `8224 (0x2020)` ×9,857, `0` ×7,567, `29806 (0x746E)` ×2,905, `1` ×2,427 |
-| `textureLeft` | `int16_t` | +0x14 | widely variable | -32768 .. 32639 (0x7F7F), 1,568 distinct; most common `32639 (0x7F7F)` ×22,250, `8224 (0x2020)` ×9,242, `0` ×7,188, `1` ×2,703, `8319 (0x207F)` ×2,217 |
-| `textureTop` | `int16_t` | +0x16 | widely variable | -32768 .. 32639 (0x7F7F), 1,587 distinct; most common `32639 (0x7F7F)` ×22,653, `8224 (0x2020)` ×8,719, `0` ×7,113, `1` ×2,870, `32512 (0x7F00)` ×2,436 |
-| `mirrorFlags` | `uint8_t` | +0x18 | widely variable | 0 .. 255 (0xFF), 255 distinct; most common `0` ×33,703, `127 (0x7F)` ×28,671, `32 (0x20)` ×14,196, `1` ×7,006, `101 (0x65)` ×3,758 |
-| `vertexRgba` | `uint8_t[16]` | +0x19 | widely variable | 46,460 distinct; element values 0 .. 255 (0xFF); most common `7F7F7F7F7F7F7F7F7F7F7F7F7F7F0100` ×1,250, `7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F01` ×1,165, `007F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×1,004 |
-| `copiedParameters` | `uint8_t[4]` | +0x29 | widely variable | 14,621 distinct; element values 0 .. 255 (0xFF); most common `7F7F7F7F` ×14,054, `20202020` ×3,125, `7F7F7F20` ×2,059 |
-| `textureKey` | `uint8_t[16]` | +0x2D | widely variable | 46,969 distinct; element values 0 .. 255 (0xFF); most common `7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F01` ×1,394, `007F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×1,130, `7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F7F` ×1,127 |
+| 0x00 | `setKey` | `char[16]` | Registry name; set lookup compares 16 bytes without case. | ASCII; fixed 16 bytes with space padding, no terminator; 1,102 distinct values; byte range 32 to 121. |
+| 0x10 | `referenceCount` | `uint8_t` | Number of auxiliary names immediately following this header. | 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 15, 16, 17, 21, 22, 24, 25, 26, 27, 30, 35, 40, 41, 50, 51, 88, 242 names; client also accepts 0. |
 
-Relations: none found (no field equals another field, a size or a record index in every record, and none is fixed per folder).
+### ImageSetReference
 
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `referenceKey` | `char[16]` | Stored, not used by the client; quad selection uses its own textureKey. | ASCII; fixed 16 bytes with space padding, no terminator; 1,484 distinct values; byte range 32 to 122. |
 
-| Field | Struct | Reads at this displacement |
+### ShapeTableHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `shapeCount` | `uint16_t` | Number of shapes; shape index selects a drawing or glyph shape. | 1, 2, 4, 6, 7, 8, 10, 12, 14, 16, 22, 23, 25, 29, 33, 37, 41, 42, 45, 47, 62, 68, 89, 98, 113, 115, 140, 142, 146, 192, 200, 218, 227, 236, 428, 433, 435, 507, 551, 581, 677, 687, 798, 859 shapes; client also accepts 0. |
+
+### ShapeHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `quadCount` | `uint8_t` | Number of immediately following ImageQuad records. | 0 to 234 quads, integer step 1; 3 empty shapes. |
+
+### ImageQuad
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `vertexXY` | `int16_t[4][2]` | Four local drawing-coordinate pairs in serialized order. | x: -912 to 1280; y: -848 to 816; integer pixel units before draw scaling. |
+| 0x10 | `textureWidth` | `int16_t` | Horizontal extent of the source rectangle. | 1 to 1024 texels, integer step 1. |
+| 0x12 | `textureHeight` | `int16_t` | Vertical extent of the source rectangle. | 1 to 1024 texels, integer step 1. |
+| 0x14 | `textureLeft` | `int16_t` | Left source coordinate. | 0 to 772 texels, integer step 1. |
+| 0x16 | `textureTop` | `int16_t` | Top source coordinate. | -1 to 482 texels, integer step 1; -1 remains a signed coordinate. |
+| 0x18 | `mirrorFlags` | `uint8_t` | Reverse source U or V endpoints. | 0 (136,897); 1 (954); 2 (282); 3 (622); bits below. |
+| 0x19 | `vertexRgba` | `uint8_t[4][4]` | Encoded red, green, blue, alpha intensities per corner. | Channel values below; each has integer step 1. |
+| 0x29 | `blendEnabled` | `uint8_t` | Enables alpha blending when nonzero, unless the caller supplies an override. | 0 = disabled (2,397); 1 = enabled (136,358). |
+| 0x2A | `blendMinuend` | `uint8_t` | First color term in the blend expression. | Selector table below. |
+| 0x2B | `blendSubtrahend` | `uint8_t` | Subtracted color term in the blend expression. | Selector table below. |
+| 0x2C | `blendAddend` | `uint8_t` | Color added after multiplication by source alpha. | Selector table below. |
+| 0x2D | `textureKey` | `char[16]` | Texture name copied and lowercased before lookup; not an auxiliary-list index. | ASCII; fixed 16 bytes with space padding, no terminator; 1,482 distinct values; byte range 32 to 122. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x01 | Reverse U, the horizontal texture coordinate. | 1,576 |
+| 1 | 0x02 | Reverse V, the vertical texture coordinate. | 904 |
+| 2..7 | 0xFC | Never set in the files. | 0 |
+
+| Channel | Stored values across all corners |
+|---|---|
+| red | 0, 32, 42, 45, 46, 48, 52, 56, 64, 72, 80, 84, 88, 96, 104, 127 |
+| green | 0, 4, 24, 32, 48, 52, 56, 60, 61, 64, 72, 76, 80, 84, 88, 96, 104, 112, 127 |
+| blue | 0, 12, 24, 31, 32, 42, 48, 52, 56, 64, 80, 84, 88, 89, 96, 104, 112, 127 |
+| alpha | 0, 2, 6, 8, 16, 23, 24, 32, 46, 48, 56, 64, 72, 80, 88, 95, 96, 104, 112, 114, 127 |
+
+| Field | Value | Meaning | Records |
+|---|---|---|---|
+| `blendMinuend` | 0 | Texture | 105,628 |
+| `blendMinuend` | 1 | Frame | 70 |
+| `blendMinuend` | 2 | Zero | 33,057 |
+| `blendSubtrahend` | 0 | Texture | 33,109 |
+| `blendSubtrahend` | 1 | Frame | 41,011 |
+| `blendSubtrahend` | 2 | Zero | 64,635 |
+| `blendAddend` | 0 | Texture | 48 |
+| `blendAddend` | 1 | Frame | 136,397 |
+| `blendAddend` | 2 | Zero | 2,310 |
+
+The four corners are submitted as a triangle strip, two joined triangles using vertex order 0, 1, 2, 3.
+Ordinary draws scale local corners and add the draw origin, with a half-pixel offset of -0.5.
+The first-quad draw can instead use a rectangle supplied by the caller.
+The source rectangle and destination corners are independent; textureWidth is not the destination quad width.
+The client derives shape bounds from all four corners of every quad.
+
+For an atlas of width `W` and height `H`, U endpoints are `textureLeft/W` and `(textureLeft+textureWidth)/W`.
+V endpoints are `textureTop/H` and `(textureTop+textureHeight)/H`.
+U's first endpoint goes to corners 0 and 2; its second goes to 1 and 3.
+V's first endpoint goes to corners 0 and 1; its second goes to 2 and 3.
+Mirror bits swap the corresponding two endpoints.
+
+RGB bytes below 255 increase by one during loading; 255 stays 255.
+Alpha 0 and 255 stay unchanged; other alpha bytes become `trunc(min(255, (alpha+1)*1.5))`.
+The runtime color word is `A<<24 | R<<16 | G<<8 | B`.
+Font-glyph extraction reads the first quad's UVs and subtracts one from its corner-derived width and height.
+Name-color and HP-color lookup read the adjusted corner colors.
+
+The selector names describe the terms of `(minuend - subtrahend) * sourceAlpha + addend`.
+The table includes every selector combination the client handles; counts cover quads with blending enabled.
+Here `T` is modulated texture RGB, `F` is framebuffer RGB, and `A` is source alpha from 0 to 1.
+
+| Minuend / subtrahend / addend | Draw result | Records with blending enabled |
 |---|---|---|
-| `chunkName` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `ResourceChunkHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x1011F630` (+0x4 at 0x1011F694); `0x1011FA60` (+0x4 at 0x1011FC1E) |
-| `copiedHeader8` | `ResourceChunkHeader` | `0x1011F630` (+0x8 at 0x1011F69A); `0x1011FA60` (+0x8 at 0x1011FC2D); `0x1011FC50` (+0x8 at 0x1011FCBB, 0x1011FCDE) |
-| `copiedHeader12` | `ResourceChunkHeader` | `0x1011F630` (+0xC at 0x1011F6A0); `0x1011FA60` (+0xC at 0x1011FC1B); `0x1011FC50` (+0xC at 0x1011FC90) |
-| `setKey` | `ImageSetPrefix` | offset 0: not matched (every plain register read would match) |
-| `referenceCount` | `ImageSetPrefix` | none |
-| `referenceKey` | `ImageSetReference` | offset 0: not matched (every plain register read would match) |
-| `batchCount` | `ImageSetBatchTable` | offset 0: not matched (every plain register read would match) |
-| `quadCount` | `ImageSetBatch` | offset 0: not matched (every plain register read would match) |
-| `vertexXY` | `ImageSetQuad` | offset 0: not matched (every plain register read would match) |
-| `textureWidth` | `ImageSetQuad` | none |
-| `textureHeight` | `ImageSetQuad` | none |
-| `textureLeft` | `ImageSetQuad` | `0x10071360` (+0x14 at 0x1007196A) |
-| `textureTop` | `ImageSetQuad` | `0x10071360` (+0x16 at 0x10071993, 0x100719FB) |
-| `mirrorFlags` | `ImageSetQuad` | none |
-| `vertexRgba` | `ImageSetQuad` | none |
-| `copiedParameters` | `ImageSetQuad` | none |
-| `textureKey` | `ImageSetQuad` | none |
+| 0 / 0 / 0 | Keeps the current blend factors. | 0 |
+| 0 / 0 / 1 | Keeps the current blend factors. | 0 |
+| 0 / 0 / 2 | Keeps the current blend factors. | 0 |
+| 0 / 1 / 0 | `T - F*A` with subtraction support; otherwise blending off, `T`. | 0 |
+| 0 / 1 / 1 | `T*A + F*(1-A)` | 40,831 |
+| 0 / 1 / 2 | Keeps the current blend factors. | 0 |
+| 0 / 2 / 0 | Blending off; `T`. | 24 |
+| 0 / 2 / 1 | `T*A + F` | 60,249 |
+| 0 / 2 / 2 | `T*A` | 2,145 |
+| 1 / 0 / 0 | `T*(1-A) + F*A`. | 0 |
+| 1 / 0 / 1 | `F - T*A`; reverse subtraction or an extra inversion pass. | 52 |
+| 1 / 0 / 2 | Keeps the current blend factors. | 0 |
+| 1 / 1 / 0 | Blending off; `T`. | 0 |
+| 1 / 1 / 1 | Keeps the current blend factors. | 0 |
+| 1 / 1 / 2 | Keeps the current blend factors. | 0 |
+| 1 / 2 / 0 | `T + F*A`. | 0 |
+| 1 / 2 / 1 | `T*F + F*A`. | 0 |
+| 1 / 2 / 2 | `F*A`. | 0 |
+| 2 / 0 / 0 | No effect on blend factors; keeps the current factors. | 24 |
+| 2 / 0 / 1 | `F - T*A`; reverse subtraction or an extra inversion pass. | 33,027 |
+| 2 / 0 / 2 | No effect on blend factors; keeps the current factors. | 6 |
+| 2 / 1 / 0 | `T - F*A` with subtraction support; otherwise blending off, `T`. | 0 |
+| 2 / 1 / 1 | `F*(1-A)` with subtraction support; otherwise blending off, `T`. | 0 |
+| 2 / 1 / 2 | Keeps the current blend factors. | 0 |
+| 2 / 2 / 0 | Keeps the current blend factors. | 0 |
+| 2 / 2 / 1 | Keeps the current blend factors. | 0 |
+| 2 / 2 / 2 | Keeps the current blend factors. | 0 |
 
-Readers decoded: `0x10071360`, `0x10071EF0`, `0x1011F500`, `0x1011F630`, `0x1011F780`, `0x1011F8E0`, `0x1011FA30`, `0x1011FA60`, `0x1011FC50`, `0x10121810`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16, `0x1011F780` at 0x1011F798, 0x1011F79F, `0x1011FA30` at 0x1011FA48, 0x1011FA4F.
-<!-- xidats:generated:end census -->
+Color results are clamped by the graphics device.
+For blendEnabled 0, the three selector bytes have no effect and blending stays off.
+Other nonzero blendEnabled values also enable blending; none occur in the files.
+A selector from 3 to 255 leaves the blend factors unchanged; none occur in the files.
+Mirror bits 2 through 7 have no effect on texture coordinates.
 
-## Reading / Unpacking
+## Reading it
 
-Walk resource chunks from byte zero, advancing by the length encoded in each header. Select type `0x31`; its body starts 16 bytes after the header. The image-set readers copy bytes and advance a cursor: no compression, decryption, relative-offset relocation or per-quad alignment is applied. Runtime list nodes, texture pointers, table sentinels and normalized UVs are constructed after reading and are not stored in this disk layout.
+1. Walk the resource container and select type 0x31.
+2. Read the set key, auxiliary-name count, and that many 16-byte names.
+3. Read the two-byte shape count, then each one-byte quad count and its 61-byte quads.
+4. Keep empty shapes in the index sequence; preserve trailing alignment bytes.
+5. Resolve each quad's own lowercase texture key, normalize its texel rectangle, and apply mirror bits.
+6. Apply the color conversion and stored blend selectors when drawing the quad.
 
-This C# example accepts a DAT path, validates each enclosing chunk, walks every image set and prints every quad's position, texture key and first vertex. It reads the variable counts before advancing, and preserves the complete 61-byte record so that colors and the four uninterpreted bytes remain available. `ROM/0/0.DAT` is a small real example: its `ncol` chunk starts at byte 10,864, is 1,616 bytes long, has one reference and 25 one-quad batches; its parsed data ends at chunk-relative byte 1,601, leaving 15 trailing bytes.
+This complete sample returns each shape's records, including empty shapes and the stored tail.
+It accepts a DAT path on the command line.
 
-```csharp
-using System;
-using System.IO;
-using System.Text;
-using System.Buffers.Binary;
+```python
+import struct
+import sys
 
-byte[] data = File.ReadAllBytes(args[0]);
-int sets = 0, batches = 0, quads = 0;
-static ushort U16(byte[] b, int p) =>
-    BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(p, 2));
-static short I16(byte[] b, int p) =>
-    BinaryPrimitives.ReadInt16LittleEndian(b.AsSpan(p, 2));
-static uint U32(byte[] b, int p) =>
-    BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(p, 4));
-static void Need(int p, int n, int end) {
-    if (p < 0 || n < 0 || p > end - n)
-        throw new InvalidDataException("Truncated resource");
-}
-for (int at = 0; at < data.Length;) {
-    Need(at, 16, data.Length);
-    uint packed = U32(data, at + 4);
-    int size = (int)((packed >> 7) & 0x7FFFF) * 16;
-    if (size < 16) throw new InvalidDataException("Zero chunk length");
-    Need(at, size, data.Length);
-    int end = at + size;
-    if ((packed & 0x7F) == 0x31) {
-        Need(at + 16, 17, end);
-        string key = Encoding.ASCII.GetString(data, at + 16, 16);
-        int refs = data[at + 32], p = at + 33;
-        Need(p, refs * 16 + 2, end);
-        byte[] referenceKeys = data.AsSpan(p, refs * 16).ToArray();
-        p += refs * 16;
-        int count = U16(data, p); p += 2;
-        sets++; batches += count;
-        for (int batch = 0; batch < count; batch++) {
-            Need(p, 1, end);
-            int leaves = data[p++];
-            Need(p, leaves * 61, end);
-            for (int q = 0; q < leaves; q++, p += 61) {
-                byte[] quad = data.AsSpan(p, 61).ToArray();
-                string texture = Encoding.ASCII.GetString(quad, 45, 16);
-                Console.WriteLine($"{key} batch={batch} quad={q} at={p} " +
-                    $"texture={texture} x0={I16(quad, 0)} y0={I16(quad, 2)}");
-                quads++;
-            }
-        }
-        // Ignore the remaining enclosing-chunk bytes; do not require zeros.
-        if (end - p > 15)
-            throw new InvalidDataException("Unexpected image-set trailing data");
-    }
-    at = end;
-}
-Console.WriteLine($"sets={sets} batches={batches} quads={quads}");
+def read_dat(path, emit=print):
+    data = open(path, 'rb').read()
+    pos = 0
+    while pos < len(data):
+        word = struct.unpack_from('<I', data, pos+4)[0]
+        size = ((word >> 7) & 0x7ffff)*16
+        assert size >= 16 and pos+size <= len(data)
+        if word & 127 == 0x31:
+            b = data[pos+16:pos+size]
+            key, count = b[:16], b[16]
+            refs = [b[17+16*i:33+16*i] for i in range(count)]
+            p = 17+16*count
+            shape_count = struct.unpack_from('<H', b, p)[0]
+            p += 2
+            shapes = []
+            for _ in range(shape_count):
+                quad_count = b[p]
+                p += 1
+                shape = []
+                for _ in range(quad_count):
+                    v = struct.unpack_from('<12h21B16s', b, p)
+                    shape.append({'xy': v[:8], 'texel_rectangle': v[8:12],
+                                  'mirrors': v[12], 'rgba': v[13:29],
+                                  'blend': v[29:33], 'texture': v[33]})
+                    p += 61
+                shapes.append(shape)
+            assert 0 <= len(b)-p <= 15
+            emit((key, refs, shapes, b[p:]))
+        pos += size
+    assert pos == len(data)
+
+if __name__ == '__main__':
+    read_dat(sys.argv[1])
 ```
 
-The example checks bounds and the trailing length. Rendering additionally requires the textures named by the quads, application of the channel conversion above, and the two mirror bits when computing UVs.
+## Not known yet
 
-## Readers
+- Original role of the auxiliary name list, which is separate from quad texture lookup.
+- Original purpose of nonzero alignment bytes in two chunks.
 
-- `0x10071360`: selects the type-49 resource interface and allocates space for the serialized body.
-- `0x10071EF0`: copies the complete length-encoded serialized chunk into the resource's data area.
-- `0x1011F500`: passes the serialized body to image-set registration.
-- `0x10121810`: creates a registry entry, invokes its deserializer, and links the entry.
-- `0x1011F630`: reads the set key, reference list, batch count and batch table.
-- `0x1011F780`: copies a requested number of bytes and advances the source cursor for set-level fields.
-- `0x1011F8E0`: reads a batch's quad count, creates its children, and computes signed coordinate bounds.
-- `0x1011FA30`: copies bytes and advances the source cursor for batch and quad fields.
-- `0x1011FA60`: reads the 61-byte quad, converts its channels, and builds runtime vertex colors.
-- `0x1011FC50`: resolves the quad's texture and computes normalized, optionally mirrored UV endpoints.
+## Client functions
 
+Addresses identify image SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
 
-<!-- xidats:generated:begin readers -->
-- `0x10071360`
-- `0x10071EF0`
-- `0x1011F500`
-- `0x10121810`
-- `0x1011F630`
-- `0x1011F780`
-- `0x1011F8E0`
-- `0x1011FA30`
-- `0x1011FA60`
-- `0x1011FC50`
-<!-- xidats:generated:end readers -->
+| Address | What it does with this data |
+|---|---|
+| `0x10071360` | Creates the image-set resource for type 0x31. |
+| `0x10071EF0` | Copies the serialized resource and payload. |
+| `0x1011F500` | Registers the image-set payload during preparation. |
+| `0x10121810` | Allocates and appends the registered set. |
+| `0x1011F630` | Reads the set key, auxiliary names, shape count, and shapes. |
+| `0x1011F780` | Copies bytes and advances the set parser's cursor. |
+| `0x1011F8E0` | Reads quad counts, loads each quad, and computes shape bounds. |
+| `0x1011FA30` | Copies bytes and advances the quad parser's cursor. |
+| `0x1011FA60` | Reads all quad fields and adjusts vertex colors. |
+| `0x1011FC50` | Resolves the texture name and computes normalized, mirrored UVs. |
+| `0x1011F570` | Destroys the auxiliary name list and the counted shapes. |
+| `0x1011F870` | Destroys a shape's quad list. |
+| `0x10121850` | Finds a set by name, removes it, and releases its shapes. |
+| `0x1011F520` | Removes a registered set using its stored name. |
+| `0x10121970` | Finds a set by case-insensitive 16-byte name for removal. |
+| `0x101219D0` | Finds the shape table by case-insensitive set name. |
+| `0x10121A30` | Searches set names from the end of the registry. |
+| `0x10121ED0` | Refreshes registered image sets after a frame-resource change. |
+| `0x1011F820` | Visits every nonempty shape to refresh texture bindings. |
+| `0x101215F0` | Refreshes each quad's texture and UVs. |
+| `0x10121A90` | Selects font glyph shapes and copies their first-quad geometry. |
+| `0x10121CB0` | Selects damage-number glyph shapes and copies first-quad geometry. |
+| `0x10121000` | Reads first-quad UVs and corner dimensions for font glyphs. |
+| `0x10121080` | Returns an adjusted corner color for names or HP display. |
+| `0x1011F7B0` | Draws an indexed shape at unit scale. |
+| `0x1011F7F0` | Returns an indexed shape. |
+| `0x1011F810` | Returns the set's shape table. |
+| `0x101210E0` | Draws a shape's quads using stored geometry and caller tint. |
+| `0x10121170` | Draws a selected range of quads. |
+| `0x10121200` | Draws quads with optional scaling about shape bounds. |
+| `0x10121360` | Draws quads with explicit scale and color. |
+| `0x10121480` | Draws quads with rotation. |
+| `0x101214F0` | Draws quads with a supplied transform. |
+| `0x10121580` | Draws the first quad with optional dimension overrides. |
+| `0x1011FD80` | Draws corners with a screen origin and stored blend selectors. |
+| `0x1011FF00` | Scales, tints, clips, and draws a quad. |
+| `0x101202F0` | Builds a rotation transform for a quad. |
+| `0x10120360` | Reads signed corners and blend selectors for transformed drawing. |
+| `0x101204E0` | Draws a scaled quad using stored or overridden source dimensions. |
+| `0x10120850` | Draws prepared vertices with stored blend selectors. |
+| `0x10120880` | Applies blendEnabled and the three color selectors, then draws a triangle strip. |
+| `0x1023C800` | Selects glyph shapes from text and advances by their corner-derived width. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 0 | `ROM/0/0.DAT` | 539776 | unknown |
-| 1 | `ROM/0/1.DAT` | 3753968 | unknown |
-| 2 | `ROM/0/2.DAT` | 339696 | unknown |
-| 13 | `ROM/0/13.DAT` | 16464 | unknown |
-| 14 | `ROM/0/14.DAT` | 10880 | unknown |
-| 15 | `ROM/0/15.DAT` | 10880 | unknown |
-| 16 | `ROM/0/16.DAT` | 10880 | unknown |
-| 17 | `ROM/0/17.DAT` | 10880 | unknown |
-| 18 | `ROM/0/18.DAT` | 10880 | unknown |
-| 19 | `ROM/0/19.DAT` | 10880 | unknown |
-| 20 | `ROM/0/20.DAT` | 10880 | unknown |
-| 21 | `ROM/0/21.DAT` | 10880 | unknown |
-| 78 | `ROM/118/111.DAT` | 4060608 | unknown |
-| 79 | `ROM/118/112.DAT` | 416016 | unknown |
-| 92 | `ROM/216/123.DAT` | 94160 | unknown |
-| 5312 | `ROM/17/23.DAT` | 262416 | unknown |
-| 5313 | `ROM/17/24.DAT` | 263424 | unknown |
-| 5314 | `ROM/17/25.DAT` | 263424 | unknown |
-| 5315 | `ROM/17/26.DAT` | 263424 | unknown |
-| 5316 | `ROM/17/27.DAT` | 263424 | unknown |
-| 5317 | `ROM/17/28.DAT` | 262416 | unknown |
-| 5318 | `ROM/17/29.DAT` | 263424 | unknown |
-| 5319 | `ROM/17/30.DAT` | 262416 | unknown |
-| 5320 | `ROM/17/31.DAT` | 263424 | unknown |
-| 5321 | `ROM/17/32.DAT` | 263424 | unknown |
-| 5322 | `ROM/17/33.DAT` | 263424 | unknown |
-| 5323 | `ROM/17/34.DAT` | 263424 | unknown |
-| 5324 | `ROM/17/35.DAT` | 263424 | unknown |
-| 5325 | `ROM/17/36.DAT` | 262416 | unknown |
-| 5326 | `ROM/17/37.DAT` | 263424 | unknown |
-| 5327 | `ROM/17/38.DAT` | 263424 | unknown |
-| 5328 | `ROM/17/39.DAT` | 263424 | unknown |
-| 5329 | `ROM/17/40.DAT` | 263424 | unknown |
-| 5330 | `ROM/17/41.DAT` | 263424 | unknown |
-| 5331 | `ROM/17/42.DAT` | 262416 | unknown |
-| 5332 | `ROM/17/43.DAT` | 262416 | unknown |
-| 5333 | `ROM/17/44.DAT` | 263424 | unknown |
-| 5334 | `ROM/17/45.DAT` | 263424 | unknown |
-| 5335 | `ROM/17/46.DAT` | 263424 | unknown |
-| 5336 | `ROM/17/47.DAT` | 263424 | unknown |
-| 5337 | `ROM/17/48.DAT` | 263424 | unknown |
-| 5338 | `ROM/17/49.DAT` | 263424 | unknown |
-| 5339 | `ROM/17/50.DAT` | 263424 | unknown |
-| 5340 | `ROM/17/51.DAT` | 263424 | unknown |
-| 5341 | `ROM/17/52.DAT` | 263424 | unknown |
-| 5342 | `ROM/17/53.DAT` | 263424 | unknown |
-| 5343 | `ROM/17/54.DAT` | 263424 | unknown |
-| 5344 | `ROM/17/55.DAT` | 263424 | unknown |
-| 5345 | `ROM/17/56.DAT` | 263424 | unknown |
-| 5346 | `ROM/17/57.DAT` | 263424 | unknown |
-
-2109 more files; the full list is in the [catalogue](../Catalog/ROM.md).
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 0–2 (3 files) | `ROM/0/0.DAT` to `ROM/0/2.DAT` | 339696 to 3753968 |
+| 13–21 (9 files) | `ROM/0/13.DAT` to `ROM/0/21.DAT` | 10880 to 16464 |
+| 78–79 (2 files) | `ROM/118/111.DAT` to `ROM/118/112.DAT` | 416016 to 4060608 |
+| 92 | `ROM/216/123.DAT` | 94160 |
+| 5312–5541 (230 files) | `ROM/17/23.DAT` to `ROM/18/124.DAT` | 16656 to 263424 |
+| 5606–5748 (143 files) | `ROM/282/121.DAT` to `ROM/284/6.DAT` | 262416 to 262416 |
+| 39531–39542 (12 files) | `ROM/91/14.DAT` to `ROM/119/51.DAT` | 131552 to 4315296 |
+| 39551 | `ROM/280/15.DAT` | 403904 |
+| 39560 | `ROM/324/95.DAT` | 103984 |
+| 39631–39758 (128 files) | `ROM/91/17.DAT` to `ROM/92/16.DAT` | 131344 to 131344 |
+| 53295–53658 (364 files) | `ROM/284/15.DAT` to `ROM/342/69.DAT` | 1472 to 262416 |
+| 54295–54409 (115 files) | `ROM/303/15.DAT` to `ROM/348/119.DAT` | 65808 to 262432 |
+| 54412–54444 (33 files) | `ROM/369/31.DAT` to `ROM/377/106.DAT` | 262416 to 1048848 |
+| 55745–55747 (3 files) | `ROM/176/74.DAT` to `ROM/176/76.DAT` | 182176 to 4045984 |
+| 56165–56167 (3 files) | `ROM/178/13.DAT` to `ROM/178/15.DAT` | 177840 to 4017008 |
+| 100497 | `ROM/349/120.DAT` | 48192 |
+| 100539–101093 (555 files) | `ROM/333/52.DAT` to `ROM/342/34.DAT` | 1048848 to 1049856 |
+| 101139–101693 (555 files) | `ROM/333/93.DAT` to `ROM/342/67.DAT` | 1048848 to 1049856 |
 <!-- xidats:generated:end files -->

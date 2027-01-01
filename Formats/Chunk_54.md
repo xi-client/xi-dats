@@ -1,353 +1,442 @@
-# `Chunk_54`
+# Afterimage edge motion (chunk type 0x54)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `1526` files, ids `2089..97285` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 1526 / seen-unexplained 0` |
-| **Readers** | `0x10071360`<br>`0x10071EF0`<br>`0x10071B10`<br>`0x1001CFA0`<br>`0x1001BC80`<br>`0x1001D000`<br>`0x1001D050`<br>`0x1001CFE0` |
+| **Files** | 1487 files under 1526 file IDs, from 2089 to 97285 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 27040 to 929104 bytes |
+| **Chunks** | 4857 |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-These files contain resource chunks of type `0x54`. The client has an explicit route for this type: while loading a resource container it selects a type-specific resource object and copies the chunk into it. In that object's copy of the payload, the 32-byte prefix holds two dwords used as payload-relative offsets, a state byte that records whether the client has already converted those offsets to absolute pointers, and a byte that the client tests as a version. The catalogue lists 1,526 files containing this type. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The gameplay feature that produces these files is unverified. The consumer at `0x1001BC80` uses the two offset tables to obtain pairs of scaled three-component positions.
+This chunk holds the two moving edges of an afterimage trail, such as a weapon streak.
+Each sample gives one position on each edge.
+[Timeline command 0x2C](Chunk_07.md) starts the trail and supplies its colors and playback rate.
+The client resolves both sample tables when preparing the loaded resource.
 
 ## Layout
 
-Each chunk begins with a 16-byte header. The little-endian word at `+4` stores the type in bits `0..6` and the chunk length in 16-byte units in bits `7..25`; the length includes the header. The type `0x54` payload begins at `+16`. Its known prefix is 32 bytes: an index bound, a time divisor, two unverified bytes, three scale floats, a time addend, three more unverified bytes, two payload-relative offsets, the state byte for those offsets, two unverified bytes, and a version byte. The tail contains two tables of eight-byte entries; the first three signed 16-bit values of each entry encode a scaled position.
-
-The client copies the header and payload as a single block. In the layout below, `header-size` is the type `0x54` payload prefix, after the enclosing 16-byte header, and `record-size` is the eight-byte table entry. The census finds that `payloadOffsetB` splits the tail into two halves of equal length in every chunk. The decoders read no table length, so the table boundaries rest on that census relation.
-
-| Layout parameter | Bytes / field |
-|---|---|
-| **chunk-header-size** | `16` |
-| **header-size** | `32` |
-| **record-size** | `8` |
+All integers are little-endian; floats are IEEE 754 binary32.
+Offsets start at the payload, after the shared 16-byte [resource header](../Basics/ResourceContainer.md).
 
 ```cpp
+#include <stdint.h>
 #pragma pack(push, 1)
-struct ResourceChunkHeader {
-    uint8_t chunkTag[4];         // +0x00
-    uint32_t typeAndLength;      // +0x04
-    uint8_t headerTail[8];       // +0x08
+struct TrailHeader {
+    uint8_t sampleCount;      // +0x00
+    uint8_t fps;              // +0x01
+    uint8_t elementA;         // +0x02
+    uint8_t elementB;         // +0x03
+    float scale[3];          // +0x04
+    uint8_t startFrame;       // +0x10
+    uint8_t endFrame;         // +0x11
+    uint8_t frameCount;       // +0x12
+    uint8_t stored13;         // +0x13
+    uint32_t edgeAOffset;     // +0x14
+    uint32_t edgeBOffset;     // +0x18
+    uint8_t mapped;           // +0x1C
+    uint8_t stored1D[2];      // +0x1D
+    uint8_t version;          // +0x1F
 };
-struct Type54PayloadPrefix {
-    uint8_t indexBound;          // +0x00
-    uint8_t timeDivisor;         // +0x01
-    uint8_t unknown02[2];        // +0x02
-    float positionScaleX;        // +0x04
-    float positionScaleY;        // +0x08
-    float positionScaleZ;        // +0x0C
-    uint8_t timeAddend;          // +0x10
-    uint8_t unknown11[3];        // +0x11
-    uint32_t payloadOffsetA;     // +0x14
-    uint32_t payloadOffsetB;     // +0x18
-    uint8_t offsetsRebased;      // +0x1C
-    uint8_t unknown1D[2];        // +0x1D
-    uint8_t versionByte;         // +0x1F
-};
-struct PositionTableEntry {
-    int16_t positionX;           // +0x00
-    int16_t positionY;           // +0x02
-    int16_t positionZ;           // +0x04
-    uint8_t unknown06[2];        // +0x06
+struct EdgeSample {
+    int16_t x;               // +0x00
+    int16_t y;               // +0x02
+    int16_t z;               // +0x04
+    uint16_t stored;         // +0x06
 };
 #pragma pack(pop)
 ```
 
+Both offsets count bytes from the payload start.
+Edge A starts at 32; edge B starts at `32 + 8 * sampleCount`.
+Each table contains `sampleCount` samples; payload length is `32 + 16 * sampleCount`.
+There are no gaps or trailing bytes.
+
 ## Fields
 
-The census covers 5,054 chunks in all 1,526 files. Values below describe those files.
+The numbers cover 4,857 chunks in 1,487 physical DAT files.
+Their payloads contain 828,416 bytes.
 
-### chunkTag
+### TrailHeader
 
-Four raw bytes at chunk offset `+0`. `0x10071EF0` copies them with the entire chunk; `0x10071360` selects the type from the separate word at `+4`. The census finds 114 distinct sequences, with byte values 48..122. Their meaning is unverified.
-
-### typeAndLength
-
-Little-endian 32-bit word at chunk offset `+4`. `0x10071360` masks bits `0..6` to select type `0x54` and uses bits `7..25` for allocation size. `0x10071EF0` uses those length bits, multiplied by 16, as the byte count for the copy. The census finds 46 distinct raw values from `980` to `12116`, corresponding to chunk lengths of 112..1504 bytes.
-
-### headerTail
-
-Eight bytes at chunk offset `+8`, all zero in the census. `0x10071EF0` copies these bytes with the chunk; their meaning is unverified.
-
-### indexBound
-
-Byte at payload offset `+0x00`. `0x1001BC80` reads it as the exclusive limit of the owner's index: it leaves the advance path when the index is not below this byte, both before the advance and after each step. `0x10071EF0` copies it with the chunk. The census finds 4 to 91 (0x5B), 46 distinct values; most common `7` ×1,252, `10` ×758, `9` ×715, `6` ×714, `5` ×473. The census also finds this byte equal to half the number of entries in the payload's tail in every chunk, which is the number of entries in each table.
-
-### timeDivisor
-
-Byte at payload offset `+0x01`. `0x1001BC80` converts it to a float and divides the float constant at `0x1032AFD8` by it; the quotient is the time step per index in the advance test. `0x10071EF0` copies it with the chunk. The census finds four values, all multiples of 15: `15` ×89, `30` ×4,856, `60` ×94 and `120` ×15.
-
-### unknown02
-
-Two bytes at payload offsets `+0x02..+0x03`. The client never reads them as values among the listed readers: `0x10071EF0` moves them with the chunk, and the payload reads of `0x1001BC80`, `0x1001CFA0` and `0x1001CFE0` never touch these offsets. The decoders `0x1001D000` and `0x1001D050` read `+0x02` only inside a table entry (its Y component), not in the prefix, which is why the census lists them as displacement matches for this field. The census finds 27 distinct values; element values 29 (0x1D) .. 93 (0x5D); most common `4B40` ×637, `4D4E` ×602, `4540` ×591. Their meaning is unverified.
-
-### positionScaleX
-
-Little-endian float at payload offset `+0x04`. `0x1001D000` (first table) and `0x1001D050` (second table) multiply each entry's signed `positionX` component by it and store the product as the first component of the position they return. `0x1001BC80` passes the payload to both decoders. The census finds the same value, `0.007813`, in every chunk.
-
-### positionScaleY
-
-Little-endian float at payload offset `+0x08`. `0x1001D000` and `0x1001D050` multiply each entry's signed `positionY` component by it and store the product as the second component of the position. The census finds the same value, `0.007813`, in every chunk.
-
-### positionScaleZ
-
-Little-endian float at payload offset `+0x0C`. `0x1001D000` and `0x1001D050` multiply each entry's signed `positionZ` component by it and store the product as the third component of the position. The census finds the same value, `0.007813`, in every chunk.
-
-### timeAddend
-
-Byte at payload offset `+0x10`. `0x1001BC80` converts it to a float and adds it to the product of the owner's index and the time step; that sum is the threshold compared with the accumulated time in the advance test. `0x10071EF0` copies it with the chunk. The census finds 0 to 55 (0x37), 40 distinct values; most common `4` ×1,509, `5` ×977, `3` ×770, `2` ×483, `14` ×390.
-
-### unknown11
-
-Three bytes at payload offsets `+0x11..+0x13`. The client never reads them as values among the listed readers: `0x10071EF0` moves them with the chunk, and the census lists no listed-reader read at these offsets. The census finds 214 distinct values; element values 5 .. 205 (0xCD); most common `0C26CD` ×454, `122DCD` ×323, `0B28CD` ×319. Their meaning is unverified.
-
-### payloadOffsetA
-
-Little-endian four-byte payload-relative byte offset at `+0x14`; it is `32` in all 5,054 chunks. `0x1001CFA0` adds the payload base once, and `0x1001CFE0` reverses that operation. `0x1001D000` indexes the resolved table in eight-byte steps and converts its first three signed 16-bit values to scaled position components.
-
-### payloadOffsetB
-
-Little-endian four-byte payload-relative byte offset at `+0x18`. The census finds 46 distinct values from `64` to `760`, all multiples of eight. `0x1001CFA0` adds the payload base once, and `0x1001CFE0` reverses that operation. `0x1001D050` indexes this second table in eight-byte steps and converts its first three signed 16-bit values to scaled position components.
-
-### offsetsRebased
-
-Byte at payload offset `+0x1C`, zero in all 5,054 chunks. `0x1001CFA0` tests it, adds the payload base to both offsets when it is zero, and sets it to `1`. `0x1001CFE0` tests it, subtracts the base when nonzero, and clears it.
-
-### unknown1D
-
-Two bytes at payload offsets `+0x1D..+0x1E`, `CD CD` in every chunk. `0x10071EF0` copies them with the chunk; their meaning is unverified.
-
-### versionByte
-
-Byte at payload offset `+0x1F`, zero in all 5,054 chunks. `0x1001CFA0` tests it and, when nonzero, passes it zero-extended with the message `Afb Version Error(%d)` to `0x10017D20` and passes the payload to `0x10017D50`. Both functions immediately return, after which offset resolution continues.
-
-### positionX
-
-The census finds -504 to 881 (0x371), 1,026 distinct values; most common `0` ×401, `81` ×401, `58` ×400, `39` ×398, `118` ×394. Signed little-endian 16-bit value at offset `+0x00` of each eight-byte table entry. `0x1001D000` (table A, from `payloadOffsetA`) and `0x1001D050` (table B, from `payloadOffsetB`) read it at the current index, convert it to a float and multiply it by `positionScaleX`. `0x10071EF0` copies the tail with the chunk.
-
-### positionY
-
-The census finds -1019 to 177 (0xB1), 735 distinct values; most common `-129` ×841, `-141` ×808, `-139` ×756, `-127` ×709, `-130` ×702. Signed little-endian 16-bit value at offset `+0x02` of each entry. `0x1001D000` and `0x1001D050` read it at the current index, convert it to a float and multiply it by `positionScaleY`.
-
-### positionZ
-
-The census finds -588 to 615 (0x267), 729 distinct values; most common `0` ×1,059, `-9` ×888, `-24` ×711, `-18` ×658, `-8` ×655. Signed little-endian 16-bit value at offset `+0x04` of each entry. `0x1001D000` and `0x1001D050` read it at the current index, convert it to a float and multiply it by `positionScaleZ`.
-
-### unknown06
-
-Two bytes at offsets `+0x06..+0x07` of each entry. The client never reads them among the listed readers: `0x1001D000` and `0x1001D050` read only the first six bytes of an entry, and `0x10071EF0` moves the tail with the chunk. The census finds the same two bytes in every entry (hex `8000`). Their meaning is unverified.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`1,526` of `1,526` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `ResourceChunkHeader` | once per type-0x54 chunk header | 5,054 | 1,526 |
-| `Type54PayloadPrefix` | once per type-0x54 chunk payload | 5,054 | 1,526 |
-| `PositionTableEntry` | repeated after the 32-byte payload prefix (as many as fit) | 88,204 | 1,526 |
-
-| Field | Type | Offset | Class | Values |
+| Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `chunkTag` | `uint8_t[4]` | +0x00 | widely variable | 114 distinct; element values 48 (0x30) .. 122 (0x7A); most common `62306130` ×372, `62336130` ×336, `62316130` ×335 |
-| `typeAndLength` | `uint32_t` | +0x04 | bounded range | 980 (0x3D4) .. 12116 (0x2F54), 46 distinct; every value a multiple of 4; bits set: 2, 4, 6, 7, 8, 9, 10, 11, 12, 13 (always set: 2, 4, 6); most common `1364 (0x554)` ×1,252, `1748 (0x6D4)` ×758, `1620 (0x654)` ×715, `1236 (0x4D4)` ×714, `1108 (0x454)` ×473 |
-| `headerTail` | `uint8_t[8]` | +0x08 | always zero | all 8 bytes are 0 |
-| `indexBound` | `uint8_t` | +0x00 | widely variable | 4 .. 91 (0x5B), 46 distinct; most common `7` ×1,252, `10 (0xA)` ×758, `9` ×715, `6` ×714, `5` ×473 |
-| `timeDivisor` | `uint8_t` | +0x01 | small set (4 values) | `15 (0xF)` ×89, `30 (0x1E)` ×4,856, `60 (0x3C)` ×94, `120 (0x78)` ×15; every value a multiple of 15 |
-| `unknown02` | `uint8_t[2]` | +0x02 | widely variable | 27 distinct; element values 29 (0x1D) .. 93 (0x5D); most common `4B40` ×637, `4D4E` ×602, `4540` ×591 |
-| `positionScaleX` | `float` | +0x04 | constant | `0.007813` |
-| `positionScaleY` | `float` | +0x08 | constant | `0.007813` |
-| `positionScaleZ` | `float` | +0x0C | constant | `0.007813` |
-| `timeAddend` | `uint8_t` | +0x10 | widely variable | 0 .. 55 (0x37), 40 distinct; most common `4` ×1,509, `5` ×977, `3` ×770, `2` ×483, `14 (0xE)` ×390 |
-| `unknown11` | `uint8_t[3]` | +0x11 | widely variable | 214 distinct; element values 5 .. 205 (0xCD); most common `0C26CD` ×454, `122DCD` ×323, `0B28CD` ×319 |
-| `payloadOffsetA` | `uint32_t` | +0x14 | constant | `32 (0x20)` |
-| `payloadOffsetB` | `uint32_t` | +0x18 | bounded range | 64 (0x40) .. 760 (0x2F8), 46 distinct; every value a multiple of 8; bits set: 3, 4, 5, 6, 7, 8, 9; most common `88 (0x58)` ×1,252, `112 (0x70)` ×758, `104 (0x68)` ×715, `80 (0x50)` ×714, `72 (0x48)` ×473 |
-| `offsetsRebased` | `uint8_t` | +0x1C | always zero | `0` |
-| `unknown1D` | `uint8_t[2]` | +0x1D | constant | `CDCD` |
-| `versionByte` | `uint8_t` | +0x1F | always zero | `0` |
-| `positionX` | `int16_t` | +0x00 | widely variable | -504 .. 881 (0x371), 1,026 distinct; most common `0` ×401, `81 (0x51)` ×401, `58 (0x3A)` ×400, `39 (0x27)` ×398, `118 (0x76)` ×394 |
-| `positionY` | `int16_t` | +0x02 | widely variable | -1019 .. 177 (0xB1), 735 distinct; most common `-129` ×841, `-141` ×808, `-139` ×756, `-127` ×709, `-130` ×702 |
-| `positionZ` | `int16_t` | +0x04 | widely variable | -588 .. 615 (0x267), 729 distinct; most common `0` ×1,059, `-9` ×888, `-24` ×711, `-18` ×658, `-8` ×655 |
-| `unknown06` | `uint8_t[2]` | +0x06 | constant | `8000` |
+| 0x00 | `sampleCount` | `uint8_t` | Samples per edge. | `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `30`, `31`, `32`, `33`, `35`, `36`, `39`, `40`, `42`, `43`, `44`, `47`, `49`, `50`, `51`, `56`, `58`, `61`, `79`, `81`, `85`, `91`; samples. |
+| 0x01 | `fps` | `uint8_t` | Sample timing divisor; period is `30 / fps` frames on the 60-frame-per-second clock, before playback-rate scaling. | `15`, `30`, `60`, `120`; divisor values. |
+| 0x02 | `elementA` | `uint8_t` | Stored first skeleton element identifier. | 25 distinct values in the files. |
+| 0x03 | `elementB` | `uint8_t` | Stored second skeleton element identifier. | 25 distinct values in the files. |
+| 0x04 | `scale[0]` | `float` | X position scale. | `0.0078125`; world units per integer step. |
+| 0x08 | `scale[1]` | `float` | Y position scale. | `0.0078125`; world units per integer step. |
+| 0x0C | `scale[2]` | `float` | Z position scale. | `0.0078125`; world units per integer step. |
+| 0x10 | `startFrame` | `uint8_t` | Start offset added to sample-index times sample period. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `27`, `28`, `31`, `33`, `34`, `40`, `41`, `42`, `45`, `46`, `49`, `52`, `54`, `55`; animation frames. |
+| 0x11 | `endFrame` | `uint8_t` | Stored end frame. | `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `54`, `55`, `58`, `59`, `61`, `62`, `63`, `69`, `71`, `73`, `85`, `88`; frames. |
+| 0x12 | `frameCount` | `uint8_t` | Timing factor used to scale trail playback rate: `2 * frameCount / max(duration, 1)`, times the command base factor. | `9`, `10`, `11`, `12`, `13`, `14`, `15`, `17`, `21`, `22`, `25`, `27`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `42`, `44`, `45`, `47`, `49`, `50`, `51`, `52`, `54`, `55`, `59`, `60`, `62`, `63`, `65`, `67`, `68`, `70`, `71`, `73`, `74`, `75`, `76`, `77`, `80`, `82`, `84`, `85`, `89`, `90`, `96`, `105`, `120`; timing-factor units. |
+| 0x13 | `stored13` | `uint8_t` | Stored byte. | `205`. |
+| 0x14 | `edgeAOffset` | `uint32_t` | Start of first edge table, payload-relative. | `32`; bytes. |
+| 0x18 | `edgeBOffset` | `uint32_t` | Start of second edge table, payload-relative; `32 + 8 * sampleCount`. | `64`, `72`, `80`, `88`, `96`, `104`, `112`, `120`, `128`, `136`, `144`, `152`, `160`, `168`, `184`, `192`, `200`, `208`, `216`, `224`, `232`, `240`, `248`, `256`, `272`, `280`, `288`, `296`, `312`, `320`, `344`, `352`, `368`, `376`, `384`, `408`, `424`, `432`, `440`, `480`, `496`, `520`, `664`, `680`, `712`, `760`; bytes. |
+| 0x1C | `mapped` | `uint8_t` | Runtime offset-rebase latch; set to 1 after resolving both offsets. | `0`. |
+| 0x1D | `stored1D[0]` | `uint8_t` | Stored byte. | `205`. |
+| 0x1E | `stored1D[1]` | `uint8_t` | Stored byte. | `205`. |
+| 0x1F | `version` | `uint8_t` | Format version. | `0`. |
 
-Relations found in every record:
+**`elementA` values**
 
-- `typeAndLength` = 8 × the chunk length in bytes (header included) + 84 in every record.
-- `typeAndLength` = 8 × the chunk payload length in bytes + 212 in every record.
-- `typeAndLength` = 64 × the record count + 468 in every record.
-- `indexBound` = 1/16 × the chunk length in bytes (header included) − 3 in every record.
-- `indexBound` = 1/16 × the chunk payload length in bytes − 2 in every record.
-- `indexBound` = 1/2 × the record count in every record.
-- `payloadOffsetB` = 1/2 × the chunk length in bytes (header included) + 8 in every record.
-- `payloadOffsetB` = 1/2 × the chunk payload length in bytes + 16 in every record.
-- `payloadOffsetB` = 4 × the record count + 32 in every record.
-
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
-
-| Field | Struct | Reads at this displacement |
+| Value | Meaning | Records |
 |---|---|---|
-| `chunkTag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `ResourceChunkHeader` | `0x1001D000` (+0x4 at 0x1001D019, 0x1001D032); `0x1001D050` (+0x4 at 0x1001D069, 0x1001D082); `0x10071EF0` (+0x4 at 0x10071EF8) |
-| `headerTail` | `ResourceChunkHeader` | `0x1001D000` (+0x8 at 0x1001D02C); `0x1001D050` (+0x8 at 0x1001D07C) |
-| `indexBound` | `Type54PayloadPrefix` | none |
-| `timeDivisor` | `Type54PayloadPrefix` | none |
-| `unknown02` | `Type54PayloadPrefix` | `0x1001D000` (+0x2 at 0x1001D01E); `0x1001D050` (+0x2 at 0x1001D06E) |
-| `positionScaleX` | `Type54PayloadPrefix` | `0x1001CFA0` (+0x14 from the chunk start at 0x1001CFCA); `0x1001CFE0` (+0x14 from the chunk start at 0x1001CFE7); `0x1001D000` (+0x4 at 0x1001D019, 0x1001D032); `0x1001D000` (+0x14 from the chunk start at 0x1001D000); `0x1001D050` (+0x4 at 0x1001D069, 0x1001D082); `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8) |
-| `positionScaleY` | `Type54PayloadPrefix` | `0x1001CFA0` (+0x18 from the chunk start at 0x1001CFCD); `0x1001CFE0` (+0x18 from the chunk start at 0x1001CFF3); `0x1001D000` (+0x8 at 0x1001D02C); `0x1001D050` (+0x8 at 0x1001D07C); `0x1001D050` (+0x18 from the chunk start at 0x1001D050) |
-| `positionScaleZ` | `Type54PayloadPrefix` | `0x1001CFA0` (+0x1C from the chunk start at 0x1001CFC3); `0x1001CFE0` (+0x1C from the chunk start at 0x1001CFE0); `0x1001D000` (+0xC at 0x1001D040); `0x1001D050` (+0xC at 0x1001D090); `0x10071360` (+0x1C from the chunk start at 0x1007195F) |
-| `timeAddend` | `Type54PayloadPrefix` | none |
-| `unknown11` | `Type54PayloadPrefix` | none |
-| `payloadOffsetA` | `Type54PayloadPrefix` | `0x1001CFA0` (+0x14 at 0x1001CFCA); `0x1001CFE0` (+0x14 at 0x1001CFE7); `0x1001D000` (+0x14 at 0x1001D000); `0x10071360` (+0x14 at 0x1007196A); `0x10071360` (+0x24 from the chunk start at 0x10071409, 0x1007141B, 0x10071451, 0x10071464) |
-| `payloadOffsetB` | `Type54PayloadPrefix` | `0x1001CFA0` (+0x18 at 0x1001CFCD); `0x1001CFE0` (+0x18 at 0x1001CFF3); `0x1001D050` (+0x18 at 0x1001D050) |
-| `offsetsRebased` | `Type54PayloadPrefix` | `0x1001CFA0` (+0x1C at 0x1001CFC3); `0x1001CFE0` (+0x1C at 0x1001CFE0); `0x10071360` (+0x1C at 0x1007195F) |
-| `unknown1D` | `Type54PayloadPrefix` | none |
-| `versionByte` | `Type54PayloadPrefix` | `0x1001CFA0` (+0x1F at 0x1001CFA3, 0x1001CFB2) |
-| `positionX` | `PositionTableEntry` | offset 0: not matched (every plain register read would match) |
-| `positionY` | `PositionTableEntry` | `0x1001D000` (+0x2 at 0x1001D01E); `0x1001D050` (+0x2 at 0x1001D06E) |
-| `positionZ` | `PositionTableEntry` | `0x1001D000` (+0x4 at 0x1001D019, 0x1001D032); `0x1001D050` (+0x4 at 0x1001D069, 0x1001D082); `0x10071EF0` (+0x4 at 0x10071EF8) |
-| `unknown06` | `PositionTableEntry` | none |
+| `29` | Stored first skeleton element identifier. | 1 |
+| `64` | Stored first skeleton element identifier. | 199 |
+| `65` | Stored first skeleton element identifier. | 249 |
+| `66` | Stored first skeleton element identifier. | 17 |
+| `68` | Stored first skeleton element identifier. | 56 |
+| `69` | Stored first skeleton element identifier. | 591 |
+| `70` | Stored first skeleton element identifier. | 111 |
+| `71` | Stored first skeleton element identifier. | 280 |
+| `72` | Stored first skeleton element identifier. | 80 |
+| `73` | Stored first skeleton element identifier. | 16 |
+| `74` | Stored first skeleton element identifier. | 36 |
+| `75` | Stored first skeleton element identifier. | 637 |
+| `76` | Stored first skeleton element identifier. | 59 |
+| `77` | Stored first skeleton element identifier. | 463 |
+| `78` | Stored first skeleton element identifier. | 56 |
+| `80` | Stored first skeleton element identifier. | 57 |
+| `81` | Stored first skeleton element identifier. | 308 |
+| `82` | Stored first skeleton element identifier. | 128 |
+| `83` | Stored first skeleton element identifier. | 487 |
+| `84` | Stored first skeleton element identifier. | 26 |
+| `85` | Stored first skeleton element identifier. | 486 |
+| `86` | Stored first skeleton element identifier. | 124 |
+| `87` | Stored first skeleton element identifier. | 291 |
+| `88` | Stored first skeleton element identifier. | 75 |
+| `92` | Stored first skeleton element identifier. | 24 |
 
-Readers decoded: `0x1001BC80`, `0x1001CFA0`, `0x1001CFE0`, `0x1001D000`, `0x1001D050`, `0x10071360`, `0x10071B10`, `0x10071EF0`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
-<!-- xidats:generated:end census -->
+**`elementB` values**
 
-## Reading / Unpacking
+| Value | Meaning | Records |
+|---|---|---|
+| `32` | Stored second skeleton element identifier. | 1 |
+| `64` | Stored second skeleton element identifier. | 1,474 |
+| `65` | Stored second skeleton element identifier. | 199 |
+| `66` | Stored second skeleton element identifier. | 3 |
+| `67` | Stored second skeleton element identifier. | 17 |
+| `69` | Stored second skeleton element identifier. | 56 |
+| `70` | Stored second skeleton element identifier. | 280 |
+| `71` | Stored second skeleton element identifier. | 111 |
+| `72` | Stored second skeleton element identifier. | 16 |
+| `73` | Stored second skeleton element identifier. | 80 |
+| `75` | Stored second skeleton element identifier. | 36 |
+| `76` | Stored second skeleton element identifier. | 11 |
+| `77` | Stored second skeleton element identifier. | 59 |
+| `78` | Stored second skeleton element identifier. | 452 |
+| `79` | Stored second skeleton element identifier. | 56 |
+| `80` | Stored second skeleton element identifier. | 308 |
+| `81` | Stored second skeleton element identifier. | 57 |
+| `82` | Stored second skeleton element identifier. | 487 |
+| `83` | Stored second skeleton element identifier. | 128 |
+| `84` | Stored second skeleton element identifier. | 486 |
+| `85` | Stored second skeleton element identifier. | 26 |
+| `86` | Stored second skeleton element identifier. | 291 |
+| `87` | Stored second skeleton element identifier. | 124 |
+| `89` | Stored second skeleton element identifier. | 75 |
+| `93` | Stored second skeleton element identifier. | 24 |
 
-Walk chunks from file offset zero. For each header, reject a truncated 16-byte header, a zero length, or a length extending beyond the remaining file. For type `0x54`, require at least 32 payload bytes to read the known prefix, then read the dwords at payload offsets `+0x14` and `+0x18` and the bytes at `+0x1C` and `+0x1F`.
+### EdgeSample
 
-The two dwords are payload-relative byte offsets while the byte at `+0x1C` is zero. The client resolves them by adding the payload base to both and then sets the byte at `+0x1C` to `1`, so the conversion happens only once; the release path (`0x1001CFE0`) subtracts the base again and clears the byte. A parser reading a file therefore resolves each dword as `payload + offset` and should reject an offset that does not lie inside the payload. When the byte at `+0x1F` is nonzero the client formats the message `Afb Version Error(%d)` with it; both functions on that branch are a single return in this client, so nothing is displayed.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `x` | `int16_t` | Signed position component; multiply by matching header scale. | -504 to 819 integer steps; 948 distinct values; step 1. |
+| 0x02 | `y` | `int16_t` | Signed position component; multiply by matching header scale. | -1019 to 177 integer steps; 681 distinct values; step 1. |
+| 0x04 | `z` | `int16_t` | Signed position component; multiply by matching header scale. | -588 to 615 integer steps; 694 distinct values; step 1. |
+| 0x06 | `stored` | `uint16_t` | Stored, not used by the position decoders. | `128`. |
 
-`0x10071EF0` copies the full chunk using the length bits from the word at `+4`; no compression or encryption step appears in this identified copy path. The type-specific path accesses the fields above; the two offset tables contain eight-byte entries, of which the first six bytes are decoded as three signed 16-bit position components by `0x1001D000` and `0x1001D050`. Their last two bytes are unverified.
+Edge B has the same layout and uses integer position steps. Its component values are X: -384 to 881; 836 distinct values; step 1; Y: -874 to 83; 611 distinct values; step 1; Z: -376 to 404; 571 distinct values; step 1.
+Both tables contain 42,062 samples each. The stored word is 128 in both tables.
+All scale floats are finite; no NaN or infinity occurs.
 
-This C function parses a real resource file already loaded into `file`. It checks the file's bounds.
+## Reading it
 
-```c
-#include <stddef.h>
-#include <stdint.h>
+1. Read the 32-byte header.
+2. Read both `sampleCount`-entry tables using their payload-relative byte offsets.
+3. Decode each XYZ component as signed 16-bit and multiply by its axis scale.
+4. Keep the stored bytes, including `0xCD` bytes and each sample word `0x0080`.
 
-static uint32_t read_u32le(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
-           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
+```python
+import struct
+import sys
 
-int parse_resource(const uint8_t *file, size_t file_size) {
-    size_t at = 0;
-    while (at < file_size) {
-        if (file_size - at < 16) return -1;
-        uint32_t word = read_u32le(file + at + 4);
-        size_t length = (size_t)((word >> 7) & 0x7FFFFu) * 16u;
-        if (length < 16 || length > file_size - at) return -1;
+def chunks(path, wanted):
+    data = open(path, 'rb').read()
+    pos = 0
+    while pos < len(data):
+        word = struct.unpack_from('<I', data, pos + 4)[0]
+        size = ((word >> 7) & 0x7FFFF) * 16
+        assert size >= 16 and pos + size <= len(data)
+        if word & 127 == wanted:
+            yield data[pos + 16:pos + size]
+        pos += size
 
-        if ((word & 0x7Fu) == 0x54u) {
-            size_t payload_size = length - 16;
-            if (payload_size < 32) return -1;
-            const uint8_t *payload = file + at + 16;
-            uint8_t offsets_rebased = payload[0x1C];
-            uint8_t version = payload[0x1F];
-            if (offsets_rebased == 0) {
-                /* File form: both dwords are offsets from the payload start.
-                   In memory the client adds the payload base and sets the flag;
-                   a value seen with the flag set is already an absolute pointer. */
-                uint32_t offset_a = read_u32le(payload + 0x14);
-                uint32_t offset_b = read_u32le(payload + 0x18);
-                if (offset_a >= payload_size || offset_b >= payload_size) return -1;
-                const uint8_t *interior_a = payload + offset_a;
-                const uint8_t *interior_b = payload + offset_b;
-                (void)interior_a;
-                (void)interior_b;
-            }
-            (void)version; /* nonzero is passed to diagnostics with
-                              "Afb Version Error(%d)" and then still resolved. */
-            /* Preserve the tail, including both eight-byte-entry tables. */
-        }
-        at += length;
-    }
-    return 0;
-}
+for b in chunks(sys.argv[1], 0x54):
+    n = b[0]
+    scale = struct.unpack_from('<3f', b, 4)
+    a, c = struct.unpack_from('<II', b, 20)
+    assert a == 32 and c == a + 8*n and len(b) == c + 8*n
+    for edge, start in enumerate((a, c)):
+        for i in range(n):
+            xyz = struct.unpack_from('<3h', b, start + 8*i)
+            print(edge, i, tuple(v*s for v, s in zip(xyz, scale)))
 ```
 
-## Readers
+## Not known yet
 
-The functions on the type `0x54` path:
+- Meaning of the two stored skeleton element identifiers in this client.
+- Purpose of sample word 0x0080 and stored bytes 0xCD.
+- Authored role of endFrame beyond its stored value.
 
-- `0x10071360` — resource chunk dispatcher. It switches on the chunk type (the word at chunk `+4`, bits `0..6`); for type `0x54` it allocates an object sized payload length plus `0x50`, sets the object's function-table pointer, and calls the object's copy slot with the chunk.
-- `0x10071EF0` — the copy method (object slot `+0x1C`). It copies the whole chunk, header included, from the source to object offset `+0x20`, using the length in bits `7..25` of the word at `+4`; the payload therefore lands at object offset `+0x30`.
-- `0x10071B10` — the payload check entry (object slot `+0x20`). It adds `0x30` to the receiver so the check reads the object's payload member, then jumps to `0x1001CFA0`.
-- `0x1001CFA0` — the field-reading body. It tests the version byte at payload `+0x1F` and, when it is nonzero, calls `0x10017D50` with the payload and `0x10017D20` with the message `Afb Version Error(%d)` and the zero-extended byte; then, while the byte at `+0x1C` is zero, it adds the payload base to the dwords at `+0x14` and `+0x18` and sets the byte at `+0x1C` to `1`.
-- `0x1001BC80` — reads the index bound (`+0x00`), time divisor (`+0x01`) and time addend (`+0x10`) of the payload to advance the owner's index against its accumulated time, then calls both position decoders with the payload and that index and transforms their results.
-- `0x1001D000` and `0x1001D050` — decode the three signed 16-bit components of the entry at the index in table A (`payloadOffsetA`) and table B (`payloadOffsetB`) respectively, multiplying them by the three payload scale floats and writing `1.0` as the fourth component.
-- `0x1001CFE0` — the reverse of that conversion. While the byte at `+0x1C` is nonzero it subtracts the payload base from the two dwords and clears the byte to `0`.
-- `0x10017D20` and `0x10017D50` — the two functions called from the version branch; each body is a single return in this client, so they produce no output.
+## Client functions
 
-<!-- xidats:generated:begin readers -->
-- `0x10071360`
-- `0x10071EF0`
-- `0x10071B10`
-- `0x1001CFA0`
-- `0x1001BC80`
-- `0x1001D000`
-- `0x1001D050`
-- `0x1001CFE0`
-<!-- xidats:generated:end readers -->
+Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
+
+| Address | What it does with this data |
+|---|---|
+| `0x10071360` | Creates the afterimage resource. |
+| `0x10071EF0` | Copies the payload. |
+| `0x10071B10` | Prepares the motion block. |
+| `0x1001CFA0` | Rebases both payload-relative sample offsets and sets mapped. |
+| `0x10071B20` | Disposes the prepared motion block. |
+| `0x1001CFE0` | Restores offsets and clears mapped. |
+| `0x1001D000` | Decodes edge A signed XYZ and writes W = 1. |
+| `0x1001D050` | Decodes edge B signed XYZ and writes W = 1. |
+| `0x1001BC80` | Advances the trail using fps, startFrame, sampleCount, and both sample tables. |
+| `0x100580B0` | Resolves this resource for afterimage command 0x2C. |
+| `0x1005E970` | Returns frameCount for the trail playback-rate calculation. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 2089 | `ROM/7/80.DAT` | 764816 | unknown |
-| 2090 | `ROM/7/81.DAT` | 769680 | unknown |
-| 2099 | `ROM/97/75.DAT` | 929104 | unknown |
-| 2609 | `ROM/159/83.DAT` | 908256 | unknown |
-| 4223 | `ROM/136/70.DAT` | 99712 | unknown |
-| 4224 | `ROM/136/71.DAT` | 104144 | unknown |
-| 4316 | `ROM/15/65.DAT` | 133728 | unknown |
-| 33228 | `ROM/76/30.DAT` | 120560 | unknown |
-| 33229 | `ROM/76/31.DAT` | 175984 | unknown |
-| 33230 | `ROM/76/32.DAT` | 179744 | unknown |
-| 33231 | `ROM/76/33.DAT` | 202912 | unknown |
-| 33232 | `ROM/76/34.DAT` | 204096 | unknown |
-| 33233 | `ROM/76/35.DAT` | 154768 | unknown |
-| 33234 | `ROM/76/36.DAT` | 134448 | unknown |
-| 33235 | `ROM/76/37.DAT` | 125792 | unknown |
-| 33236 | `ROM/76/38.DAT` | 371856 | unknown |
-| 33237 | `ROM/100/18.DAT` | 133296 | unknown |
-| 33238 | `ROM/100/19.DAT` | 145968 | unknown |
-| 33239 | `ROM/139/73.DAT` | 154608 | unknown |
-| 33240 | `ROM/207/55.DAT` | 387984 | unknown |
-| 33241 | `ROM/207/56.DAT` | 307152 | unknown |
-| 33250 | `ROM/100/20.DAT` | 145232 | unknown |
-| 33255 | `ROM/242/67.DAT` | 233552 | unknown |
-| 33258 | `ROM/76/46.DAT` | 130416 | unknown |
-| 33259 | `ROM/76/47.DAT` | 183776 | unknown |
-| 33260 | `ROM/76/48.DAT` | 149056 | unknown |
-| 33261 | `ROM/76/49.DAT` | 154784 | unknown |
-| 33262 | `ROM/76/50.DAT` | 213584 | unknown |
-| 33263 | `ROM/76/51.DAT` | 127232 | unknown |
-| 33264 | `ROM/76/52.DAT` | 129936 | unknown |
-| 33265 | `ROM/76/53.DAT` | 290496 | unknown |
-| 33266 | `ROM/100/22.DAT` | 135632 | unknown |
-| 33267 | `ROM/100/23.DAT` | 135968 | unknown |
-| 33268 | `ROM/139/75.DAT` | 278080 | unknown |
-| 33269 | `ROM/207/58.DAT` | 215024 | unknown |
-| 33270 | `ROM/206/32.DAT` | 348144 | unknown |
-| 33271 | `ROM/207/59.DAT` | 318512 | unknown |
-| 33272 | `ROM/242/68.DAT` | 282784 | unknown |
-| 33273 | `ROM/76/54.DAT` | 165296 | unknown |
-| 33274 | `ROM/76/55.DAT` | 132768 | unknown |
-| 33275 | `ROM/76/56.DAT` | 134656 | unknown |
-| 33276 | `ROM/76/57.DAT` | 147888 | unknown |
-| 33277 | `ROM/76/58.DAT` | 203456 | unknown |
-| 33278 | `ROM/76/59.DAT` | 265920 | unknown |
-| 33279 | `ROM/76/60.DAT` | 160160 | unknown |
-| 33280 | `ROM/100/24.DAT` | 134320 | unknown |
-| 33281 | `ROM/100/25.DAT` | 177136 | unknown |
-| 33282 | `ROM/139/76.DAT` | 319456 | unknown |
-| 33283 | `ROM/206/33.DAT` | 367712 | unknown |
-| 33284 | `ROM/244/58.DAT` | 227328 | unknown |
+<details><summary>Files</summary>
 
-1476 more files; the full list is in the [catalogue](../Catalog/ROM.md).
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 2089–2090 (2 files) | `ROM/7/80.DAT` to `ROM/7/81.DAT` | 764816 to 769680 |
+| 2099 | `ROM/97/75.DAT` | 929104 |
+| 2609 | `ROM/159/83.DAT` | 908256 |
+| 4223–4224 (2 files) | `ROM/136/70.DAT` to `ROM/136/71.DAT` | 99712 to 104144 |
+| 4316 | `ROM/15/65.DAT` | 133728 |
+| 33228–33241 (14 files) | `ROM/76/30.DAT` to `ROM/207/56.DAT` | 120560 to 387984 |
+| 33250 | `ROM/100/20.DAT` | 145232 |
+| 33255 | `ROM/242/67.DAT` | 233552 |
+| 33258–33284 (27 files) | `ROM/76/46.DAT` to `ROM/244/58.DAT` | 127232 to 367712 |
+| 33286 | `ROM/269/93.DAT` | 521760 |
+| 33288–33301 (14 files) | `ROM/76/61.DAT` to `ROM/268/59.DAT` | 117840 to 651632 |
+| 33303–33313 (11 files) | `ROM/76/68.DAT` to `ROM/139/78.DAT` | 96224 to 268480 |
+| 33315–33331 (17 files) | `ROM/242/70.DAT` to `ROM/272/33.DAT` | 112240 to 478304 |
+| 33333–33346 (14 files) | `ROM/76/83.DAT` to `ROM/316/18.DAT` | 105440 to 457232 |
+| 33348–33361 (14 files) | `ROM/76/90.DAT` to `ROM/268/60.DAT` | 133936 to 498112 |
+| 33363–33366 (4 files) | `ROM/76/97.DAT` to `ROM/76/100.DAT` | 95552 to 147712 |
+| 33368–33369 (2 files) | `ROM/76/102.DAT` to `ROM/76/103.DAT` | 113104 to 133744 |
+| 33371 | `ROM/100/37.DAT` | 203200 |
+| 33374–33375 (2 files) | `ROM/207/64.DAT` to `ROM/207/65.DAT` | 239504 to 403200 |
+| 33378–33387 (10 files) | `ROM/100/38.DAT` to `ROM/139/83.DAT` | 79712 to 339104 |
+| 33389–33391 (3 files) | `ROM/242/73.DAT` to `ROM/270/113.DAT` | 269360 to 441600 |
+| 33393–33406 (14 files) | `ROM/100/47.DAT` to `ROM/268/61.DAT` | 108624 to 510848 |
+| 33457–33458 (2 files) | `ROM/244/61.DAT` to `ROM/244/62.DAT` | 173616 to 313584 |
+| 33463–33466 (4 files) | `ROM/257/78.DAT` to `ROM/270/8.DAT` | 279632 to 859504 |
+| 33996–34009 (14 files) | `ROM/78/36.DAT` to `ROM/207/101.DAT` | 125376 to 397152 |
+| 34018 | `ROM/101/49.DAT` | 150880 |
+| 34023 | `ROM/242/91.DAT` | 239200 |
+| 34026–34052 (27 files) | `ROM/78/52.DAT` to `ROM/244/73.DAT` | 128464 to 372592 |
+| 34054 | `ROM/269/99.DAT` | 542432 |
+| 34056–34069 (14 files) | `ROM/78/67.DAT` to `ROM/268/74.DAT` | 117824 to 654048 |
+| 34071–34081 (11 files) | `ROM/78/74.DAT` to `ROM/139/120.DAT` | 97024 to 276720 |
+| 34083–34099 (17 files) | `ROM/242/94.DAT` to `ROM/272/39.DAT` | 115664 to 498032 |
+| 34101–34114 (14 files) | `ROM/78/89.DAT` to `ROM/316/24.DAT` | 109840 to 473808 |
+| 34116–34129 (14 files) | `ROM/78/96.DAT` to `ROM/268/75.DAT` | 135664 to 495376 |
+| 34131–34137 (7 files) | `ROM/78/103.DAT` to `ROM/78/109.DAT` | 94976 to 167216 |
+| 34139 | `ROM/101/66.DAT` | 206352 |
+| 34142–34143 (2 files) | `ROM/207/109.DAT` to `ROM/207/110.DAT` | 245312 to 407008 |
+| 34146–34155 (10 files) | `ROM/101/67.DAT` to `ROM/139/125.DAT` | 83520 to 348720 |
+| 34157–34159 (3 files) | `ROM/242/97.DAT` to `ROM/270/119.DAT` | 269824 to 445040 |
+| 34161–34174 (14 files) | `ROM/101/76.DAT` to `ROM/268/76.DAT` | 111520 to 525360 |
+| 34225–34226 (2 files) | `ROM/244/76.DAT` to `ROM/244/77.DAT` | 176400 to 316736 |
+| 34231–34234 (4 files) | `ROM/257/90.DAT` to `ROM/270/14.DAT` | 284656 to 899168 |
+| 34489 | `ROM/268/83.DAT` | 27040 |
+| 34764–34777 (14 files) | `ROM/80/32.DAT` to `ROM/208/18.DAT` | 127520 to 403728 |
+| 34786 | `ROM/102/78.DAT` | 147456 |
+| 34791 | `ROM/242/115.DAT` | 235776 |
+| 34794–34820 (27 files) | `ROM/80/48.DAT` to `ROM/244/88.DAT` | 130016 to 374672 |
+| 34822 | `ROM/269/105.DAT` | 532048 |
+| 34824–34837 (14 files) | `ROM/80/63.DAT` to `ROM/268/89.DAT` | 112448 to 669296 |
+| 34839–34849 (11 files) | `ROM/80/70.DAT` to `ROM/140/34.DAT` | 97904 to 280528 |
+| 34851–34867 (17 files) | `ROM/242/118.DAT` to `ROM/272/45.DAT` | 110288 to 495904 |
+| 34869–34882 (14 files) | `ROM/80/85.DAT` to `ROM/316/30.DAT` | 115872 to 473696 |
+| 34884–34897 (14 files) | `ROM/80/92.DAT` to `ROM/268/90.DAT` | 134544 to 498624 |
+| 34899–34905 (7 files) | `ROM/80/99.DAT` to `ROM/80/105.DAT` | 93952 to 165200 |
+| 34907 | `ROM/102/95.DAT` | 221536 |
+| 34910–34911 (2 files) | `ROM/208/26.DAT` to `ROM/208/27.DAT` | 254064 to 403744 |
+| 34914–34923 (10 files) | `ROM/102/96.DAT` to `ROM/140/39.DAT` | 80016 to 341808 |
+| 34925–34927 (3 files) | `ROM/242/121.DAT` to `ROM/270/125.DAT` | 269248 to 444704 |
+| 34929–34942 (14 files) | `ROM/102/105.DAT` to `ROM/268/91.DAT` | 117392 to 550512 |
+| 34993–34994 (2 files) | `ROM/244/91.DAT` to `ROM/244/92.DAT` | 177744 to 331920 |
+| 34999–35002 (4 files) | `ROM/257/102.DAT` to `ROM/270/20.DAT` | 288400 to 896976 |
+| 35532–35545 (14 files) | `ROM/82/31.DAT` to `ROM/208/63.DAT` | 129632 to 406000 |
+| 35554 | `ROM/103/107.DAT` | 157888 |
+| 35559 | `ROM/243/11.DAT` | 246208 |
+| 35562–35588 (27 files) | `ROM/82/47.DAT` to `ROM/244/103.DAT` | 132336 to 378256 |
+| 35590 | `ROM/269/111.DAT` | 551712 |
+| 35592–35605 (14 files) | `ROM/82/62.DAT` to `ROM/268/104.DAT` | 120240 to 663280 |
+| 35607–35617 (11 files) | `ROM/82/69.DAT` to `ROM/140/100.DAT` | 98016 to 281232 |
+| 35619–35635 (17 files) | `ROM/243/14.DAT` to `ROM/272/51.DAT` | 118080 to 488000 |
+| 35637–35650 (14 files) | `ROM/82/84.DAT` to `ROM/316/36.DAT` | 117088 to 479088 |
+| 35652–35665 (14 files) | `ROM/82/91.DAT` to `ROM/268/105.DAT` | 136784 to 510128 |
+| 35667–35673 (7 files) | `ROM/82/98.DAT` to `ROM/82/104.DAT` | 95920 to 172240 |
+| 35675 | `ROM/103/124.DAT` | 210400 |
+| 35678–35679 (2 files) | `ROM/208/71.DAT` to `ROM/208/72.DAT` | 260016 to 412896 |
+| 35682–35691 (10 files) | `ROM/103/125.DAT` to `ROM/140/105.DAT` | 84304 to 357328 |
+| 35693–35695 (3 files) | `ROM/243/17.DAT` to `ROM/271/3.DAT` | 274800 to 449104 |
+| 35697–35710 (14 files) | `ROM/104/6.DAT` to `ROM/268/106.DAT` | 113472 to 534608 |
+| 35761–35762 (2 files) | `ROM/244/106.DAT` to `ROM/244/107.DAT` | 180096 to 322224 |
+| 35767–35770 (4 files) | `ROM/257/114.DAT` to `ROM/270/26.DAT` | 289616 to 874944 |
+| 36025 | `ROM/268/113.DAT` | 28976 |
+| 36300–36313 (14 files) | `ROM/84/27.DAT` to `ROM/208/108.DAT` | 104144 to 346560 |
+| 36322 | `ROM/105/8.DAT` | 144432 |
+| 36327 | `ROM/243/35.DAT` | 232752 |
+| 36330–36356 (27 files) | `ROM/84/43.DAT` to `ROM/244/118.DAT` | 110464 to 351296 |
+| 36358 | `ROM/269/117.DAT` | 508416 |
+| 36360–36373 (14 files) | `ROM/84/58.DAT` to `ROM/268/119.DAT` | 91200 to 643856 |
+| 36375–36385 (11 files) | `ROM/84/65.DAT` to `ROM/141/14.DAT` | 91776 to 237824 |
+| 36387–36403 (17 files) | `ROM/243/38.DAT` to `ROM/272/57.DAT` | 88560 to 459552 |
+| 36405–36418 (14 files) | `ROM/84/80.DAT` to `ROM/316/42.DAT` | 84144 to 456720 |
+| 36420–36433 (14 files) | `ROM/84/87.DAT` to `ROM/268/120.DAT` | 106176 to 427728 |
+| 36435–36441 (7 files) | `ROM/84/94.DAT` to `ROM/84/100.DAT` | 75152 to 142752 |
+| 36443 | `ROM/105/25.DAT` | 201664 |
+| 36446–36447 (2 files) | `ROM/208/116.DAT` to `ROM/208/117.DAT` | 225904 to 360128 |
+| 36450–36459 (10 files) | `ROM/105/26.DAT` to `ROM/141/19.DAT` | 66032 to 277376 |
+| 36461–36463 (3 files) | `ROM/243/41.DAT` to `ROM/271/9.DAT` | 248608 to 434592 |
+| 36465–36478 (14 files) | `ROM/105/35.DAT` to `ROM/268/121.DAT` | 85904 to 511936 |
+| 36529–36530 (2 files) | `ROM/244/121.DAT` to `ROM/244/122.DAT` | 164496 to 312048 |
+| 36535–36538 (4 files) | `ROM/257/126.DAT` to `ROM/270/32.DAT` | 251984 to 853184 |
+| 37068–37081 (14 files) | `ROM/86/23.DAT` to `ROM/209/25.DAT` | 121216 to 391664 |
+| 37090 | `ROM/106/37.DAT` | 158112 |
+| 37095 | `ROM/243/59.DAT` | 246432 |
+| 37098–37124 (27 files) | `ROM/86/39.DAT` to `ROM/245/5.DAT` | 128016 to 368368 |
+| 37126 | `ROM/269/123.DAT` | 563568 |
+| 37128–37141 (14 files) | `ROM/86/54.DAT` to `ROM/269/6.DAT` | 110256 to 657280 |
+| 37143–37153 (11 files) | `ROM/86/61.DAT` to `ROM/141/56.DAT` | 97088 to 269600 |
+| 37155–37171 (17 files) | `ROM/243/62.DAT` to `ROM/272/63.DAT` | 108096 to 530272 |
+| 37173–37186 (14 files) | `ROM/86/76.DAT` to `ROM/316/48.DAT` | 115248 to 494800 |
+| 37188–37201 (14 files) | `ROM/86/83.DAT` to `ROM/269/7.DAT` | 128704 to 490464 |
+| 37203–37209 (7 files) | `ROM/86/90.DAT` to `ROM/86/96.DAT` | 91760 to 157328 |
+| 37211 | `ROM/106/54.DAT` | 214864 |
+| 37214–37215 (2 files) | `ROM/209/33.DAT` to `ROM/209/34.DAT` | 243168 to 391824 |
+| 37218–37227 (10 files) | `ROM/106/55.DAT` to `ROM/141/61.DAT` | 88944 to 378112 |
+| 37229–37231 (3 files) | `ROM/243/65.DAT` to `ROM/271/15.DAT` | 279072 to 452864 |
+| 37233–37246 (14 files) | `ROM/106/64.DAT` to `ROM/269/8.DAT` | 104336 to 546176 |
+| 37297–37298 (2 files) | `ROM/245/8.DAT` to `ROM/245/9.DAT` | 174592 to 325248 |
+| 37303–37306 (4 files) | `ROM/258/10.DAT` to `ROM/270/38.DAT` | 280880 to 908656 |
+| 37561 | `ROM/269/15.DAT` | 32752 |
+| 37836–37849 (14 files) | `ROM/88/19.DAT` to `ROM/209/70.DAT` | 128128 to 414704 |
+| 37858 | `ROM/107/66.DAT` | 176400 |
+| 37863 | `ROM/243/83.DAT` | 264720 |
+| 37866–37892 (27 files) | `ROM/88/35.DAT` to `ROM/245/20.DAT` | 136656 to 375280 |
+| 37894 | `ROM/270/1.DAT` | 573568 |
+| 37896–37909 (14 files) | `ROM/88/50.DAT` to `ROM/269/21.DAT` | 119872 to 656880 |
+| 37911–37921 (11 files) | `ROM/88/57.DAT` to `ROM/141/98.DAT` | 99616 to 283408 |
+| 37923–37939 (17 files) | `ROM/243/86.DAT` to `ROM/272/69.DAT` | 117712 to 514720 |
+| 37941–37954 (14 files) | `ROM/88/72.DAT` to `ROM/316/54.DAT` | 105888 to 490000 |
+| 37956–37969 (14 files) | `ROM/88/79.DAT` to `ROM/269/22.DAT` | 135392 to 488640 |
+| 37971–37977 (7 files) | `ROM/88/86.DAT` to `ROM/88/92.DAT` | 91856 to 168816 |
+| 37979 | `ROM/107/83.DAT` | 202192 |
+| 37982–37983 (2 files) | `ROM/209/78.DAT` to `ROM/209/79.DAT` | 249088 to 408512 |
+| 37986–37995 (10 files) | `ROM/107/84.DAT` to `ROM/141/103.DAT` | 85024 to 355824 |
+| 37997–37999 (3 files) | `ROM/243/89.DAT` to `ROM/271/21.DAT` | 270528 to 448864 |
+| 38001–38014 (14 files) | `ROM/107/93.DAT` to `ROM/269/23.DAT` | 107648 to 546720 |
+| 38065–38066 (2 files) | `ROM/245/23.DAT` to `ROM/245/24.DAT` | 183360 to 312576 |
+| 38071–38074 (4 files) | `ROM/258/22.DAT` to `ROM/270/44.DAT` | 295760 to 888960 |
+| 38585 | `ROM/269/35.DAT` | 27136 |
+| 49794 | `ROM3/9/76.DAT` | 239184 |
+| 50287–50297 (11 files) | `ROM/122/94.DAT` to `ROM/122/104.DAT` | 126848 to 370640 |
+| 50326–50328 (3 files) | `ROM/128/22.DAT` to `ROM/128/24.DAT` | 188192 to 712816 |
+| 51130 | `ROM/188/36.DAT` | 129152 |
+| 51153–51154 (2 files) | `ROM7/0/62.DAT` to `ROM7/0/63.DAT` | 130976 to 293632 |
+| 57842 | `ROM/201/124.DAT` | 258896 |
+| 57855 | `ROM/202/9.DAT` | 260640 |
+| 58055 | `ROM/191/68.DAT` | 179968 |
+| 58057–58065 (9 files) | `ROM/191/70.DAT` to `ROM/191/77.DAT` | 179008 to 262496 |
+| 58067–58074 (8 files) | `ROM/191/79.DAT` to `ROM/191/81.DAT` | 229952 to 270160 |
+| 58077 | `ROM/265/36.DAT` | 190064 |
+| 58079–58086 (8 files) | `ROM/265/38.DAT` to `ROM/265/40.DAT` | 157520 to 197728 |
+| 58439 | `ROM/192/16.DAT` | 184784 |
+| 58441–58449 (9 files) | `ROM/192/18.DAT` to `ROM/192/25.DAT` | 178592 to 266176 |
+| 58451–58458 (8 files) | `ROM/192/27.DAT` to `ROM/192/29.DAT` | 233920 to 274384 |
+| 58461 | `ROM/265/45.DAT` | 193744 |
+| 58463–58470 (8 files) | `ROM/265/47.DAT` to `ROM/265/49.DAT` | 161488 to 201952 |
+| 58823 | `ROM/192/92.DAT` | 186928 |
+| 58825–58833 (9 files) | `ROM/192/94.DAT` to `ROM/192/101.DAT` | 177472 to 268112 |
+| 58835–58842 (8 files) | `ROM/192/103.DAT` to `ROM/192/105.DAT` | 230464 to 275952 |
+| 58845 | `ROM/265/54.DAT` | 195680 |
+| 58847–58854 (8 files) | `ROM/265/56.DAT` to `ROM/265/58.DAT` | 158032 to 203520 |
+| 59207 | `ROM/193/40.DAT` | 189040 |
+| 59209–59217 (9 files) | `ROM/193/42.DAT` to `ROM/193/49.DAT` | 179712 to 270032 |
+| 59219–59226 (8 files) | `ROM/193/51.DAT` to `ROM/193/53.DAT` | 234496 to 280336 |
+| 59229 | `ROM/265/63.DAT` | 197600 |
+| 59231–59238 (8 files) | `ROM/265/65.DAT` to `ROM/265/67.DAT` | 162064 to 207904 |
+| 59591 | `ROM/193/116.DAT` | 163552 |
+| 59593–59601 (9 files) | `ROM/193/118.DAT` to `ROM/193/125.DAT` | 155200 to 246832 |
+| 59603–59610 (8 files) | `ROM/193/127.DAT` to `ROM/194/1.DAT` | 216704 to 245984 |
+| 59613 | `ROM/265/72.DAT` | 174400 |
+| 59615–59622 (8 files) | `ROM/265/74.DAT` to `ROM/265/76.DAT` | 144272 to 173552 |
+| 59975 | `ROM/194/64.DAT` | 180624 |
+| 59977–59985 (9 files) | `ROM/194/66.DAT` to `ROM/194/74.DAT` | 160608 to 264928 |
+| 59987–59994 (8 files) | `ROM/194/76.DAT` to `ROM/194/83.DAT` | 239888 to 267952 |
+| 59997 | `ROM/265/81.DAT` | 192496 |
+| 59999–60006 (8 files) | `ROM/265/83.DAT` to `ROM/265/90.DAT` | 167456 to 195520 |
+| 60359 | `ROM/195/18.DAT` | 187536 |
+| 60361–60369 (9 files) | `ROM/195/20.DAT` to `ROM/195/27.DAT` | 178720 to 271616 |
+| 60371–60378 (8 files) | `ROM/195/29.DAT` to `ROM/195/31.DAT` | 234656 to 277552 |
+| 60381 | `ROM/265/91.DAT` | 199184 |
+| 60383–60390 (8 files) | `ROM/265/93.DAT` to `ROM/265/95.DAT` | 162224 to 205120 |
+| 61451 | `ROM/199/75.DAT` | 207520 |
+| 61453–61454 (2 files) | `ROM/200/124.DAT` to `ROM/204/17.DAT` | 185616 to 202576 |
+| 61458 | `ROM/335/69.DAT` | 231536 |
+| 61507–61508 (2 files) | `ROM/296/31.DAT` to `ROM/296/40.DAT` | 253520 to 325152 |
+| 61511 | `ROM/326/81.DAT` | 248240 |
+| 61549–61550 (2 files) | `ROM/204/26.DAT` to `ROM/204/27.DAT` | 199088 to 253248 |
+| 61553 | `ROM/246/74.DAT` | 213088 |
+| 61597 | `ROM/204/33.DAT` | 280368 |
+| 61646 | `ROM/226/20.DAT` | 266432 |
+| 61651–61652 (2 files) | `ROM/298/58.DAT` to `ROM/357/34.DAT` | 218032 to 252480 |
+| 61692–61693 (2 files) | `ROM/204/38.DAT` to `ROM/204/39.DAT` | 216800 to 250192 |
+| 61696 | `ROM/357/35.DAT` | 453232 |
+| 61740 | `ROM/199/94.DAT` | 254992 |
+| 62148 | `ROM/215/46.DAT` | 162592 |
+| 88040 | `ROM/295/58.DAT` | 234464 |
+| 88042–88050 (9 files) | `ROM/295/60.DAT` to `ROM/295/67.DAT` | 233504 to 331456 |
+| 88052–88060 (9 files) | `ROM/295/69.DAT` to `ROM/295/76.DAT` | 300304 to 326112 |
+| 88062–88069 (8 files) | `ROM/295/78.DAT` to `ROM/295/80.DAT` | 285216 to 325808 |
+| 89576 | `ROM/296/26.DAT` | 239280 |
+| 89578–89586 (9 files) | `ROM/296/28.DAT` to `ROM/296/35.DAT` | 233088 to 333728 |
+| 89588–89596 (9 files) | `ROM/296/37.DAT` to `ROM/296/44.DAT` | 304256 to 330576 |
+| 89598–89605 (8 files) | `ROM/296/46.DAT` to `ROM/296/48.DAT` | 289408 to 330288 |
+| 91112 | `ROM/296/122.DAT` | 241424 |
+| 91114–91122 (9 files) | `ROM/296/124.DAT` to `ROM/297/3.DAT` | 231968 to 336720 |
+| 91124–91132 (9 files) | `ROM/297/5.DAT` to `ROM/297/12.DAT` | 300816 to 332928 |
+| 91134–91141 (8 files) | `ROM/297/14.DAT` to `ROM/297/16.DAT` | 285904 to 331600 |
+| 92648 | `ROM/297/90.DAT` | 243520 |
+| 92650–92658 (9 files) | `ROM/297/92.DAT` to `ROM/297/99.DAT` | 234192 to 338304 |
+| 92660–92668 (9 files) | `ROM/297/101.DAT` to `ROM/297/108.DAT` | 304832 to 335536 |
+| 92670–92677 (8 files) | `ROM/297/110.DAT` to `ROM/297/112.DAT` | 292544 to 344656 |
+| 94184 | `ROM/298/58.DAT` | 218032 |
+| 94186–94194 (9 files) | `ROM/298/60.DAT` to `ROM/298/67.DAT` | 209680 to 315392 |
+| 94196–94204 (9 files) | `ROM/298/69.DAT` to `ROM/298/76.DAT` | 287040 to 306864 |
+| 94206–94213 (8 files) | `ROM/298/78.DAT` to `ROM/298/80.DAT` | 271920 to 301888 |
+| 95720 | `ROM/299/26.DAT` | 235104 |
+| 95722–95730 (9 files) | `ROM/299/28.DAT` to `ROM/299/36.DAT` | 215072 to 332672 |
+| 95732–95740 (9 files) | `ROM/299/38.DAT` to `ROM/299/46.DAT` | 310224 to 326736 |
+| 95742–95749 (8 files) | `ROM/299/48.DAT` to `ROM/299/55.DAT` | 295456 to 323600 |
+| 97256 | `ROM/300/3.DAT` | 242016 |
+| 97258–97266 (9 files) | `ROM/300/5.DAT` to `ROM/300/12.DAT` | 233200 to 340768 |
+| 97268–97276 (9 files) | `ROM/300/14.DAT` to `ROM/300/21.DAT` | 304992 to 332784 |
+| 97278–97285 (8 files) | `ROM/300/23.DAT` to `ROM/300/25.DAT` | 290912 to 333200 |
+
+</details>
 <!-- xidats:generated:end files -->

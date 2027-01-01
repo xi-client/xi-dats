@@ -1,36 +1,24 @@
-# `Chunk_53`
+# Ability parameters and names (chunk type 0x53)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `2` files, ids `81..83` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 2 / seen-unexplained 0` |
-| **Readers** | none documented yet |
+| **Files** | 2 files under 2 file IDs, from 81 to 83 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 98384 to 403344 bytes |
+| **Chunks** | 2 |
 <!-- xidats:generated:end info -->
 
-The catalogue summary predates the reader analysis. See [Readers](#readers) for the functions examined.
+## What it is
 
-## Description
-
-Type `0x53` is an ability-record table. The two catalogued files each contain one chunk of this type, both tagged `comm`; file id 81 (`ROM/118/114.DAT`) holds 2,816 records and file id 83 (`ROM/118/116.DAT`) holds 1,024, every record 48 bytes. The client creates a generic resource for the type (`0x10071360` has no dedicated case for `0x53` and falls through to its default path) and copies the whole chunk with `0x10071EF0`, so the payload lies 16 bytes after the chunk header. At boot, `0x10168890` finds the type-`0x53` resource through the category query initialized at `0x10074400`, stores its payload address as the ability-record table pointer, then loops `0xB00` (2,816) times over that pointer, transforming each 48-byte record with `0x1021FF80` before any field is read. The transform is part of the file encoding: the stored bytes are not readable field values until it is applied (see [Reading / Unpacking](#reading--unpacking)).
-
-The field meanings below describe file id 81, whose 2,816 transformed records form the ability table that menus, recast timers and target selection read. File id 83 shares the 16-byte header and 48-byte stride, and its first word of every record runs 0 through 1023, but the ordinary transform leaves bytes `+0x0B` and `+0x0C` of the name encoded. Rotating those bytes too recovers character text from `+0x0A` onward (for example `Weapon Abilities`, `White Magic` and `Mighty Strikes`); bytes `+0x0B` and `+0x0C` are left unchanged by `0x1021FF80`, and no reader identified in this client consumes that text shape. How the client uses file id 83 is unverified. The catalogue marks neither file as seen loaded; that does not show they are never loaded.
+The main table supplies ability icons, costs, recast groups, and targeting rules. The client decodes its 2,816 records during boot. Ability menus and target selection read the decoded table. A second file holds 1,024 records with English names in a different layout; keep its values separate. Ability names used by the main table also work with [menu text tables](MenuTable.md).
 
 ## Layout
 
-| Layout parameter | Bytes / field |
-|---|---|
-| **chunk-header-size** | `16` |
-| **record-size** | `48` |
+Offsets start at the payload, after the shared [16-byte chunk header](../Basics/ResourceContainer.md). Integers are little-endian. Each payload is an array of 48-byte records, with no prefix or trailing padding.
 
 ```cpp
+#include <stdint.h>
 #pragma pack(push, 1)
-struct ResourceChunkHeader {
-    uint8_t chunkTag[4];         // +0x00
-    uint32_t typeAndLength;      // +0x04
-    uint8_t headerTail[8];       // +0x08
-};                               // 16 bytes
 struct AbilityRecord {
     uint16_t id;                 // +0x00
     uint8_t type;                // +0x02
@@ -40,358 +28,415 @@ struct AbilityRecord {
     uint16_t sharedTimerId;      // +0x08
     uint16_t validTargets;       // +0x0A
     uint16_t tpCost;             // +0x0C
-    uint8_t chargeGroupKind;     // +0x0E
+    uint8_t menuCategoryId;      // +0x0E
     uint8_t requiredLevel;       // +0x0F
     uint8_t range;               // +0x10
-    uint8_t targetSelectionIndex;// +0x11
+    uint8_t areaRange;           // +0x11
     uint8_t targetMode;          // +0x12
-    uint8_t actionType;          // +0x13
-    uint8_t recordData;          // +0x14
+    uint8_t cursorTargetType;    // +0x13
+    uint8_t unusedHeader;        // +0x14
     uint8_t tpScalingMode;       // +0x15
     int16_t tpValues[3];         // +0x16
     uint16_t targetRuleKind;     // +0x1C
     uint16_t targetRuleSubtype;  // +0x1E
-    uint8_t recordPayload[2];    // +0x20
+    uint8_t unusedBody[2];       // +0x20
     uint16_t targetItemId;       // +0x22
-    uint8_t recordTail[12];      // +0x24
-};                               // 48 bytes
+    uint8_t unusedTail[11];      // +0x24
+    uint8_t endMarker;           // +0x2F
+};
+struct AbilityNameRecord {
+    uint16_t id;                 // +0x00
+    uint8_t type;                // +0x02
+    uint8_t fallbackIconId;      // +0x03
+    uint16_t manaCost;           // +0x04
+    uint16_t sharedTimerId;      // +0x06
+    uint16_t validTargets;       // +0x08
+    char name[37];               // +0x0A
+    uint8_t tail;                // +0x2F
+};
 #pragma pack(pop)
 ```
 
+`ROM/118/114.DAT` holds 2,816 `AbilityRecord` rows. `ROM/118/116.DAT` holds 1,024 `AbilityNameRecord` rows. Both chunks have tag `comm`.
+
 ## Fields
 
-The generated census covers all 2 chunks and all 3,840 records of both files. Each `###` section states what the field means for the ability-record shape of file id 81; file id 83's differing decoded content is included in the census totals where noted.
+Ability values cover all 2,816 main-table records. Name values cover all 1,024 name records. Values below are decoded.
 
-### chunkTag
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| +0x00 | id | uint16_t | Ability identifier; equals row index | 0 to 2815; 2816 distinct values |
+| +0x02 | type | uint8_t | Ability category; selects list, charge, and pet behavior | Value meanings and record counts below. |
+| +0x03 | fallbackIconId | uint8_t | Icon used when the configured icon mode selects the fallback | Value meanings and record counts below. |
+| +0x04 | listIconId | uint16_t | Icon selector; below 1000 uses image set 5, otherwise image set 6 at id minus 1000 | 18 to 1085; 314 distinct values; the client accepts 65535 to select the fallback icon |
+| +0x06 | manaCost | uint16_t | MP cost, or required charge count for categories 9, 15, and 18 | 0 to 248; 70 distinct values |
+| +0x08 | sharedTimerId | uint16_t | Shared recast-timer slot | 0 to 900; 238 distinct values |
+| +0x0A | validTargets | uint16_t | Target-selection bit mask | Bits listed directly below. |
+| +0x0C | tpCost | uint16_t | Required TP | 29 values: 0, 100, 200, 250, 300, 350, 400, 450, 500, 600, 650, 700, 750, 800, 1000, 1200, 1250, 1300, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2500, 3000, 9999, 65535; 65535 occurs in the files |
+| +0x0E | menuCategoryId | uint8_t | Nonzero opens this ability submenu | Value meanings and record counts below. |
+| +0x0F | requiredLevel | uint8_t | Minimum main-job level for menu modes that apply a level check | 14 values: 0, 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 255 |
+| +0x10 | range | uint8_t | Index into target-distance table | 13 values: 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15 |
+| +0x11 | areaRange | uint8_t | Target area-radius index | 13 values: 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15 |
+| +0x12 | targetMode | uint8_t | Target-display mode; 2 selects the selected-target path | Value meanings and record counts below. |
+| +0x13 | cursorTargetType | uint8_t | Selects player, pet, or input target rules | Value meanings and record counts below. |
+| +0x14 | unusedHeader | uint8_t | Stored, not used by the client | always 0 |
+| +0x15 | tpScalingMode | uint8_t | 0 interpolates TP values; other values skip TP interpolation | Value meanings and record counts below. |
+| +0x16 | tpValues[0] | int16_t | Radius adjustment at 1000 TP | 42 values: -128, -100, -72, -60, -50, -32, 0, 1, 2, 4, 5, 10, 15, 20, 30, 32, 35, 50, 64, 128, 144, 192, 256, 286, 320, 340, 361, 384, 448, 526, 617, 768, 873, 1129, 1310, 1385, 1641, 1897, 2153, 2409, 2665, 2921 |
+| +0x18 | tpValues[1] | int16_t | Radius adjustment at 2000 TP | -32763 to 30514; 98 distinct values |
+| +0x1A | tpValues[2] | int16_t | Radius adjustment at 3000 TP | -192 to 12830; 90 distinct values |
+| +0x1C | targetRuleKind | uint16_t | Pending-equipment and pet-target rule selector | Value meanings and record counts below. |
+| +0x1E | targetRuleSubtype | uint16_t | Rule qualifier; 6 enables the item test for rule 43 | 0 to 33159; 188 distinct values |
+| +0x20 | unusedBody | uint8_t[2] | Stored, not used by the client | Bytes: 0 to 255; 98 distinct two-byte sequences |
+| +0x22 | targetItemId | uint16_t | Rule operand; rule 43, subtype 6 treats it as an item ID and tests 3045, 3051, 3052 | Value meanings and record counts below. |
+| +0x24 | unusedTail | uint8_t[11] | Stored, not used by the client | Always 0 |
+| +0x2F | endMarker | uint8_t | Stored record marker | 255 in all 2,816 records |
 
-Four raw bytes at chunk offset `+0x00`. Both chunks hold `636F6D6D`, the ASCII text `comm`. `0x10071EF0` copies them with the complete chunk into the resource object; the client never reads them as a separate value in the listed readers.
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | 0x0001 | Adds required-target flag 512 (self) | 884 |
+| 1 | 0x0002 | Adds required-target flag 256 | 134 |
+| 2 | 0x0004 | Adds required-target flag 4; Ballista also adds 8 | 32 |
+| 3 | 0x0008 | Adds required-target flag 8 | 5 |
+| 4 | 0x0010 | Adds required-target flag 1 | 5 |
+| 5 | 0x0020 | Adds required-target flag 16 | 1675 |
+| 6..15 | 0xFFC0 | Never set in the files | 0 |
 
-### typeAndLength
-
-Little-endian 32-bit word at chunk offset `+0x04`. `0x10071360` masks bits `0..6` for the resource type (`0x53` here) and derives the payload size `16 * ((word >> 7) & 0x7FFFF) - 16` from bits `7..25`; `0x10071EF0` uses the full encoded length as its copy size, and `0x10074400`/`0x10074470` compare the low seven bits with category `83`. The census lists `393427 (0x600D3)` once and `1081555 (0x1080D3)` once, with always-set bits 0, 1, 4, 6 and 7.
-
-### headerTail
-
-Eight bytes at chunk offset `+0x08`, all eight zero in both chunks. `0x10071EF0` copies them with the chunk; the client never reads them.
-
-### id
-
-Unsigned 16-bit record identifier at record offset `+0x00`. In all 3,840 records the census proves `id` equals the record index. `0x10224530` tests it for nonzero and returns it when a name matches, and `0x10224BC0` compares it with `0x2C2` and `0x375` to override target mode and selection.
+The client accepts bits 6 and 7 too: they add required-target flag 2; bit 7 also excludes flags 0x1800.
 
 ### type
 
-Unsigned byte at `+0x02`; it is one of the transform's selector bytes and is therefore not rotated. `0x102243A0` switches on it when computing charges and periods for kinds 9, `0x0F` and `0x12`; `0x102247E0` filters listed abilities by it; `0x10224AF0` tests kinds 6 and `0x0A` to find a paired ability; `0x10224BC0` sets pet-use flags for kinds 2, 6, `0x0A` and `0x12`; and `0x10224530` filters by it. File id 81 uses kinds 1 through 23; the census also includes file id 83's selector values.
+| Value | Meaning | Records |
+|---|---|---:|
+| 1 | Job ability, such as Mighty Strikes | 379 |
+| 2 | Pet command, such as Fight, and automaton maneuvers | 30 |
+| 3 | Weapon skill | 512 |
+| 4 | Job trait, such as Dual Wield | 256 |
+| 6 | Blood pact: rage, such as Poison Nails | 126 |
+| 8 | Corsair roll | 31 |
+| 9 | Corsair quick draw shots; 2 charges at job level 40 or higher, 120-second base period | 8 |
+| 10 | Blood pact: ward, such as Healing Ruby | 47 |
+| 11 | Samba | 7 |
+| 12 | Waltz | 8 |
+| 13 | Step | 4 |
+| 14 | First set of flourishes: Animated, Desperate, Violent | 3 |
+| 15 | Scholar stratagem; `(jobLevel - 10) / 20 + 1` charges, 240-second base period | 16 |
+| 16 | Jig | 3 |
+| 17 | Second set of flourishes: Reverse, Building, Wild | 3 |
+| 18 | Beastmaster pet attack (Ready); uses the pet target; 3 charges at eligible job level 25 or higher, 90-second base period | 339 |
+| 19 | Third set of flourishes: Climactic, Striking, Ternary | 3 |
+| 20 | Monster ability used in Monstrosity | 1,024 |
+| 21 | Rune, such as Ignis | 8 |
+| 22 | Rune Fencer ward: Vallation, Pflug, Valiance, Liement, Battuta | 5 |
+| 23 | Rune Fencer effusion: Swipe, Lunge, Gambit, Rayke | 4 |
+
+Charge counts use the matching main or support job level. Categories 9 and 15 use Corsair and Scholar, respectively.
+For category 18, the client tests Beastmaster as main job or Scholar as support job.
+The category-15 formula uses integer division that truncates toward zero.
+The base period covers all charges before timer adjustments; divide the adjusted period by the charge count for one charge.
 
 ### fallbackIconId
 
-Unsigned byte at `+0x03`, a fallback icon selector. `0x10226190` passes this byte with `listIconId` to the icon resolver at `0x10222450`, and `0x101F6280` reads the same pair for row payload kind `0x2C`. The resolver `0x10222450` uses this fallback when config flag 2 is set or `listIconId` is `0xFFFF`.
+Icon numbers in use: 16 to 65; 25 different values.
 
-### listIconId
+### menuCategoryId
 
-Unsigned 16-bit icon selector at `+0x04`. `0x10226190` passes it with `fallbackIconId` to `0x10222450`; `0x101F6280` reads the pair as well. In `0x10222450`, values of 1000 and above select image set 6 at value minus 1000, lower values select image set 5, and `0xFFFF` selects `fallbackIconId`.
-
-### manaCost
-
-Unsigned 16-bit MP cost at `+0x06`. `0x102247E0` formats it into a chat listing, and `0x10226280` adjusts it for player status effects before comparing it with the player's MP. The census lists 0 through 900 (0x384), 141 distinct values; most common `0` ×2,677, `1` ×320, `900 (0x384)` ×256, `255 (0xFF)` ×210, `173 (0xAD)` ×55.
-
-### sharedTimerId
-
-Unsigned 16-bit timer-slot identifier at `+0x08`. `0x10226830` and `0x10226930` read it and pass it to `0x102267A0` to find the shared timer slot used for recast and charge calculations. The census lists 0 through 900 (0x384), 238 distinct values; most common `900 (0x384)` ×1,536, `0` ×593, `32 (0x20)` ×519, `1` ×368, `102 (0x66)` ×340.
-
-### validTargets
-
-Unsigned 16-bit target-selection value at `+0x0A`. `0x102258B0` passes it to `0x1015AB00` when starting target selection for the chosen ability. The census lists 0 through 62529 (0xF441), 242 distinct values; most common `32 (0x20)` ×1,670, `1` ×729, `46 (0x2E)` ×544, `0` ×256, `3` ×127.
-
-### tpCost
-
-Unsigned 16-bit TP cost at `+0x0C`. `0x10226280` compares it with the player's TP for some menu categories (one comparison is guarded by menu action `0x178`) and returns status 4 when it is higher; `0x10225D50` copies it into the ability subwindow's required-TP display. The census lists 0 through 65535 (0xFFFF), 296 distinct values; most common `65535 (0xFFFF)` ×1,770, `9999 (0x270F)` ×609, `0` ×547, `1000 (0x3E8)` ×138, `1500 (0x5DC)` ×63.
-
-### chargeGroupKind
-
-Unsigned byte at `+0x0E`. A nonzero value makes `0x102258B0` open that ability submenu; `0x10224320` treats values 9, `0x0F` and `0x12` as charge groups and scans learned records whose `type` matches; `0x10226280` returns status `0x0C` for values `0x0C` and `0x0B` under specific menu actions; `0x10224530` skips nonzero records when grouping is requested. The census lists 0 through 122 (0x7A), 49 distinct values; most common `0` ×3,357, `101 (0x65)` ×52, `32 (0x20)` ×50, `105 (0x69)` ×49, `116 (0x74)` ×38.
-
-### requiredLevel
-
-Unsigned byte at `+0x0F`, a job level requirement. `0x10226280` compares it unsigned with the main job level and returns status `0x0D` when the player is lower. The census lists 0 through 255 (0xFF), 50 distinct values; most common `0` ×2,365, `255 (0xFF)` ×612, `1` ×77, `32 (0x20)` ×75, `10 (0xA)` ×69.
-
-### range
-
-Unsigned byte at `+0x10`. `0x10224AF0` uses it twice to index the range-code table into target-selection distances, including the paired record's value for kinds 6 and `0x0A`. The census lists 0 through 121 (0x79), 58 distinct values; most common `0` ×1,830, `2` ×730, `15 (0xF)` ×313, `8` ×152, `12 (0xC)` ×122.
-
-### targetSelectionIndex
-
-Unsigned byte at `+0x11`. `0x10224BC0` copies it into the target query state's selection index; it overrides the value to `0x0B` for a mode-3 pending inventory entry when `targetRuleKind` is `0x25`, and sets it to 8 with target mode 1 for ability id `0x2C2` when menu action `0x246` is present (and for id `0x375` with a mode-2 pending entry). The census lists 0 through 121 (0x79), 60 distinct values; most common `0` ×2,970, `8` ×273, `7` ×61, `32 (0x20)` ×52, `10 (0xA)` ×49.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Use ability directly | 2800 |
+| 6 | Open submenu 6 | 1 |
+| 8 | Open submenu 8 | 1 |
+| 9 | Open submenu 9 | 1 |
+| 10 | Open submenu 10 | 1 |
+| 11 | Open submenu 11 | 1 |
+| 12 | Open submenu 12 | 1 |
+| 13 | Open submenu 13 | 1 |
+| 14 | Open submenu 14 | 1 |
+| 15 | Open submenu 15 | 1 |
+| 16 | Open submenu 16 | 1 |
+| 17 | Open submenu 17 | 1 |
+| 18 | Open submenu 18 | 1 |
+| 19 | Open submenu 19 | 1 |
+| 21 | Open submenu 21 | 1 |
+| 22 | Open submenu 22 | 1 |
+| 23 | Open submenu 23 | 1 |
 
 ### targetMode
 
-Unsigned byte at `+0x12`. `0x10224BC0` copies it into the target query state's target mode and forces it to 1 in the `0x2C2` and `0x375` override cases. The census lists 0 through 121 (0x79), 44 distinct values; most common `0` ×3,007, `3` ×166, `1` ×144, `2` ×144, `32 (0x20)` ×36.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Initial display mode 0 | 2362 |
+| 1 | Initial display mode 1 | 144 |
+| 2 | Use selected target; display resolves to mode 0 | 144 |
+| 3 | Initial display mode 3 | 166 |
 
-### actionType
+### cursorTargetType
 
-Unsigned byte at `+0x13`. `0x10224BC0` copies it into the target query state's action type before resolving the attack request. The census lists 0 through 121 (0x79), 53 distinct values; most common `0` ×2,010, `13 (0xD)` ×582, `1` ×427, `14 (0xE)` ×179, `5` ×172.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Use input target; display state checks target compatibility | 1324 |
+| 1 | Force self target | 427 |
+| 2 | Default to self | 86 |
+| 3 | Default to self; display state 2 for player actions or 3 for pet actions | 0 |
+| 4 | Default to self; display state 7 | 0 |
+| 5 | Default to self; display state 7 | 172 |
+| 6 | Use input target; display state 2 for player actions or 3 for pet actions | 23 |
+| 7 | Default to self; prefer input target | 4 |
+| 8 | Default to self; prefer input target | 2 |
+| 9 | Prefer input target; force self target; display state 2 for player actions or 9 for pet actions | 9 |
+| 10 | Use input target; display state 5 for player actions or 6 for pet actions | 0 |
+| 11 | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| 12 | Use input target; display state 1 | 6 |
+| 13 | Use input target; display state 7 | 582 |
+| 14 | Allow pet's target; display state 7 | 179 |
+| 15 | Default to self; display state 8 | 2 |
+| 16 | Use input target; display state 1 | 0 |
+| 17 | Use input target; display state 1 | 0 |
 
-### recordData
-
-Unsigned byte at `+0x14`. `0x1021FF80` rotates it with the rest of the record; no listed reader reads it as a value, so the client never reads it after the transform. The census lists 0 through 121 (0x79), 33 distinct values; most common `0` ×3,559, `101 (0x65)` ×29, `108 (0x6C)` ×24, `114 (0x72)` ×24, `115 (0x73)` ×21.
+The client accepts cursor classes 0 through 17. Classes with zero records occur only in the client rules.
+Display states choose which actors receive the target-area highlight. State 1 highlights none.
+States 2 and 3 highlight living, compatible members of the target's six-member party.
+States 5 and 6 highlight living, compatible members of the player's alliance.
+States 2 and 5 exclude the local player's pet; states 3 and 6 include it through its owner.
+State 7 highlights living, incompatible targets. State 8 permits dead compatible party members too.
+State 9 highlights the local player and pet when living and compatible.
+Compatibility means the client accepts the entity's relationship for friendly targeting.
 
 ### tpScalingMode
 
-Unsigned byte at `+0x15`. `0x10224BC0` tests it for zero: when zero it obtains the player or pet TP and calls `0x10224DF0` with `tpValues` to compute the target radius scale adjustment. The census lists 0 through 255 (0xFF), 45 distinct values; most common `0` ×3,365, `1` ×60, `7` ×43, `101 (0x65)` ×29, `16 (0x10)` ×27.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Use TP interpolation | 2567 |
+| 1 | Skip TP interpolation | 60 |
+| 2 | Skip TP interpolation | 14 |
+| 4 | Skip TP interpolation | 5 |
+| 5 | Skip TP interpolation | 7 |
+| 6 | Skip TP interpolation | 25 |
+| 7 | Skip TP interpolation | 43 |
+| 8 | Skip TP interpolation | 17 |
+| 9 | Skip TP interpolation | 22 |
+| 10 | Skip TP interpolation | 19 |
+| 13 | Skip TP interpolation | 2 |
+| 14 | Skip TP interpolation | 3 |
+| 15 | Skip TP interpolation | 1 |
+| 16 | Skip TP interpolation | 27 |
+| 18 | Skip TP interpolation | 2 |
+| 255 | Skip TP interpolation | 2 |
 
-### tpValues
-
-Three signed 16-bit values at `+0x16..+0x1B`. When `tpScalingMode` is zero, `0x10224BC0` passes this array to `0x10224DF0`, which clamps TP to 1000..3000 and linearly interpolates `values[0]` at 1000 TP, `values[1]` at 2000 TP and `values[2]` at 3000 TP, truncating toward zero. The census lists 246 distinct sequences; most common `000000000000` ×3,432, `000000010002` ×25, `650000000000` ×13.
+The client skips TP interpolation for every nonzero `tpScalingMode` value, 1 through 255.
 
 ### targetRuleKind
 
-Unsigned 16-bit target-rule selector at `+0x1C`. `0x10224BC0` tests it for `0x25` (mode-3 pending entry override) and for `0x2B` (with `targetRuleSubtype` 6, checks `targetItemId`). The census lists 0 through 43 (0x2B), 43 distinct values; most common `0` ×3,491, `2` ×75, `39 (0x27)` ×61, `3` ×34, `37 (0x25)` ×33.
-
-### targetRuleSubtype
-
-Unsigned 16-bit target-rule qualifier at `+0x1E`. `0x10224BC0` compares it with 6 only when `targetRuleKind` is `0x2B`; a match with `targetItemId` in the special set enables forced pet targeting. The census lists 0 through 33159 (0x8187), 188 distinct values; most common `0` ×3,547, `2` ×16, `1` ×14, `31 (0x1F)` ×8, `4` ×7.
-
-### recordPayload
-
-Two bytes at `+0x20..+0x21`. `0x1021FF80` rotates them with the record; no listed reader reads them as values, so the client never reads them after the transform. The census lists 98 distinct values; most common `0000` ×3,667, `3200` ×17, `1900` ×9.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No effect in target-display rule test | 2467 |
+| 1 | No effect in target-display rule test | 31 |
+| 2 | No effect in target-display rule test | 75 |
+| 3 | No effect in target-display rule test | 34 |
+| 4 | No effect in target-display rule test | 2 |
+| 5 | No effect in target-display rule test | 1 |
+| 6 | No effect in target-display rule test | 1 |
+| 7 | No effect in target-display rule test | 1 |
+| 8 | No effect in target-display rule test | 3 |
+| 9 | No effect in target-display rule test | 1 |
+| 10 | No effect in target-display rule test | 1 |
+| 11 | No effect in target-display rule test | 1 |
+| 12 | No effect in target-display rule test | 2 |
+| 13 | No effect in target-display rule test | 1 |
+| 14 | No effect in target-display rule test | 1 |
+| 15 | No effect in target-display rule test | 1 |
+| 16 | No effect in target-display rule test | 21 |
+| 17 | No effect in target-display rule test | 1 |
+| 18 | No effect in target-display rule test | 1 |
+| 19 | No effect in target-display rule test | 2 |
+| 20 | No effect in target-display rule test | 1 |
+| 21 | No effect in target-display rule test | 2 |
+| 22 | No effect in target-display rule test | 3 |
+| 23 | No effect in target-display rule test | 1 |
+| 24 | No effect in target-display rule test | 1 |
+| 25 | No effect in target-display rule test | 1 |
+| 26 | No effect in target-display rule test | 2 |
+| 27 | No effect in target-display rule test | 2 |
+| 28 | No effect in target-display rule test | 1 |
+| 29 | No effect in target-display rule test | 1 |
+| 30 | No effect in target-display rule test | 1 |
+| 32 | No effect in target-display rule test | 2 |
+| 33 | No effect in target-display rule test | 4 |
+| 34 | No effect in target-display rule test | 1 |
+| 35 | No effect in target-display rule test | 3 |
+| 36 | No effect in target-display rule test | 2 |
+| 37 | Pending mode-3 equipment forces area index 11 | 33 |
+| 38 | No effect in target-display rule test | 8 |
+| 39 | No effect in target-display rule test | 61 |
+| 40 | No effect in target-display rule test | 17 |
+| 41 | No effect in target-display rule test | 4 |
+| 42 | No effect in target-display rule test | 9 |
+| 43 | Subtype 6 forces the pet target when targetItemId is 3045, 3051, or 3052 | 8 |
 
 ### targetItemId
 
-Unsigned 16-bit item identifier at `+0x22`. `0x10224BC0` reads it when `targetRuleKind` is `0x2B` and `targetRuleSubtype` is 6; values `0x0BE5`, `0x0BEB` and `0x0BEC` set forced pet targeting. The census lists 0 through 8794 (0x225A), 49 distinct values; most common `0` ×3,566, `572 (0x23C)` ×71, `773 (0x305)` ×51, `542 (0x21E)` ×30, `771 (0x303)` ×26.
+2,542 of the 2,816 records hold 0. The others hold 48 different numbers from 1 to 8794.
 
-### recordTail
+### Range selectors
 
-Twelve bytes at `+0x24..+0x2F`. The census finds the single sequence `0000000000000000000000FF` in all 3,840 records. `0x1021FF80` rotates them with the record; no listed reader reads them as values, so the client never reads them after the transform.
-
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`2` of `2` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `ResourceChunkHeader` | once per type-0x53 chunk header | 2 | 2 |
-| `AbilityRecord` | repeated after the 0-byte payload prefix (as many as fit) | 3,840 | 2 |
-
-| Field | Type | Offset | Class | Values |
-|---|---|---|---|---|
-| `chunkTag` | `uint8_t[4]` | +0x00 | constant | `636F6D6D` |
-| `typeAndLength` | `uint32_t` | +0x04 | small set (2 values) | `393427 (0x600D3)` ×1, `1081555 (0x1080D3)` ×1; bits set: 0, 1, 4, 6, 7, 15, 17, 18, 20 (always set: 0, 1, 4, 6, 7) |
-| `headerTail` | `uint8_t[8]` | +0x08 | always zero | all 8 bytes are 0 |
-| `id` | `uint16_t` | +0x00 | contiguous range | 0 .. 2815 (0xAFF), 2,816 distinct; most common `0` ×2, `1` ×2, `2` ×2, `3` ×2, `4` ×2 |
-| `type` | `uint8_t` | +0x02 | widely variable | 0 .. 192 (0xC0), 36 distinct; most common `20 (0x14)` ×1,027, `3` ×519, `1` ×409, `18 (0x12)` ×339, `2` ×300 |
-| `fallbackIconId` | `uint8_t` | +0x03 | widely variable | 16 (0x10) .. 66 (0x42), 26 distinct; most common `46 (0x2E)` ×2,780, `22 (0x16)` ×162, `47 (0x2F)` ×126, `42 (0x2A)` ×107, `40 (0x28)` ×77 |
-| `listIconId` | `uint16_t` | +0x04 | widely variable | 0 .. 1085 (0x43D), 350 distinct; most common `46 (0x2E)` ×1,813, `0` ×955, `47 (0x2F)` ×60, `45 (0x2D)` ×56, `42 (0x2A)` ×48 |
-| `manaCost` | `uint16_t` | +0x06 | widely variable | 0 .. 900 (0x384), 141 distinct; most common `0` ×2,677, `1` ×320, `900 (0x384)` ×256, `255 (0xFF)` ×210, `173 (0xAD)` ×55 |
-| `sharedTimerId` | `uint16_t` | +0x08 | widely variable | 0 .. 900 (0x384), 238 distinct; most common `900 (0x384)` ×1,536, `0` ×593, `32 (0x20)` ×519, `1` ×368, `102 (0x66)` ×340 |
-| `validTargets` | `uint16_t` | +0x0A | widely variable | 0 .. 62529 (0xF441), 242 distinct; most common `32 (0x20)` ×1,670, `1` ×729, `46 (0x2E)` ×544, `0` ×256, `3` ×127 |
-| `tpCost` | `uint16_t` | +0x0C | widely variable | 0 .. 65535 (0xFFFF), 296 distinct; most common `65535 (0xFFFF)` ×1,770, `9999 (0x270F)` ×609, `0` ×547, `1000 (0x3E8)` ×138, `1500 (0x5DC)` ×63 |
-| `chargeGroupKind` | `uint8_t` | +0x0E | widely variable | 0 .. 122 (0x7A), 49 distinct; most common `0` ×3,357, `101 (0x65)` ×52, `32 (0x20)` ×50, `105 (0x69)` ×49, `116 (0x74)` ×38 |
-| `requiredLevel` | `uint8_t` | +0x0F | widely variable | 0 .. 255 (0xFF), 50 distinct; most common `0` ×2,365, `255 (0xFF)` ×612, `1` ×77, `32 (0x20)` ×75, `10 (0xA)` ×69 |
-| `range` | `uint8_t` | +0x10 | widely variable | 0 .. 121 (0x79), 58 distinct; most common `0` ×1,830, `2` ×730, `15 (0xF)` ×313, `8` ×152, `12 (0xC)` ×122 |
-| `targetSelectionIndex` | `uint8_t` | +0x11 | widely variable | 0 .. 121 (0x79), 60 distinct; most common `0` ×2,970, `8` ×273, `7` ×61, `32 (0x20)` ×52, `10 (0xA)` ×49 |
-| `targetMode` | `uint8_t` | +0x12 | widely variable | 0 .. 121 (0x79), 44 distinct; most common `0` ×3,007, `3` ×166, `1` ×144, `2` ×144, `32 (0x20)` ×36 |
-| `actionType` | `uint8_t` | +0x13 | widely variable | 0 .. 121 (0x79), 53 distinct; most common `0` ×2,010, `13 (0xD)` ×582, `1` ×427, `14 (0xE)` ×179, `5` ×172 |
-| `recordData` | `uint8_t` | +0x14 | widely variable | 0 .. 121 (0x79), 33 distinct; most common `0` ×3,559, `101 (0x65)` ×29, `108 (0x6C)` ×24, `114 (0x72)` ×24, `115 (0x73)` ×21 |
-| `tpScalingMode` | `uint8_t` | +0x15 | widely variable | 0 .. 255 (0xFF), 45 distinct; most common `0` ×3,365, `1` ×60, `7` ×43, `101 (0x65)` ×29, `16 (0x10)` ×27 |
-| `tpValues` | `int16_t[3]` | +0x16 | widely variable | 246 distinct; element values -32763 .. 31353 (0x7A79); most common `000000000000` ×3,432, `000000010002` ×25, `650000000000` ×13 |
-| `targetRuleKind` | `uint16_t` | +0x1C | widely variable | 0 .. 43 (0x2B), 43 distinct; most common `0` ×3,491, `2` ×75, `39 (0x27)` ×61, `3` ×34, `37 (0x25)` ×33 |
-| `targetRuleSubtype` | `uint16_t` | +0x1E | widely variable | 0 .. 33159 (0x8187), 188 distinct; most common `0` ×3,547, `2` ×16, `1` ×14, `31 (0x1F)` ×8, `4` ×7 |
-| `recordPayload` | `uint8_t[2]` | +0x20 | widely variable | 98 distinct; element values 0 .. 255 (0xFF); most common `0000` ×3,667, `3200` ×17, `1900` ×9 |
-| `targetItemId` | `uint16_t` | +0x22 | widely variable | 0 .. 8794 (0x225A), 49 distinct; most common `0` ×3,566, `572 (0x23C)` ×71, `773 (0x305)` ×51, `542 (0x21E)` ×30, `771 (0x303)` ×26 |
-| `recordTail` | `uint8_t[12]` | +0x24 | constant | `0000000000000000000000FF` |
-
-Relations found in every record:
-
-- `id` = the record index in every record.
-
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
-
-| Field | Struct | Reads at this displacement |
+| Value | Meaning | Records |
 |---|---|---|
-| `chunkTag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `ResourceChunkHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x101F6280` (+0x4 at 0x101F7260, 0x101F7373, 0x101F7525, 0x101F7852); `0x10224DF0` (+0x4 at 0x10224E1C); `0x10226190` (+0x4 at 0x10226245); `0x10226830` (+0x4 at 0x1022687C); `0x10226930` (+0x4 at 0x10226985) |
-| `headerTail` | `ResourceChunkHeader` | `0x101F6280` (+0x8 at 0x101F6648, 0x101F670F, 0x101F677C, 0x101F67ED and 13 more); `0x102258B0` (+0x8 at 0x1022591C, 0x10225998, 0x102259C6, 0x102259E2); `0x10226830` (+0x8 at 0x10226861); `0x10226930` (+0x8 at 0x1022696E) |
-| `id` | `AbilityRecord` | offset 0: not matched (every plain register read would match) |
-| `type` | `AbilityRecord` | `0x1021FF80` (+0x2 at 0x1021FF91); `0x10224320` (+0x2 at 0x10224382); `0x102243A0` (+0x2 at 0x102243F8); `0x10224530` (+0x2 at 0x1022459E, 0x10224618); `0x102247E0` (+0x2 at 0x10224846); `0x10224AF0` (+0x2 at 0x10224B45); `0x10224BC0` (+0x2 at 0x10224D05); `0x10224DF0` (+0x2 at 0x10224E18, 0x10224E4F); `0x10226830` (+0x2 at 0x102268BF); `0x10226930` (+0x2 at 0x1022699C) |
-| `fallbackIconId` | `AbilityRecord` | `0x101F6280` (+0x3 at 0x101F7264); `0x10226190` (+0x3 at 0x10226249) |
-| `listIconId` | `AbilityRecord` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x101F6280` (+0x4 at 0x101F7260, 0x101F7373, 0x101F7525, 0x101F7852); `0x10224DF0` (+0x4 at 0x10224E1C); `0x10226190` (+0x4 at 0x10226245); `0x10226830` (+0x4 at 0x1022687C); `0x10226930` (+0x4 at 0x10226985) |
-| `manaCost` | `AbilityRecord` | `0x102247E0` (+0x6 at 0x1022487C); `0x10226280` (+0x6 at 0x10226460, 0x102265BA) |
-| `sharedTimerId` | `AbilityRecord` | `0x101F6280` (+0x8 at 0x101F6648, 0x101F670F, 0x101F677C, 0x101F67ED and 13 more); `0x102258B0` (+0x8 at 0x1022591C, 0x10225998, 0x102259C6, 0x102259E2); `0x10226830` (+0x8 at 0x10226861); `0x10226930` (+0x8 at 0x1022696E) |
-| `validTargets` | `AbilityRecord` | `0x101F6280` (+0xA at 0x101F77D9); `0x102258B0` (+0xA at 0x1022595C) |
-| `tpCost` | `AbilityRecord` | `0x1021FF80` (+0xC at 0x1021FFAE); `0x10226280` (+0xC at 0x10226383, 0x1022641B) |
-| `chargeGroupKind` | `AbilityRecord` | `0x10224320` (+0xE at 0x10224344); `0x10224530` (+0xE at 0x1022458A); `0x102258B0` (+0xE at 0x10225915, 0x1022593B); `0x10226280` (+0xE at 0x10226337, 0x1022634E) |
-| `requiredLevel` | `AbilityRecord` | `0x10226280` (+0xF at 0x102263AE) |
-| `range` | `AbilityRecord` | `0x101F6280` (+0x10 at 0x101F67B6); `0x10224AF0` (+0x10 at 0x10224B3B, 0x10224B76) |
-| `targetSelectionIndex` | `AbilityRecord` | `0x101F6280` (+0x11 at 0x101F67C2); `0x10224BC0` (+0x11 at 0x10224C1D) |
-| `targetMode` | `AbilityRecord` | `0x101F6280` (+0x12 at 0x101F67CC); `0x10224BC0` (+0x12 at 0x10224C20) |
-| `actionType` | `AbilityRecord` | `0x101F6280` (+0x13 at 0x101F67D6); `0x10224BC0` (+0x13 at 0x10224C26) |
-| `recordData` | `AbilityRecord` | `0x10071360` (+0x14 at 0x1007196A); `0x101F6280` (+0x14 at 0x101F67E0, 0x101F6B3F) |
-| `tpScalingMode` | `AbilityRecord` | `0x10224BC0` (+0x15 at 0x10224D6B) |
-| `tpValues` | `AbilityRecord` | `0x101F6280` (+0x16 at 0x101F67F8, 0x101F6B36) |
-| `targetRuleKind` | `AbilityRecord` | `0x10071360` (+0x1C at 0x1007195F); `0x10224BC0` (+0x1C at 0x10224CD6, 0x10224D33) |
-| `targetRuleSubtype` | `AbilityRecord` | `0x10224BC0` (+0x1E at 0x10224D3A) |
-| `recordPayload` | `AbilityRecord` | `0x101F6280` (+0x20 at 0x101F672C, 0x101F686A, 0x101F76D6) |
-| `targetItemId` | `AbilityRecord` | `0x101F6280` (+0x22 at 0x101F673C, 0x101F6866, 0x101F76D1); `0x10224BC0` (+0x22 at 0x10224D43) |
-| `recordTail` | `AbilityRecord` | `0x10071360` (+0x24 at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x101F6280` (+0x24 at 0x101F670B); `0x10226280` (+0x24 at 0x10226487) |
+| 0 | Distance-table value 0 | 1242 |
+| 2 | Distance-table value 3 | 730 |
+| 3 | Distance-table value 4 | 6 |
+| 4 | Distance-table value 5 | 37 |
+| 5 | Distance-table value 6 | 1 |
+| 6 | Distance-table value 7 | 5 |
+| 7 | Distance-table value 8 | 51 |
+| 8 | Distance-table value 10 | 152 |
+| 9 | Distance-table value 12 | 118 |
+| 10 | Distance-table value 14 | 15 |
+| 11 | Distance-table value 16 | 24 |
+| 12 | Distance-table value 20 | 122 |
+| 15 | Distance-table value 255 | 313 |
 
-Readers decoded: `0x10071360`, `0x10071EF0`, `0x10074400`, `0x10168890`, `0x101F6280`, `0x1021FF80`, `0x10224320`, `0x102243A0`, `0x10224530`, `0x102247E0`, `0x10224AF0`, `0x10224BC0`, `0x10224DF0`, `0x102258B0`, `0x10226190`, `0x10226280`, `0x10226830`, `0x10226930`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
-<!-- xidats:generated:end census -->
+### Area-radius selectors
 
-## Reading / Unpacking
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | 0 distance units before TP scaling | 2356 |
+| 3 | 4 distance units before TP scaling | 6 |
+| 4 | 5 distance units before TP scaling | 2 |
+| 5 | 6 distance units before TP scaling | 7 |
+| 6 | 7 distance units before TP scaling | 10 |
+| 7 | 8 distance units before TP scaling | 61 |
+| 8 | 10 distance units before TP scaling | 273 |
+| 9 | 12 distance units before TP scaling | 23 |
+| 10 | 14 distance units before TP scaling | 49 |
+| 11 | 16 distance units before TP scaling | 3 |
+| 12 | 20 distance units before TP scaling | 18 |
+| 13 | 25 distance units before TP scaling | 7 |
+| 15 | 255 distance units before TP scaling | 1 |
 
-### December 11 file offsets
+### TP interpolation
 
-Offsets start at the chunk tag. Add 16 to reach the payload. The last eight header bytes are zero throughout this table.
+Interpolation computes a value between two stored points. With `tpScalingMode == 0`, the client clamps current TP to 1000..3000, then interpolates adjacent `tpValues` points.
+For adjacent points `a` and `b`, the result is `a + trunc((b - a) * segmentTP / 1000)`, where `segmentTP` is TP above 1000 or 2000.
+Only the divided term truncates toward zero. The values are radius multiplier adjustments in 1/256 units.
+The displayed radius is `clamp(floor(baseRadius * (256 + adjustment) / 256), 0, 40)` distance units.
+The client uses pet TP for pet or pet-target resolution, and player TP otherwise.
 
-| DAT ID | Tag | File offset | Payload bytes | Contents |
-|---:|---|---:|---:|---|
-| 81 | `comm` | 268,144 | 135,168 | 2,816 ability rows |
-| 83 | `comm` | 49,200 | 49,152 | 1,024 rows with names |
+### Name-record fields
 
-Walk the resource chunk chain from offset zero: each 16-byte header stores the type in bits `0..6` of the little-endian word at `+4` and the total chunk length in 16-byte units in bits `7..25`; `chunkBytes = ((word >> 7) & 0x7FFFF) * 16`. Select chunks whose low seven type bits are `0x53`. The payload starts 16 bytes after the header and is a whole number of 48-byte records (2,816 in `ROM/118/114.DAT`, 1,024 in `ROM/118/116.DAT`).
+An older copy of the ability table, with English names in it. 469 of its records have a name that is also in today's list. Compared with today's record of that name, each of type, icon, cost, timer and targets matches in at least 456 of them. An ability's number can differ from today's.
 
-The stored records are encoded. Before reading fields, apply the transformation of `0x1021FF80` to each 48-byte record independently, in place. For record bytes `b[]`:
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| +0x00 | id | uint16_t | Equals the record index | 0 to 1023 |
+| +0x02 | type | uint8_t | Ability type | Values below |
+| +0x03 | fallbackIconId | uint8_t | Icon number | 16 to 66; 26 different values |
+| +0x04 | manaCost | uint16_t | MP cost, or charges needed | 0 to 182; 42 different values |
+| +0x06 | sharedTimerId | uint16_t | Shared recast timer | 0 to 900; 101 different values |
+| +0x08 | validTargets | uint16_t | Who it can target, as above | 0, 1, 4, 5, 32 |
+| +0x0A | name | char[37] | English name, ending in a zero byte | 476 different names, up to 18 bytes |
+| +0x2F | tail | uint8_t | End marker | Always 255 |
 
-1. Read the selector bytes `b[2]`, `b[11]` and `b[12]`; they are not changed.
-2. Compute `r = popcount(b[2]) - popcount(b[11]) + popcount(b[12])`, take the C/C++ signed remainder `r %= 5`, and set `mode = |r|`.
-3. For every index `i` except 2, 11 and 12, rotate `b[i]` according to `mode`: 0 = rotate left 1 bit, 1 = rotate right 1 bit, 2 = rotate left 2 bits, 3 = rotate right 2 bits, 4 = rotate left 3 bits.
+**AbilityNameRecord.type**
 
-For **file 83 only**, compute the same mode from the original bytes. Rotate the name bytes at 11 and 12 too. All 1,024 names then contain only printable ASCII before a NUL within offsets 10 through 46. Keeping the two selector bytes unchanged yields only 554 printable names. This is a file observation. The December boot loop at `0x10168994` uses 48-byte steps up to `0x21000` bytes, which exceeds file 83's payload.
+| Value | Meaning | Records |
+|---|---|---:|
+| 0 | Menu heading, such as Ranged or White Magic | 16 |
+| 1 | Job ability, such as Mighty Strikes | 313 |
+| 2 | Pet command, such as Fight, and automaton maneuvers | 22 |
+| 3 | Weapon skill | 256 |
+| 4 | Job trait, such as Dual Wield | 128 |
+| 6 | Blood pact: rage, such as Poison Nails | 232 |
+| 8 | Corsair roll | 25 |
+| 9 | Corsair quick draw shots | 8 |
+| 10 | Blood pact: ward, such as Healing Ruby | 24 |
 
-The client transform for file 81 skips indices 2, 11 and 12 in every record; there is no other compression, encryption or per-record padding. `ROM/118/114.DAT` contains the chunk at file offset 268,144 with total length 135,184 bytes and 2,816 records; after the transform its record ids run 0 through 2815.
+## Reading it
 
-This C# example walks a resource file, finds type-`0x53` chunks, applies the transform and prints the decoded fields of each record.
+1. Find the type-`0x53` chunk and divide its payload size by 48.
+2. Use 2,816 rows for ability parameters or 1,024 for names.
+3. Before changing bytes, count the set bits in stored bytes 2, 11, and 12.
+4. Set `mode = abs(popcount(byte2) - popcount(byte11) + popcount(byte12)) % 5`.
+5. Rotate bytes left by 1, right by 1, left by 2, right by 2, or left by 3 for modes 0..4.
+6. For parameters, leave bytes 2, 11, and 12 unchanged. In the older table with names, rotate every byte.
 
-```csharp
-using System;
-using System.Buffers.Binary;
-using System.IO;
+```python
+import struct, sys
+from pathlib import Path
 
-static class Chunk53Reader
-{
-    static int PopCount(byte v)
-    {
-        int count = 0;
-        for (; v != 0; v >>= 1) count += v & 1;
-        return count;
-    }
-
-    static void Transform(byte[] data, int at, bool names)
-    {
-        int remainder = PopCount(data[at + 2]) - PopCount(data[at + 11]) + PopCount(data[at + 12]);
-        remainder %= 5;
-        int mode = remainder < 0 ? -remainder : remainder;
-        for (int i = 0; i < 48; i++)
-        {
-            if (i == 2 || (!names && (i == 11 || i == 12))) continue;
-            byte value = data[at + i];
-            byte high;
-            switch (mode)
-            {
-                case 0: high = (byte)(value >> 7); value = (byte)(value * 2); break;
-                case 1: high = (byte)(value << 7); value >>= 1; break;
-                case 2: high = (byte)(value >> 6); value = (byte)(value << 2); break;
-                case 3: high = (byte)(value << 6); value >>= 2; break;
-                case 4: high = (byte)(value >> 5); value = (byte)(value << 3); break;
-                default: continue;
-            }
-            data[at + i] = (byte)(high | value);
-        }
-    }
-
-    static void Main(string[] args)
-    {
-        byte[] file = File.ReadAllBytes(args[0]);
-        for (int at = 0; at < file.Length;)
-        {
-            if (file.Length - at < 16) throw new InvalidDataException("truncated header");
-            uint word = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(at + 4, 4));
-            int length = (int)((word >> 7) & 0x7FFFF) * 16;
-            if (length < 16 || length > file.Length - at) throw new InvalidDataException("bad length");
-            if ((word & 0x7F) == 0x53)
-            {
-                if (length - 16 != 135168 && length - 16 != 49152)
-                    throw new InvalidDataException("unknown table size");
-                int payload = at + 16, count = (length - 16) / 48;
-                for (int r = 0; r < count; r++)
-                {
-                    int p = payload + r * 48;
-                    Transform(file, p, count == 1024);
-                    ushort id = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(p, 2));
-                    if (count == 1024)
-                    {
-                        string name = System.Text.Encoding.ASCII.GetString(file, p + 10, 37).Split('\0')[0];
-                        Console.WriteLine($"{id} {name}");
-                        continue;
-                    }
-                    byte type = file[p + 2];
-                    ushort mana = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(p + 6, 2));
-                    ushort timer = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(p + 8, 2));
-                    ushort tpCost = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(p + 0x0C, 2));
-                    Console.WriteLine($"record {r}: id={id} type={type} mana={mana} timer={timer} tpCost={tpCost}");
-                }
-            }
-            at += length;
-        }
-    }
-}
+data = Path(sys.argv[1]).read_bytes()
+at = 0
+while at < len(data):
+    word = struct.unpack_from('<I', data, at + 4)[0]
+    size = ((word >> 7) & 0x7ffff) * 16
+    assert 16 <= size <= len(data) - at
+    if word & 0x7f == 0x53:
+        p = data[at + 16:at + size]
+        assert len(p) in (2816*48, 1024*48)
+        names = len(p) == 1024*48
+        for offset in range(0, len(p), 48):
+            row = bytearray(p[offset:offset + 48])
+            mode = abs(row[2].bit_count() - row[11].bit_count()
+                       + row[12].bit_count()) % 5
+            shift = (1, 7, 2, 6, 3)[mode]
+            for i, b in enumerate(row):
+                if not names and i in (2, 11, 12):
+                    continue
+                row[i] = ((b << shift) | (b >> (8-shift))) & 255
+            id_ = struct.unpack_from('<H', row)[0]
+            print(id_, row[10:47].split(b'\0')[0].decode('ascii')
+                  if names else row.hex())
+    at += size
 ```
 
-For file id 81 the decoded record's first field is its id and the remaining bytes match the `AbilityRecord` layout above; file id 83's decoded bytes from `+0x0A` onward are not ability-record values (see Description).
+The boot decoder applies the parameter rule. The name variant needs the separate rule above to recover text.
 
-## Readers
+## Not known yet
 
-<!-- xidats:generated:begin readers -->
-- `0x10071360`
-- `0x10071EF0`
-- `0x10074400`
-- `0x10168890`
-- `0x1021FF80`
-- `0x10224320`
-- `0x102243A0`
-- `0x10224530`
-- `0x102247E0`
-- `0x10224AF0`
-- `0x10224BC0`
-- `0x10224DF0`
-- `0x102258B0`
-- `0x10226190`
-- `0x10226280`
-- `0x10226830`
-- `0x10226930`
-- `0x101F6280`
-<!-- xidats:generated:end readers -->
+- How the client loads and uses the 1,024-row name variant.
+- Names for icon numbers, timer slots and target rules.
 
-The client's path for type `0x53`:
+## Client functions
 
-- `0x10071360` selects the resource implementation from the chunk type; type `0x53` has no dedicated case and takes the default generic resource path.
-- `0x10071EF0` copies the encoded chunk, header included, into the resource body and returns the byte count.
-- `0x10074400` initializes a category query; the boot path asks for category 83, and `0x10074470` matches a resource whose low seven type bits equal 83.
-- `0x10168890` stores the type-`0x53` payload pointer as the ability-record table and transforms the first 2,816 records with `0x1021FF80`.
-- `0x1021FF80` computes the per-record rotation mode from popcounts of bytes 2, 11 and 12 and rotates the other 45 bytes in place.
-- `0x10224320` finds the learned ability whose timer applies to a charge-group ability.
-- `0x102243A0` computes recast time and charges from the record's `type`.
-- `0x10224530` searches the record ranges for a matching ability name and returns its `id`.
-- `0x102247E0` prints learned abilities of one kind with their `manaCost`.
-- `0x10224AF0` installs target-selection rules using `range` and paired ability kinds.
-- `0x10224BC0` resolves target state from `targetSelectionIndex`, `targetMode`, `actionType`, `id`, the rule words, `tpScalingMode` and `tpValues`.
-- `0x10224DF0` interpolates the three `tpValues` entries at 1000, 2000 and 3000 TP.
-- `0x102258B0` opens a submenu for a nonzero `chargeGroupKind`, otherwise passes `validTargets` to target selection.
-- `0x10226190` draws an ability row using `fallbackIconId` and `listIconId`.
-- `0x10226280` evaluates usability from `chargeGroupKind`, `tpCost`, `manaCost` and `requiredLevel`.
-- `0x10226830` and `0x10226930` read `sharedTimerId` to compute recast seconds and charges.
-- `0x101F6280` reads `listIconId` and `fallbackIconId` for ability row payloads (and also reads other row record types).
+| Address | What it does with this data |
+|---|---|
+| `0x10071360` | Creates the resource object for this chunk type. |
+| `0x10071EF0` | Copies the complete chunk into the resource. |
+| `0x100732A0` | Loads the DAT resource bytes. |
+| `0x10073520` | Walks the resource chunk chain. |
+| `0x10074400` | Starts the category query used to find the ability table. |
+| `0x10168890` | Finds category 83 and decodes 2,816 records at boot. |
+| `0x1021FF80` | Applies the parameter-record byte rotation. |
+| `0x10224320` | Finds the learned member of a charge group. |
+| `0x102243A0` | Computes charge counts and charge periods from category. |
+| `0x10224530` | Finds a named ability and returns its identifier. |
+| `0x102247E0` | Lists learned abilities with MP costs. |
+| `0x10224AF0` | Installs range rules, including paired pet abilities. |
+| `0x10224BC0` | Builds target-display rules and TP adjustments. |
+| `0x10224DF0` | Interpolates the three TP points. |
+| `0x102258B0` | Opens an ability submenu or starts target selection. |
+| `0x10225D50` | Copies required TP into the ability subwindow. |
+| `0x10226190` | Draws an ability icon using both icon fields. |
+| `0x10226280` | Checks MP, TP, level, and menu category for usability. |
+| `0x10226830` | Reads sharedTimerId for recast time. |
+| `0x10226930` | Computes available charges from the adjusted recharge period. |
+| `0x10226930` | Reads sharedTimerId for charge count. |
+| `0x101F6280` | Draws an ability list row using both icon fields. |
+| `0x1022EA80` | Resolves cursor target type to a player, pet, or input target. |
+| `0x1008F5F0` | Uses display state to choose target-area highlights. |
+| `0x1022EC20` | Resolves display state from cursor class and pet mode. |
+| `0x1009AFB0` | Converts the TP adjustment to a displayed radius. |
+| `0x10224750` | Finds a learned ability by category and ordinal. |
+| `0x10224950` | Resolves weapon-skill and pet-command names to identifiers. |
+| `0x10224E70` | Installs weapon-skill range and target-query rules. |
+| `0x10224EF0` | Reads weapon-skill area range, target mode, and cursor target type. |
+| `0x102255D0` | Builds the ability list by category and required level. |
+| `0x102257C0` | Rebuilds ability rows after learned-order changes. |
+| `0x10225870` | Returns a record using an explicit or selected ability identifier. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 81 | `ROM/118/114.DAT` | 403344 | unknown |
-| 83 | `ROM/118/116.DAT` | 98384 | unknown |
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 81 | `ROM/118/114.DAT` | 403344 |
+| 83 | `ROM/118/116.DAT` | 98384 |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the December 2026 retail client (image 34A63990)._

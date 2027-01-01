@@ -1,374 +1,655 @@
-# `DMsg`
+# Typed message tables (DMsg)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `311` files, ids `55465..56282` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 7 / mapped 0 / never-used 0 / unknown 304 / seen-unexplained 0` |
-| **Readers** | `0x101552D0`<br>`0x10155230`<br>`0x101555B0`<br>`0x10155C30`<br>`0x102590B0`<br>`0x102590E0`<br>`0x10258A40`<br>`0x10258A10`<br>`0x10258AF0`<br>`0x10258B10`<br>`0x102593B0`<br>`0x10259410`<br>`0x10258FA0`<br>`0x10258FE0`<br>`0x10258EF0`<br>`0x10258C20`<br>`0x10258D00`<br>`0x10258C80`<br>`0x10258D10` |
+| **Files** | 259 files under 311 file IDs, from 55465 to 56282 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 480 to 2339464 bytes |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-DMsg is a DAT table containing entry rows with typed fields. Startup code at `0x101552D0` first calls `0x10155230`; that routine asks the DAT loader for resources `55497`, `55498`, `55465`, `55466`, `55471`, `55472`, and `55468`. The broader startup path also requests additional localized resources through `0x101555B0`. `0x10155C30` separately reads another DMsg-backed localized text table and uses the same parser.
-
-For one resource, `0x101555B0` queries its byte length, reads the resource into a buffer, compares the leading C string with `d_msg`, and passes a matching buffer to `0x102590B0`. That routine calls `0x102590E0`, which selects the table layout and prepares entry pointers. Later lookups use an entry index and field index; the text accessor at `0x10258C20` returns a pointer only for a text field whose payload begins with the marker word `1`.
+These tables hold menu labels, names, help, and quest or mission descriptions.
+The client loads common tables during startup and reads other rows when their menus or text are needed.
+A row can combine text and numbers; [phrase dictionaries](PhraseDictionary.md) also refer to these names.
 
 ## Layout
 
-| **header-size** | `64` |
+All stored integers are little-endian. A descriptor is a small record giving a field’s offset and type.
+Variable-length arrays below describe byte spans, rather than fixed-size C objects.
 
 ```cpp
+#include <stdint.h>
+#pragma pack(push, 1)
 struct DMsgHeader {
-    char signature[8];                 // 0x00
-    uint16_t version;                  // 0x08
-    uint16_t complementFlag;            // 0x0A
-    uint16_t formatKind;                // 0x0C
-    uint16_t formatHigh;                // 0x0E
-    uint32_t headerWord10;              // 0x10
-    uint32_t fileSize;                  // 0x14
-    uint32_t headerSize;                // 0x18
-    uint32_t indexSize;                 // 0x1C
-    uint32_t rowStride;                 // 0x20
-    uint32_t dataSize;                  // 0x24
-    uint32_t rowCount;                  // 0x28
-    uint32_t headerWord2c;              // 0x2C
-    uint8_t unusedHeaderBytes30[2];     // 0x30
-    uint16_t headerWord32;              // 0x32
-    uint8_t unusedHeaderBytes34[10];    // 0x34
-    uint16_t packedSubentryStride;       // 0x3E
+    char signature[8];             // +0x00
+    uint16_t version;              // +0x08
+    uint16_t complement;           // +0x0A
+    uint16_t format;               // +0x0C
+    uint16_t formatHigh;           // +0x0E
+    uint32_t word10;               // +0x10
+    uint32_t fileSize;             // +0x14
+    uint32_t headerSize;           // +0x18
+    uint32_t indexSize;            // +0x1C
+    uint32_t rowStride;            // +0x20
+    uint32_t dataSize;             // +0x24
+    uint32_t rowCount;             // +0x28
+    uint32_t word2c;               // +0x2C
+    uint8_t reserved[14];          // +0x30
+    uint16_t packedSubentryStride; // +0x3E
 };
+struct DirectoryEntry {
+    uint32_t offset;               // +0x00
+    uint32_t size;                 // +0x04
+};
+struct RowHeader {
+    uint16_t fieldCount;           // +0x00
+    uint16_t reserved;             // +0x02
+};
+struct FieldEntry {
+    uint32_t offset;               // +0x00
+    uint32_t type;                 // +0x04
+};
+struct TextPayload {
+    uint16_t kind;                 // +0x00
+    uint8_t reserved[26];          // +0x02
+    char text[textBytes];          // +0x1C; includes final NUL
+    uint8_t padding[paddingBytes]; // +(0x1C + textBytes)
+};
+struct IntegerPayload {
+    uint32_t value;                // +0x00
+    uint8_t padding[paddingBytes]; // +0x04; to next payload or row end
+};
+struct PackedReference {           // runtime version 16 only
+    uint32_t offset;               // +0x00
+    uint32_t length;               // +0x04
+};
+#pragma pack(pop)
 ```
 
-The body begins at byte `0x40`. For the indexed layout, an array of `rowCount` eight-byte directory entries follows the header. Each entry has a row-relative offset and a byte size; the row-data area follows the directory. For the fixed-stride layout, there is no directory and row `i` starts at `0x40 + i * rowStride`. The indexed offset helper also forms a file offset from `headerSize + indexSize + row-relative offset`.
+The 64-byte header comes first.
+In indexed files, `rowCount` directory entries follow, then the row-data area at `64 + indexSize`.
+In fixed files, row `i` starts at `64 + i * rowStride`.
+Each row contains its four-byte prefix, `fieldCount` descriptors, then their payloads.
+Complementing affects the directory and whole rows, including their padding; the header stays unchanged.
 
 ## Fields
 
-### signature
+The values cover all 311 file IDs, 418,692 rows, and 801,686 field descriptors.
+File-ID aliases count separately throughout this page.
 
-Eight bytes at the file start. `0x101555B0` and `0x102590E0` compare the bytes as the C string `d_msg`; comparison stops at its NUL. Census: constant `"d_msg" (NUL-padded)` in all 311 headers.
+All 82,737,608 bytes belong to these parts: header: 19,904, directory: 2,346,048, row prefixes and descriptors: 8,088,256, text prefixes: 17,677,436, text and padding: 53,921,788, integers and padding: 684,176.
 
-### version
+### DMsgHeader
 
-A 16-bit layout selector. `0x102590E0` returns early for value `16`; value `1` uses the standard row path; other values trigger header and row byte-order conversion. `0x10258FE0` selects the packed lookup when this field is `16`. Census: `1` in all 311 headers. The version-16 branch exists in the reader, but none of these 311 files uses it.
-
-### complementFlag
-
-A 16-bit argument passed by `0x102590E0` to `0x10258A10` for the directory and each row. The helper complements bytes only when this value is `1`. `0x10258A40` byte-swaps this field when it normalizes a non-`1`, non-`16` header. Census: `0` ×24 and `1` ×287 (2 values across 311 headers).
-
-### formatKind
-
-The 16-bit word at `0x0C`. After header normalization, `0x102590E0` accepts only value `3`. Census: `3` in all 311 headers.
-
-### formatHigh
-
-The 16-bit word at `0x0E`. After header normalization, `0x102590E0` accepts only zero. Census: `0` in all 311 headers.
-
-### headerWord10
-
-The 32-bit word at `0x10`. `0x10258A40` byte-swaps it during header normalization; the listed DMsg readers do not use its value to select a row or size a read, so its purpose is unverified. Census: `3` in all 311 headers. Its purpose remains unverified because the reader only byte-swaps it.
-
-### fileSize
-
-The 32-bit word at `0x14`. `0x10258A40` byte-swaps it during header normalization. The load path obtains the read length separately before reading the file, and the listed parser does not use this header word as its bound. Census: 480 (0x1E0) .. 2,271,564 (0x22A94C), 166 distinct values; each is a multiple of 4. It equals the file length in all 311 headers.
-
-### headerSize
-
-The 32-bit word at `0x18`. `0x102593B0` adds it to `indexSize` and a directory entry's relative offset when returning an indexed row's file offset. `0x102590E0` uses the fixed body start `0x40` while opening a normal table. Census: `64 (0x40)` in all 311 headers.
-
-### indexSize
-
-The 32-bit directory-size word at `0x1C`. `0x102590E0` branches on whether it is zero: a nonzero value selects the indexed layout, while zero selects fixed-stride rows. `0x102593B0` uses it in the indexed row file-offset calculation. Census: 0 .. 262,144 (0x40000), 50 distinct values; each is a multiple of 8. The most common values are `0` ×162, `5120 (0x1400)` ×10, `8192 (0x2000)` ×8, `1792 (0x700)` ×6, and `256 (0x100)` ×5.
-
-### rowStride
-
-The 32-bit fixed row size at `0x20`. When `indexSize` is zero, `0x102590E0` multiplies it by the row index to find a row; `0x102593B0` uses the same stride to return a row's file offset and size. Census: 8 values—`0` ×149, `80 (0x50)` ×6, `140 (0x8C)` ×4, `160 (0xA0)` ×6, `256 (0x100)` ×16, `640 (0x280)` ×104, `700 (0x2BC)` ×22, and `768 (0x300)` ×4; each is a multiple of 4.
-
-### dataSize
-
-The 32-bit word at `0x24`. `0x10258A40` byte-swaps it during header normalization. The listed DMsg readers do not otherwise use it to choose or bound rows, so its role beyond conversion is unverified. Census: 352 (0x160) .. 2,271,500 (0x22A90C), 164 distinct values; each is a multiple of 4. The reader only byte-swaps this word, so its role beyond conversion is unverified.
-
-### rowCount
-
-The 32-bit number of rows at `0x28`. `0x102590E0` uses it to size and walk the directory and to bound row preparation; `0x10258FA0` and `0x10258FE0` reject entry indices at or above it. Census: 8 .. 32,768 (0x8000), 84 distinct values; the most common are `64 (0x40)` ×19, `1024 (0x400)` ×16, `128 (0x80)` ×12, `100 (0x64)` ×10, and `640 (0x280)` ×10.
-
-### headerWord2c
-
-The 32-bit word at `0x2C`. `0x10258A40` byte-swaps it during header normalization; the listed DMsg readers do not otherwise use it, so its purpose is unverified. Census: `1` in all 311 headers. Its purpose remains unverified because the reader only byte-swaps it.
-
-### unusedHeaderBytes30
-
-Two bytes at `0x30`. The client never reads these two bytes in any of the listed DMsg readers (see Readers). Census: both bytes are zero in all 311 headers.
-
-### headerWord32
-
-The 16-bit word at `0x32`. `0x10258A40` byte-swaps it during header normalization; the listed DMsg readers do not otherwise use it, so its purpose is unverified. Census: `0` in all 311 headers. The byte-order helper swaps it; no listed reader uses its value afterward, so its purpose is unverified.
-
-### unusedHeaderBytes34
-
-Ten bytes at `0x34`. The client never reads these ten bytes in any of the listed DMsg readers (see Readers). Census: all 10 bytes are zero in all 311 headers.
-
-### packedSubentryStride
-
-The 16-bit word at `0x3E`. On the version-16 path, `0x10258EF0` multiplies an entry index by this value before selecting a packed text reference. Census: `0` in all 311 headers. The version-16 lookup would use this field as a stride, but these files all use version `1`.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`311` of `311` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `DMsgHeader` | once at file offset 0 | 311 | 311 |
-
-| Field | Type | Offset | Class | Values |
+| Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `signature` | `char[8]` | +0x00 | constant | `"d_msg" (NUL-padded)` |
-| `version` | `uint16_t` | +0x08 | constant | `1` |
-| `complementFlag` | `uint16_t` | +0x0A | small set (2 values) | `0` ×24, `1` ×287 |
-| `formatKind` | `uint16_t` | +0x0C | constant | `3` |
-| `formatHigh` | `uint16_t` | +0x0E | always zero | `0` |
-| `headerWord10` | `uint32_t` | +0x10 | constant | `3` |
-| `fileSize` | `uint32_t` | +0x14 | bounded range | 480 (0x1E0) .. 2271564 (0x22A94C), 166 distinct; every value a multiple of 4; most common `41024 (0xA040)` ×19, `81984 (0x14040)` ×15, `2270864 (0x22A690)` ×9, `2271564 (0x22A94C)` ×9, `40088 (0x9C98)` ×8 |
-| `headerSize` | `uint32_t` | +0x18 | constant | `64 (0x40)` |
-| `indexSize` | `uint32_t` | +0x1C | bounded range | 0 .. 262144 (0x40000), 50 distinct; every value a multiple of 8; most common `0` ×162, `5120 (0x1400)` ×10, `8192 (0x2000)` ×8, `1792 (0x700)` ×6, `256 (0x100)` ×5 |
-| `rowStride` | `uint32_t` | +0x20 | small set (8 values) | `0` ×149, `80 (0x50)` ×6, `140 (0x8C)` ×4, `160 (0xA0)` ×6, `256 (0x100)` ×16, `640 (0x280)` ×104, `700 (0x2BC)` ×22, `768 (0x300)` ×4; every value a multiple of 4; bits set: 2, 3, 4, 5, 6, 7, 8, 9 |
-| `dataSize` | `uint32_t` | +0x24 | bounded range | 352 (0x160) .. 2271500 (0x22A90C), 164 distinct; every value a multiple of 4; most common `40960 (0xA000)` ×19, `81920 (0x14000)` ×15, `2270800 (0x22A650)` ×9, `2271500 (0x22A90C)` ×9, `34904 (0x8858)` ×8 |
-| `rowCount` | `uint32_t` | +0x28 | widely variable | 8 .. 32768 (0x8000), 84 distinct; most common `64 (0x40)` ×19, `1024 (0x400)` ×16, `128 (0x80)` ×12, `100 (0x64)` ×10, `640 (0x280)` ×10 |
-| `headerWord2c` | `uint32_t` | +0x2C | constant | `1` |
-| `unusedHeaderBytes30` | `uint8_t[2]` | +0x30 | always zero | all 2 bytes are 0 |
-| `headerWord32` | `uint16_t` | +0x32 | always zero | `0` |
-| `unusedHeaderBytes34` | `uint8_t[10]` | +0x34 | always zero | all 10 bytes are 0 |
-| `packedSubentryStride` | `uint16_t` | +0x3E | always zero | `0` |
+| 0x00 | `signature` | `char[8]` | File identifier. | ASCII `d_msg` followed by three zero bytes; 311 headers; one distinct value. |
+| 0x08 | `version` | `uint16_t` | Stored layout version. | `1` (311). |
+| 0x0A | `complement` | `uint16_t` | 0: body bytes stored directly. 1: complement every directory and row byte with XOR 0xFF. | `0` (24); `1` (287). |
+| 0x0C | `format` | `uint16_t` | Standard typed-row format. | `3` (311). |
+| 0x0E | `formatHigh` | `uint16_t` | High word of format selector. | `0` (311). |
+| 0x10 | `word10` | `uint32_t` | Stored, not used by the client. | `3` (311). |
+| 0x14 | `fileSize` | `uint32_t` | Complete file length. | 480 to 2339464 bytes; multiples of 4. |
+| 0x18 | `headerSize` | `uint32_t` | Header length; directory starts here. | 64 bytes in all 311 records. |
+| 0x1C | `indexSize` | `uint32_t` | Directory length; zero selects fixed rows. | 51 values: 0, 64, 72, 88, 96, 104, 112, 128, 160, 192, 200, 256, 320, 352, 424, 440, 504, 592, 808, 1024, 1376, 1504, 1520, 1560, 1600, 1608, 1616, 1648, 1728, 1792, 2184, 2264, 2280, 2288, 2400, 2784, 4112, 4208, 5120, 6568, 6648, 8192, 8896, 16384, 16912, 32768, 32784, 39208, 90112, 97608, 262144 bytes; multiples of 8. |
+| 0x20 | `rowStride` | `uint32_t` | Fixed row length; zero in indexed files. | 8 values: 0, 80, 140, 160, 256, 640, 700, 768 bytes; multiples of 4. |
+| 0x24 | `dataSize` | `uint32_t` | Row-data length, excluding header and directory. | 352 to 2339400 bytes; multiples of 4. |
+| 0x28 | `rowCount` | `uint32_t` | Number of rows. | 8 to 32768 rows; multiples of 1. |
+| 0x2C | `word2c` | `uint32_t` | Stored, not used by the client. | `1` (311). |
+| 0x30 | `reserved` | `uint8_t[14]` | Padding. | Always 0. |
+| 0x3E | `packedSubentryStride` | `uint16_t` | Number of references per row in the runtime version-16 representation. | 0 in all 311 stored headers. |
 
-Relations found in every record:
+The indexed files have `indexSize == rowCount * 8` and `rowStride == 0`.
+The fixed files have `indexSize == 0` and `dataSize == rowCount * rowStride`.
+Every file has `fileSize == headerSize + indexSize + dataSize`.
 
-- `fileSize` = the file length in bytes in every record.
+### DirectoryEntry
 
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `offset` | `uint32_t` | Row start relative to the row-data area. | 0 to 1493484 bytes; multiples of 4. |
+| 0x04 | `size` | `uint32_t` | Complete row length. | 44 to 548 bytes; multiples of 4. |
 
-| Field | Struct | Reads at this displacement |
-|---|---|---|
-| `signature` | `DMsgHeader` | offset 0: not matched (every plain register read would match) |
-| `version` | `DMsgHeader` | `0x101552D0` (+0x8 at 0x101552E3); `0x10258B10` (+0x8 at 0x10258B90); `0x10258C20` (+0x8 at 0x10258C3B); `0x10258C80` (+0x8 at 0x10258CA2); `0x10258FA0` (+0x8 at 0x10258FBA); `0x10258FE0` (+0x8 at 0x10258FF5); `0x102590E0` (+0x8 at 0x102591AB, 0x102591B2, 0x102591C1, 0x102591F4); `0x10259410` (+0x8 at 0x10259433) |
-| `complementFlag` | `DMsgHeader` | `0x10258A40` (+0xA at 0x10258A45); `0x10258B10` (+0xA at 0x10258B9B); `0x102590E0` (+0xA at 0x10259187, 0x102591E1); `0x10259410` (+0xA at 0x10259423) |
-| `formatKind` | `DMsgHeader` | `0x10258A40` (+0xC at 0x10258A4F); `0x10258FA0` (+0xC at 0x10258FC1, 0x10258FD0); `0x10258FE0` (+0xC at 0x10259000); `0x102590E0` (+0xC at 0x10259154, 0x102591D8); `0x102593B0` (+0xC at 0x102593D1, 0x102593F8) |
-| `formatHigh` | `DMsgHeader` | `0x10258A40` (+0xE at 0x10258A5D); `0x102590E0` (+0xE at 0x1025915F) |
-| `headerWord10` | `DMsgHeader` | `0x10258A40` (+0x10 at 0x10258A6F) |
-| `fileSize` | `DMsgHeader` | `0x10258A40` (+0x14 at 0x10258A93) |
-| `headerSize` | `DMsgHeader` | `0x101552D0` (+0x18 at 0x101552E6); `0x10258A40` (+0x18 at 0x10258A9C); `0x10258B10` (+0x18 at 0x10258BAB); `0x102593B0` (+0x18 at 0x102593EC) |
-| `indexSize` | `DMsgHeader` | `0x10258A40` (+0x1C at 0x10258AA8); `0x10258FA0` (+0x1C at 0x10258FB3); `0x102590E0` (+0x1C at 0x10259169, 0x102591A4); `0x102593B0` (+0x1C at 0x102593E4) |
-| `rowStride` | `DMsgHeader` | `0x10258A40` (+0x20 at 0x10258AB7); `0x10258C80` (+0x20 at 0x10258C86); `0x10258FA0` (+0x20 at 0x10258FC9); `0x102590E0` (+0x20 at 0x102591D0); `0x102593B0` (+0x20 at 0x102593B3, 0x102593CB) |
-| `dataSize` | `DMsgHeader` | `0x10258A40` (+0x24 at 0x10258AC0) |
-| `rowCount` | `DMsgHeader` | `0x10258A40` (+0x28 at 0x10258A78); `0x10258D10` (+0x28 at 0x10258D28); `0x10258FA0` (+0x28 at 0x10258FA8); `0x10258FE0` (+0x28 at 0x10258FE8); `0x102590E0` (+0x28 at 0x10259174, 0x1025917D, 0x1025919F, 0x10259208) |
-| `headerWord2c` | `DMsgHeader` | `0x10258A40` (+0x2C at 0x10258A84) |
-| `unusedHeaderBytes30` | `DMsgHeader` | none |
-| `headerWord32` | `DMsgHeader` | `0x10258A40` (+0x32 at 0x10258ACC) |
-| `unusedHeaderBytes34` | `DMsgHeader` | none |
-| `packedSubentryStride` | `DMsgHeader` | `0x10258FE0` (+0x3E at 0x10258FFC) |
+The first row starts at relative offset 0. Rows follow one another with no gaps or overlaps.
 
-Readers decoded: `0x10155230`, `0x101552D0`, `0x101555B0`, `0x10155C30`, `0x10258A10`, `0x10258A40`, `0x10258AF0`, `0x10258B10`, `0x10258C20`, `0x10258C80`, `0x10258D00`, `0x10258D10`, `0x10258EF0`, `0x10258FA0`, `0x10258FE0`, `0x102590B0`, `0x102590E0`, `0x102593B0`, `0x10259410`. Block copies (a field may move without a displacement read): `0x10155C30` at 0x10155CF6.
-<!-- xidats:generated:end census -->
+### RowHeader
 
-## Reading / Unpacking
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `fieldCount` | `uint16_t` | Number of descriptors following this prefix. | 9 values: 1, 2, 3, 4, 5, 6, 7, 9, 11 fields; multiples of 1. |
+| 0x02 | `reserved` | `uint16_t` | Padding. | Always 0. |
 
-All fixed-width values are little-endian when `version` is `1`. If `version` is neither `1` nor `16`, `0x10258A40` byte-swaps the header's numeric fields, `0x10258AF0` swaps both words of each directory entry, and `0x10258B10` converts each row. `0x10258A10` complements a byte range only when `complementFlag == 1`; the loader applies it to the directory and rows, not the 64-byte header.
+### FieldEntry
 
-For a normal table, each row begins with a 16-bit field count. Its eight-byte field descriptors begin at row offset `4`; the two bytes between the count and descriptors are skipped by the readers. A descriptor stores a 32-bit payload offset relative to the row and a 32-bit field type. Type `0` is a text field: `0x10258C20` checks that the payload's first 16-bit word is `1` and returns the address 28 bytes after the payload start. `0x10258D10` measures returned text through a NUL byte. The text encoding is unverified by these readers. Type `1` has a 32-bit payload that `0x10258B10` byte-swaps when it converts a row. Other type codes are not decoded by these operations and remain unverified.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `offset` | `uint32_t` | Payload start relative to this row. | 12 to 304 bytes; multiples of 4. |
+| 0x04 | `type` | `uint32_t` | 0: text payload. 1: unsigned integer payload. | `0` (631,337); `1` (170,349). |
 
-When `version == 16`, `0x102590E0` sets the entry-data base to `0x40` and returns without the normal directory, complement, or row-conversion path. The packed lookup at `0x10258EF0` uses `entryIndex * packedSubentryStride + fieldIndex` to select an eight-byte reference. Its first word is added to the entry-data base when the second word is nonzero; otherwise the lookup returns its empty-text result.
+The first payload starts at `4 + 8 * fieldCount`. Payloads follow descriptor order without gaps.
+The next descriptor offset bounds a payload; the row end bounds the last payload.
 
-This C# sample opens a version-1 resource, applies the complement flag to the directory and rows, walks indexed or fixed-stride entries, and extracts text fields as byte arrays without assigning an encoding.
+### TextPayload
 
-```csharp
-using System;
-using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.IO;
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `kind` | `uint16_t` | Text payload marker. | 1 in all 631,337 text fields. |
+| 0x02 | `reserved` | `uint8_t[26]` | Padding. | Always 0. |
+| 0x1C | `text` | `char[]` | Text through its first NUL byte. | Client Shift-JIS based text with formatting controls; 0 to 710 bytes; 98,212 distinct values. One NUL terminator, then zero padding. |
+| variable | `padding` | `uint8_t[]` | Padding after the text terminator; always zero. | 0 to 727 bytes; multiples of 1. |
 
-static ushort U16(byte[] b, int p) => BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(p, 2));
-static uint U32(byte[] b, int p) => BinaryPrimitives.ReadUInt32LittleEndian(b.AsSpan(p, 4));
+### IntegerPayload
 
-static void CheckRange(byte[] b, int start, int length)
-{
-    if (start < 0 || length < 0 || start > b.Length - length)
-        throw new InvalidDataException("DMsg range exceeds the file");
-}
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `value` | `uint32_t` | Numeric field used by the table owning the row; localized dictionary field 0 is an entry ID. | 0 to 3479 integer units; multiples of 1. |
+| 0x04 | `padding` | `uint8_t[]` | Padding; always zero. | 5 values: 0, 8, 12, 16, 20 bytes; multiples of 4. |
 
-static void Complement(byte[] b, int start, int length)
-{
-    for (int i = 0; i < length; i++) b[start + i] = (byte)~b[start + i];
-}
+### PackedReference (in memory)
 
-static IEnumerable<byte[]> ReadVersion1TextFields(byte[] source)
-{
-    byte[] b = (byte[])source.Clone();
-    if (b.Length < 0x40 || b[0] != 0x64 || b[1] != 0x5F || b[2] != 0x6D ||
-        b[3] != 0x73 || b[4] != 0x67 || b[5] != 0)
-        throw new InvalidDataException("not a DMsg resource");
-    if (U16(b, 8) != 1 || U16(b, 0x0C) != 3 || U16(b, 0x0E) != 0)
-        throw new InvalidDataException("sample expects the version-1 layout");
-    if (U32(b, 0x14) != (uint)b.Length)
-        throw new InvalidDataException("header file size does not match input length");
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `offset` | `uint32_t` | Text start relative to byte 0x40 of the converted buffer. | 0 for a filtered field; otherwise a byte offset after all references. |
+| 0x04 | `length` | `uint32_t` | Text length excluding NUL; zero returns the empty-text fallback. | Runtime byte count; absent from stored files. |
 
-    ushort complementFlag = U16(b, 0x0A);
-    uint rowCount = U32(b, 0x28);
-    uint indexSize = U32(b, 0x1C);
-    uint rowStride = U32(b, 0x20);
-    int directoryBytes = indexSize != 0 ? checked((int)rowCount * 8) : 0;
-    int dataStart = checked(0x40 + directoryBytes);
-    CheckRange(b, 0x40, directoryBytes);
-    if (complementFlag == 1 && directoryBytes != 0)
-        Complement(b, 0x40, directoryBytes);
+Version 16 is built in memory for ability and spell text.
+It copies the header and stores one eight-byte reference per field, followed by text aligned to four bytes.
+The conversion omits strings starting with `#` or `.`.
+It sets `packedSubentryStride` to the first row’s field count.
+Other non-1, non-16 versions select byte-order conversion in the client.
 
-    for (uint rowIndex = 0; rowIndex < rowCount; rowIndex++)
-    {
-        int rowStart;
-        int rowBytes;
-        if (indexSize != 0)
-        {
-            int entry = checked(0x40 + checked((int)rowIndex * 8));
-            uint relativeOffset = U32(b, entry);
-            rowBytes = checked((int)U32(b, entry + 4));
-            rowStart = checked(dataStart + (int)relativeOffset);
-        }
-        else
-        {
-            rowBytes = checked((int)rowStride);
-            rowStart = checked(0x40 + checked((int)rowIndex * rowBytes));
-        }
-        CheckRange(b, rowStart, rowBytes);
-        if (complementFlag == 1) Complement(b, rowStart, rowBytes);
-        if (rowBytes < 4) throw new InvalidDataException("short DMsg row");
+Text contains formatting controls as well as printable characters.
+Preserve its bytes when editing; ordinary Shift-JIS decoders do not interpret the formatting controls or the client’s extended letters.
 
-        ushort fieldCount = U16(b, rowStart);
-        if (4 + fieldCount * 8 > rowBytes) throw new InvalidDataException("field table exceeds row");
-        for (int fieldIndex = 0; fieldIndex < fieldCount; fieldIndex++)
-        {
-            int spec = checked(rowStart + 4 + fieldIndex * 8);
-            uint payloadOffset = U32(b, spec);
-            uint fieldType = U32(b, spec + 4);
-            if (fieldType != 0) continue;
-            int payload = checked(rowStart + (int)payloadOffset);
-            CheckRange(b, payload, 0x1C);
-            if (U16(b, payload) != 1) continue;
-            int textStart = checked(payload + 0x1C);
-            int rowEnd = checked(rowStart + rowBytes);
-            if (textStart > rowEnd) throw new InvalidDataException("text prefix exceeds row");
-            int terminator = Array.IndexOf(b, (byte)0, textStart, rowEnd - textStart);
-            if (terminator < 0) throw new InvalidDataException("unterminated text field");
-            var textBytes = new byte[terminator - textStart];
-            Array.Copy(b, textStart, textBytes, 0, textBytes.Length);
-            yield return textBytes;
-        }
-    }
-}
+Two English files hold skill names. In file 55692, row `255 + skill number` is the name for skills 1 to 12, 22 to 27 and 30 to 45. Skills 22, 23 and 24 are the automaton skills Melee, Ranged and Magic. File 55686 has Guarding Skill in row 222 and Evasion Skill in row 224.
+
+## Reading it
+
+1. Read the header and choose indexed or fixed rows from `indexSize`.
+2. Decode the directory and each row with XOR 0xFF when `complement == 1`.
+3. Read every descriptor at row offset `4 + 8 * fieldIndex`.
+4. For type 0, skip the 28-byte text prefix and read through NUL. For type 1, read one unsigned word.
+5. Preserve padding and numeric fields when editing; update sizes and offsets when text grows.
+
+This sample prints raw text bytes and integers from every stored row.
+
+```python
+import struct
+import sys
+
+def read_dmsg(path):
+    b = open(path, 'rb').read()
+    assert b[:8] == b'd_msg\0\0\0'
+    version, flip, kind, high = struct.unpack_from('<4H', b, 8)
+    size, header, index, stride, data, count = struct.unpack_from('<6I', b, 20)
+    assert version == 1 and kind == 3 and high == 0
+    assert size == len(b) == header + index + data and header == 64
+    decode = lambda raw: bytes(x ^ 255 for x in raw) if flip == 1 else raw
+    directory = decode(b[64:64 + index])
+    assert index == 0 or index == count * 8
+    for i in range(count):
+        offset, length = (struct.unpack_from('<II', directory, i * 8)
+                          if index else (i * stride, stride))
+        row = decode(b[64 + index + offset:64 + index + offset + length])
+        fields = struct.unpack_from('<H', row)[0]
+        result = []
+        for j in range(fields):
+            p, t = struct.unpack_from('<II', row, 4 + 8 * j)
+            if t == 0:
+                assert struct.unpack_from('<H', row, p)[0] == 1
+                result.append(row[p + 28:row.index(0, p + 28)])
+            else:
+                assert t == 1
+                result.append(struct.unpack_from('<I', row, p)[0])
+        yield result
+
+if __name__ == '__main__':
+    for row in read_dmsg(sys.argv[1]):
+        print(row)
 ```
 
-The sample handles version `1` only. A parser for version `16` must follow the packed-reference path above; other versions require the reader's byte-order conversion before interpreting directory entries and rows.
+## Not known yet
 
-## Readers
+- Original purpose of unused header words `word10` and `word2c`.
+- Meaning of numeric fields for each individual table.
+- Complete grammar of embedded text-formatting controls.
 
-The loader and parser path uses the following routines:
+## Client functions
 
-- `0x101552D0` gates additional resource loads during startup after the language-table setup succeeds.
-- `0x10155230` requests the seven resource IDs listed in the Description.
-- `0x101555B0` reads one resource, checks its leading signature, then forwards the buffer.
-- `0x10155C30` reads a DMsg-backed localized text resource and consumes its rows.
-- `0x102590B0` associates a buffer with a reader and calls the parser.
-- `0x102590E0` selects the header version and prepares the directory or row pointers.
-- `0x10258A40` converts selected header words to host byte order.
-- `0x10258A10` complements a byte range when the flag is `1`.
-- `0x10258AF0` converts both words of one directory entry.
-- `0x10258B10` converts a row count, field descriptors, and typed payload words.
-- `0x102593B0` calculates a row's file offset and byte size.
-- `0x10259410` complements and converts a requested row.
-- `0x10258FA0` locates an entry row using the directory or fixed stride.
-- `0x10258FE0` bounds an entry index and selects the standard or packed field path.
-- `0x10258EF0` resolves a packed version-16 text reference.
-- `0x10258C20` checks a text descriptor and returns its string address.
-- `0x10258D00` reads the first row's field count at body offset zero.
-- `0x10258C80` finds a variant text field while sizing decoded output.
-- `0x10258D10` computes the decoded text buffer size.
+Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
 
-<!-- xidats:generated:begin readers -->
-- `0x101552D0`
-- `0x10155230`
-- `0x101555B0`
-- `0x10155C30`
-- `0x102590B0`
-- `0x102590E0`
-- `0x10258A40`
-- `0x10258A10`
-- `0x10258AF0`
-- `0x10258B10`
-- `0x102593B0`
-- `0x10259410`
-- `0x10258FA0`
-- `0x10258FE0`
-- `0x10258EF0`
-- `0x10258C20`
-- `0x10258D00`
-- `0x10258C80`
-- `0x10258D10`
-<!-- xidats:generated:end readers -->
+| Address | What it does with this data |
+|---|---|
+| `0x10155230` | Loads fixed language and menu tables. |
+| `0x101552D0` | Loads startup tables selected by language. |
+| `0x101555B0` | Loads a complete table and attaches its buffer. |
+| `0x10155C30` | Loads localized dictionary text. |
+| `0x10168A00` | Loads localized resource selector 20. |
+| `0x10258A10` | Complements directory and row bytes. |
+| `0x10258A40` | Converts numeric header fields to host byte order. |
+| `0x10258AF0` | Converts directory offsets and sizes to host byte order. |
+| `0x10258B10` | Converts a row’s descriptors and numeric payload fields. |
+| `0x10258C00` | Returns a row’s field count. |
+| `0x10258C20` | Returns text from a type-0 field with payload kind 1. |
+| `0x10258C80` | Finds a text field in a fixed-stride source buffer. |
+| `0x10258CC0` | Rounds text storage to four bytes. |
+| `0x10258CE0` | Filters source strings starting with # or a period. |
+| `0x10258D00` | Returns the first source row’s field count. |
+| `0x10258D10` | Sizes the version-16 conversion. |
+| `0x10258DA0` | Builds the version-16 reference table and strings. |
+| `0x10258EF0` | Looks up text through a version-16 reference. |
+| `0x10258FA0` | Looks up a row through the directory or fixed stride. |
+| `0x10258FE0` | Returns one text subentry. |
+| `0x10259080` | Returns text field zero. |
+| `0x102590B0` | Attaches a buffer and opens it. |
+| `0x102590E0` | Opens the table, decodes directory and rows, and prepares row access. |
+| `0x102592D0` | Attaches a header for reading rows separately. |
+| `0x10259390` | Returns the row count. |
+| `0x102593B0` | Computes a row’s file offset and byte size. |
+| `0x10259410` | Decodes a separately loaded row. |
+| `0x102594B0` | Creates a reader for a supplied buffer. |
+| `0x10258F30` | Returns the unchanged integer in a type-1 field. |
+| `0x10259050` | Returns an indexed integer subentry. |
+| `0x102592B0` | Attaches a row-reader header and marks owned storage. |
+| `0x102592F0` | Computes the directory byte count from the row count. |
+| `0x10259300` | Attaches and decodes an owned row directory. |
+| `0x10259320` | Complements and converts a separately loaded directory. |
+| `0x102593A0` | Returns the fixed row stride. |
+| `0x10259450` | Returns a row integer through the directory reader. |
+| `0x10259470` | Returns row text through the directory reader. |
+| `0x10155760` | Builds names with language-specific articles, number, gender, and suffix fields. |
+| `0x101C9780` | Loads the header and directory for cached rows. |
+| `0x101C9810` | Reads and decodes a cached row on demand. |
+| `0x102250D0` | Loads ability names and help and converts the name table to version 16. |
+| `0x102251A0` | Returns an ability command name. |
+| `0x10225220` | Returns an ability display name. |
+| `0x10225290` | Reads the cached ability-help row. |
+| `0x10080300` | Loads and decodes a command-help row. |
+| `0x100BDAC0` | Looks up a soul reflector name word. |
+| `0x100BDD40` | Inserts cached text into event messages. |
+| `0x1025BCD0` | Selects a French article by number and gender. |
+| `0x1025BD40` | Selects an article contracted with a preposition. |
+| `0x1025BDF0` | Selects a French que or qu’ form. |
+| `0x1025BE20` | Selects a preposition string. |
+| `0x1025BE60` | Selects a demonstrative form. |
+| `0x1025BE90` | Selects a French possessive form. |
+| `0x1025BFF0` | Tests text against the stored vowel list. |
+| `0x10228830` | Returns a selection-slot row’s primary text. |
+| `0x1015ECF0` | Builds a German item-name descriptor from a typed row. |
+| `0x1015D4C0` | Reads item-name fields and keeps their text pointers in the item cache. |
+| `0x1015D710` | Initializes item text from a typed row. |
+| `0x1015EDC0` | Builds a French item name from the row’s grammatical fields. |
+| `0x1015ECB0` | Builds an English item-name descriptor from a typed row. |
+| `0x1015EC90` | Builds a Japanese item-name descriptor from a typed row. |
+| `0x10155B20` | Returns a localized dictionary row’s selected text field. |
+| `0x10155970` | Decodes a localized dictionary row into a destination string. |
+| `0x1022D690` | Reads a spell-help row’s text. |
+| `0x10227B10` | Reads a mount-help row’s text. |
+| `0x1015EE10` | Chooses and copies an item’s display-name field. |
 
 ## Files
 
-<!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
+| File ID | DAT path | Contents | Language |
 |---|---|---|---|
-| 55465 | `ROM/165/84.DAT` | 19984 | fixed |
-| 55466 | `ROM/165/85.DAT` | 17800 | fixed |
-| 55467 | `ROM/165/86.DAT` | 1864 | unknown |
-| 55468 | `ROM/165/87.DAT` | 1728 | fixed |
-| 55469 | `ROM/171/5.DAT` | 616 | unknown |
-| 55470 | `ROM/171/6.DAT` | 780 | unknown |
-| 55471 | `ROM/175/31.DAT` | 1180 | fixed |
-| 55472 | `ROM/185/78.DAT` | 720 | fixed |
-| 55473 | `ROM/187/95.DAT` | 7404 | unknown |
-| 55474 | `ROM/202/48.DAT` | 46968 | unknown |
-| 55497 | `ROM/171/7.DAT` | 2452 | fixed |
-| 55498 | `ROM/171/8.DAT` | 1404 | fixed |
-| 55525 | `ROM/165/53.DAT` | 1356 | unknown |
-| 55526 | `ROM/165/54.DAT` | 19652 | unknown |
-| 55528 | `ROM/165/56.DAT` | 27492 | unknown |
-| 55530 | `ROM/165/58.DAT` | 14344 | unknown |
-| 55531 | `ROM/165/59.DAT` | 106828 | unknown |
-| 55532 | `ROM/165/60.DAT` | 12672 | unknown |
-| 55533 | `ROM/165/61.DAT` | 33116 | unknown |
-| 55534 | `ROM/165/62.DAT` | 3580 | unknown |
-| 55535 | `ROM/165/63.DAT` | 19484 | unknown |
-| 55536 | `ROM/165/64.DAT` | 1852 | unknown |
-| 55537 | `ROM/165/65.DAT` | 2288 | unknown |
-| 55538 | `ROM/165/66.DAT` | 480 | unknown |
-| 55539 | `ROM/165/67.DAT` | 1328 | unknown |
-| 55540 | `ROM/165/68.DAT` | 752 | unknown |
-| 55546 | `ROM/175/32.DAT` | 972 | unknown |
-| 55554 | `ROM/324/58.DAT` | 661812 | unknown |
-| 55556 | `ROM/327/123.DAT` | 13684 | unknown |
-| 55559 | `ROM/333/15.DAT` | 5352 | unknown |
-| 55560 | `ROM/333/33.DAT` | 10656 | unknown |
-| 55561 | `ROM/351/82.DAT` | 3184 | unknown |
-| 55562 | `ROM/351/83.DAT` | 10048 | unknown |
-| 55563 | `ROM/384/120.DAT` | 39840 | unknown |
-| 55565 | `ROM/166/115.DAT` | 24760 | unknown |
-| 55566 | `ROM/169/74.DAT` | 311460 | unknown |
-| 55567 | `ROM/173/88.DAT` | 175168 | unknown |
-| 55568 | `ROM/187/66.DAT` | 6412 | unknown |
-| 55569 | `ROM/187/67.DAT` | 248300 | unknown |
-| 55570 | `ROM/188/37.DAT` | 81984 | unknown |
-| 55571 | `ROM/219/85.DAT` | 1734536 | unknown |
-| 55572 | `ROM/220/57.DAT` | 122636 | unknown |
-| 55573 | `ROM/311/73.DAT` | 666800 | unknown |
-| 55574 | `ROM/314/61.DAT` | 149224 | unknown |
-| 55575 | `ROM/175/34.DAT` | 2271564 | unknown |
-| 55576 | `ROM/175/34.DAT` | 2271564 | unknown |
-| 55577 | `ROM/175/34.DAT` | 2271564 | unknown |
-| 55578 | `ROM/175/34.DAT` | 2271564 | unknown |
-| 55579 | `ROM/175/34.DAT` | 2271564 | unknown |
-| 55580 | `ROM/175/34.DAT` | 2271564 | unknown |
+| 55465 | `ROM/165/84.DAT` | Zone names | English |
+| 55466 | `ROM/165/85.DAT` | Short zone names | English |
+| 55467 | `ROM/165/86.DAT` | Job names | English |
+| 55468 | `ROM/165/87.DAT` | Job abbreviations | English |
+| 55469 | `ROM/171/5.DAT` | Race names | English |
+| 55470 | `ROM/171/6.DAT` | Character-selection labels | English |
+| 55471 | `ROM/175/31.DAT` | Equipment-slot names | English |
+| 55472 | `ROM/185/78.DAT` | Einherjar chamber names | English |
+| 55473 | `ROM/187/95.DAT` | Soul reflector name words | English |
+| 55474 | `ROM/202/48.DAT` | Text fragments including letters and numerals | English |
+| 55497 | `ROM/171/7.DAT` | Grammatical articles | German |
+| 55498 | `ROM/171/8.DAT` | Grammatical articles and prepositions | French |
+| 55525 | `ROM/165/53.DAT` | File-operation and download messages | Japanese |
+| 55526 | `ROM/165/54.DAT` | Error messages | Japanese |
+| 55528 | `ROM/165/56.DAT` | Game messages | Japanese |
+| 55530 | `ROM/165/58.DAT` | Interface labels | Japanese |
+| 55531 | `ROM/165/59.DAT` | Menu help | Japanese |
+| 55532 | `ROM/165/60.DAT` | Menu titles | Japanese |
+| 55533 | `ROM/165/61.DAT` | Character-selection labels | Japanese |
+| 55534 | `ROM/165/62.DAT` | Region names | Japanese |
+| 55535 | `ROM/165/63.DAT` | Zone names | Japanese |
+| 55536 | `ROM/165/64.DAT` | Job names | Japanese |
+| 55537 | `ROM/165/65.DAT` | Weather names | Japanese |
+| 55538 | `ROM/165/66.DAT` | Day names | Japanese |
+| 55539 | `ROM/165/67.DAT` | Direction names | Japanese |
+| 55540 | `ROM/165/68.DAT` | Moon-phase names | Japanese |
+| 55546 | `ROM/175/32.DAT` | Equipment-slot names | Japanese |
+| 55554 | `ROM/324/58.DAT` | Job traits and help | Japanese |
+| 55556 | `ROM/327/123.DAT` | Emote names and help | Japanese |
+| 55559 | `ROM/333/15.DAT` | Battle objectives | Japanese |
+| 55560 | `ROM/333/33.DAT` | Number labels | Japanese |
+| 55561 | `ROM/351/82.DAT` | Mount names | Japanese |
+| 55562 | `ROM/351/83.DAT` | Mount help | Japanese |
+| 55563 | `ROM/384/120.DAT` | HP/MP and parameter labels | Japanese |
+| 55565 | `ROM/166/115.DAT` | Blue magic help | Japanese |
+| 55566 | `ROM/169/74.DAT` | HP/MP and parameter labels | Japanese |
+| 55567 | `ROM/173/88.DAT` | Command help | Japanese |
+| 55568 | `ROM/187/66.DAT` | Chocobo-race labels | Japanese |
+| 55569 | `ROM/187/67.DAT` | Job and character labels | Japanese |
+| 55570 | `ROM/188/37.DAT` | Monster-family names | Japanese |
+| 55571 | `ROM/219/85.DAT` | Moblin Maze Mongers rune help | Japanese |
+| 55572 | `ROM/220/57.DAT` | Element and augment labels | Japanese |
+| 55573 | `ROM/311/73.DAT` | Companion speech | Japanese |
+| 55574 | `ROM/314/61.DAT` | Job labels | Japanese |
+| 55575 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55576 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55577 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55578 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55579 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55580 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55581 | `ROM/181/68.DAT` | Ability names | Japanese |
+| 55582 | `ROM/181/69.DAT` | Spell names | Japanese |
+| 55583 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55584 | `ROM/180/77.DAT` | Titles | Japanese |
+| 55585 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55586 | `ROM/176/46.DAT` | San d’Oria quests | Japanese |
+| 55587 | `ROM/176/47.DAT` | Bastok quests | Japanese |
+| 55588 | `ROM/176/48.DAT` | Windurst quests | Japanese |
+| 55589 | `ROM/176/49.DAT` | Jeuno quests | Japanese |
+| 55590 | `ROM/176/50.DAT` | Other-area quests | Japanese |
+| 55591 | `ROM/176/51.DAT` | Quest labels and descriptions | Japanese |
+| 55592 | `ROM/176/52.DAT` | Aht Urhgan quests | Japanese |
+| 55593 | `ROM/242/63.DAT` | Abyssea quests | Japanese |
+| 55594 | `ROM/175/34.DAT` | Key-item names and descriptions | Japanese |
+| 55595 | `ROM/176/53.DAT` | San d’Oria missions | Japanese |
+| 55596 | `ROM/176/54.DAT` | Bastok missions | Japanese |
+| 55597 | `ROM/176/55.DAT` | Windurst missions | Japanese |
+| 55598 | `ROM/176/56.DAT` | Rise of the Zilart missions | Japanese |
+| 55599 | `ROM/176/57.DAT` | Chains of Promathia missions | Japanese |
+| 55600 | `ROM/176/58.DAT` | Assault missions | Japanese |
+| 55601 | `ROM/176/59.DAT` | Treasures of Aht Urhgan missions | Japanese |
+| 55602 | `ROM/196/3.DAT` | Crystal War quests | Japanese |
+| 55603 | `ROM/196/4.DAT` | Wings of the Goddess missions | Japanese |
+| 55604 | `ROM/196/5.DAT` | Campaign operations | Japanese |
+| 55605 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55606 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55607 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55608 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55609 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55610 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55611 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55612 | `ROM/180/101.DAT` | Status-effect names | Japanese |
+| 55613 | `ROM/181/70.DAT` | Weapon-skill help | Japanese |
+| 55614 | `ROM/181/71.DAT` | Spell help | Japanese |
+| 55615 | `ROM/222/17.DAT` | A Crystalline Prophecy missions | Japanese |
+| 55616 | `ROM/223/10.DAT` | A Moogle Kupo d’Etat missions | Japanese |
+| 55617 | `ROM/223/11.DAT` | A Shantotto Ascension missions | Japanese |
+| 55618 | `ROM/293/66.DAT` | Seekers of Adoulin missions | Japanese |
+| 55619 | `ROM/293/67.DAT` | Adoulin quests | Japanese |
+| 55620 | `ROM/293/68.DAT` | Coalition assignments | Japanese |
+| 55621 | `ROM/333/3.DAT` | Rhapsodies of Vana’diel missions | Japanese |
+| 55622 | `ROM/364/35.DAT` | The Voracious Resurgence missions | Japanese |
+| 55645 | `ROM/165/69.DAT` | File-operation and download messages | English |
+| 55646 | `ROM/165/70.DAT` | Error messages | English |
+| 55648 | `ROM/165/72.DAT` | Game messages | English |
+| 55650 | `ROM/165/74.DAT` | Interface labels | English |
+| 55651 | `ROM/165/75.DAT` | Menu help | English |
+| 55652 | `ROM/165/76.DAT` | Menu titles | English |
+| 55653 | `ROM/165/77.DAT` | Character-selection labels | English |
+| 55654 | `ROM/165/78.DAT` | Region names | English |
+| 55657 | `ROM/165/79.DAT` | Weather names | English |
+| 55658 | `ROM/165/80.DAT` | Day names | English |
+| 55659 | `ROM/165/81.DAT` | Direction names | English |
+| 55660 | `ROM/165/82.DAT` | Moon-phase names | English |
+| 55661 | `ROM/165/83.DAT` | Short zone names | English |
+| 55666 | `ROM/175/33.DAT` | Equipment-slot names | English |
+| 55674 | `ROM/324/59.DAT` | Job traits and help | English |
+| 55676 | `ROM/327/124.DAT` | Emote names and help | English |
+| 55679 | `ROM/333/16.DAT` | Battle objectives | English |
+| 55680 | `ROM/333/34.DAT` | Number labels | English |
+| 55681 | `ROM/351/84.DAT` | Mount names | English |
+| 55682 | `ROM/351/85.DAT` | Mount help | English |
+| 55683 | `ROM/384/121.DAT` | HP/MP and parameter labels | English |
+| 55685 | `ROM/166/116.DAT` | Blue magic help | English |
+| 55686 | `ROM/169/75.DAT` | HP/MP and parameter labels | English |
+| 55687 | `ROM/173/89.DAT` | Command help | English |
+| 55688 | `ROM/187/69.DAT` | Chocobo-race labels | English |
+| 55689 | `ROM/187/70.DAT` | Job and character labels | English |
+| 55690 | `ROM/188/38.DAT` | Monster-family names | English |
+| 55691 | `ROM/219/86.DAT` | Moblin Maze Mongers rune help | English |
+| 55692 | `ROM/220/58.DAT` | Element and augment labels | English |
+| 55693 | `ROM/311/74.DAT` | Companion speech | English |
+| 55694 | `ROM/314/62.DAT` | Job labels | English |
+| 55695 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55696 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55697 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55698 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55699 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55700 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55701 | `ROM/181/72.DAT` | Ability names | English |
+| 55702 | `ROM/181/73.DAT` | Spell names | English |
+| 55703 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55704 | `ROM/180/78.DAT` | Titles | English |
+| 55705 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55706 | `ROM/176/60.DAT` | San d’Oria quests | English |
+| 55707 | `ROM/176/61.DAT` | Bastok quests | English |
+| 55708 | `ROM/176/62.DAT` | Windurst quests | English |
+| 55709 | `ROM/176/63.DAT` | Jeuno quests | English |
+| 55710 | `ROM/176/64.DAT` | Other-area quests | English |
+| 55711 | `ROM/176/65.DAT` | Quest labels and descriptions | English |
+| 55712 | `ROM/176/66.DAT` | Aht Urhgan quests | English |
+| 55713 | `ROM/242/64.DAT` | Abyssea quests | English |
+| 55714 | `ROM/175/35.DAT` | Key-item names and descriptions | English |
+| 55715 | `ROM/176/67.DAT` | San d’Oria missions | English |
+| 55716 | `ROM/176/68.DAT` | Bastok missions | English |
+| 55717 | `ROM/176/69.DAT` | Windurst missions | English |
+| 55718 | `ROM/176/70.DAT` | Rise of the Zilart missions | English |
+| 55719 | `ROM/176/71.DAT` | Chains of Promathia missions | English |
+| 55720 | `ROM/176/72.DAT` | Assault missions | Japanese and English |
+| 55721 | `ROM/176/73.DAT` | Treasures of Aht Urhgan missions | English |
+| 55722 | `ROM/196/6.DAT` | Crystal War quests | English |
+| 55723 | `ROM/196/7.DAT` | Wings of the Goddess missions | English |
+| 55724 | `ROM/196/8.DAT` | Campaign operations | English |
+| 55725 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55726 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55727 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55728 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55729 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55730 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55731 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55732 | `ROM/180/102.DAT` | Status-effect names | English |
+| 55733 | `ROM/181/74.DAT` | Weapon-skill help | English |
+| 55734 | `ROM/181/75.DAT` | Spell help | English |
+| 55735 | `ROM/222/18.DAT` | A Crystalline Prophecy missions | English |
+| 55736 | `ROM/223/12.DAT` | A Moogle Kupo d’Etat missions | English |
+| 55737 | `ROM/223/13.DAT` | A Shantotto Ascension missions | English |
+| 55738 | `ROM/293/69.DAT` | Seekers of Adoulin missions | English |
+| 55739 | `ROM/293/70.DAT` | Adoulin quests | English |
+| 55740 | `ROM/293/71.DAT` | Coalition assignments | English |
+| 55741 | `ROM/333/4.DAT` | Rhapsodies of Vana’diel missions | English |
+| 55742 | `ROM/364/36.DAT` | The Voracious Resurgence missions | English |
+| 55765 | `ROM/176/77.DAT` | File-operation and download messages | German |
+| 55766 | `ROM/176/78.DAT` | Error messages | German |
+| 55768 | `ROM/176/80.DAT` | Game messages | German |
+| 55770 | `ROM/176/82.DAT` | Interface labels | German |
+| 55771 | `ROM/176/83.DAT` | Menu help | German |
+| 55772 | `ROM/176/84.DAT` | Menu titles | German |
+| 55773 | `ROM/176/85.DAT` | Character-selection labels | German |
+| 55774 | `ROM/176/86.DAT` | Region names | German |
+| 55775 | `ROM/176/87.DAT` | Zone names | German |
+| 55776 | `ROM/176/88.DAT` | Job names | German |
+| 55777 | `ROM/176/89.DAT` | Weather names | German |
+| 55778 | `ROM/176/90.DAT` | Day names | German |
+| 55779 | `ROM/176/91.DAT` | Direction names | German |
+| 55780 | `ROM/176/92.DAT` | Moon-phase names | German |
+| 55781 | `ROM/176/93.DAT` | Short zone names | German |
+| 55782 | `ROM/176/94.DAT` | Character-selection labels | German |
+| 55783 | `ROM/176/95.DAT` | Race names | German |
+| 55786 | `ROM/176/97.DAT` | Equipment-slot names | German |
+| 55794 | `ROM/324/59.DAT` | Job traits and help | English |
+| 55795 | `ROM/327/124.DAT` | Emote names and help | English |
+| 55796 | `ROM/327/124.DAT` | Emote names and help | English |
+| 55799 | `ROM/333/16.DAT` | Battle objectives | English |
+| 55800 | `ROM/333/34.DAT` | Number labels | English |
+| 55801 | `ROM/351/84.DAT` | Mount names | English |
+| 55802 | `ROM/351/85.DAT` | Mount help | English |
+| 55803 | `ROM/384/121.DAT` | HP/MP and parameter labels | English and numeric labels |
+| 55805 | `ROM/176/98.DAT` | Blue magic help | German |
+| 55806 | `ROM/176/99.DAT` | HP/MP and parameter labels | English and numeric labels |
+| 55807 | `ROM/176/100.DAT` | Command help | German |
+| 55808 | `ROM/187/72.DAT` | Chocobo-race labels | German |
+| 55809 | `ROM/187/73.DAT` | Job and character labels | German |
+| 55810 | `ROM/188/39.DAT` | Monster-family names | German |
+| 55811 | `ROM/219/87.DAT` | Moblin Maze Mongers rune help | German |
+| 55812 | `ROM/220/59.DAT` | Element and augment labels | English |
+| 55813 | `ROM/311/75.DAT` | Companion speech | German |
+| 55814 | `ROM/314/63.DAT` | Job labels | German |
+| 55821 | `ROM/181/76.DAT` | Ability names | German |
+| 55822 | `ROM/181/77.DAT` | Spell names | German |
+| 55824 | `ROM/180/79.DAT` | Titles | German |
+| 55825 | `ROM/176/109.DAT` | Key-item names and descriptions | German |
+| 55826 | `ROM/176/110.DAT` | San d’Oria quests | German |
+| 55827 | `ROM/176/111.DAT` | Bastok quests | German |
+| 55828 | `ROM/176/112.DAT` | Windurst quests | German |
+| 55829 | `ROM/176/113.DAT` | Jeuno quests | German |
+| 55830 | `ROM/176/114.DAT` | Other-area quests | German |
+| 55831 | `ROM/176/115.DAT` | Quest labels and descriptions | German |
+| 55832 | `ROM/176/116.DAT` | Aht Urhgan quests | German |
+| 55833 | `ROM/242/65.DAT` | Abyssea quests | German |
+| 55834 | `ROM/176/109.DAT` | Key-item names and descriptions | German |
+| 55835 | `ROM/176/117.DAT` | San d’Oria missions | German |
+| 55836 | `ROM/176/118.DAT` | Bastok missions | German |
+| 55837 | `ROM/176/119.DAT` | Windurst missions | German |
+| 55838 | `ROM/176/120.DAT` | Rise of the Zilart missions | German |
+| 55839 | `ROM/176/121.DAT` | Chains of Promathia missions | German |
+| 55840 | `ROM/176/122.DAT` | Assault missions | Japanese and German |
+| 55841 | `ROM/176/123.DAT` | Treasures of Aht Urhgan missions | German |
+| 55842 | `ROM/196/9.DAT` | Crystal War quests | German |
+| 55843 | `ROM/196/10.DAT` | Wings of the Goddess missions | German |
+| 55844 | `ROM/196/11.DAT` | Campaign operations | German |
+| 55852 | `ROM/180/103.DAT` | Status-effect names | German |
+| 55853 | `ROM/181/78.DAT` | Weapon-skill help | German |
+| 55854 | `ROM/181/79.DAT` | Spell help | German |
+| 55855 | `ROM/222/19.DAT` | A Crystalline Prophecy missions | German |
+| 55856 | `ROM/223/14.DAT` | A Moogle Kupo d’Etat missions | German |
+| 55857 | `ROM/223/15.DAT` | A Shantotto Ascension missions | German |
+| 55858 | `ROM/293/72.DAT` | Seekers of Adoulin missions | German |
+| 55859 | `ROM/293/73.DAT` | Adoulin quests | German |
+| 55860 | `ROM/293/74.DAT` | Coalition assignments | German |
+| 55861 | `ROM/333/4.DAT` | Rhapsodies of Vana’diel missions | English |
+| 55862 | `ROM/364/36.DAT` | The Voracious Resurgence missions | English |
+| 56185 | `ROM/178/16.DAT` | File-operation and download messages | French |
+| 56186 | `ROM/178/17.DAT` | Error messages | French |
+| 56188 | `ROM/178/19.DAT` | Game messages | French |
+| 56190 | `ROM/178/21.DAT` | Interface labels | French |
+| 56191 | `ROM/178/22.DAT` | Menu help | French |
+| 56192 | `ROM/178/23.DAT` | Menu titles | French |
+| 56193 | `ROM/178/24.DAT` | Character-selection labels | French |
+| 56194 | `ROM/178/25.DAT` | Region names | French |
+| 56195 | `ROM/178/26.DAT` | Zone names | French |
+| 56196 | `ROM/178/27.DAT` | Job names | French |
+| 56197 | `ROM/178/28.DAT` | Weather names | French |
+| 56198 | `ROM/178/29.DAT` | Day names | French |
+| 56199 | `ROM/178/30.DAT` | Direction names | French |
+| 56200 | `ROM/178/31.DAT` | Moon-phase names | French |
+| 56201 | `ROM/178/32.DAT` | Short zone names | French |
+| 56202 | `ROM/178/33.DAT` | Character-selection labels | French |
+| 56203 | `ROM/178/34.DAT` | Race names | French |
+| 56206 | `ROM/178/36.DAT` | Equipment-slot names | French |
+| 56214 | `ROM/324/59.DAT` | Job traits and help | English |
+| 56215 | `ROM/327/124.DAT` | Emote names and help | English |
+| 56216 | `ROM/327/124.DAT` | Emote names and help | English |
+| 56219 | `ROM/333/16.DAT` | Battle objectives | English |
+| 56220 | `ROM/333/34.DAT` | Number labels | English |
+| 56221 | `ROM/351/84.DAT` | Mount names | English |
+| 56222 | `ROM/351/85.DAT` | Mount help | English |
+| 56223 | `ROM/384/121.DAT` | HP/MP and parameter labels | English and numeric labels |
+| 56225 | `ROM/178/37.DAT` | Blue magic help | French |
+| 56226 | `ROM/178/38.DAT` | HP/MP and parameter labels | English and numeric labels |
+| 56227 | `ROM/178/39.DAT` | Command help | French |
+| 56228 | `ROM/187/75.DAT` | Chocobo-race labels | French |
+| 56229 | `ROM/187/76.DAT` | Job and character labels | French |
+| 56230 | `ROM/188/40.DAT` | Monster-family names | French |
+| 56231 | `ROM/219/88.DAT` | Moblin Maze Mongers rune help | French |
+| 56232 | `ROM/220/60.DAT` | Element and augment labels | English |
+| 56233 | `ROM/311/76.DAT` | Companion speech | French |
+| 56234 | `ROM/314/64.DAT` | Job labels | French |
+| 56241 | `ROM/181/80.DAT` | Ability names | French |
+| 56242 | `ROM/181/81.DAT` | Spell names | French |
+| 56244 | `ROM/180/80.DAT` | Titles | French |
+| 56245 | `ROM/178/48.DAT` | Key-item names and descriptions | French |
+| 56246 | `ROM/178/49.DAT` | San d’Oria quests | French |
+| 56247 | `ROM/178/50.DAT` | Bastok quests | French |
+| 56248 | `ROM/178/51.DAT` | Windurst quests | French |
+| 56249 | `ROM/178/52.DAT` | Jeuno quests | French |
+| 56250 | `ROM/178/53.DAT` | Other-area quests | French |
+| 56251 | `ROM/178/54.DAT` | Quest labels and descriptions | French |
+| 56252 | `ROM/178/55.DAT` | Aht Urhgan quests | French |
+| 56253 | `ROM/242/66.DAT` | Abyssea quests | French |
+| 56254 | `ROM/178/48.DAT` | Key-item names and descriptions | French |
+| 56255 | `ROM/178/56.DAT` | San d’Oria missions | French |
+| 56256 | `ROM/178/57.DAT` | Bastok missions | French |
+| 56257 | `ROM/178/58.DAT` | Windurst missions | French |
+| 56258 | `ROM/178/59.DAT` | Rise of the Zilart missions | French |
+| 56259 | `ROM/178/60.DAT` | Chains of Promathia missions | French |
+| 56260 | `ROM/178/61.DAT` | Assault missions | Japanese and French |
+| 56261 | `ROM/178/62.DAT` | Treasures of Aht Urhgan missions | French |
+| 56262 | `ROM/196/12.DAT` | Crystal War quests | French |
+| 56263 | `ROM/196/13.DAT` | Wings of the Goddess missions | French |
+| 56264 | `ROM/196/14.DAT` | Campaign operations | French |
+| 56272 | `ROM/180/104.DAT` | Status-effect names | French |
+| 56273 | `ROM/181/82.DAT` | Weapon-skill help | French |
+| 56274 | `ROM/181/83.DAT` | Spell help | French |
+| 56275 | `ROM/222/20.DAT` | A Crystalline Prophecy missions | French |
+| 56276 | `ROM/223/16.DAT` | A Moogle Kupo d’Etat missions | French |
+| 56277 | `ROM/223/17.DAT` | A Shantotto Ascension missions | French |
+| 56278 | `ROM/293/75.DAT` | Seekers of Adoulin missions | French |
+| 56279 | `ROM/293/76.DAT` | Adoulin quests | French |
+| 56280 | `ROM/293/77.DAT` | Coalition assignments | French |
+| 56281 | `ROM/333/4.DAT` | Rhapsodies of Vana’diel missions | English |
+| 56282 | `ROM/364/36.DAT` | The Voracious Resurgence missions | English |
 
-261 more files; the full list is in the [catalogue](../Catalog/ROM.md).
+Language names describe the main text. Tables also retain untranslated Japanese or English placeholders.
+
+<!-- xidats:generated:begin files -->
+<details><summary>Files</summary>
+
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 55465–55474 (10 files) | `ROM/165/84.DAT` to `ROM/202/48.DAT` | 616 to 46968 |
+| 55497–55498 (2 files) | `ROM/171/7.DAT` to `ROM/171/8.DAT` | 1404 to 2452 |
+| 55525–55526 (2 files) | `ROM/165/53.DAT` to `ROM/165/54.DAT` | 1356 to 19652 |
+| 55528 | `ROM/165/56.DAT` | 27492 |
+| 55530–55540 (11 files) | `ROM/165/58.DAT` to `ROM/165/68.DAT` | 480 to 108312 |
+| 55546 | `ROM/175/32.DAT` | 972 |
+| 55554 | `ROM/324/58.DAT` | 661812 |
+| 55556 | `ROM/327/123.DAT` | 13684 |
+| 55559–55563 (5 files) | `ROM/333/15.DAT` to `ROM/384/120.DAT` | 3184 to 39840 |
+| 55565–55622 (58 files) | `ROM/166/115.DAT` to `ROM/364/35.DAT` | 6492 to 2339464 |
+| 55645–55646 (2 files) | `ROM/165/69.DAT` to `ROM/165/70.DAT` | 1772 to 20336 |
+| 55648 | `ROM/165/72.DAT` | 28424 |
+| 55650–55654 (5 files) | `ROM/165/74.DAT` to `ROM/165/78.DAT` | 3556 to 110008 |
+| 55657–55661 (5 files) | `ROM/165/79.DAT` to `ROM/165/83.DAT` | 544 to 19556 |
+| 55666 | `ROM/175/33.DAT` | 956 |
+| 55674 | `ROM/324/59.DAT` | 668800 |
+| 55676 | `ROM/327/124.DAT` | 15444 |
+| 55679–55683 (5 files) | `ROM/333/16.DAT` to `ROM/384/121.DAT` | 3184 to 40184 |
+| 55685–55742 (58 files) | `ROM/166/116.DAT` to `ROM/364/36.DAT` | 6632 to 2338064 |
+| 55765–55766 (2 files) | `ROM/176/77.DAT` to `ROM/176/78.DAT` | 1860 to 20928 |
+| 55768 | `ROM/176/80.DAT` | 23376 |
+| 55770–55783 (14 files) | `ROM/176/82.DAT` to `ROM/176/95.DAT` | 536 to 85960 |
+| 55786 | `ROM/176/97.DAT` | 964 |
+| 55794–55796 (3 files) | `ROM/324/59.DAT` to `ROM/327/124.DAT` | 15444 to 668800 |
+| 55799–55803 (5 files) | `ROM/333/16.DAT` to `ROM/384/121.DAT` | 3184 to 40184 |
+| 55805–55814 (10 files) | `ROM/176/98.DAT` to `ROM/314/63.DAT` | 4336 to 1737140 |
+| 55821–55822 (2 files) | `ROM/181/76.DAT` to `ROM/181/77.DAT` | 143424 to 450624 |
+| 55824–55844 (21 files) | `ROM/180/79.DAT` to `ROM/196/11.DAT` | 15424 to 1749364 |
+| 55852–55862 (11 files) | `ROM/180/103.DAT` to `ROM/364/36.DAT` | 7744 to 720960 |
+| 56185–56186 (2 files) | `ROM/178/16.DAT` to `ROM/178/17.DAT` | 1948 to 20896 |
+| 56188 | `ROM/178/19.DAT` | 23384 |
+| 56190–56203 (14 files) | `ROM/178/21.DAT` to `ROM/178/34.DAT` | 592 to 87028 |
+| 56206 | `ROM/178/36.DAT` | 968 |
+| 56214–56216 (3 files) | `ROM/324/59.DAT` to `ROM/327/124.DAT` | 15444 to 668800 |
+| 56219–56223 (5 files) | `ROM/333/16.DAT` to `ROM/384/121.DAT` | 3184 to 40184 |
+| 56225–56234 (10 files) | `ROM/178/37.DAT` to `ROM/314/64.DAT` | 4480 to 1755736 |
+| 56241–56242 (2 files) | `ROM/181/80.DAT` to `ROM/181/81.DAT` | 143424 to 450624 |
+| 56244–56264 (21 files) | `ROM/180/80.DAT` to `ROM/196/14.DAT` | 15424 to 1747964 |
+| 56272–56282 (11 files) | `ROM/180/104.DAT` to `ROM/364/36.DAT` | 7744 to 720960 |
+
+</details>
 <!-- xidats:generated:end files -->

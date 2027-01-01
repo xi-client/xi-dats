@@ -1,733 +1,3156 @@
-# `ItemInfo`
+# Item and item-menu records
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `11` files, ids `73..55671` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 11 / seen-unexplained 0` |
-| **Readers** | none documented yet |
+| **Files** | 62 files under 66 file IDs, from 4 to 56240 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 40960 to 34078720 bytes |
 <!-- xidats:generated:end info -->
 
-The catalogue summary predates the reader analysis. See [Readers](#readers) for the functions examined.
+## What it is
 
-## Description
-
-ItemInfo files store the client's item database, one fixed-size record per item id. The item-data cache at `0x1015D0A0` looks up an item id in a 20-byte-row category table (`0x1015B570`) and queues a `0x1400`-byte read at offset `0x1400 * (itemId + resourceOffset - firstItemId)` into the record's payload, using the localized resource id stored in that row. The read completion at `0x1015D240` calls `0x1015CA80`, which first rotates every byte of the payload left by three bits (`0x1015EEB0`) and then invokes the category callback stored in the row that `0x1015B570` found. Category callbacks therefore receive the decoded payload. An item-id request of zero returns early at `0x1015D0A0`.
-
-The category table is filled by `0x1015CDE0`, which writes one localized resource id per row from `0x1025CC90` (selecting the language table at `0x1025CC20`). Each row gives an inclusive `firstItemId` and an exclusive `endItemId`; the rows and callbacks that cover the eleven files in this catalogue are:
-
-| Item id range (`first <= id < end`) | Callback | Resource index | File on this page |
-|---|---|---|---|
-| `0x0000..0x1000` | `0x1015D760` (element item) | 40 | 73 |
-| `0x1000..0x2000` | `0x1015D8D0` (preferred history) | 43 | 74 |
-| `0x2000..0x2200` | `0x1015DA40` (element load) | 55 | 77 |
-| `0x2200..0x2800` | `0x1015D760` (element item) | 41 | 55671 |
-| `0x2800..0x4000` | `0x1015DBA0` (armor) | 53 | 76 |
-| `0x4000..0x5A00` | `0x1015DD50` (weapon) | 44 | 75 |
-| `0x5A00..0x7000` | `0x1015DBA0` (armor) | 54 | 55668 |
-| `0x7000..0x7400` | `0x1015DF20` (grid placement) | 45 | 55667 |
-| `0x7400..0x7800` | `0x1015E090` (charged equipment) | 46 | 55670 |
-| `0xF000..0xF200` | `0x1015E470` (single text) | 60 | 55669 |
-| `0xFFFF..0x1000F` | `0x1015EB20` (normal item) | 39 | 91 |
-
-The same table has rows for `0x7800..0x7C00` (index 42), `0xE000..0xEFF8` (index 48), `0xEFF8..0xF000` (index 47), `0xF200..0xF600` (index 49), `0xF600..0xF614` (index 52), `0xF620..0xF630` (index 51) and `0xF630..0xF720` (index 50). Those rows name resources outside this catalogue's eleven files, and their record views are **unverified** here. An item id outside every row makes `0x1015B570` return null; `0x1015CA80` has already decoded the payload at that point, so it skips the callback and does not set the initialized flag.
-
-Every record occupies `0x1400` bytes. The files in this page all contain an exact multiple of that stride. The first four bytes of a decoded record are the item id; the remaining bytes are one of the category views described under `categoryData`. The record's last region is an icon: a 32-bit availability word at `0x280` and image bytes from `0x284`.
-
-### Storage slips
-
-File 55667 (`ROM/217/21.DAT`) contains 1,024 records with consecutive ids `0x7000..0x73FF`. The December 2026 files contain Storage Slip 01 through 33 (ids 29312 through 29344), all with item kind 27 and all 64 placement bytes zero. The lists of items each slip holds were decoded separately from Porter Moogle zone event files in September 2026. See [ZoneEvents](ZoneEvents.md#storage-slip-table) and [Storage slips](../Tables/StorageSlips.md).
+These files hold item names, descriptions, equipment rules and icons shown by inventory and shop menus.
+The same item-number lookup also loads Monstrosity, Records of Eminence, map-marker and guide-menu records.
+The client requests one record when a menu or text formatter needs its number.
+Embedded text uses the row structure of [DMsg](DMsg.md), without a DMsg file header.
 
 ## Layout
 
-| Layout parameter | Bytes / field |
-|---|---|
-| **record-size** | `5120` |
+Files have no file header. Rotate every stored byte left by three bits before reading any field. All numbers are little-endian.
+Japanese and English records occupy 0x1400 bytes. German and French item records occupy 0xC00 bytes.
+Guide files shared by English, German and French use the 0x1400-byte layout.
+The client item-cache reader uses a 0x1400-byte stride. The shorter stored variants need their own layout.
+Client addresses below describe the 0x1400-byte reader. The legacy layouts describe bytes stored in the German and French files.
+An icon is a small bitmap-style image. It has a texture key and a pixel header, rather than a BMP file header.
 
 ```cpp
-struct ItemInfoRecord {
-    uint32_t itemId;               // +0x00
-    uint16_t recordKind;           // +0x04, low property word
-    uint16_t recordDetail;         // +0x06, high property word
-    uint8_t categoryData[632];     // +0x08 .. +0x27F, interpreted by the item-id range view
-    uint32_t iconDataAvailability; // +0x280
-    uint8_t iconImageData[4476];   // +0x284 .. +0x13FF
+#include <stdint.h>
+
+#pragma pack(push, 1)
+
+struct GeneralHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t element; // +0x10
+    uint16_t storage; // +0x12
+    uint16_t firstVersionId; // +0x14
+    uint8_t padding16[0x1]; // +0x16
+    uint8_t learnedKind; // +0x17
+    uint16_t learnedId; // +0x18
+    uint8_t padding1A[0x2]; // +0x1A
 };
+
+struct UsableHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t castTime; // +0x10
+    uint16_t firstVersionId; // +0x12
+    uint8_t padding14[0x1]; // +0x14
+    uint8_t learnedKind; // +0x15
+    uint16_t learnedId; // +0x16
+    uint8_t targetRange; // +0x18
+    uint8_t targetMode; // +0x19
+    uint8_t actionType; // +0x1A
+    uint8_t padding1B[0x1]; // +0x1B
+};
+
+struct WeaponHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t level; // +0x10
+    uint16_t slots; // +0x12
+    uint16_t races; // +0x14
+    uint8_t padding16[0x2]; // +0x16
+    uint32_t jobs; // +0x18
+    uint8_t superior; // +0x1C
+    uint8_t padding1D[0x3]; // +0x1D
+    uint16_t damage; // +0x20
+    uint16_t delay; // +0x22
+    uint16_t damagePerSecond; // +0x24
+    uint16_t skill; // +0x26
+    uint8_t motion; // +0x28
+    uint8_t padding29[0x3]; // +0x29
+    uint8_t charges; // +0x2C
+    uint8_t castTime; // +0x2D
+    uint16_t reuseDelay; // +0x2E
+    uint32_t reuseInterval; // +0x30
+    uint16_t firstVersionId; // +0x34
+    uint8_t itemLevel; // +0x36
+    uint8_t descriptionMode; // +0x37
+    uint8_t itemMode; // +0x38
+    uint8_t targetRange; // +0x39
+    uint8_t targetMode; // +0x3A
+    uint8_t actionType; // +0x3B
+};
+
+struct ArmorHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t level; // +0x10
+    uint16_t slots; // +0x12
+    uint16_t races; // +0x14
+    uint8_t padding16[0x2]; // +0x16
+    uint32_t jobs; // +0x18
+    uint8_t superior; // +0x1C
+    uint8_t padding1D[0x1]; // +0x1D
+    uint16_t shieldSize; // +0x1E
+    uint8_t charges; // +0x20
+    uint8_t castTime; // +0x21
+    uint16_t reuseDelay; // +0x22
+    uint32_t reuseInterval; // +0x24
+    uint16_t firstVersionId; // +0x28
+    uint8_t itemLevel; // +0x2A
+    uint8_t descriptionMode; // +0x2B
+    uint8_t itemMode; // +0x2C
+    uint8_t targetRange; // +0x2D
+    uint8_t targetMode; // +0x2E
+    uint8_t actionType; // +0x2F
+};
+
+struct PuppetHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t slots; // +0x10
+    uint8_t padding12[0x2]; // +0x12
+    uint32_t elementLoads; // +0x14
+    uint16_t level; // +0x18
+    uint16_t firstVersionId; // +0x1A
+};
+
+struct CurrencyHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t firstVersionId; // +0x10
+    uint8_t padding12[0x2]; // +0x12
+};
+
+struct InstinctListHeader {
+    uint32_t itemId; // +0x00
+    uint16_t entryCount; // +0x04
+    uint8_t padding6[0x2]; // +0x06
+};
+
+struct MapGroupHeader {
+    uint32_t itemId; // +0x00
+};
+
+struct GridHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t castTime; // +0x10
+    uint16_t firstVersionId; // +0x12
+    uint8_t placement[64]; // +0x14
+};
+
+struct SpeciesHeader {
+    uint32_t itemId; // +0x00
+    uint32_t speciesNumber; // +0x04
+    char displayName[32]; // +0x08
+    uint16_t kind; // +0x28
+    uint16_t levelIndex; // +0x2A
+    uint16_t sortKey; // +0x2C
+    uint16_t copiedWords[2]; // +0x2E
+    uint8_t padding32[0x2]; // +0x32
+    uint32_t abilities[16]; // +0x34
+};
+
+struct InstinctHeader {
+    uint32_t itemId; // +0x00
+    uint32_t flags; // +0x04
+    uint16_t stack; // +0x08
+    uint16_t kind; // +0x0A
+    uint16_t sortKey; // +0x0C
+    uint16_t targets; // +0x0E
+    uint16_t level; // +0x10
+    uint16_t slots; // +0x12
+    uint16_t races; // +0x14
+    uint8_t padding16[0x2]; // +0x16
+    uint32_t jobs; // +0x18
+    uint16_t cost; // +0x1C
+    uint8_t charges; // +0x1E
+    uint8_t castTime; // +0x1F
+    uint16_t reuseDelay; // +0x20
+    uint8_t padding22[0x2]; // +0x22
+    uint32_t reuseInterval; // +0x24
+    uint16_t firstVersionId; // +0x28
+    uint8_t padding2A[0x2]; // +0x2A
+};
+
+struct ObjectiveHeader {
+    uint32_t itemId; // +0x00
+    uint32_t attributes; // +0x04
+    uint32_t repeatable; // +0x08
+    int32_t requiredCount; // +0x0C
+    int32_t sparks; // +0x10
+    int32_t experience; // +0x14
+    int32_t capacityPoints; // +0x18
+    int32_t accolades; // +0x1C
+};
+
+struct ResourceMenuHeader {
+    uint32_t itemId; // +0x00
+    uint16_t entryCount; // +0x04
+    uint8_t padding6[0x2]; // +0x06
+};
+
+struct GuideEntryHeader {
+    uint32_t itemId; // +0x00
+    uint8_t entryCode; // +0x04
+    uint8_t pageCount; // +0x05
+    uint8_t padding6[0x2]; // +0x06
+};
+
+struct GuideListHeader {
+    uint32_t itemId; // +0x00
+    uint8_t category; // +0x04
+    uint8_t padding5[0x1]; // +0x05
+    uint16_t characterCount; // +0x06
+    uint32_t characters[64]; // +0x08
+};
+
+struct GridLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t castTime; // +0x0E
+    uint16_t firstVersionId; // +0x10
+    uint8_t padding12[0x2]; // +0x12
+    uint8_t placement[64]; // +0x14
+};
+
+struct ArmorLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t level; // +0x0E
+    uint16_t slots; // +0x10
+    uint16_t races; // +0x12
+    uint32_t jobs; // +0x14
+    uint16_t shieldSize; // +0x18
+    uint8_t charges; // +0x1A
+    uint8_t castTime; // +0x1B
+    uint16_t reuseDelay; // +0x1C
+    uint8_t padding1E[0x2]; // +0x1E
+    uint32_t reuseInterval; // +0x20
+    uint16_t firstVersionId; // +0x24
+    uint8_t itemLevel; // +0x26
+    uint8_t descriptionMode; // +0x27
+};
+
+struct SpeciesLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    char displayName[32]; // +0x06
+    uint16_t kind; // +0x26
+    uint16_t levelIndex; // +0x28
+    uint16_t sortKey; // +0x2A
+    uint16_t copiedWords[2]; // +0x2C
+    uint32_t abilities[16]; // +0x30
+};
+
+struct InstinctLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t level; // +0x0E
+    uint16_t slots; // +0x10
+    uint16_t races; // +0x12
+    uint32_t jobs; // +0x14
+    uint16_t cost; // +0x18
+    uint8_t charges; // +0x1A
+    uint8_t castTime; // +0x1B
+    uint16_t reuseDelay; // +0x1C
+    uint8_t padding1E[0x2]; // +0x1E
+    uint32_t reuseInterval; // +0x20
+    uint16_t firstVersionId; // +0x24
+    uint8_t padding26[0x2]; // +0x26
+};
+
+struct GeneralLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t element; // +0x0E
+    uint16_t storage; // +0x10
+    uint16_t firstVersionId; // +0x12
+    uint8_t padding14[0x1]; // +0x14
+    uint8_t learnedKind; // +0x15
+    uint16_t learnedId; // +0x16
+};
+
+struct ObjectiveLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint32_t attributes; // +0x04
+    uint32_t repeatable; // +0x08
+    int32_t requiredCount; // +0x0C
+    int32_t sparks; // +0x10
+    int32_t experience; // +0x14
+    int32_t capacityPoints; // +0x18
+};
+
+struct ResourceMenuLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t entryCount; // +0x04
+    uint8_t padding6[0x2]; // +0x06
+};
+
+struct UsableLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t castTime; // +0x0E
+    uint16_t firstVersionId; // +0x10
+    uint8_t padding12[0x1]; // +0x12
+    uint8_t learnedKind; // +0x13
+    uint16_t learnedId; // +0x14
+    uint8_t targetRange; // +0x16
+    uint8_t targetMode; // +0x17
+};
+
+struct WeaponLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t level; // +0x0E
+    uint16_t slots; // +0x10
+    uint16_t races; // +0x12
+    uint32_t jobs; // +0x14
+    uint16_t damage; // +0x18
+    uint16_t delay; // +0x1A
+    uint16_t damagePerSecond; // +0x1C
+    uint16_t skill; // +0x1E
+    uint8_t motion; // +0x20
+    uint8_t padding21[3]; // +0x21
+    uint8_t charges; // +0x24
+    uint8_t castTime; // +0x25
+    uint16_t reuseDelay; // +0x26
+    uint32_t reuseInterval; // +0x28
+    uint16_t firstVersionId; // +0x2C
+    uint8_t itemLevel; // +0x2E
+    uint8_t descriptionMode; // +0x2F
+};
+
+struct PuppetLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t slots; // +0x0E
+    uint32_t elementLoads; // +0x10
+    uint16_t level; // +0x14
+    uint16_t firstVersionId; // +0x16
+};
+
+struct CurrencyLegacyHeader {
+    uint32_t itemId; // +0x00
+    uint16_t flags; // +0x04
+    uint16_t stack; // +0x06
+    uint16_t kind; // +0x08
+    uint16_t sortKey; // +0x0A
+    uint16_t targets; // +0x0C
+    uint16_t firstVersionId; // +0x0E
+};
+
+struct PackedRowHeader {
+    uint16_t fieldCount; // +0x00
+    uint16_t padding;    // +0x02
+};
+struct PackedField {
+    uint32_t offset;     // +0x00, relative to PackedRowHeader
+    uint32_t type;       // +0x04
+};
+struct TextPayloadHeader {
+    uint16_t kind;       // +0x00
+    uint8_t padding[26]; // +0x02
+};
+struct IntegerPayload {
+    uint32_t value;      // +0x00
+};
+
+struct IconHeader {
+    uint8_t format; // +0x00
+    char name[16]; // +0x01
+    uint32_t headerSize; // +0x11
+    uint32_t width; // +0x15
+    uint32_t height; // +0x19
+    uint16_t planes; // +0x1D
+    uint16_t bitCount; // +0x1F
+    uint32_t compression; // +0x21
+    uint32_t imageSize; // +0x25
+    uint32_t xPixelsPerMeter; // +0x29
+    uint32_t yPixelsPerMeter; // +0x2D
+    uint32_t colorsUsed; // +0x31
+    uint32_t outputFormat; // +0x35
+};
+
+struct InstinctEntry {
+    uint16_t instinctId; // +0x00
+    uint16_t level;      // +0x02
+};
+struct MenuEntry {
+    uint16_t selectionKey; // +0x00
+    uint16_t rowWord;      // +0x02
+    uint32_t conditions[4];// +0x04
+};
+struct MapEntry {
+    uint16_t id;                // +0x00
+    uint16_t kind;              // +0x02
+    uint16_t zone;              // +0x04
+    uint8_t cell;               // +0x06
+    uint8_t availabilityIndex;  // +0x07
+    int32_t worldX;            // +0x08
+    int32_t worldZ;            // +0x0C
+    uint32_t tail;              // +0x10
+};
+struct SpeciesAbility {
+    uint16_t abilityId; // +0x00
+    uint8_t learnLevel;      // +0x02
+    uint8_t modeMask;   // +0x03
+};
+struct IconLength {
+    uint32_t bytes; // record +0x280
+};
+struct RecordEnd {
+    uint8_t marker; // record +stride-1
+};
+
+#pragma pack(pop)
 ```
 
-The 632-byte region from `+0x08` to `+0x27F` is a union of category views because the same storage has different fixed fields in each item-id range. Each C structure below begins at record offset `+0x08`, covers exactly 632 bytes and excludes the common eight-byte prefix and icon region. Offsets in comments are relative to the entire decoded record. The generated census scans the common envelope fields; because the views overlap the category region, it does not classify their per-view fields.
+| Record kind | Bytes after its fixed header |
+|---|---|
+| General | Packed row at +0x1C; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Usable | Packed row at +0x1C; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Weapon | Packed row at +0x3C; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Armor | Packed row at +0x30; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Puppet | Packed row at +0x1C; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Currency | Packed row at +0x14; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| InstinctList | 127 InstinctEntry slots at +0x08; first entryCount slots active; zero-fill from +0x204 to RecordEnd. |
+| MapGroup | 32 MapEntry slots at +0x04; zero-fill to RecordEnd. |
+| Grid | Packed row at +0x54; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Species | Packed row at +0x74; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Instinct | Packed row at +0x2C; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| Objective | Packed row at +0x20; zero-fill to RecordEnd. |
+| ResourceMenu | 28 MenuEntry slots at +0x08; Packed row at +0x238; zero-fill to RecordEnd. |
+| GuideEntry | Packed row at +0x8; zero-fill to RecordEnd. |
+| GuideList | Packed row at +0x108; zero-fill to RecordEnd. |
+| GridLegacy | Packed row at +0x54; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| ArmorLegacy | Packed row at +0x28; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| SpeciesLegacy | Packed row at +0x70; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| InstinctLegacy | Packed row at +0x28; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| GeneralLegacy | Packed row at +0x18; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| ObjectiveLegacy | Packed row at +0x1C; zero-fill to RecordEnd. |
+| ResourceMenuLegacy | 28 MenuEntry slots at +0x08; Packed row at +0x238; zero-fill to RecordEnd. |
+| UsableLegacy | Packed row at +0x18; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| WeaponLegacy | Packed row at +0x30; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| PuppetLegacy | Packed row at +0x18; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
+| CurrencyLegacy | Packed row at +0x10; zero-fill to +0x280, IconLength, icon bytes, zero-fill, RecordEnd. |
 
-```c
-// 0x0000 <= id < 0x1000 (file 73) and 0x2200 <= id < 0x2800 (file 55671): callback 0x1015D760
-struct ElementItemView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t elementIndex;          // +0x10
-    uint16_t elementDetailValue;    // +0x12
-    uint16_t itemHistoryMetadata;   // +0x14
-    uint8_t  unused16;              // +0x16
-    uint8_t  learnedResourceKind;   // +0x17
-    uint16_t learnedResourceId;     // +0x18
-    uint8_t  padding1A[2];          // +0x1A
-    uint8_t  packedText[612];       // +0x1C .. +0x27F
-};
-
-// 0x1000 <= id < 0x2000 (file 74): callback 0x1015D8D0
-struct PreferredHistoryView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t preferredHistoryValue; // +0x10
-    uint16_t itemHistoryMetadata;   // +0x12
-    uint8_t  unused14;              // +0x14
-    uint8_t  learnedResourceKind;   // +0x15
-    uint16_t learnedResourceId;     // +0x16
-    uint8_t  historyTrailingBytes[3]; // +0x18
-    uint8_t  padding1B;             // +0x1B
-    uint8_t  packedText[612];       // +0x1C .. +0x27F
-};
-
-// 0x2000 <= id < 0x2200 (file 77): callback 0x1015DA40
-struct ElementLoadView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t equipSlotMask;         // +0x10
-    uint8_t  padding12[2];          // +0x12
-    uint32_t jobMask;               // +0x14
-    uint16_t equipLevel;            // +0x18
-    uint16_t itemHistoryMetadata;   // +0x1A
-    uint8_t  packedText[612];       // +0x1C .. +0x27F
-};
-
-// 0x2800 <= id < 0x4000 (file 76) and 0x5A00 <= id < 0x7000 (file 55668): callback 0x1015DBA0
-struct ArmorView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t equipLevel;            // +0x10
-    uint16_t equipSlotMask;         // +0x12
-    uint16_t raceMask;              // +0x14
-    uint8_t  padding16[2];          // +0x16
-    uint32_t jobMask;               // +0x18
-    uint8_t  secondaryLevelLimit;   // +0x1C
-    uint8_t  padding1D;             // +0x1D
-    uint16_t equipmentDefense;      // +0x1E
-    uint8_t  maxCharges;            // +0x20
-    uint8_t  castingTime;           // +0x21
-    uint16_t baseDuration;          // +0x22
-    uint32_t intervalDuration;      // +0x24
-    uint16_t itemHistoryMetadata;   // +0x28
-    uint8_t  labelValue;            // +0x2A
-    uint8_t  detailLayoutMarker;    // +0x2B
-    uint8_t  itemMode;              // +0x2C
-    uint8_t  historyTrailingBytes[3]; // +0x2D
-    uint8_t  packedText[592];       // +0x30 .. +0x27F
-};
-
-// 0x4000 <= id < 0x5A00 (file 75): callback 0x1015DD50
-struct WeaponView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t equipLevel;            // +0x10
-    uint16_t equipSlotMask;         // +0x12
-    uint16_t raceMask;              // +0x14
-    uint8_t  padding16[2];          // +0x16
-    uint32_t jobMask;               // +0x18
-    uint8_t  secondaryLevelLimit;   // +0x1C
-    uint8_t  unused1D[3];           // +0x1D
-    uint16_t weaponDamage;          // +0x20
-    uint16_t weaponDelay;           // +0x22
-    uint16_t weaponDamageRate;      // +0x24
-    int16_t  weaponSkill;           // +0x26
-    uint8_t  motionStateIndex;      // +0x28
-    uint8_t  unused29[3];           // +0x29
-    uint8_t  maxCharges;            // +0x2C
-    uint8_t  castingTime;           // +0x2D
-    uint16_t baseDuration;          // +0x2E
-    uint32_t intervalDuration;      // +0x30
-    uint16_t itemHistoryMetadata;   // +0x34
-    uint8_t  labelValue;            // +0x36
-    uint8_t  detailLayoutMarker;    // +0x37
-    uint8_t  itemMode;              // +0x38
-    uint8_t  historyTrailingBytes[3]; // +0x39
-    uint8_t  packedText[580];       // +0x3C .. +0x27F
-};
-
-// 0x7000 <= id < 0x7400 (file 55667): callback 0x1015DF20
-struct GridPlacementView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t preferredHistoryValue; // +0x10
-    uint16_t itemHistoryMetadata;   // +0x12
-    int8_t   placementCells[64];    // +0x14
-    uint8_t  packedText[556];       // +0x54 .. +0x27F
-};
-
-// 0x7400 <= id < 0x7800 (file 55670): callback 0x1015E090
-struct ChargedEquipmentView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t equipLevel;            // +0x10
-    uint16_t equipSlotMask;         // +0x12
-    uint16_t raceMask;              // +0x14
-    uint8_t  padding16[2];          // +0x16
-    uint32_t jobMask;               // +0x18
-    uint16_t instinctCost;          // +0x1C
-    uint8_t  maxCharges;            // +0x1E
-    uint8_t  castingTime;           // +0x1F
-    uint16_t baseDuration;          // +0x20
-    uint8_t  padding22[2];          // +0x22
-    uint32_t intervalDuration;      // +0x24
-    uint16_t itemHistoryMetadata;   // +0x28
-    uint8_t  padding2A[2];          // +0x2A
-    uint8_t  packedText[596];       // +0x2C .. +0x27F
-};
-
-// 0xF000 <= id < 0xF200 (file 55669): callback 0x1015E470
-struct SingleTextView {
-    char     displayText[32];       // +0x08
-    uint16_t itemKind;              // +0x28
-    uint16_t levelIndex;            // +0x2A
-    uint16_t itemCategory;          // +0x2C
-    uint16_t historyCopiedWords[2]; // +0x2E
-    uint8_t  padding32[2];          // +0x32
-    uint32_t abilityRecords[16];    // +0x34
-    uint8_t  packedText[524];       // +0x74 .. +0x27F
-};
-
-// 0xFFFF <= id < 0x1000F (file 91): callback 0x1015EB20
-struct NormalItemView {
-    uint16_t stackCount;            // +0x08
-    uint16_t itemKind;              // +0x0A
-    uint16_t itemCategory;          // +0x0C
-    uint16_t itemHistoryValue;      // +0x0E
-    uint16_t itemHistoryMetadata;   // +0x10
-    uint8_t  padding12[2];          // +0x12
-    uint8_t  packedItemData[620];   // +0x14 .. +0x27F
-};
-```
+A packed row contains PackedRowHeader, fieldCount PackedField entries, then the payloads addressed by those entries.
+A text payload contains TextPayloadHeader and a NUL-terminated byte string. Integer payloads occupy four bytes.
+Currency files hold one record for item 65535, then fifteen entirely zero records. Those empty records have no end marker.
 
 ## Fields
 
-### itemId
+Values cover 64 file IDs at 60 distinct paths. Shared paths count once in field totals.
+For repeated fields, value counts refer to array entries; scalar flag counts refer to records.
+Both stride variants are included. Legacy in a struct name denotes the 0xC00-byte layout.
 
-Unsigned 32-bit item id at record `+0x00`. The requested item id is supplied separately to `0x1015D0A0`, which uses it to form the file read offset and caches it outside the payload at object offset `+0x14B0`. `0x1015CA80` uses that cached id through `0x1015B570` to select the callback. `0x1015CC40` also passes it to the icon constructor and compares it with `0xFFFF`. The census finds 31,233 distinct ids from 0 to 65,535; id 0 occurs 16 times (once as the first record of file 73 and in the 15 empty records of file 91) and every other present id occurs once.
+### General
 
-### recordKind
-
-Low 16 bits of the four-byte property value at record `+0x04`. `0x1013D9F0` tests this word; `0x1015B6B0` copies the whole four-byte property value into the item history entry and `0x1021E9E0` reads the two words separately as record kind and detail. The census has 713 distinct values from 0 to 64,632; the most common are `63552 (0xF840)` (5,474 records), `61506 (0xF042)` (2,229 records) and `63572 (0xF854)` (2,035 records).
-
-### recordDetail
-
-High 16 bits of the four-byte property value at record `+0x04`. `0x1015B6B0` copies it with `recordKind`; `0x1021E9E0` reads it as the record's detail value. It is `0` in every record; the census class is always zero.
-
-### categoryData
-
-The common fields `stackCount` (`+0x08`), `itemKind` (`+0x0A`), `itemCategory` (`+0x0C`) and `itemHistoryValue` (`+0x0E`) occur in every view except the single-text view. The normal-item table below gives their uses.
-
-Opaque 632-byte region from `+0x08` through `+0x27F` in the fixed record scan; `0x1015CA80` selects one category callback by the item id, and that callback binds the view's fields to record slots without changing the bytes. The census finds 24,877 distinct byte sequences, with element values from 0 to 255. Common fields in ten of the eleven views are `stackCount` (`+0x08`, read as the stack count by `0x101F6280` case `0x1B` and tested by `0x1015CC40`), `itemKind` (`+0x0A`, selects item behavior in `0x1013D9F0`), `itemCategory` (`+0x0C`, published at record `+0x14F4` by `0x1015EB20` / tested by `0x1020A4A0`) and `itemHistoryValue` (`+0x0E`, copied by `0x1015B6B0`). The single-text view instead starts with `displayText` at `+0x08` and places `itemKind` at `+0x28`. Each view's fields and their `+0x08`-region offsets are as follows.
-
-#### Element item view (`0x1015D760`, files 73 and 55671)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x10` | `uint16_t` | `elementIndex` | Element index; item kinds `0xA`, `0xC` and `0xE` draw element glyph `0xEF`, `0x1F + index` when the value is at most 7 (`0x1013EC80`). |
-| `+0x12` | `uint16_t` | `elementDetailValue` | Element detail formatted after the glyph with string `(10, 0x38)` (`0x1013EC80`). |
-| `+0x14` | `uint16_t` | `itemHistoryMetadata` | Copied to the history entry by `0x1015B6B0`. |
-| `+0x16` | `uint8_t` | `unused16` | No record slot reaches it in `0x1015D760`, `0x1015B6B0`, `0x1013EC80` or `0x101F6280`. |
-| `+0x17` | `uint8_t` | `learnedResourceKind` | Item kind `0x1A` branches on it (`0x101F6280`); history writer copies it (`0x1015B6B0`). |
-| `+0x18` | `uint16_t` | `learnedResourceId` | Item kind `0x1A` reads this resource word (`0x101F6280`). |
-| `+0x1C` | `uint8_t[612]` | `packedText` | Passed to the packed-text initializer `0x1015D4C0` with one parser span. |
-
-#### Preferred history view (`0x1015D8D0`, file 74)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x10` | `uint16_t` | `preferredHistoryValue` | Preferred history word; `0x1015B6B0` copies it to the history entry. |
-| `+0x12` | `uint16_t` | `itemHistoryMetadata` | Copied by `0x1015B6B0`. |
-| `+0x14` | `uint8_t` | `unused14` | No record slot reaches it in `0x1015D8D0`, `0x1015B6B0`, `0x1013EC80` or `0x101F6280`. |
-| `+0x15` | `uint8_t` | `learnedResourceKind` | Item kind `0x1A` branches on it (`0x101F6280`); copied by `0x1015B6B0`. |
-| `+0x16` | `uint16_t` | `learnedResourceId` | Item kind `0x1A` reads this word (`0x101F6280`). |
-| `+0x18` | `uint8_t[3]` | `historyTrailingBytes` | Only `0x1015B6B0` reads them, as the three trailing entry bytes at entry `+0x1B0..+0x1B2`. |
-| `+0x1C` | `uint8_t[612]` | `packedText` | Passed to `0x1015D4C0` with one parser span. |
-
-#### Element load view (`0x1015DA40`, file 77)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x10` | `uint16_t` | `equipSlotMask` | Equipment slots the item fits (PS2 `m_EquipPos`); `0x10132BB4` copies it into the slot selection, `0x10133540` tests it against blocked slots, and `0x1013D9F0` tests it for kind 5. |
-| `+0x12` | `uint8_t[2]` | `padding12` | Alignment bytes before `jobMask`; the callback stores no pointer to them and no listed reader reads them. |
-| `+0x14` | `uint32_t` | `jobMask` | Job bitmask; item kinds 4 and 5 pass it to the job-name formatter `0x1013C320`, `0x10133540` tests the current job's bit, and puppet attachment rows read it as eight 4-bit element loads (`0x1013EDFB`). |
-| `+0x18` | `uint16_t` | `equipLevel` | Equipment level; `0x10133540` compares it with the player's superior level, and `0x101F6280` reads it for equipment coloring. |
-| `+0x1A` | `uint16_t` | `itemHistoryMetadata` | Copied by `0x1015B6B0`. |
-| `+0x1C` | `uint8_t[612]` | `packedText` | Passed to `0x1015D4C0` with one parser span. |
-
-#### Armor view (`0x1015DBA0`, files 76 and 55668)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x10` | `uint16_t` | `equipLevel` | Equipment level; compared with the player's superior level by `0x10133540` and read for equipment coloring by `0x101F6280`. |
-| `+0x12` | `uint16_t` | `equipSlotMask` | Equipment slots the item fits; `0x10132BB4`, `0x10133540` and `0x1013D9F0` use it as for the element-load view. |
-| `+0x14` | `uint16_t` | `raceMask` | Race bitmask; `0x10133540` tests the bit selected by the entity record's race byte at `+0xEF`. |
-| `+0x16` | `uint8_t[2]` | `padding16` | Alignment bytes before `jobMask`; the callback stores no pointer and the listed readers do not read them. |
-| `+0x18` | `uint32_t` | `jobMask` | Job bitmask; same uses as in the element-load view (`0x1013C320`, `0x10133540`, `0x1013EDFB`). |
-| `+0x1C` | `uint8_t` | `secondaryLevelLimit` | Compared with the player's superior level by `0x10133540`. |
-| `+0x1D` | `uint8_t` | `padding1D` | Alignment byte before `equipmentDefense`; not bound and not read. |
-| `+0x1E` | `uint16_t` | `equipmentDefense` | Armor value (PS2 `m_EquipAC`); the history writer `0x1015B6B0` saves it and `0x1013C5B0` uses it for kind 5. |
-| `+0x20` | `uint8_t` | `maxCharges` | Maximum charge count; `0x1013D0E0` displays it and `0x1015B6B0` copies it. |
-| `+0x21` | `uint8_t` | `castingTime` | Widened into the entry's item-use duration word by `0x1015B6B0`; insn `0x101F1ABB` scales it for the item-use cast-time menu. |
-| `+0x22` | `uint16_t` | `baseDuration` | Base use or recast duration; bound to the record and copied by `0x1015B6B0`. |
-| `+0x24` | `uint32_t` | `intervalDuration` | Interval duration; bound and copied by `0x1015B6B0`. |
-| `+0x28` | `uint16_t` | `itemHistoryMetadata` | Copied by `0x1015B6B0`. |
-| `+0x2A` | `uint8_t` | `labelValue` | Detail-line value passed by item kinds 4 and 5 to the detail-label formatter (`0x1013EC80`, insn `0x1013EE35`). |
-| `+0x2B` | `uint8_t` | `detailLayoutMarker` | When 1, `0x1013D780` moves augmentation text out of the inline item-info rows; copied by `0x1015B6B0`. |
-| `+0x2C` | `uint8_t` | `itemMode` | Kept as the entry's mode by `0x1015B6B0`; `0x101319C0` reads it there. |
-| `+0x2D` | `uint8_t[3]` | `historyTrailingBytes` | Only `0x1015B6B0` reads them, as entry `+0x1B0..+0x1B2`. |
-| `+0x30` | `uint8_t[592]` | `packedText` | Passed to `0x1015D4C0` with one parser span. |
-
-#### Weapon view (`0x1015DD50`, file 75)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x10` | `uint16_t` | `equipLevel` | Equipment level; compared by `0x10133540` and read for coloring by `0x101F6280`. |
-| `+0x12` | `uint16_t` | `equipSlotMask` | Equipment slots the item fits; same uses as the armor view. |
-| `+0x14` | `uint16_t` | `raceMask` | Race bitmask; `0x10133540` tests it against the entity race byte. |
-| `+0x16` | `uint8_t[2]` | `padding16` | Alignment bytes before `jobMask`; not bound and not read. |
-| `+0x18` | `uint32_t` | `jobMask` | Job bitmask; same uses as the armor view. |
-| `+0x1C` | `uint8_t` | `secondaryLevelLimit` | Compared with the player's superior level by `0x10133540`. |
-| `+0x1D` | `uint8_t[3]` | `unused1D` | No record slot reaches these bytes in `0x1015DD50`, `0x1015B6B0`, `0x1013EC80` or `0x101F6280`. |
-| `+0x20` | `uint16_t` | `weaponDamage` | Weapon damage (PS2 `m_Damage`); bound separately and copied by `0x1015B6B0`. |
-| `+0x22` | `uint16_t` | `weaponDelay` | Weapon delay (PS2 `m_AttackDilay`); bound separately and copied by `0x1015B6B0`. |
-| `+0x24` | `uint16_t` | `weaponDamageRate` | Weapon damage rate (PS2 `m_Dmage60`); bound separately and copied by `0x1015B6B0`. |
-| `+0x26` | `int16_t` | `weaponSkill` | Weapon-skill word (PS2 `m_pUseSkill`); item kinds 4 and 5 blank the level/job line when it is `0xFF` or `0x30` (`0x1013EC80`). |
-| `+0x28` | `uint8_t` | `motionStateIndex` | Bound at insn `0x1015DF11`; the history writer keeps it as the entry state byte, which the entity motion resolver `0x100A0E90` adds to its motion base. |
-| `+0x29` | `uint8_t[3]` | `unused29` | No record slot reaches these bytes in `0x1015DD50`, `0x1015B6B0`, `0x1013EC80` or `0x101F6280`. |
-| `+0x2C` | `uint8_t` | `maxCharges` | Maximum charge count; displayed by `0x1013D0E0` and copied by `0x1015B6B0`. |
-| `+0x2D` | `uint8_t` | `castingTime` | Widened into item-use duration by `0x1015B6B0`; scaled by insn `0x101F1ABB`. |
-| `+0x2E` | `uint16_t` | `baseDuration` | Base duration; copied by `0x1015B6B0`. |
-| `+0x30` | `uint32_t` | `intervalDuration` | Interval duration; copied by `0x1015B6B0`. |
-| `+0x34` | `uint16_t` | `itemHistoryMetadata` | Copied by `0x1015B6B0`. |
-| `+0x36` | `uint8_t` | `labelValue` | Detail-line value for kinds 4 and 5 (`0x1013EC80`, insn `0x1013EE35`). |
-| `+0x37` | `uint8_t` | `detailLayoutMarker` | Marker moving augmentation text out of inline rows when 1 (`0x1013D780`); copied by `0x1015B6B0`. |
-| `+0x38` | `uint8_t` | `itemMode` | Entry mode byte; copied by `0x1015B6B0`, read by `0x101319C0`. |
-| `+0x39` | `uint8_t[3]` | `historyTrailingBytes` | Only `0x1015B6B0` reads them, as entry `+0x1B0..+0x1B2`. |
-| `+0x3C` | `uint8_t[580]` | `packedText` | Passed to `0x1015D4C0` with one parser span. |
-
-#### Grid placement view (`0x1015DF20`, file 55667)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x10` | `uint16_t` | `preferredHistoryValue` | Preferred history word; copied by `0x1015B6B0`. |
-| `+0x12` | `uint16_t` | `itemHistoryMetadata` | Copied by `0x1015B6B0`. |
-| `+0x14` | `int8_t[64]` | `placementCells` | Signed placement cells; the grid-placement menu reads the first 25 as cells (`0x101FF0C4`, `0x101FF73E`, `0x101FF8CE`), its update reads bytes 0 and 1 as entry state, and the location filter tests them as 512 location bits (`0x101FFBFF`). |
-| `+0x54` | `uint8_t[556]` | `packedText` | Passed to `0x1015D4C0` with one parser span. |
-
-#### Charged equipment view (`0x1015E090`, file 55670)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x10` | `uint16_t` | `equipLevel` | Equipment level; compared by `0x10133540` and read for coloring by `0x101F6280`. |
-| `+0x12` | `uint16_t` | `equipSlotMask` | Equipment slots the item fits; same uses as the armor view. |
-| `+0x14` | `uint16_t` | `raceMask` | Race bitmask tested by `0x10133540`. |
-| `+0x16` | `uint8_t[2]` | `padding16` | Alignment bytes before `jobMask`; not bound and not read. |
-| `+0x18` | `uint32_t` | `jobMask` | Job bitmask; same uses as the armor view. |
-| `+0x1C` | `uint16_t` | `instinctCost` | Cost word dereferenced by `0x101433C0`; the pending-record initializer `0x1015E380` clears this slot. |
-| `+0x1E` | `uint8_t` | `maxCharges` | Maximum charge count; displayed by `0x1013D0E0` and copied by `0x1015B6B0`. |
-| `+0x1F` | `uint8_t` | `castingTime` | Widened into item-use duration by `0x1015B6B0`. |
-| `+0x20` | `uint16_t` | `baseDuration` | Base duration; copied by `0x1015B6B0`. |
-| `+0x22` | `uint8_t[2]` | `padding22` | Alignment bytes before `intervalDuration`; not bound and not read. |
-| `+0x24` | `uint32_t` | `intervalDuration` | Interval duration; copied by `0x1015B6B0`. |
-| `+0x28` | `uint16_t` | `itemHistoryMetadata` | Copied by `0x1015B6B0`. |
-| `+0x2A` | `uint8_t[2]` | `padding2A` | Alignment bytes before `packedText`; not bound and not read. |
-| `+0x2C` | `uint8_t[596]` | `packedText` | Passed to `0x1015D4C0` with one parser span. |
-
-#### Single-text view (`0x1015E470`, file 55669)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x08` | `char[32]` | `displayText` | Inline text pointer bound at record `+0x1538`; case `0x2A` of `0x101F6280` sends it to the row text slot. |
-| `+0x28` | `uint16_t` | `itemKind` | Item kind; chooses item behavior in `0x1013D9F0`. |
-| `+0x2A` | `uint16_t` | `levelIndex` | Lookup index; case `0x2B` of `0x101F6280` dereferences it before drawing its level. |
-| `+0x2C` | `uint16_t` | `itemCategory` | Category word; read by `0x1020A4A0` through the record slot. |
-| `+0x2E` | `uint16_t[2]` | `historyCopiedWords` | Two words that only `0x1015B6B0` copies to the history entry. |
-| `+0x32` | `uint8_t[2]` | `padding32` | Alignment bytes before `abilityRecords`; not bound and not read. |
-| `+0x34` | `uint32_t[16]` | `abilityRecords` | Sixteen ability dwords copied by `0x1015B6B0`; the player ability-flag refresh (`0x100998A0`, insn `0x10099922`) walks them. |
-| `+0x74` | `uint8_t[524]` | `packedText` | Passed to the single-text initializer `0x1015D710`. |
-
-#### Normal item view (`0x1015EB20`, file 91)
-
-| Offset | Type | Field | Meaning and use |
-|---|---|---|---|
-| `+0x08` | `uint16_t` | `stackCount` | Stack count; tested by `0x1015CC40` and read for case `0x1B` by `0x101F6280`. |
-| `+0x0A` | `uint16_t` | `itemKind` | Item kind; selects item behavior in `0x1013D9F0`. |
-| `+0x0C` | `uint16_t` | `itemCategory` | Category word; read by `0x1020A4A0`. |
-| `+0x0E` | `uint16_t` | `itemHistoryValue` | Copied by `0x1015B6B0`. |
-| `+0x10` | `uint16_t` | `itemHistoryMetadata` | Copied by `0x1015B6B0`. |
-| `+0x14` | `uint8_t[620]` | `packedItemData` | Passed to `0x1015D4C0` with one parser span. |
-
-### iconDataAvailability
-
-32-bit word at record `+0x280`; `0x1015CC67` tests it before creating an icon, and `0x1015CC40` passes it as the third argument to the icon constructor `0x10026890`, which ignores that argument and reads `iconImageData[0]` as the format byte. In the census it is `2105 (0x839)` in 31,233 records and `0` in the 15 all-zero records of file 91.
-
-### iconImageData
-
-Bytes from record `+0x284` through `+0x13FF`, passed to `0x10026890`; the constructor reads the first byte as the image format (high bit selects one branch, bits 4 to 6 choose the DXT format passed to the texture-format selector together with the remaining bytes). The census finds 13,653 distinct byte sequences, with element values from 0 to 255; the stored icon bytes are opaque image data to this parser.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`11` of `11` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `ItemInfoRecord` | repeated from file offset 0 (as many as fit) | 31,248 | 11 |
-
-| Field | Type | Offset | Class | Values |
+| Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `itemId` | `uint32_t` | +0x00 | widely variable | 0 .. 65535 (0xFFFF), 31,233 distinct; most common `0` ×16, `1` ×1, `2` ×1, `3` ×1, `4` ×1 |
-| `recordKind` | `uint16_t` | +0x04 | widely variable | 0 .. 64632 (0xFC78), 713 distinct; most common `63552 (0xF840)` ×5,474, `61506 (0xF042)` ×2,229, `63572 (0xF854)` ×2,035, `2080 (0x820)` ×2,002, `2084 (0x824)` ×1,801 |
-| `recordDetail` | `uint16_t` | +0x06 | always zero | `0` |
-| `categoryData` | `uint8_t[632]` | +0x08 | widely variable | 24,877 distinct; element values 0 .. 255 (0xFF); most common `01000100C8000100040000000000000000000100050000002C000000000000004C00000001000000500000000000000070000000000000009000000000000000010000000000000000000000000000000000000000000000000000002E00000000000000010000000000000000000000000000000000000000000000000000002E000000010000000000000000000000000000000000000000000000000000002E000000010000000000000000000000000000000000000000000000000000002E00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000` ×1,595, `01000500000000007F0020002A010000FEFF1F000000000000000000000000000000000000000000050000002C000000000000004C00000001000000500000000000000070000000000000009000000000000000010000000000000000000000000000000000000000000000000000002E00000000000000010000000000000000000000000000000000000000000000000000002E000000010000000000000000000000000000000000000000000000000000002E000000010000000000000000000000000000000000000000000000000000002E0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000` ×1,449, `0100000073270000010003000000000000000000000000000300F0004B000100FF00000000000000000000000000000000000001050000002C000000000000004C00000001000000500000000000000070000000000000009000000000000000010000000000000000000000000000000000000000000000000000002E00000000000000010000000000000000000000000000000000000000000000000000002E000000010000000000000000000000000000000000000000000000000000002E000000010000000000000000000000000000000000000000000000000000002E0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000` ×914 |
-| `iconDataAvailability` | `uint32_t` | +0x280 | small set (2 values) | `0` ×15, `2105 (0x839)` ×31,233; every value a multiple of 2105; bits set: 0, 3, 4, 5, 11 |
-| `iconImageData` | `uint8_t[4476]` | +0x284 | widely variable | 13,653 distinct; element values 0 .. 255 (0xFF); most common `9169636F6E202020206E6F696D61676520280000002000000020000000010008000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000FF` ×6,430, `917265636570692020303030302020202028000000200000002000000001000800000000000000000000000000000000000000000020000000000000000000000118181820191919011A1A1A201D1D1D201D1D1D202121210221212120232323012323230123232302232323202323232023232320242424012424240524242420242424202525252026262611262626202626262027272720272727202828281F2828281F282828202828282029292902292929172929291F292929202A2A2A012A2A2A1F2A2A2A202A2A2A202A2A2A202B2B2B072B2B2B0A2B2B2B102B2B2B172B2B2B182B2B2B1F2B2B2B202B2B2B202C2C2C012C2C2C0E2C2C2C0E2C2C2C162C2C2C202C2C2C202D2D2D062D2D2D0E2D2D2D1D2D2D2D202D2D2D202E2E2E012E2E2E032E2E2E072E2E2E072E2E2E162E2E2E192E2E2E202E2E2E202F2F2F012F2F2F062F2F2F112F2F2F1C2F2F2F1E2F2F2F1F2F2F2F202F2F2F202F2F2F202F2F2F203230302030303001303030013030301C3030301F30303020303030203030302030303020303030203331312031313101313131023131310B313131193131311E3131311F313131203131312034323220323232013232320E323232153232321B3232321F32323220323232203232322035333320333333013333331F33333320333333203333332036343420343434143434341F3434341F3434342035353501353535013535351F353535203535352038363620363636083636361A363636203636362036363620393737203737371F3737372037373720373737203A3838203838381F3838382039393901393939203C3A3A203A3A3A013A3A3A0D3A3A3A203D3B3B203B3B3B023B3B3B183B3B3B203B3B3B203E3C3C203C3C3C183C3C3C203D3D3D013D3D3D013D3D3D0E3D3D3D163D3D3D20403D3D203E3E3E1F3E3E3E203F3F3F0F3F3F3F113F3F3F143F3F3F20424040204040400240404020404040204141412041414120444242204242421F4242422042424220434242204543432043434302434343204443432044444420454545014545451F454545204646462047464620464646204747470247474714474747204747472048474720474747204848482048484820484848204848482049494920494949204A4A4A024A4A4A204B4B4B014B4B4B014B4B4B204C4C4C1F4C4C4C204D4D4D204D4D4D204E4E4E0B4E4E4E204F4F4F154F4F4F1F4F4F4F204F4F4F20505050205050502051515120525252205252522054545414545454205555552058585820595959205B5B5B205D5D5D015D5D5D205F5F5F206060602061616120616161206262620163626207626262206563632063636320656565206968682068686820696969206A6A6A206D6D6D206F6E6E206E6E6E206F6F6F2071717120727272207373732075757520797979207B7A7A207A7A7A20827F7F208181810186818220878484208984852086858520888888208E898A20929191200000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000F707000000000000000000000000000000000000000000000000000000000060A7022A0B0000000000000000000000000000000000000000000000000000898490041B1A27000000000000000000000000000000000000000000000000959767A51306241729090000000000000000000000000000000000000000009B819A828B24202324381926000000000000000000000000000000000000009C81826D87F9FEFB40231153153100000000000000000000000000000000009D81776D90FAFDFAF3F3C84A7F6B331F3400000000000000000000000000009686766DADF8F2EEF0EFEEF2DF926A493F163D00000000000000000000000091667676B3F6E4E5E5EAEAEDE9EBECD05D7A5225223B0000000000000000C38D5D5E67A9E7DDD8DDDDE6DEDCDDDCDAE0D381752C370E2F0000000000007279665E55B9CFD1C9D8D9DADAD6D1D9E3D9D8D2D1B7381B050C00000000009362665E55AAC5BA92A4BED4D1D4D2CFD4D8D7D6CBCFD6CE760D085F000000944E66664B9FB1927C818FACC2BEC2C2C7C9C9D1D1CBCBC5C2D28E253900008C4454664B7DA2715D546C8497ACB1BEC2C9C5CBCBCFC7C5C2C9C2B2CC8800A036405455846C2D252D3866768692A8B4C0C2BEC7C5C7C7C2C0B4BFCAC400E13E204A558A4A181C20252D4A667C8697A8AEB1C0C2C2BABEBEB8CDB5000000DB714A5E6D4A161218202525335471848FA2ACB4C0C0BEBEBDBFD5AF00000000C15C6777551212161818252D335471868F97A4AEBEBEBAB2C6E2010000000000A06A985D1818182016252D38405D717684929EACBABBB0B60F01000000000000001450242525252520253333385D6C7681929AA3A6A1420000000000000000000000101E2B32382D2525253838405D71768199A16E1D000000000000000000000000006821434647384A404A40546C767174743C0000000000000000000000000000000000560A304F5A485D66717C806A612E0000000000000000000000000000000000000000003935455B656A6F697800000000000000000000000000000000000000000000000000032863705957000000000000000000000000000000000000000000000000000000003A58410000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000FF` ×383, `916D6F6E705F69636F626C75652020202028000000200000002000000001000800000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008080880080808800808088008080880080808800808088008080880080808800808088010081080101010801010108010101080101010801010108010101080101010801010108010101080101010801818188018181880181818801818188018181880181818802018208020202080202020802020208020202080282020802828288028282880282828802828288030282880282828803028308030283080302830803030308030303080303030803830308038303080383030803830388038303880383838803838388038383880383838804038388040383880403838804040388040384080403840804038408040384080404040804040408040404080404040804840408048404080404040804840408048404880484048804848408048484880504848805048488050484880505048805048508050485080504850805050488050484880504850805848508050485080505048805050488058505080505050805850508058505080585050805850508058585080505858805858508058585080585850805850588058585080585850805858508050585880585850805858508058585080585858805860508060585080605858806058588060585880605858805860508058605080605858806058588058605080606058806058588060585880606058806060588060605880606058806058588060605880606058806060588060586080606058806060588060605880686060806060588060605880686060806860588068606080686060806860608068606880686858806860608068606880686060806060608068606080686860806868608068686080686060806868608068686080706068806868608068686080686860806868688068686080686860807060688068686080686868807068688070686080706860807068688070686880706870807068688070706080707068807068688070686880707068807070688070686880707068807070688078687080707068807870708078687080707068807868708078707080787068807870708078707080787070807870688078706880787070807870708078707080787870807870708080707880787070808070788068787880807878808070788080787880807878808078788080787880807878808078788088788080887880808878788088788080887880808880808088788080888080808880888088808080908080809080888090808880908088809080888090808880908088809088888090888880908890809888908098889080988890809888908098889080988890809888908098889080A0889880A0909880A0909880A0909880A0909880A8909880A09098800000000000000000182E4B4D462500000023464D4B2E18000000000000000000000000000000144B8CCBAD5E88B3240023B38B5EA7CD904F1A00000000000000000000000C38BBB6776A746C7ABA660863BD7F68776A77B1C03B1300000000000000001B56A4816AC5E4E6D8578D5624569157D2E7E4C86A81A156140000000000001F79AA6BBEEFD0C2F1F2B26F562C5674A8F2F3C7D0EFCC6BAA8320000000000DA9946ED7F2340606AFF59A8A5725568E8FF2B4070433F0DC6E91B20B0000003ACA6BDCA21900000379F78599750C679F78F67906000014A2E06AC33E0000045672A48B1400000034F8D2747B3500317B77CEF8390000000F8BAE785D06000A7B85BE9800000020F6F068A3A8140011A2AA6AECF8230000007EC88D8B0C000656AA7FEE1C0022ECEEA177B5490000003DB57D9AEBF1260015ED899FB90900003A9A6FBEA52A64FAAB76A0520600000004509A7CA0F9642A98CC6F9A490000000A56A6784797EEB36FB5630900000000000654B774AFEB974C78A6560800000000106349D9F9BC74B04604000000000000000342B076B3F9DE4963120000000000001E7BF2AE6F9C5A62280900000000000626625AA074A6EF832300000000000007ACFBC86BBA4F3FC5F3565F403C405F56F4C8434ABA6FC1FB5605000000000033FCDC6FA3754AAA8084A6D0E9DFE9D2AB847CAA5075A76FD7FC3900000000007EF68D8EC6201C75BE99A08A8074808AA395BB82211CC09287F59B00000000005AFDB876BD3900021635759394CF949075371A020034BD7CAFFC7E000000000023FAEA6E92AE54120000020C1B1F1B0C0300001853A8926CE8FC2500000000000039FAE4A17CB6A23A1300000000000000133797BA80A4E2FA40010000000000000025C4FEC88480C3A23104000000032D56CA8181C5FDC929000000000000000000000A45F1F8BE6F787B420100003E838774B9F7F34C0C000000000000000000000000001058F7E77D94CD1C0015CB9F7AE4F75F1200000000000000000000032F140200000027EDD06CAB320031AB6EC8F02A0000000211340400000000000456ED562A02000041F684613200326584F54C0000012756EC560900000000000005084CFE6D1B0E98DA6FAB31002FA66FD5AC101862FE530D05000000000000070000005AFFF5F0EC85A0CB170014C69F7DEAF0F4FF670000000500000000093201040858F6BCA16C847B480100004983896C9EBCF56D080400320C00000039622F56E0D778618AADBB52050000000752B7B18E6173D8E05639584100000B56959D7B7A8494B68B963906000000000004349394B794847F839D8F560F004E8A89D471B79A93782F0D0000000000000000000C2E7396A4C369D48A8A5200174E63362C291D18090000000000000000000000000009181D292C36634E1E00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000FF` ×352 |
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 0 to 31743; step 1; 6656 distinct values. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0, 4, 32, 36, 64, 68, 1028, 4096, 4100, 4128, 4160, 4164, 12352, 12356, 12368, 12372, 12384, 12388, 12400, 12608, 24640, 24644, 24656, 24660, 24692, 24896, 28736, 28740, 28752, 28756, 28768, 28784, 28992, 29760, 29776, 32768, 32772, 36868, 36896, 36900, 37892, 41028, 45120, 45124, 45136, 45140, 53312, 57408, 57424, 57428, 58452, 61504, 61506, 61508, 61520, 61524, 61536, 61552, 62528, 62532, 62544, 62548. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 6, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 26, 28, 29, 31. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 100, 200, 65000. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 96. |
+| 0x10 | `element` | `uint16_t` | Element glyph; 65535 means no element. | 0, 1, 2, 3, 4, 5, 6, 7, 65535. |
+| 0x12 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 20, 28, 30, 35, 40, 45, 55, 65, 80 slots. |
+| 0x14 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
+| 0x16 | `padding16` | `uint8_t[1]` | Padding | always 0 |
+| 0x17 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 3. |
+| 0x18 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 235; step 1; 118 distinct values. |
+| 0x1A | `padding1A` | `uint8_t[2]` | Padding | always 0 |
 
-Relations: none found (no field equals another field, a size or a record index in every record, and none is fixed per folder).
+`flags` bits; counts include every record in this struct.
 
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 2,800 |
+| 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 7,514 |
+| 4 | `0x10` | Requires account-item delivery permission | 2,266 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 480 |
+| 6 | `0x40` | Cannot be listed at auction | 7,870 |
+| 8 | `0x100` | Linkshell, pearlsack or linkpearl. | 12 |
+| 10 | `0x400` | Usable item | 142 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 8,390 |
+| 13 | `0x2000` | Cannot be delivered normally | 7,834 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 7,314 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 6,134 |
+| 0, 3, 7, 9, 11, 16–31 | — | Never set in the files | 0 |
 
-| Field | Struct | Reads at this displacement |
+`kind` values:
+
+| Value | Meaning | Records |
 |---|---|---|
-| `itemId` | `ItemInfoRecord` | offset 0: not matched (every plain register read would match) |
-| `recordKind` | `ItemInfoRecord` | `0x1015B570` (+0x4 at 0x1015B57D); `0x1015D0A0` (+0x4 at 0x1015D158); `0x1015D4C0` (+0x4 at 0x1015D594) |
-| `recordDetail` | `ItemInfoRecord` | none |
-| `categoryData` | `ItemInfoRecord` | `0x1015B570` (+0x8 at 0x1015B593); `0x1015D4C0` (+0x8 at 0x1015D4FB); `0x1025CC90` (+0x8 at 0x1025CC99) |
-| `iconDataAvailability` | `ItemInfoRecord` | none |
-| `iconImageData` | `ItemInfoRecord` | none |
+| 1 | General item | 11,676 |
+| 2 | Quest item to trade or hand in: testimonies, orbs, chips, invitations | 256 |
+| 6 | Linkshell item | 8 |
+| 7 | Item used or traded: food, medicine, scrolls, keys, tools | 144 |
+| 10 | Furnishing | 964 |
+| 11 | Gardening seed | 16 |
+| 12 | Flowerpot | 20 |
+| 14 | Mannequin | 16 |
+| 15 | Battlefield codex | 4 |
+| 16 | Chocobo raising and racing papers, such as Chocobo Egg and VCS Reg. Card | 22 |
+| 17 | Chocobo racing ticket | 4 |
+| 18 | Soul plate | 6 |
+| 19 | Soul reflector | 4 |
+| 20 | Assault log | 10 |
+| 21 | Lottery ticket | 4 |
+| 26 | Augmented general item | 2 |
+| 28 | Legion Pass | 2 |
+| 29 | Grimoire, such as Diligence Grimoire | 10 |
+| 31 | Crafting set | 144 |
 
-Readers decoded: `0x1015B570`, `0x1015CA80`, `0x1015CDE0`, `0x1015D0A0`, `0x1015D240`, `0x1015D4C0`, `0x1015D760`, `0x1015D8D0`, `0x1015DA40`, `0x1015DBA0`, `0x1015DD50`, `0x1015DF20`, `0x1015E090`, `0x1015E470`, `0x1015EB20`, `0x1015EEB0`, `0x1025CC20`, `0x1025CC90`. No listed reader contains a block copy.
-<!-- xidats:generated:end census -->
+`sortKey` values:
 
-## Per-view values (decoded December 11, 2026 files)
+| Value | Meaning | Records |
+|---|---|---|
+| 100 | Chest, coffer and dungeon keys | 142 |
+| 200 | Other usable items | 60 |
+| 65000 | Everything else | 13,110 |
 
-The following ranges include every stored record in the files assigned to each view, including the empty currency records. Array ranges refer to elements, and the distinct count refers to whole arrays.
+`targets` bits; counts include every record in this struct.
 
-### ElementItemView
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 5 | `0x20` | Enemy | 194 |
+| 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 194 |
+| 0–4, 7–15 | — | Never set in the files | 0 |
 
-5,632 records, files 73, 55671.
+`element` values:
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 1 .. 99 | 3 |
-| `itemKind` | 1 .. 31 | 19 |
-| `itemCategory` | 100 .. 65000 | 3 |
-| `itemHistoryValue` | 0 .. 96 | 2 |
-| `elementIndex` | 0 .. 65535 | 9 |
-| `elementDetailValue` | 0 .. 80 | 26 |
-| `itemHistoryMetadata` | 0 .. 2312 | 8 |
-| `unused16` | 0 | 1 |
-| `learnedResourceKind` | 0 .. 3 | 2 |
-| `learnedResourceId` | 0 .. 235 | 118 |
-| `padding1A` | 0 | 1 |
-| `packedText` | 0 .. 244 | 5,225 |
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Fire | 130 |
+| 1 | Ice | 88 |
+| 2 | Wind | 116 |
+| 3 | Earth | 188 |
+| 4 | Lightning | 82 |
+| 5 | Water | 110 |
+| 6 | Light | 156 |
+| 7 | Dark | 126 |
+| 65535 | No element | 12,316 |
 
-### PreferredHistoryView
+`learnedKind` values:
 
-4,096 records, files 74.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 13,078 |
+| 3 | Automaton attachment | 234 |
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 1 .. 99 | 3 |
-| `itemKind` | 1 .. 15 | 6 |
-| `itemCategory` | 0 .. 65000 | 4 |
-| `itemHistoryValue` | 0 .. 96 | 5 |
-| `preferredHistoryValue` | 0 .. 40 | 13 |
-| `itemHistoryMetadata` | 0 .. 5475 | 33 |
-| `unused14` | 0 | 1 |
-| `learnedResourceKind` | 0 .. 2 | 3 |
-| `learnedResourceId` | 0 .. 879 | 517 |
-| `historyTrailingBytes` | 0 .. 14 | 6 |
-| `padding1B` | 0 | 1 |
-| `packedText` | 0 .. 239 | 2,463 |
+### Usable
 
-### ElementLoadView
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 4096 to 8191; step 1; 4096 distinct values. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 4 to 63176; step 2; 74 distinct values. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 3, 7, 8, 15. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 200, 65000. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 29, 32, 96. |
+| 0x10 | `castTime` | `uint16_t` | Time used by item casting. | 0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 28, 32, 40. 20 frames at 60 fps per unit (1/3 second). |
+| 0x12 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
+| 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 1, 2. |
+| 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 879; step 1; 517 distinct values. |
+| 0x18 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0, 4, 8. |
+| 0x19 | `targetMode` | `uint8_t` | Selects the item target query mode. | 0, 1. |
+| 0x1A | `actionType` | `uint8_t` | Selects the item target query action type. | 1, 2, 10, 13, 14. |
+| 0x1B | `padding1B` | `uint8_t[1]` | Padding | always 0 |
 
-512 records, files 77.
+`flags` bits; counts include every record in this struct.
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 0 | 1 |
-| `itemKind` | 0 | 1 |
-| `itemCategory` | 0 .. 9 | 10 |
-| `itemHistoryValue` | 0 | 1 |
-| `equipSlotMask` | 0 .. 3 | 4 |
-| `padding12` | 0 | 1 |
-| `jobMask` | 0 .. 1342177280 | 51 |
-| `equipLevel` | 0 | 1 |
-| `itemHistoryMetadata` | 0 | 1 |
-| `packedText` | 0 .. 239 | 128 |
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 3,192 |
+| 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 3,648 |
+| 3 | `0x8` | Allows use in a special My Room | 3,578 |
+| 4 | `0x10` | Requires account-item delivery permission | 618 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 474 |
+| 6 | `0x40` | Cannot be listed at auction | 4,618 |
+| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,110 |
+| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 4,958 |
+| 10 | `0x400` | Usable item | 4,936 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 4,374 |
+| 13 | `0x2000` | Cannot be delivered normally | 4,560 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 4,350 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 4,460 |
+| 0, 8, 11, 16–31 | — | Never set in the files | 0 |
 
-### ArmorView
+`kind` values:
 
-11,776 records, files 76, 55668.
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | General item | 3,616 |
+| 2 | Quest item to trade or hand in: testimonies, orbs, chips, invitations | 4 |
+| 3 | Fish | 176 |
+| 7 | Item used or traded: food, medicine, scrolls, keys, tools | 4,332 |
+| 8 | Synthesis crystal | 48 |
+| 15 | Battlefield codex | 16 |
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 1 | 1 |
-| `itemKind` | 5 | 1 |
-| `itemCategory` | 0 .. 51099 | 797 |
-| `itemHistoryValue` | 0 .. 157 | 5 |
-| `equipLevel` | 1 .. 127 | 99 |
-| `equipSlotMask` | 2 .. 32768 | 11 |
-| `raceMask` | 0 .. 510 | 15 |
-| `padding16` | 0 | 1 |
-| `jobMask` | 0 .. 8388606 | 201 |
-| `secondaryLevelLimit` | 0 .. 5 | 6 |
-| `padding1D` | 0 | 1 |
-| `equipmentDefense` | 0 .. 6 | 7 |
-| `maxCharges` | 0 .. 250 | 20 |
-| `castingTime` | 0 .. 64 | 14 |
-| `baseDuration` | 0 .. 30 | 6 |
-| `intervalDuration` | 0 .. 604800 | 25 |
-| `itemHistoryMetadata` | 0 .. 28241 | 16 |
-| `labelValue` | 0 .. 119 | 14 |
-| `detailLayoutMarker` | 0 .. 1 | 2 |
-| `itemMode` | 0 .. 3 | 2 |
-| `historyTrailingBytes` | 0 .. 15 | 8 |
-| `packedText` | 0 .. 239 | 10,279 |
+`sortKey` values:
 
-### WeaponView
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Crystals | 48 |
+| 1 | Crystal clusters | 16 |
+| 200 | Other usable items | 8,116 |
+| 65000 | Everything else | 12 |
 
-6,656 records, files 75.
+`targets` bits; counts include every record in this struct.
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 1 .. 99 | 3 |
-| `itemKind` | 0 .. 4 | 3 |
-| `itemCategory` | 9845 .. 65099 | 1,003 |
-| `itemHistoryValue` | 0 .. 157 | 6 |
-| `equipLevel` | 1 .. 255 | 98 |
-| `equipSlotMask` | 1 .. 8 | 5 |
-| `raceMask` | 0 .. 510 | 9 |
-| `padding16` | 0 | 1 |
-| `jobMask` | 0 .. 8388606 | 178 |
-| `secondaryLevelLimit` | 0 .. 5 | 6 |
-| `unused1D` | 0 | 1 |
-| `weaponDamage` | 0 .. 10851 | 459 |
-| `weaponDelay` | 0 .. 65506 | 362 |
-| `weaponDamageRate` | 0 .. 63529 | 1,978 |
-| `weaponSkill` | 0 .. 255 | 21 |
-| `motionStateIndex` | 0 .. 255 | 7 |
-| `unused29` | 0 | 1 |
-| `maxCharges` | 0 .. 100 | 14 |
-| `castingTime` | 0 .. 60 | 10 |
-| `baseDuration` | 0 .. 30 | 5 |
-| `intervalDuration` | 0 .. 604800 | 17 |
-| `itemHistoryMetadata` | 0 .. 22117 | 57 |
-| `labelValue` | 0 .. 119 | 14 |
-| `detailLayoutMarker` | 0 .. 1 | 2 |
-| `itemMode` | 0 .. 5 | 5 |
-| `historyTrailingBytes` | 0 .. 15 | 5 |
-| `packedText` | 0 .. 239 | 5,229 |
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 8,116 |
+| 2 | `0x4` | Party member | 4 |
+| 3 | `0x8` | Alliance member | 4 |
+| 4 | `0x10` | Any player character | 4 |
+| 5 | `0x20` | Enemy | 70 |
+| 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 12 |
+| 1, 7–15 | — | Never set in the files | 0 |
 
-### GridPlacementView
+`learnedKind` values:
 
-1,024 records, files 55667.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 7,100 |
+| 1 | Learnable spell/action | 1,030 |
+| 2 | Command ability | 62 |
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 1 | 1 |
-| `itemKind` | 1 .. 32 | 7 |
-| `itemCategory` | 7000 .. 64675 | 786 |
-| `itemHistoryValue` | 0 .. 1 | 2 |
-| `preferredHistoryValue` | 0 .. 4 | 2 |
-| `itemHistoryMetadata` | 0 | 1 |
-| `placementCells` | -64 .. 123 | 133 |
-| `packedText` | 0 .. 228 | 195 |
+`targetRange` values:
 
-### ChargedEquipmentView
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area | 8,044 |
+| 4 | Area radius step 4 | 128 |
+| 8 | Area radius step 8 | 20 |
 
-1,024 records, files 55670.
+`targetMode` values:
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 1 | 1 |
-| `itemKind` | 30 | 1 |
-| `itemCategory` | 4 .. 999 | 231 |
-| `itemHistoryValue` | 0 | 1 |
-| `equipLevel` | 1 | 1 |
-| `equipSlotMask` | 0 | 1 |
-| `raceMask` | 510 | 1 |
-| `padding16` | 0 | 1 |
-| `jobMask` | 0 | 1 |
-| `instinctCost` | 1 .. 255 | 17 |
-| `maxCharges` | 0 | 1 |
-| `castingTime` | 0 | 1 |
-| `baseDuration` | 0 | 1 |
-| `padding22` | 0 | 1 |
-| `intervalDuration` | 0 | 1 |
-| `itemHistoryMetadata` | 0 | 1 |
-| `padding2A` | 0 | 1 |
-| `packedText` | 0 .. 239 | 228 |
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area highlighting | 8,044 |
+| 1 | Highlight actors inside the radius | 148 |
 
-### SingleTextView
+`actionType` values:
 
-512 records, files 55669.
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | Force self as target | 7,984 |
+| 2 | Default to self; targetMode 2 uses the selected target | 146 |
+| 10 | Pick a player or party member | 4 |
+| 13 | Use the current input target; shown as an attack on an enemy | 56 |
+| 14 | Pick a target for an effect on enemies around it | 2 |
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `displayText` | 0 .. 122 | 127 |
-| `itemKind` | 0 .. 19 | 20 |
-| `levelIndex` | 0 .. 255 | 256 |
-| `itemCategory` | 0 .. 190 | 161 |
-| `historyCopiedWords` | 0 .. 2 | 6 |
-| `padding32` | 0 | 1 |
-| `abilityRecords` | 0 .. 4294905477 | 269 |
-| `packedText` | 0 .. 122 | 183 |
+### Weapon
 
-### NormalItemView
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 16384 to 23039; step 1; 6656 distinct values. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 2048, 2050, 2052, 2080, 2084, 3108, 3116, 3136, 6144, 6148, 14404, 14416, 14432, 14436, 30784, 30786, 30800, 30801, 30804, 30805, 31808, 31816, 31832, 34816, 34820, 35844, 38916, 47168, 47172, 47188, 48196, 59456, 59472, 59476, 59508, 60488, 60500, 61504, 63552, 63554, 63556, 63568, 63569, 63572, 63586, 63604, 64576, 64584, 64592, 64596, 64600, 64624. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0, 1, 4. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 9845 to 65099; step 1; 1003 distinct values. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 4, 29, 32, 157. |
+| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 to 255 levels; step 1; 98 distinct values. |
+| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 1, 2, 3, 4, 8. |
+| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 0, 2, 4, 8, 16, 96, 128, 256, 510. |
+| 0x16 | `padding16` | `uint8_t[2]` | Padding | always 0 |
+| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 178 distinct values. |
+| 0x1C | `superior` | `uint8_t` | Required Superior equipment tier. | 0, 1, 2, 3, 4, 5 tiers. |
+| 0x1D | `padding1D` | `uint8_t[3]` | Padding | always 0 |
+| 0x20 | `damage` | `uint16_t` | Weapon damage. | 0 to 10851 damage units; step 1; 459 distinct values. |
+| 0x22 | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65506 1/60-second units; step 1; 362 distinct values. |
+| 0x24 | `damagePerSecond` | `uint16_t` | Damage per second times 100, as shown in the item window: `damage * 6000 / delay`, rounded to the nearest whole number. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1978 distinct values. |
+| 0x26 | `skill` | `uint16_t` | Weapon skill family. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. |
+| 0x28 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0, 1, 2, 3, 4, 5, 255 indices. |
+| 0x29 | `padding29` | `uint8_t[3]` | Padding | always 0 |
+| 0x2C | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 8, 9, 10, 11, 12, 15, 20, 25, 30, 48, 50, 100 charges. |
+| 0x2D | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 4, 8, 12, 16, 24, 32, 40, 60. 20 frames at 60 fps per unit (1/3 second). |
+| 0x2E | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 3, 5, 10, 30 seconds. |
+| 0x30 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 72000, 86400, 216000, 259200, 432000, 604800 seconds. |
+| 0x34 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x36 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 103, 105, 106, 107, 108, 109, 113, 115, 117, 118, 119 levels. |
+| 0x37 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0, 1. |
+| 0x38 | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 0, 1, 2, 4, 5. |
+| 0x39 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0, 8. |
+| 0x3A | `targetMode` | `uint8_t` | Selects the item target query mode. | 0, 1. |
+| 0x3B | `actionType` | `uint8_t` | Selects the item target query action type. | 1, 2, 6, 13, 15. |
 
-16 records, files 91.
+`flags` bits; counts include every record in this struct.
 
-| Field | Values | Distinct |
-|---|---:|---:|
-| `stackCount` | 0 .. 57599 | 2 |
-| `itemKind` | 0 .. 9 | 2 |
-| `itemCategory` | 0 | 1 |
-| `itemHistoryValue` | 0 | 1 |
-| `itemHistoryMetadata` | 0 | 1 |
-| `padding12` | 0 | 1 |
-| `packedItemData` | 0 .. 148 | 2 |
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Allows delivery of an augmented account-sendable item | 316 |
+| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 1,844 |
+| 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 5,112 |
+| 3 | `0x8` | Allows use in a special My Room | 102 |
+| 4 | `0x10` | Requires account-item delivery permission | 2,240 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 2,952 |
+| 6 | `0x40` | Cannot be listed at auction | 8,298 |
+| 10 | `0x400` | Usable item | 322 |
+| 11 | `0x800` | Can be equipped. Not read by the client. | 12,288 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 8,258 |
+| 13 | `0x2000` | Cannot be delivered normally | 8,292 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 8,238 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 8,160 |
+| 7–9, 16–31 | — | Never set in the files | 0 |
 
-## Reading / Unpacking
+`kind` values:
 
-Each file is a sequence of `0x1400`-byte stored records. Read the file bytes and, for each record, rotate every byte left by three bits: `(b << 3) | (b >> 5)`. That is `0x1015EEB0` applied in place to the whole `0x1400`-byte payload. After decoding, the record's item id is the little-endian 32-bit word at `+0x00`; select the view from the item-id range table above, then read the view's fields and the shared icon header at `+0x280`. The tag at `+0x04` is `recordKind` in its low 16 bits and `recordDetail` in its high 16 bits; `+0x08` onwards is the selected view. The packed text block uses the DMSG row format handled by the text parser reached from `0x1015D4C0`. The detailed string and icon encodings require their own parser.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 1,828 |
+| 1 | General item | 1,024 |
+| 4 | Weapon | 10,460 |
 
-This C# sample decodes every record of a real file and prints the common fields plus a few view fields:
+`targets` bits; counts include every record in this struct.
 
-```csharp
-using System;
-using System.Buffers.Binary;
-using System.IO;
-using System.Linq;
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 270 |
+| 2 | `0x4` | Party member | 22 |
+| 3 | `0x8` | Alliance member | 10 |
+| 4 | `0x10` | Any player character | 10 |
+| 5 | `0x20` | Enemy | 42 |
+| 7 | `0x80` | Only a fallen character | 4 |
+| 1, 6, 8–15 | — | Never set in the files | 0 |
 
-static byte RotateLeft3(byte b) => (byte)((b << 3) | (b >> 5));
+`slots` bits; counts include every record in this struct.
 
-static void ReadItemInfo(string path)
-{
-    var data = File.ReadAllBytes(path);
-    if (data.Length % 0x1400 != 0)
-        throw new InvalidDataException("Truncated item record");
-    for (var offset = 0; offset + 0x1400 <= data.Length; offset += 0x1400)
-    {
-        var record = new byte[0x1400];
-        for (var i = 0; i < record.Length; i++)
-            record[i] = RotateLeft3(data[offset + i]);
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Main | 10,652 |
+| 1 | `0x2` | Sub | 6,798 |
+| 2 | `0x4` | Ranged | 1,324 |
+| 3 | `0x8` | Ammo | 1,076 |
+| 4–15 | — | Never set in the files | 0 |
 
-        if (record.All(b => b == 0))
-            continue; // Empty currency slot.
+`races` bits; counts include every record in this struct.
 
-        var itemId = BinaryPrimitives.ReadUInt32LittleEndian(record.AsSpan(0x00));
-        var recordKind = BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x04));
-        var recordDetail = BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x06));
-        var iconAvailability = BinaryPrimitives.ReadUInt32LittleEndian(record.AsSpan(0x280));
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Hume male | 10,356 |
+| 2 | `0x4` | Hume female | 10,356 |
+| 3 | `0x8` | Elvaan male | 10,356 |
+| 4 | `0x10` | Elvaan female | 10,356 |
+| 5 | `0x20` | Tarutaru male | 10,356 |
+| 6 | `0x40` | Tarutaru female | 10,356 |
+| 7 | `0x80` | Mithra | 10,356 |
+| 8 | `0x100` | Galka | 10,356 |
+| 0, 9–15 | — | Never set in the files | 0 |
 
-        string summary;
-        if (itemId is >= 0x2800 and < 0x4000 || itemId is >= 0x5A00 and < 0x7000)
-            summary = $"armor lv {BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x10))} " +
-                      $"def {BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x1E))}";
-        else if (itemId is >= 0x4000 and < 0x5A00)
-            summary = $"weapon dmg {BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x20))} " +
-                      $"delay {BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x22))}";
-        else if (itemId is >= 0xF000 and < 0xF200)
-            summary = $"kind {BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x28))}";
-        else
-            summary = $"stack {BinaryPrimitives.ReadUInt16LittleEndian(record.AsSpan(0x08))}";
+`jobs` bits; counts include every record in this struct.
 
-        // +0x284..+0x13FF is the icon image passed to the icon constructor.
-        Console.WriteLine($"{itemId:X4} kind={recordKind} detail={recordDetail} icon={iconAvailability} {summary}");
-    }
-}
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Warrior | 4,444 |
+| 2 | `0x4` | Monk | 2,070 |
+| 3 | `0x8` | White Mage | 2,248 |
+| 4 | `0x10` | Black Mage | 2,350 |
+| 5 | `0x20` | Red Mage | 2,866 |
+| 6 | `0x40` | Thief | 2,792 |
+| 7 | `0x80` | Paladin | 3,210 |
+| 8 | `0x100` | Dark Knight | 3,920 |
+| 9 | `0x200` | Beastmaster | 2,804 |
+| 10 | `0x400` | Bard | 2,608 |
+| 11 | `0x800` | Ranger | 3,136 |
+| 12 | `0x1000` | Samurai | 2,472 |
+| 13 | `0x2000` | Ninja | 2,858 |
+| 14 | `0x4000` | Dragoon | 2,384 |
+| 15 | `0x8000` | Summoner | 2,248 |
+| 16 | `0x10000` | Blue Mage | 1,890 |
+| 17 | `0x20000` | Corsair | 2,032 |
+| 18 | `0x40000` | Puppetmaster | 1,894 |
+| 19 | `0x80000` | Dancer | 1,956 |
+| 20 | `0x100000` | Scholar | 2,198 |
+| 21 | `0x200000` | Geomancer | 2,246 |
+| 22 | `0x400000` | Rune Fencer | 2,382 |
+| 0, 23–31 | — | Never set in the files | 0 |
+
+`skill` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No weapon-family label | 898 |
+| 1 | Hand-to-Hand | 2,524 |
+| 2 | Dagger | 872 |
+| 3 | Sword | 2,032 |
+| 4 | Great Sword | 520 |
+| 5 | Axe | 510 |
+| 6 | Great Axe | 486 |
+| 7 | Scythe | 486 |
+| 8 | Polearm | 586 |
+| 9 | Katana | 494 |
+| 10 | Great Katana | 466 |
+| 11 | Club | 802 |
+| 12 | Staff | 872 |
+| 25 | Archery | 532 |
+| 26 | Marksmanship | 698 |
+| 27 | Throwing | 196 |
+| 41 | String Instr. | 68 |
+| 42 | Wind Instr. | 138 |
+| 45 | Handbell | 10 |
+| 48 | Fishing Tackle | 118 |
+| 255 | No weapon-family label; hides equipment requirements | 4 |
+
+`descriptionMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Augmentation text with the main description | 12,662 |
+| 1 | Augmentation text on a separate page | 650 |
+
+`itemMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Nothing special | 13,220 |
+| 1 | Only Yagrush | 20 |
+| 2 | Only Epeolatry | 4 |
+| 4 | Harps, such as Maple Harp | 66 |
+| 5 | Only Yagyu Darkblade | 2 |
+
+`targetRange` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area | 13,310 |
+| 8 | Area radius step 8 | 2 |
+
+`targetMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area highlighting | 13,310 |
+| 1 | Highlight actors inside the radius | 2 |
+
+`actionType` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | Force self as target | 13,254 |
+| 2 | Default to self; targetMode 2 uses the selected target | 2 |
+| 6 | Use the current input target | 18 |
+| 13 | Use the current input target; shown as an attack on an enemy | 34 |
+| 15 | Pick a fallen character | 4 |
+
+### Armor
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 10240 to 28671; step 1; 11776 distinct values. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 2048, 2050, 2052, 2080, 2084, 2112, 3076, 3084, 3108, 3116, 6144, 6148, 6244, 14432, 14436, 26704, 26705, 26708, 30784, 30788, 30800, 30801, 30804, 30805, 31816, 31824, 31836, 34816, 34820, 34852, 35844, 38912, 38916, 43076, 47172, 59456, 59472, 59476, 59508, 60480, 60488, 60500, 60504, 60508, 63552, 63556, 63568, 63569, 63572, 63584, 63600, 64576, 64580, 64584, 64588, 64592, 64596, 64600, 64604, 64616, 64632. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 5. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 51099; step 1; 797 distinct values. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 5, 32, 157. |
+| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 to 127 levels; step 1; 99 distinct values. |
+| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 2, 16, 32, 64, 128, 256, 512, 1024, 6144, 24576, 32768. |
+| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 0, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128, 212, 256, 298, 510. |
+| 0x16 | `padding16` | `uint8_t[2]` | Padding | always 0 |
+| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 201 distinct values. |
+| 0x1C | `superior` | `uint8_t` | Required Superior equipment tier. | 0, 1, 2, 3, 4, 5 tiers. |
+| 0x1D | `padding1D` | `uint8_t[1]` | Padding | always 0 |
+| 0x1E | `shieldSize` | `uint16_t` | Shield size. Only shields have one; every other piece of armor stores 0. | 0 = not a shield; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain and Duban |
+| 0x20 | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 15, 20, 24, 25, 30, 40, 50, 100, 180, 250 charges. |
+| 0x21 | `castTime` | `uint8_t` | Time used by item casting. | 0, 4, 8, 9, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64. 20 frames at 60 fps per unit (1/3 second). |
+| 0x22 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 5, 8, 10, 15, 30 seconds. |
+| 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 20, 30, 36, 40, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 21600, 28800, 43200, 57600, 72000, 86400, 216000, 604800 seconds. |
+| 0x28 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
+| 0x2A | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 105, 106, 107, 109, 110, 113, 114, 115, 117, 118, 119 levels. |
+| 0x2B | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0, 1. |
+| 0x2C | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 0, 3. |
+| 0x2D | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0, 3, 8, 12. |
+| 0x2E | `targetMode` | `uint8_t` | Selects the item target query mode. | 0, 1. |
+| 0x2F | `actionType` | `uint8_t` | Selects the item target query action type. | 0, 1, 2, 6, 13, 14, 15. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Allows delivery of an augmented account-sendable item | 752 |
+| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 22 |
+| 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 9,592 |
+| 3 | `0x8` | Allows use in a special My Room | 440 |
+| 4 | `0x10` | Requires account-item delivery permission | 5,908 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 5,026 |
+| 6 | `0x40` | Cannot be listed at auction | 15,582 |
+| 10 | `0x400` | Usable item | 812 |
+| 11 | `0x800` | Can be equipped. Not read by the client. | 23,552 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 15,234 |
+| 13 | `0x2000` | Cannot be delivered normally | 15,568 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 15,526 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 15,562 |
+| 7–9, 16–31 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 5 | Armor | 23,552 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 814 |
+| 2 | `0x4` | Party member | 4 |
+| 3 | `0x8` | Alliance member | 2 |
+| 4 | `0x10` | Any player character | 2 |
+| 5 | `0x20` | Enemy | 14 |
+| 7 | `0x80` | Only a fallen character | 2 |
+| 1, 6, 8–15 | — | Never set in the files | 0 |
+
+`slots` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Sub | 664 |
+| 4 | `0x10` | Head | 3,066 |
+| 5 | `0x20` | Body | 6,120 |
+| 6 | `0x40` | Hands | 2,778 |
+| 7 | `0x80` | Legs | 2,782 |
+| 8 | `0x100` | Feet | 2,688 |
+| 9 | `0x200` | Neck | 1,070 |
+| 10 | `0x400` | Waist | 912 |
+| 11 | `0x800` | Left ear | 1,282 |
+| 12 | `0x1000` | Right ear | 1,282 |
+| 13 | `0x2000` | Left ring | 1,314 |
+| 14 | `0x4000` | Right ring | 1,314 |
+| 15 | `0x8000` | Back | 876 |
+| 0, 2–3 | — | Never set in the files | 0 |
+
+`races` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Hume male | 22,806 |
+| 2 | `0x4` | Hume female | 19,920 |
+| 3 | `0x8` | Elvaan male | 22,806 |
+| 4 | `0x10` | Elvaan female | 19,920 |
+| 5 | `0x20` | Tarutaru male | 22,806 |
+| 6 | `0x40` | Tarutaru female | 19,920 |
+| 7 | `0x80` | Mithra | 19,920 |
+| 8 | `0x100` | Galka | 22,806 |
+| 0, 9–15 | — | Never set in the files | 0 |
+
+`jobs` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Warrior | 12,026 |
+| 2 | `0x4` | Monk | 11,542 |
+| 3 | `0x8` | White Mage | 11,144 |
+| 4 | `0x10` | Black Mage | 10,702 |
+| 5 | `0x20` | Red Mage | 12,798 |
+| 6 | `0x40` | Thief | 11,712 |
+| 7 | `0x80` | Paladin | 12,628 |
+| 8 | `0x100` | Dark Knight | 12,260 |
+| 9 | `0x200` | Beastmaster | 12,028 |
+| 10 | `0x400` | Bard | 12,150 |
+| 11 | `0x800` | Ranger | 11,538 |
+| 12 | `0x1000` | Samurai | 11,654 |
+| 13 | `0x2000` | Ninja | 11,384 |
+| 14 | `0x4000` | Dragoon | 11,370 |
+| 15 | `0x8000` | Summoner | 11,086 |
+| 16 | `0x10000` | Blue Mage | 12,462 |
+| 17 | `0x20000` | Corsair | 11,362 |
+| 18 | `0x40000` | Puppetmaster | 10,952 |
+| 19 | `0x80000` | Dancer | 11,408 |
+| 20 | `0x100000` | Scholar | 10,630 |
+| 21 | `0x200000` | Geomancer | 7,850 |
+| 22 | `0x400000` | Rune Fencer | 9,238 |
+| 0, 23–31 | — | Never set in the files | 0 |
+
+`descriptionMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Augmentation text with the main description | 22,760 |
+| 1 | Augmentation text on a separate page | 792 |
+
+`itemMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Nothing special | 23,550 |
+| 3 | Only Luzaf's Ring | 2 |
+
+`targetRange` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area | 23,532 |
+| 3 | Area radius step 3 | 2 |
+| 8 | Area radius step 8 | 16 |
+| 12 | Area radius step 12 | 2 |
+
+`targetMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area highlighting | 23,532 |
+| 1 | Highlight actors inside the radius | 20 |
+
+`actionType` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 2,898 |
+| 1 | Force self as target | 20,616 |
+| 2 | Default to self; targetMode 2 uses the selected target | 16 |
+| 6 | Use the current input target | 6 |
+| 13 | Use the current input target; shown as an attack on an enemy | 10 |
+| 14 | Pick a target for an effect on enemies around it | 4 |
+| 15 | Pick a fallen character | 2 |
+
+### Puppet
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 8192 to 8703; step 1; 512 distinct values. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 0 units. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0, 1, 2, 3. |
+| 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
+| 0x14 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | 0, 1, 2, 3, 4, 5, 16, 32, 48, 64, 80, 256, 512, 768, 1024, 1280, 4096, 8192, 12288, 16384, 20480, 65536, 131072, 196608, 262144, 327680, 1048576, 2097152, 2236962, 3145728, 4194304, 5242880, 16777216, 33554432, 33698307, 35783427, 50331648, 53486128, 67108864, 83886080, 268435456, 536870912, 540025392, 590562084, 590623779, 805306368, 808460848, 858993459, 1073741824, 1127428674, 1342177280. |
+| 0x18 | `level` | `uint16_t` | Required equipment level. | 0 levels. |
+| 0x1A | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–31 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 1,024 |
+
+`sortKey` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Head | 64 |
+| 1 | Frame | 448 |
+| 2 | Fire attachment | 66 |
+| 3 | Ice attachment | 64 |
+| 4 | Wind attachment | 64 |
+| 5 | Earth attachment | 64 |
+| 6 | Lightning attachment | 64 |
+| 7 | Water attachment | 64 |
+| 8 | Light attachment | 64 |
+| 9 | Dark attachment | 62 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`slots` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Main | 250 |
+| 1 | `0x2` | Sub | 246 |
+| 2–15 | — | Never set in the files | 0 |
+
+Element order: Fire, Ice, Wind, Earth, Lightning, Water, Light, Dark. Each nibble is an integer load.
+
+| Element | Load values |
+|---|---|
+| Fire | 0, 1, 2, 3, 4, 5 load units. |
+| Ice | 0, 1, 2, 3, 4, 5 load units. |
+| Wind | 0, 1, 2, 3, 4, 5 load units. |
+| Earth | 0, 1, 2, 3, 4, 5 load units. |
+| Lightning | 0, 1, 2, 3, 4, 5 load units. |
+| Water | 0, 1, 2, 3, 4, 5 load units. |
+| Light | 0, 1, 2, 3, 4, 5 load units. |
+| Dark | 0, 1, 2, 3, 4, 5 load units. |
+
+These records describe automaton heads, frames and attachments. elementLoads is not a job mask.
+### Currency
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 65535. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0. |
+| 0x08 | `stack` | `uint16_t` | Stored currency stack word. | 57599. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
+| 0x10 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–31 | — | Never set in the files | 0 |
+
+`stack` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 57599 | Unknown | 2 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 9 | Currency | 2 |
+
+`sortKey` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Unknown | 2 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+### InstinctList
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61432, 61433, 61434, 61435, 61436, 61437, 61438, 61439. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0, 102, 127 rows. |
+| 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
+
+### MapGroup
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 62976, 62977, 62978, 62979, 62980, 62981, 62982, 62983, 62984, 62985, 62986, 62987, 62988, 62989, 62990, 62991, 62992, 62993, 62994, 62995. |
+
+### Grid
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 28672 to 29695; step 1; 1024 distinct values. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0, 12352, 61504, 61506, 63168. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 22, 23, 24, 25, 27, 32. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7000 to 64675; step 1; 786 distinct values. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1. |
+| 0x10 | `castTime` | `uint16_t` | Time used by item casting. | 0, 4. 20 frames at 60 fps per unit (1/3 second). |
+| 0x12 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 28, 31, 32, 33, 34, 35, 58, 63, 66, 74, 96, 99, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 478 |
+| 6 | `0x40` | Cannot be listed at auction | 1,832 |
+| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,152 |
+| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 1,152 |
+| 10 | `0x400` | Usable item | 1,152 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 1,832 |
+| 13 | `0x2000` | Cannot be delivered normally | 1,832 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 1,830 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 1,830 |
+| 0, 2–5, 8, 11, 16–31 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | General item | 658 |
+| 22 | Tabula, such as Maze Tabula M01 | 64 |
+| 23 | Rune-type tabula, such as Maze Tabula R01 | 64 |
+| 24 | Used in batches: Maze Voucher 01, Maze Voucher 02, Maze Voucher 03, Maze Voucher 04 | 128 |
+| 25 | Such as Maze Rune 001, Maze Rune 002, Maze Rune 003, Maze Rune 004 | 1,024 |
+| 27 | Storage slip | 72 |
+| 32 | Such as Celestite (Acc.), Celestite (Evasion), Celestite (Attack), Celestite (Defense) | 38 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 1,280 |
+| 1–15 | — | Never set in the files | 0 |
+
+For a grid shape, read the first 25 placement bytes as signed cells in a 5 × 5 grid.
+Values below −1 mark blocked cells; cell index i maps to occupied-mask bit 24 − i.
+For an allowed-item mask, bit n permits item 28800 + n; byte n/8 holds bit n%8.
+Storage-slip contents come from [event scripts](ZoneEvents.md), rather than this 64-byte area.
+The following bit counts cover the whole placement field, including records that use it as a grid shape.
+
+| Bit | Mask in its byte | Allowed item in the mask interpretation | Records with bit set |
+|---|---|---|---|
+| 0 | `0x01` | 28800 | 1068 |
+| 1 | `0x02` | 28801 | 1084 |
+| 2 | `0x04` | 28802 | 1040 |
+| 3 | `0x08` | 28803 | 920 |
+| 4 | `0x10` | 28804 | 920 |
+| 5 | `0x20` | 28805 | 960 |
+| 6 | `0x40` | 28806 | 960 |
+| 7 | `0x80` | 28807 | 920 |
+| 8 | `0x01` | 28808 | 312 |
+| 9 | `0x02` | 28809 | 364 |
+| 10 | `0x04` | 28810 | 284 |
+| 11 | `0x08` | 28811 | 246 |
+| 12 | `0x10` | 28812 | 166 |
+| 13 | `0x20` | 28813 | 166 |
+| 14 | `0x40` | 28814 | 170 |
+| 15 | `0x80` | 28815 | 170 |
+| 16 | `0x01` | 28816 | 148 |
+| 17 | `0x02` | 28817 | 156 |
+| 18 | `0x04` | 28818 | 150 |
+| 19 | `0x08` | 28819 | 146 |
+| 20 | `0x10` | 28820 | 140 |
+| 21 | `0x20` | 28821 | 136 |
+| 22 | `0x40` | 28822 | 130 |
+| 23 | `0x80` | 28823 | 130 |
+| 24 | `0x01` | 28824 | 134 |
+| 25 | `0x02` | 28825 | 132 |
+| 26 | `0x04` | 28826 | 130 |
+| 27 | `0x08` | 28827 | 128 |
+| 28 | `0x10` | 28828 | 132 |
+| 29 | `0x20` | 28829 | 130 |
+| 30 | `0x40` | 28830 | 130 |
+| 31 | `0x80` | 28831 | 130 |
+| 32 | `0x01` | 28832 | 126 |
+| 33 | `0x02` | 28833 | 134 |
+| 34 | `0x04` | 28834 | 138 |
+| 35 | `0x08` | 28835 | 134 |
+| 36 | `0x10` | 28836 | 132 |
+| 37 | `0x20` | 28837 | 122 |
+| 38 | `0x40` | 28838 | 122 |
+| 39 | `0x80` | 28839 | 122 |
+| 40 | `0x01` | 28840 | 122 |
+| 41 | `0x02` | 28841 | 122 |
+| 42 | `0x04` | 28842 | 126 |
+| 43 | `0x08` | 28843 | 122 |
+| 44 | `0x10` | 28844 | 122 |
+| 45 | `0x20` | 28845 | 122 |
+| 46 | `0x40` | 28846 | 120 |
+| 47 | `0x80` | 28847 | 120 |
+| 48 | `0x01` | 28848 | 108 |
+| 49 | `0x02` | 28849 | 120 |
+| 50 | `0x04` | 28850 | 124 |
+| 51 | `0x08` | 28851 | 116 |
+| 52 | `0x10` | 28852 | 116 |
+| 53 | `0x20` | 28853 | 116 |
+| 54 | `0x40` | 28854 | 116 |
+| 55 | `0x80` | 28855 | 116 |
+| 56 | `0x01` | 28856 | 120 |
+| 57 | `0x02` | 28857 | 124 |
+| 58 | `0x04` | 28858 | 124 |
+| 59 | `0x08` | 28859 | 120 |
+| 60 | `0x10` | 28860 | 120 |
+| 61 | `0x20` | 28861 | 120 |
+| 62 | `0x40` | 28862 | 120 |
+| 63 | `0x80` | 28863 | 120 |
+| 64 | `0x01` | 28864 | 112 |
+| 65 | `0x02` | 28865 | 120 |
+| 66 | `0x04` | 28866 | 124 |
+| 67 | `0x08` | 28867 | 120 |
+| 68 | `0x10` | 28868 | 120 |
+| 69 | `0x20` | 28869 | 120 |
+| 70 | `0x40` | 28870 | 126 |
+| 71 | `0x80` | 28871 | 126 |
+| 72 | `0x01` | 28872 | 126 |
+| 73 | `0x02` | 28873 | 130 |
+| 74 | `0x04` | 28874 | 128 |
+| 75 | `0x08` | 28875 | 130 |
+| 76 | `0x10` | 28876 | 128 |
+| 77 | `0x20` | 28877 | 130 |
+| 78 | `0x40` | 28878 | 130 |
+| 79 | `0x80` | 28879 | 126 |
+| 80 | `0x01` | 28880 | 122 |
+| 81 | `0x02` | 28881 | 128 |
+| 82 | `0x04` | 28882 | 126 |
+| 83 | `0x08` | 28883 | 122 |
+| 84 | `0x10` | 28884 | 122 |
+| 85 | `0x20` | 28885 | 122 |
+| 86 | `0x40` | 28886 | 122 |
+| 87 | `0x80` | 28887 | 122 |
+| 88 | `0x01` | 28888 | 118 |
+| 89 | `0x02` | 28889 | 126 |
+| 90 | `0x04` | 28890 | 126 |
+| 91 | `0x08` | 28891 | 122 |
+| 92 | `0x10` | 28892 | 122 |
+| 93 | `0x20` | 28893 | 136 |
+| 94 | `0x40` | 28894 | 122 |
+| 95 | `0x80` | 28895 | 122 |
+| 96 | `0x01` | 28896 | 114 |
+| 97 | `0x02` | 28897 | 126 |
+| 98 | `0x04` | 28898 | 130 |
+| 99 | `0x08` | 28899 | 132 |
+| 100 | `0x10` | 28900 | 136 |
+| 101 | `0x20` | 28901 | 134 |
+| 102 | `0x40` | 28902 | 138 |
+| 103 | `0x80` | 28903 | 138 |
+| 104 | `0x01` | 28904 | 116 |
+| 105 | `0x02` | 28905 | 136 |
+| 106 | `0x04` | 28906 | 126 |
+| 107 | `0x08` | 28907 | 134 |
+| 108 | `0x10` | 28908 | 130 |
+| 109 | `0x20` | 28909 | 126 |
+| 110 | `0x40` | 28910 | 126 |
+| 111 | `0x80` | 28911 | 122 |
+| 112 | `0x01` | 28912 | 118 |
+| 113 | `0x02` | 28913 | 126 |
+| 114 | `0x04` | 28914 | 122 |
+| 115 | `0x08` | 28915 | 122 |
+| 116 | `0x10` | 28916 | 122 |
+| 117 | `0x20` | 28917 | 122 |
+| 118 | `0x40` | 28918 | 122 |
+| 119 | `0x80` | 28919 | 120 |
+| 120 | `0x01` | 28920 | 116 |
+| 121 | `0x02` | 28921 | 124 |
+| 122 | `0x04` | 28922 | 120 |
+| 123 | `0x08` | 28923 | 120 |
+| 124 | `0x10` | 28924 | 120 |
+| 125 | `0x20` | 28925 | 120 |
+| 126 | `0x40` | 28926 | 120 |
+| 127 | `0x80` | 28927 | 120 |
+| 128 | `0x01` | 28928 | 116 |
+| 129 | `0x02` | 28929 | 120 |
+| 130 | `0x04` | 28930 | 116 |
+| 131 | `0x08` | 28931 | 116 |
+| 132 | `0x10` | 28932 | 116 |
+| 133 | `0x20` | 28933 | 116 |
+| 134 | `0x40` | 28934 | 116 |
+| 135 | `0x80` | 28935 | 116 |
+| 136 | `0x01` | 28936 | 116 |
+| 137 | `0x02` | 28937 | 120 |
+| 138 | `0x04` | 28938 | 120 |
+| 139 | `0x08` | 28939 | 120 |
+| 140 | `0x10` | 28940 | 120 |
+| 141 | `0x20` | 28941 | 120 |
+| 142 | `0x40` | 28942 | 120 |
+| 143 | `0x80` | 28943 | 120 |
+| 144 | `0x01` | 28944 | 112 |
+| 145 | `0x02` | 28945 | 120 |
+| 146 | `0x04` | 28946 | 124 |
+| 147 | `0x08` | 28947 | 116 |
+| 148 | `0x10` | 28948 | 116 |
+| 149 | `0x20` | 28949 | 116 |
+| 150 | `0x40` | 28950 | 116 |
+| 151 | `0x80` | 28951 | 116 |
+| 152 | `0x01` | 28952 | 116 |
+| 153 | `0x02` | 28953 | 124 |
+| 154 | `0x04` | 28954 | 124 |
+| 155 | `0x08` | 28955 | 124 |
+| 156 | `0x10` | 28956 | 124 |
+| 157 | `0x20` | 28957 | 124 |
+| 158 | `0x40` | 28958 | 124 |
+| 159 | `0x80` | 28959 | 124 |
+| 160 | `0x01` | 28960 | 116 |
+| 161 | `0x02` | 28961 | 120 |
+| 162 | `0x04` | 28962 | 120 |
+| 163 | `0x08` | 28963 | 120 |
+| 164 | `0x10` | 28964 | 120 |
+| 165 | `0x20` | 28965 | 120 |
+| 166 | `0x40` | 28966 | 120 |
+| 167 | `0x80` | 28967 | 120 |
+| 168 | `0x01` | 28968 | 120 |
+| 169 | `0x02` | 28969 | 120 |
+| 170 | `0x04` | 28970 | 120 |
+| 171 | `0x08` | 28971 | 116 |
+| 172 | `0x10` | 28972 | 116 |
+| 173 | `0x20` | 28973 | 116 |
+| 174 | `0x40` | 28974 | 116 |
+| 175 | `0x80` | 28975 | 116 |
+| 176 | `0x01` | 28976 | 116 |
+| 177 | `0x02` | 28977 | 120 |
+| 178 | `0x04` | 28978 | 124 |
+| 179 | `0x08` | 28979 | 120 |
+| 180 | `0x10` | 28980 | 120 |
+| 181 | `0x20` | 28981 | 120 |
+| 182 | `0x40` | 28982 | 120 |
+| 183 | `0x80` | 28983 | 120 |
+| 184 | `0x01` | 28984 | 120 |
+| 185 | `0x02` | 28985 | 124 |
+| 186 | `0x04` | 28986 | 120 |
+| 187 | `0x08` | 28987 | 120 |
+| 188 | `0x10` | 28988 | 120 |
+| 189 | `0x20` | 28989 | 120 |
+| 190 | `0x40` | 28990 | 120 |
+| 191 | `0x80` | 28991 | 120 |
+| 192 | `0x01` | 28992 | 116 |
+| 193 | `0x02` | 28993 | 124 |
+| 194 | `0x04` | 28994 | 124 |
+| 195 | `0x08` | 28995 | 120 |
+| 196 | `0x10` | 28996 | 120 |
+| 197 | `0x20` | 28997 | 120 |
+| 198 | `0x40` | 28998 | 120 |
+| 199 | `0x80` | 28999 | 120 |
+| 200–511 | — | Never set | 0 |
+
+### Species
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61440 to 61951; step 1; 512 distinct values. |
+| 0x04 | `speciesNumber` | `uint32_t` | Species number: `itemId` - 61440. | 0 to 511; step 1. |
+| 0x08 | `displayName` | `char[32]` | Fixed internal species label, NUL-terminated and zero-filled. | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 bytes before NUL. 127 distinct NUL-terminated byte strings; zero-filled. |
+| 0x28 | `kind` | `uint16_t` | Species category value copied into item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19. |
+| 0x2A | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
+| 0x2C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190; step 1; 161 distinct values. |
+| 0x2E | `copiedWords` | `uint16_t[2]` | Two words retained in the item-history snapshot. | 0, 1, 2. |
+| 0x32 | `padding32` | `uint8_t[2]` | Padding | always 0 |
+| 0x34 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1147 distinct values. |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None (blank record) | 304 |
+| 1 | Aquans: Crab, Pugil, Sea Monk … | 40 |
+| 2 | Amorphs: Worm, Slime, Hecteyes … | 46 |
+| 3 | No species uses it yet; all its records are blank | 82 |
+| 4 | No species uses it yet; all its records are blank | 8 |
+| 5 | No species uses it yet; all its records are blank | 40 |
+| 6 | Vermin: Bee, Beetle, Crawler … | 82 |
+| 7 | No species uses it yet; all its records are blank | 8 |
+| 8 | No species uses it yet; all its records are blank | 36 |
+| 9 | No species uses it yet; all its records are blank | 12 |
+| 10 | No species uses it yet; all its records are blank | 42 |
+| 11 | No species uses it yet; all its records are blank | 36 |
+| 12 | Birds: Bird, Cockatrice, Roc … | 44 |
+| 13 | Beasts: Rabbit, Behemoth, Tiger … | 58 |
+| 14 | Plantoids: Funguar, Morbol, Mandragora … | 62 |
+| 15 | Lizards: Lizard, Raptor, Adamantoise … | 38 |
+| 16 | No species uses it yet; all its records are blank | 14 |
+| 17 | No species uses it yet; all its records are blank | 4 |
+| 18 | No species uses it yet; all its records are blank | 56 |
+| 19 | Visitors from another world: Slime, She-Slime, Spriggan … | 12 |
+
+`copiedWords` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Unknown | 1,850 |
+| 1 | Unknown | 106 |
+| 2 | Unknown | 92 |
+
+### Instinct
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 29696 to 30719; step 1; 1024 distinct values. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 6144. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 30. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 to 999; step 1; 231 distinct values. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
+| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 levels. |
+| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0. |
+| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 510. |
+| 0x16 | `padding16` | `uint8_t[2]` | Padding | always 0 |
+| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0. |
+| 0x1C | `cost` | `uint16_t` | Monstrosity instinct cost. | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 20, 30, 255 points. |
+| 0x1E | `charges` | `uint8_t` | Maximum item charges. | 0 charges. |
+| 0x1F | `castTime` | `uint8_t` | Time used by item casting. | 0. 20 frames at 60 fps per unit (1/3 second). |
+| 0x20 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0 seconds. |
+| 0x22 | `padding22` | `uint8_t[2]` | Padding | always 0 |
+| 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 seconds. |
+| 0x28 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x2A | `padding2A` | `uint8_t[2]` | Padding | always 0 |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 11 | `0x800` | Can be equipped. Not read by the client. | 2,048 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 2,048 |
+| 0–10, 13–31 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 30 | Monstrosity instinct | 2,048 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`slots` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`races` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Hume male | 2,048 |
+| 2 | `0x4` | Hume female | 2,048 |
+| 3 | `0x8` | Elvaan male | 2,048 |
+| 4 | `0x10` | Elvaan female | 2,048 |
+| 5 | `0x20` | Tarutaru male | 2,048 |
+| 6 | `0x40` | Tarutaru female | 2,048 |
+| 7 | `0x80` | Mithra | 2,048 |
+| 8 | `0x100` | Galka | 2,048 |
+| 0, 9–15 | — | Never set in the files | 0 |
+
+`jobs` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–31 | — | Never set in the files | 0 |
+
+### Objective
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 57344 to 61431; step 1; 4087 distinct values. |
+| 0x04 | `attributes` | `uint32_t` | Stored date tag in decimal YYYYMMDD form; 0 means no date. Copied to history. | 0, 20131211, 20140121, 20140213, 20140318, 20140408, 20140515, 20140617, 20140708, 20140812, 20140909, 20141007, 20141110, 20141210, 20150115, 20150217, 20150317, 20150514, 20150625, 20150805, 20150915, 20151110, 20160210, 20160405, 20160510, 20160607, 20160803, 20160906, 20161012, 20170210, 20170310, 20170404, 20170510, 20170705, 20170911, 20171011, 20171110, 20180110, 20180312, 20180510, 20180806, 20191111, 20200310, 20200708, 20200910, 20201110, 20210112, 20210610, 20210910, 20211210, 20220310, 20220711, 20221011, 20230210, 20240701, 20241201, 20260511, 20261110, 20261210. |
+| 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | 0, 1. |
+| 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0, 1, 2, 3, 4, 5, 9, 10, 12, 15, 20, 30, 50, 75, 80, 100, 150, 180, 200, 250, 300, 500, 600, 750, 1000, 1200, 1800, 2000, 2500, 2700, 3600, 5000, 5400, 7200, 10000, 20000, 30000, 100000, 200000, 300000, 500000 units. |
+| 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0, 1, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 180, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 3000, 5000, 7388, 9999 sparks. |
+| 0x14 | `experience` | `int32_t` | Experience reward. | 0 to 37339 experience points; step 1; 96 distinct values. |
+| 0x18 | `capacityPoints` | `int32_t` | Capacity point reward. | 0, 1, 100, 150, 200, 300, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1250, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400, 3500, 3600, 3700, 3800, 3900, 4000, 4100, 4200, 4300, 4400, 4500, 4600, 4700, 4800, 4900, 5000, 5100, 5200, 10000, 30000 capacity points. |
+| 0x1C | `accolades` | `int32_t` | Unity accolade reward. | 0, 1, 5, 6, 7, 8, 10, 11, 12, 13, 16, 17, 18, 20, 25, 30, 50, 100, 200, 300, 400, 500, 1000 accolades. |
+
+`attributes` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No date | 4,996 |
+| 20131211 | 2013-12-11 date tag | 322 |
+| 20140121 | 2014-01-21 date tag | 160 |
+| 20140213 | 2014-02-13 date tag | 138 |
+| 20140318 | 2014-03-18 date tag | 92 |
+| 20140408 | 2014-04-08 date tag | 90 |
+| 20140515 | 2014-05-15 date tag | 162 |
+| 20140617 | 2014-06-17 date tag | 48 |
+| 20140708 | 2014-07-08 date tag | 40 |
+| 20140812 | 2014-08-12 date tag | 82 |
+| 20140909 | 2014-09-09 date tag | 32 |
+| 20141007 | 2014-10-07 date tag | 62 |
+| 20141110 | 2014-11-10 date tag | 378 |
+| 20141210 | 2014-12-10 date tag | 40 |
+| 20150115 | 2015-01-15 date tag | 12 |
+| 20150217 | 2015-02-17 date tag | 184 |
+| 20150317 | 2015-03-17 date tag | 78 |
+| 20150514 | 2015-05-14 date tag | 138 |
+| 20150625 | 2015-06-25 date tag | 120 |
+| 20150805 | 2015-08-05 date tag | 136 |
+| 20150915 | 2015-09-15 date tag | 22 |
+| 20151110 | 2015-11-10 date tag | 148 |
+| 20160210 | 2016-02-10 date tag | 6 |
+| 20160405 | 2016-04-05 date tag | 2 |
+| 20160510 | 2016-05-10 date tag | 34 |
+| 20160607 | 2016-06-07 date tag | 8 |
+| 20160803 | 2016-08-03 date tag | 6 |
+| 20160906 | 2016-09-06 date tag | 4 |
+| 20161012 | 2016-10-12 date tag | 4 |
+| 20170210 | 2017-02-10 date tag | 6 |
+| 20170310 | 2017-03-10 date tag | 80 |
+| 20170404 | 2017-04-04 date tag | 190 |
+| 20170510 | 2017-05-10 date tag | 16 |
+| 20170705 | 2017-07-05 date tag | 22 |
+| 20170911 | 2017-09-11 date tag | 18 |
+| 20171011 | 2017-10-11 date tag | 4 |
+| 20171110 | 2017-11-10 date tag | 18 |
+| 20180110 | 2018-01-10 date tag | 18 |
+| 20180312 | 2018-03-12 date tag | 18 |
+| 20180510 | 2018-05-10 date tag | 6 |
+| 20180806 | 2018-08-06 date tag | 44 |
+| 20191111 | 2019-11-11 date tag | 4 |
+| 20200310 | 2020-03-10 date tag | 2 |
+| 20200708 | 2020-07-08 date tag | 2 |
+| 20200910 | 2020-09-10 date tag | 2 |
+| 20201110 | 2020-11-10 date tag | 4 |
+| 20210112 | 2021-01-12 date tag | 2 |
+| 20210610 | 2021-06-10 date tag | 6 |
+| 20210910 | 2021-09-10 date tag | 4 |
+| 20211210 | 2021-12-10 date tag | 4 |
+| 20220310 | 2022-03-10 date tag | 4 |
+| 20220711 | 2022-07-11 date tag | 4 |
+| 20221011 | 2022-10-11 date tag | 4 |
+| 20230210 | 2023-02-10 date tag | 4 |
+| 20240701 | 2024-07-01 date tag | 18 |
+| 20241201 | 2024-12-01 date tag | 16 |
+| 20260511 | 2026-05-11 date tag | 64 |
+| 20261110 | 2026-11-10 date tag | 14 |
+| 20261210 | 2026-12-10 date tag | 34 |
+
+`repeatable` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Cannot repeat | 7,000 |
+| 1 | Can repeat | 1,176 |
+
+### ResourceMenu
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61952 to 62975; step 1; 1024 distinct values. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 24, 25, 26, 27 rows. |
+| 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
+
+### GuideEntry
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 63024 to 63263; step 1; 240 distinct values. |
+| 0x04 | `entryCode` | `uint8_t` | Guide entry code passed to its child menu. | 0 to 239; step 1; 240 distinct values. |
+| 0x05 | `pageCount` | `uint8_t` | Number of pages passed to the guide child menu. | 0, 1, 2, 3 pages. |
+| 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
+
+### GuideList
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 63008, 63009, 63010, 63011, 63012, 63013, 63014, 63015, 63016, 63017, 63018, 63019, 63020, 63021, 63022, 63023. |
+| 0x04 | `category` | `uint8_t` | Guide list category. | 0, 1, 2, 3, 4, 5, 6. |
+| 0x05 | `padding5` | `uint8_t[1]` | Padding | always 0 |
+| 0x06 | `characterCount` | `uint16_t` | Number of valid character IDs in characters. | 0, 4, 7, 11, 14, 56 IDs. |
+| 0x08 | `characters` | `uint32_t[64]` | Guide-entry resource IDs; remaining entries are zero. | 0 to 63208; step 1; 104 distinct values. |
+
+`category` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Empty list | 20 |
+| 1 | Basics | 2 |
+| 2 | Growing Your Character | 2 |
+| 3 | Story Content | 2 |
+| 4 | Early Content | 2 |
+| 5 | Intermediate Content | 2 |
+| 6 | Advanced Content | 2 |
+
+### GridLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 28672 to 29695; step 1; 1024 distinct values. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0, 12352, 61504, 63168. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 22, 23, 24, 25, 27. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7000 to 64671; step 1; 1024 distinct values. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1. |
+| 0x0E | `castTime` | `uint16_t` | Time used by item casting. | 0, 4. 20 frames at 60 fps per unit (1/3 second). |
+| 0x10 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
+| 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 24, 31, 32, 58, 63, 66, 74, 96, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 6 | `0x40` | Cannot be listed at auction | 1,346 |
+| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,152 |
+| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 1,152 |
+| 10 | `0x400` | Usable item | 1,152 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 1,346 |
+| 13 | `0x2000` | Cannot be delivered normally | 1,346 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 1,344 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 1,344 |
+| 0–5, 8, 11 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | General item | 704 |
+| 22 | Tabula, such as Maze Tabula M01 | 64 |
+| 23 | Rune-type tabula, such as Maze Tabula R01 | 64 |
+| 24 | Used in batches: Maze Voucher 01, Maze Voucher 02, Maze Voucher 03, Maze Voucher 04 | 128 |
+| 25 | Such as Maze Rune 001, Maze Rune 002, Maze Rune 003, Maze Rune 004 | 1,024 |
+| 27 | Storage slip | 64 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 1,280 |
+| 1–15 | — | Never set in the files | 0 |
+
+For a grid shape, read the first 25 placement bytes as signed cells in a 5 × 5 grid.
+Values below −1 mark blocked cells; cell index i maps to occupied-mask bit 24 − i.
+For an allowed-item mask, bit n permits item 28800 + n; byte n/8 holds bit n%8.
+Storage-slip contents come from [event scripts](ZoneEvents.md), rather than this 64-byte area.
+The following bit counts cover the whole placement field, including records that use it as a grid shape.
+
+| Bit | Mask in its byte | Allowed item in the mask interpretation | Records with bit set |
+|---|---|---|---|
+| 0 | `0x01` | 28800 | 1030 |
+| 1 | `0x02` | 28801 | 1046 |
+| 2 | `0x04` | 28802 | 1040 |
+| 3 | `0x08` | 28803 | 920 |
+| 4 | `0x10` | 28804 | 920 |
+| 5 | `0x20` | 28805 | 922 |
+| 6 | `0x40` | 28806 | 922 |
+| 7 | `0x80` | 28807 | 920 |
+| 8 | `0x01` | 28808 | 312 |
+| 9 | `0x02` | 28809 | 326 |
+| 10 | `0x04` | 28810 | 246 |
+| 11 | `0x08` | 28811 | 208 |
+| 12 | `0x10` | 28812 | 128 |
+| 13 | `0x20` | 28813 | 128 |
+| 14 | `0x40` | 28814 | 132 |
+| 15 | `0x80` | 28815 | 132 |
+| 16 | `0x01` | 28816 | 130 |
+| 17 | `0x02` | 28817 | 138 |
+| 18 | `0x04` | 28818 | 134 |
+| 19 | `0x08` | 28819 | 134 |
+| 20 | `0x10` | 28820 | 130 |
+| 21 | `0x20` | 28821 | 130 |
+| 22 | `0x40` | 28822 | 130 |
+| 23 | `0x80` | 28823 | 130 |
+| 24 | `0x01` | 28824 | 130 |
+| 25 | `0x02` | 28825 | 130 |
+| 26 | `0x04` | 28826 | 126 |
+| 27 | `0x08` | 28827 | 126 |
+| 28 | `0x10` | 28828 | 130 |
+| 29 | `0x20` | 28829 | 130 |
+| 30 | `0x40` | 28830 | 130 |
+| 31 | `0x80` | 28831 | 130 |
+| 32 | `0x01` | 28832 | 126 |
+| 33 | `0x02` | 28833 | 134 |
+| 34 | `0x04` | 28834 | 138 |
+| 35 | `0x08` | 28835 | 134 |
+| 36 | `0x10` | 28836 | 132 |
+| 37 | `0x20` | 28837 | 122 |
+| 38 | `0x40` | 28838 | 122 |
+| 39 | `0x80` | 28839 | 122 |
+| 40 | `0x01` | 28840 | 122 |
+| 41 | `0x02` | 28841 | 122 |
+| 42 | `0x04` | 28842 | 126 |
+| 43 | `0x08` | 28843 | 122 |
+| 44 | `0x10` | 28844 | 122 |
+| 45 | `0x20` | 28845 | 122 |
+| 46 | `0x40` | 28846 | 120 |
+| 47 | `0x80` | 28847 | 120 |
+| 48 | `0x01` | 28848 | 108 |
+| 49 | `0x02` | 28849 | 120 |
+| 50 | `0x04` | 28850 | 124 |
+| 51 | `0x08` | 28851 | 116 |
+| 52 | `0x10` | 28852 | 116 |
+| 53 | `0x20` | 28853 | 116 |
+| 54 | `0x40` | 28854 | 116 |
+| 55 | `0x80` | 28855 | 116 |
+| 56 | `0x01` | 28856 | 120 |
+| 57 | `0x02` | 28857 | 124 |
+| 58 | `0x04` | 28858 | 124 |
+| 59 | `0x08` | 28859 | 120 |
+| 60 | `0x10` | 28860 | 120 |
+| 61 | `0x20` | 28861 | 120 |
+| 62 | `0x40` | 28862 | 120 |
+| 63 | `0x80` | 28863 | 120 |
+| 64 | `0x01` | 28864 | 112 |
+| 65 | `0x02` | 28865 | 120 |
+| 66 | `0x04` | 28866 | 124 |
+| 67 | `0x08` | 28867 | 120 |
+| 68 | `0x10` | 28868 | 120 |
+| 69 | `0x20` | 28869 | 120 |
+| 70 | `0x40` | 28870 | 126 |
+| 71 | `0x80` | 28871 | 126 |
+| 72 | `0x01` | 28872 | 126 |
+| 73 | `0x02` | 28873 | 130 |
+| 74 | `0x04` | 28874 | 128 |
+| 75 | `0x08` | 28875 | 130 |
+| 76 | `0x10` | 28876 | 128 |
+| 77 | `0x20` | 28877 | 130 |
+| 78 | `0x40` | 28878 | 130 |
+| 79 | `0x80` | 28879 | 126 |
+| 80 | `0x01` | 28880 | 122 |
+| 81 | `0x02` | 28881 | 128 |
+| 82 | `0x04` | 28882 | 126 |
+| 83 | `0x08` | 28883 | 122 |
+| 84 | `0x10` | 28884 | 122 |
+| 85 | `0x20` | 28885 | 122 |
+| 86 | `0x40` | 28886 | 122 |
+| 87 | `0x80` | 28887 | 122 |
+| 88 | `0x01` | 28888 | 118 |
+| 89 | `0x02` | 28889 | 126 |
+| 90 | `0x04` | 28890 | 126 |
+| 91 | `0x08` | 28891 | 122 |
+| 92 | `0x10` | 28892 | 122 |
+| 93 | `0x20` | 28893 | 136 |
+| 94 | `0x40` | 28894 | 122 |
+| 95 | `0x80` | 28895 | 122 |
+| 96 | `0x01` | 28896 | 114 |
+| 97 | `0x02` | 28897 | 126 |
+| 98 | `0x04` | 28898 | 130 |
+| 99 | `0x08` | 28899 | 132 |
+| 100 | `0x10` | 28900 | 136 |
+| 101 | `0x20` | 28901 | 134 |
+| 102 | `0x40` | 28902 | 138 |
+| 103 | `0x80` | 28903 | 138 |
+| 104 | `0x01` | 28904 | 116 |
+| 105 | `0x02` | 28905 | 136 |
+| 106 | `0x04` | 28906 | 126 |
+| 107 | `0x08` | 28907 | 134 |
+| 108 | `0x10` | 28908 | 130 |
+| 109 | `0x20` | 28909 | 126 |
+| 110 | `0x40` | 28910 | 126 |
+| 111 | `0x80` | 28911 | 122 |
+| 112 | `0x01` | 28912 | 118 |
+| 113 | `0x02` | 28913 | 126 |
+| 114 | `0x04` | 28914 | 122 |
+| 115 | `0x08` | 28915 | 122 |
+| 116 | `0x10` | 28916 | 122 |
+| 117 | `0x20` | 28917 | 122 |
+| 118 | `0x40` | 28918 | 122 |
+| 119 | `0x80` | 28919 | 120 |
+| 120 | `0x01` | 28920 | 116 |
+| 121 | `0x02` | 28921 | 124 |
+| 122 | `0x04` | 28922 | 120 |
+| 123 | `0x08` | 28923 | 120 |
+| 124 | `0x10` | 28924 | 120 |
+| 125 | `0x20` | 28925 | 120 |
+| 126 | `0x40` | 28926 | 120 |
+| 127 | `0x80` | 28927 | 120 |
+| 128 | `0x01` | 28928 | 116 |
+| 129 | `0x02` | 28929 | 120 |
+| 130 | `0x04` | 28930 | 116 |
+| 131 | `0x08` | 28931 | 116 |
+| 132 | `0x10` | 28932 | 116 |
+| 133 | `0x20` | 28933 | 116 |
+| 134 | `0x40` | 28934 | 116 |
+| 135 | `0x80` | 28935 | 116 |
+| 136 | `0x01` | 28936 | 116 |
+| 137 | `0x02` | 28937 | 120 |
+| 138 | `0x04` | 28938 | 120 |
+| 139 | `0x08` | 28939 | 120 |
+| 140 | `0x10` | 28940 | 120 |
+| 141 | `0x20` | 28941 | 120 |
+| 142 | `0x40` | 28942 | 120 |
+| 143 | `0x80` | 28943 | 120 |
+| 144 | `0x01` | 28944 | 112 |
+| 145 | `0x02` | 28945 | 120 |
+| 146 | `0x04` | 28946 | 124 |
+| 147 | `0x08` | 28947 | 116 |
+| 148 | `0x10` | 28948 | 116 |
+| 149 | `0x20` | 28949 | 116 |
+| 150 | `0x40` | 28950 | 116 |
+| 151 | `0x80` | 28951 | 116 |
+| 152 | `0x01` | 28952 | 116 |
+| 153 | `0x02` | 28953 | 124 |
+| 154 | `0x04` | 28954 | 124 |
+| 155 | `0x08` | 28955 | 124 |
+| 156 | `0x10` | 28956 | 124 |
+| 157 | `0x20` | 28957 | 124 |
+| 158 | `0x40` | 28958 | 124 |
+| 159 | `0x80` | 28959 | 124 |
+| 160 | `0x01` | 28960 | 116 |
+| 161 | `0x02` | 28961 | 120 |
+| 162 | `0x04` | 28962 | 120 |
+| 163 | `0x08` | 28963 | 120 |
+| 164 | `0x10` | 28964 | 120 |
+| 165 | `0x20` | 28965 | 120 |
+| 166 | `0x40` | 28966 | 120 |
+| 167 | `0x80` | 28967 | 120 |
+| 168 | `0x01` | 28968 | 120 |
+| 169 | `0x02` | 28969 | 120 |
+| 170 | `0x04` | 28970 | 120 |
+| 171 | `0x08` | 28971 | 116 |
+| 172 | `0x10` | 28972 | 116 |
+| 173 | `0x20` | 28973 | 116 |
+| 174 | `0x40` | 28974 | 116 |
+| 175 | `0x80` | 28975 | 116 |
+| 176 | `0x01` | 28976 | 116 |
+| 177 | `0x02` | 28977 | 120 |
+| 178 | `0x04` | 28978 | 124 |
+| 179 | `0x08` | 28979 | 120 |
+| 180 | `0x10` | 28980 | 120 |
+| 181 | `0x20` | 28981 | 120 |
+| 182 | `0x40` | 28982 | 120 |
+| 183 | `0x80` | 28983 | 120 |
+| 184 | `0x01` | 28984 | 120 |
+| 185 | `0x02` | 28985 | 124 |
+| 186 | `0x04` | 28986 | 120 |
+| 187 | `0x08` | 28987 | 120 |
+| 188 | `0x10` | 28988 | 120 |
+| 189 | `0x20` | 28989 | 120 |
+| 190 | `0x40` | 28990 | 120 |
+| 191 | `0x80` | 28991 | 120 |
+| 192 | `0x01` | 28992 | 116 |
+| 193 | `0x02` | 28993 | 124 |
+| 194 | `0x04` | 28994 | 124 |
+| 195 | `0x08` | 28995 | 120 |
+| 196 | `0x10` | 28996 | 120 |
+| 197 | `0x20` | 28997 | 120 |
+| 198 | `0x40` | 28998 | 120 |
+| 199 | `0x80` | 28999 | 120 |
+| 200–511 | — | Never set | 0 |
+
+### ArmorLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 10240 to 28671; step 1; 9216 distinct values. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 2048, 2080, 2112, 3072, 3080, 3104, 3112, 6144, 14432, 26704, 30784, 30800, 31816, 31824, 31832, 34816, 34848, 35840, 38912, 43072, 47168, 59472, 59504, 60480, 60488, 60496, 60504, 63552, 63568, 63584, 63600, 64576, 64584, 64592, 64600, 64624. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 5. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 51099; step 1; 797 distinct values. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 4, 5, 32. |
+| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 to 127 levels; step 1; 99 distinct values. |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 2, 16, 32, 64, 128, 256, 512, 1024, 6144, 24576, 32768. |
+| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 2, 4, 6, 8, 16, 24, 32, 64, 96, 128, 212, 256, 298, 510. |
+| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 2 to 8388606; step 2; 162 distinct values. |
+| 0x18 | `shieldSize` | `uint16_t` | Shield size. Only shields have one; every other piece of armor stores 0. | 0 = not a shield; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain and Duban |
+| 0x1A | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 15, 20, 24, 25, 30, 40, 50, 100, 180 charges. |
+| 0x1B | `castTime` | `uint8_t` | Time used by item casting. | 0, 4, 8, 9, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64. 20 frames at 60 fps per unit (1/3 second). |
+| 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 5, 10, 15, 30 seconds. |
+| 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
+| 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 20, 30, 36, 40, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 21600, 43200, 57600, 72000, 86400, 129600, 604800 seconds. |
+| 0x24 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
+| 0x26 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 105, 106, 107, 109, 110, 113, 114, 115, 117, 118, 119 levels. |
+| 0x27 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 3 | `0x8` | Allows use in a special My Room | 248 |
+| 4 | `0x10` | Requires account-item delivery permission | 8,484 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 4,134 |
+| 6 | `0x40` | Cannot be listed at auction | 11,548 |
+| 10 | `0x400` | Usable item | 630 |
+| 11 | `0x800` | Can be equipped. Not read by the client. | 18,432 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 11,360 |
+| 13 | `0x2000` | Cannot be delivered normally | 11,536 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 11,494 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 12,166 |
+| 0–2, 7–9 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 5 | Armor | 18,432 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 632 |
+| 2 | `0x4` | Party member | 6 |
+| 5 | `0x20` | Enemy | 10 |
+| 1, 3–4, 6–15 | — | Never set in the files | 0 |
+
+`slots` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Sub | 426 |
+| 4 | `0x10` | Head | 2,024 |
+| 5 | `0x20` | Body | 6,324 |
+| 6 | `0x40` | Hands | 1,846 |
+| 7 | `0x80` | Legs | 1,836 |
+| 8 | `0x100` | Feet | 1,776 |
+| 9 | `0x200` | Neck | 752 |
+| 10 | `0x400` | Waist | 738 |
+| 11 | `0x800` | Left ear | 972 |
+| 12 | `0x1000` | Right ear | 972 |
+| 13 | `0x2000` | Left ring | 1,024 |
+| 14 | `0x4000` | Right ring | 1,024 |
+| 15 | `0x8000` | Back | 714 |
+| 0, 2–3 | — | Never set in the files | 0 |
+
+`races` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Hume male | 17,952 |
+| 2 | `0x4` | Hume female | 13,754 |
+| 3 | `0x8` | Elvaan male | 17,952 |
+| 4 | `0x10` | Elvaan female | 13,754 |
+| 5 | `0x20` | Tarutaru male | 17,952 |
+| 6 | `0x40` | Tarutaru female | 13,754 |
+| 7 | `0x80` | Mithra | 13,754 |
+| 8 | `0x100` | Galka | 17,952 |
+| 0, 9–15 | — | Never set in the files | 0 |
+
+`jobs` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Warrior | 11,088 |
+| 2 | `0x4` | Monk | 10,844 |
+| 3 | `0x8` | White Mage | 10,536 |
+| 4 | `0x10` | Black Mage | 10,120 |
+| 5 | `0x20` | Red Mage | 11,950 |
+| 6 | `0x40` | Thief | 11,066 |
+| 7 | `0x80` | Paladin | 11,758 |
+| 8 | `0x100` | Dark Knight | 11,450 |
+| 9 | `0x200` | Beastmaster | 11,268 |
+| 10 | `0x400` | Bard | 11,446 |
+| 11 | `0x800` | Ranger | 10,836 |
+| 12 | `0x1000` | Samurai | 10,944 |
+| 13 | `0x2000` | Ninja | 10,642 |
+| 14 | `0x4000` | Dragoon | 10,672 |
+| 15 | `0x8000` | Summoner | 10,422 |
+| 16 | `0x10000` | Blue Mage | 11,686 |
+| 17 | `0x20000` | Corsair | 10,746 |
+| 18 | `0x40000` | Puppetmaster | 10,328 |
+| 19 | `0x80000` | Dancer | 10,778 |
+| 20 | `0x100000` | Scholar | 10,004 |
+| 21 | `0x200000` | Geomancer | 5,962 |
+| 22 | `0x400000` | Rune Fencer | 7,202 |
+| 0, 23–31 | — | Never set in the files | 0 |
+
+`descriptionMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Augmentation text with the main description | 18,432 |
+
+### SpeciesLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61440 to 61951; step 1; 512 distinct values. |
+| 0x04 | `speciesNumber` | `uint32_t` | Species number: `itemId` - 61440. | 0 to 511; step 1. |
+| 0x06 | `displayName` | `char[32]` | Fixed internal species label, NUL-terminated and zero-filled. | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 bytes before NUL. 127 distinct NUL-terminated byte strings; zero-filled. |
+| 0x26 | `kind` | `uint16_t` | Species category value copied into item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19. |
+| 0x28 | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
+| 0x2A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190; step 1; 161 distinct values. |
+| 0x2C | `copiedWords` | `uint16_t[2]` | Two words retained in the item-history snapshot. | 0, 1, 2. |
+| 0x30 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1162 distinct values. |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None (blank record) | 304 |
+| 1 | Aquans: Crab, Pugil, Sea Monk … | 40 |
+| 2 | Amorphs: Worm, Slime, Hecteyes … | 46 |
+| 3 | No species uses it yet; all its records are blank | 82 |
+| 4 | No species uses it yet; all its records are blank | 8 |
+| 5 | No species uses it yet; all its records are blank | 40 |
+| 6 | Vermin: Bee, Beetle, Crawler … | 82 |
+| 7 | No species uses it yet; all its records are blank | 8 |
+| 8 | No species uses it yet; all its records are blank | 36 |
+| 9 | No species uses it yet; all its records are blank | 12 |
+| 10 | No species uses it yet; all its records are blank | 42 |
+| 11 | No species uses it yet; all its records are blank | 36 |
+| 12 | Birds: Bird, Cockatrice, Roc … | 44 |
+| 13 | Beasts: Rabbit, Behemoth, Tiger … | 58 |
+| 14 | Plantoids: Funguar, Morbol, Mandragora … | 62 |
+| 15 | Lizards: Lizard, Raptor, Adamantoise … | 38 |
+| 16 | No species uses it yet; all its records are blank | 14 |
+| 17 | No species uses it yet; all its records are blank | 4 |
+| 18 | No species uses it yet; all its records are blank | 56 |
+| 19 | Visitors from another world: Slime, She-Slime, Spriggan … | 12 |
+
+`copiedWords` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Unknown | 1,850 |
+| 1 | Unknown | 106 |
+| 2 | Unknown | 92 |
+
+### InstinctLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 29696 to 30719; step 1; 1024 distinct values. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 6144. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 30. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 to 999; step 1; 231 distinct values. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
+| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 levels. |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0. |
+| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 510. |
+| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0. |
+| 0x18 | `cost` | `uint16_t` | Monstrosity instinct cost. | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 20, 30, 255 points. |
+| 0x1A | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 2, 3, 4, 5, 7, 8, 10, 12, 15, 18, 20, 30, 40, 44, 50, 52, 64, 75, 100, 103, 150 charges. |
+| 0x1B | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 15, 17, 20, 25, 30, 40, 50, 60, 76, 100, 102, 200. 20 frames at 60 fps per unit (1/3 second). |
+| 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 2, 20, 100, 7680, 10240, 25600 seconds. |
+| 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
+| 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 seconds. |
+| 0x24 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x26 | `padding26` | `uint8_t[2]` | Padding | always 0 |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 11 | `0x800` | Can be equipped. Not read by the client. | 2,048 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 2,048 |
+| 0–10, 13–15 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 30 | Monstrosity instinct | 2,048 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`slots` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`races` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Hume male | 2,048 |
+| 2 | `0x4` | Hume female | 2,048 |
+| 3 | `0x8` | Elvaan male | 2,048 |
+| 4 | `0x10` | Elvaan female | 2,048 |
+| 5 | `0x20` | Tarutaru male | 2,048 |
+| 6 | `0x40` | Tarutaru female | 2,048 |
+| 7 | `0x80` | Mithra | 2,048 |
+| 8 | `0x100` | Galka | 2,048 |
+| 0, 9–15 | — | Never set in the files | 0 |
+
+`jobs` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–31 | — | Never set in the files | 0 |
+
+### GeneralLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 0 to 10239; step 1; 5632 distinct values. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0, 32, 64, 1024, 4096, 4128, 4160, 12352, 12368, 12384, 12608, 24640, 24656, 24688, 24896, 28736, 28752, 28768, 28784, 28992, 29760, 29776, 32768, 36864, 36896, 37888, 41024, 45120, 45136, 53312, 57408, 57424, 58448, 61504, 61520, 61536, 61552, 62528, 62544. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 6, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 26, 28, 29. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 100, 200, 65000. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 96. |
+| 0x0E | `element` | `uint16_t` | Element glyph; 65535 means no element. | 0, 1, 2, 3, 4, 5, 6, 7, 65535. |
+| 0x10 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 17, 20, 28, 65 slots. |
+| 0x12 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
+| 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
+| 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 3. |
+| 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 232; step 1; 65 distinct values. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 4 | `0x10` | Requires account-item delivery permission | 1,950 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 410 |
+| 6 | `0x40` | Cannot be listed at auction | 7,068 |
+| 8 | `0x100` | Linkshell, pearlsack or linkpearl. | 12 |
+| 10 | `0x400` | Usable item | 142 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 7,514 |
+| 13 | `0x2000` | Cannot be delivered normally | 7,032 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 6,518 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 6,200 |
+| 0–3, 7, 9, 11 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | General item | 10,038 |
+| 2 | Quest item to trade or hand in: testimonies, orbs, chips, invitations | 202 |
+| 6 | Linkshell item | 8 |
+| 7 | Item used or traded: food, medicine, scrolls, keys, tools | 138 |
+| 10 | Furnishing | 768 |
+| 11 | Gardening seed | 16 |
+| 12 | Flowerpot | 12 |
+| 14 | Mannequin | 16 |
+| 15 | Battlefield codex | 4 |
+| 16 | Chocobo raising and racing papers, such as Chocobo Egg and VCS Reg. Card | 22 |
+| 17 | Chocobo racing ticket | 4 |
+| 18 | Soul plate | 6 |
+| 19 | Soul reflector | 4 |
+| 20 | Assault log | 10 |
+| 21 | Lottery ticket | 2 |
+| 26 | Augmented general item | 2 |
+| 28 | Legion Pass | 2 |
+| 29 | Grimoire, such as Diligence Grimoire | 10 |
+
+`sortKey` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 100 | Chest, coffer and dungeon keys | 138 |
+| 200 | Other usable items | 48 |
+| 65000 | Everything else | 11,078 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 5 | `0x20` | Enemy | 190 |
+| 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 190 |
+| 0–4, 7–15 | — | Never set in the files | 0 |
+
+`element` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Fire | 112 |
+| 1 | Ice | 84 |
+| 2 | Wind | 82 |
+| 3 | Earth | 148 |
+| 4 | Lightning | 74 |
+| 5 | Water | 80 |
+| 6 | Light | 112 |
+| 7 | Dark | 104 |
+| 65535 | No element | 10,468 |
+
+`learnedKind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 11,136 |
+| 3 | Automaton attachment | 128 |
+
+### ObjectiveLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 57344 to 61431; step 1; 4088 distinct values. |
+| 0x04 | `attributes` | `uint32_t` | Stored date tag in decimal YYYYMMDD form; 0 means no date. Copied to history. | 0, 1, 20131211, 20140121, 20140213, 20140318, 20140408, 20140515, 20140617, 20140708. |
+| 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | 0, 1. |
+| 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0, 1, 3, 5, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 500, 750, 1000, 2000, 5000, 10000, 20000, 30000, 100000, 200000, 300000 units. |
+| 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 200, 250, 300, 500, 1000, 2000, 3000, 5000 sparks. |
+| 0x14 | `experience` | `int32_t` | Experience reward. | 0, 10, 100, 150, 200, 250, 300, 500, 550, 600, 650, 700, 750, 800, 850, 900, 1000, 1500, 2500, 5000, 6000, 7000, 10000 experience points. |
+| 0x18 | `capacityPoints` | `int32_t` | Capacity point reward. | 0, 100, 1250 capacity points. |
+
+`attributes` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No date | 7,100 |
+| 1 | Unknown | 2 |
+| 20131211 | 2013-12-11 date tag | 340 |
+| 20140121 | 2014-01-21 date tag | 162 |
+| 20140213 | 2014-02-13 date tag | 138 |
+| 20140318 | 2014-03-18 date tag | 92 |
+| 20140408 | 2014-04-08 date tag | 90 |
+| 20140515 | 2014-05-15 date tag | 162 |
+| 20140617 | 2014-06-17 date tag | 50 |
+| 20140708 | 2014-07-08 date tag | 40 |
+
+`repeatable` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Cannot repeat | 7,348 |
+| 1 | Can repeat | 828 |
+
+### ResourceMenuLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61952 to 62975; step 1; 1024 distinct values. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 20, 21, 24, 25, 26, 27 rows. |
+| 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
+
+### UsableLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 4096 to 8191; step 1; 4096 distinct values. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0, 512, 1536, 1544, 1576, 1608, 1664, 5184, 5632, 5640, 5672, 5704, 13376, 13888, 13896, 13904, 13928, 25168, 26184, 26192, 26200, 29264, 29776, 30272, 30280, 30288, 30296, 30400, 32832, 34304, 34312, 34344, 34432, 38400, 38408, 46656, 58960, 58968, 62528, 62656, 63040, 63048, 63056, 63064, 63168. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 3, 7, 8, 15. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 200, 65000. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 29, 32, 96. |
+| 0x0E | `castTime` | `uint16_t` | Time used by item casting. | 0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 28, 32, 40. 20 frames at 60 fps per unit (1/3 second). |
+| 0x10 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x12 | `padding12` | `uint8_t[1]` | Padding | always 0 |
+| 0x13 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 1, 2. |
+| 0x14 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 840; step 1; 486 distinct values. |
+| 0x16 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0. |
+| 0x17 | `targetMode` | `uint8_t` | Selects the item target query mode. | 0. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 3 | `0x8` | Allows use in a special My Room | 1,972 |
+| 4 | `0x10` | Requires account-item delivery permission | 342 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 450 |
+| 6 | `0x40` | Cannot be listed at auction | 830 |
+| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,056 |
+| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 8,148 |
+| 10 | `0x400` | Usable item | 8,150 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 740 |
+| 13 | `0x2000` | Cannot be delivered normally | 788 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 596 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 1,152 |
+| 0–2, 8, 11 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | General item | 4,218 |
+| 2 | Quest item to trade or hand in: testimonies, orbs, chips, invitations | 2 |
+| 3 | Fish | 156 |
+| 7 | Item used or traded: food, medicine, scrolls, keys, tools | 3,768 |
+| 8 | Synthesis crystal | 32 |
+| 15 | Battlefield codex | 16 |
+
+`sortKey` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Crystals | 32 |
+| 1 | Crystal clusters | 16 |
+| 200 | Other usable items | 8,138 |
+| 65000 | Everything else | 6 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 8,114 |
+| 2 | `0x4` | Party member | 4 |
+| 3 | `0x8` | Alliance member | 4 |
+| 4 | `0x10` | Any player character | 4 |
+| 5 | `0x20` | Enemy | 70 |
+| 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 12 |
+| 1, 7–15 | — | Never set in the files | 0 |
+
+`learnedKind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 7,168 |
+| 1 | Learnable spell/action | 966 |
+| 2 | Command ability | 58 |
+
+`targetRange` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area | 8,192 |
+
+`targetMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No area highlighting | 8,192 |
+
+### WeaponLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 16384 to 21503; step 1; 5120 distinct values. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 2048, 2080, 3104, 3112, 3136, 6144, 14400, 14432, 30784, 30800, 31816, 31832, 34816, 35840, 38912, 47168, 48192, 59456, 59472, 59504, 60488, 60496, 61504, 63552, 63568, 63584, 63600, 64576, 64584, 64592, 64600, 64624. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0, 1, 4. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 9845 to 65099; step 1; 1003 distinct values. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 4, 29, 32, 157. |
+| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 to 255 levels; step 1; 98 distinct values. |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 1, 2, 3, 4, 8. |
+| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 0, 2, 4, 8, 16, 96, 128, 256, 510. |
+| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 161 distinct values. |
+| 0x18 | `damage` | `uint16_t` | Weapon damage. | 0 to 7996 damage units; step 1; 317 distinct values. |
+| 0x1A | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65506 1/60-second units; step 1; 310 distinct values. |
+| 0x1C | `damagePerSecond` | `uint16_t` | Damage per second times 100, as shown in the item window: `damage * 6000 / delay`, rounded to the nearest whole number. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1545 distinct values. |
+| 0x1E | `skill` | `uint16_t` | Weapon skill family. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. |
+| 0x20 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0, 1, 2, 3, 4, 5, 255 indices. |
+| 0x21 | `padding21` | `uint8_t[3]` | Padding | always 0 |
+| 0x24 | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 8, 9, 10, 11, 12, 15, 20, 25, 30, 48, 50, 100 charges. |
+| 0x25 | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 4, 8, 12, 16, 24, 32, 40, 60. 20 frames at 60 fps per unit (1/3 second). |
+| 0x26 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 10, 30 seconds. |
+| 0x28 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 72000, 86400, 259200, 432000, 604800 seconds. |
+| 0x2C | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x2E | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 103, 105, 106, 107, 108, 109, 113, 115, 117, 118, 119 levels. |
+| 0x2F | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 3 | `0x8` | Allows use in a special My Room | 48 |
+| 4 | `0x10` | Requires account-item delivery permission | 1,552 |
+| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 2,440 |
+| 6 | `0x40` | Cannot be listed at auction | 5,884 |
+| 10 | `0x400` | Usable item | 246 |
+| 11 | `0x800` | Can be equipped. Not read by the client. | 9,216 |
+| 12 | `0x1000` | Cannot be sold to NPC shops | 5,870 |
+| 13 | `0x2000` | Cannot be delivered normally | 5,878 |
+| 14 | `0x4000` | Cannot be traded or sold in a bazaar | 5,832 |
+| 15 | `0x8000` | Rare: cannot hold another copy | 6,018 |
+| 0–2, 7–9 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 1,108 |
+| 1 | General item | 1,024 |
+| 4 | Weapon | 8,108 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Yourself | 202 |
+| 2 | `0x4` | Party member | 22 |
+| 3 | `0x8` | Alliance member | 10 |
+| 4 | `0x10` | Any player character | 10 |
+| 5 | `0x20` | Enemy | 34 |
+| 7 | `0x80` | Only a fallen character | 4 |
+| 1, 6, 8–15 | — | Never set in the files | 0 |
+
+`slots` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Main | 8,198 |
+| 1 | `0x2` | Sub | 5,158 |
+| 2 | `0x4` | Ranged | 1,064 |
+| 3 | `0x8` | Ammo | 810 |
+| 4–15 | — | Never set in the files | 0 |
+
+`races` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Hume male | 8,094 |
+| 2 | `0x4` | Hume female | 8,094 |
+| 3 | `0x8` | Elvaan male | 8,094 |
+| 4 | `0x10` | Elvaan female | 8,094 |
+| 5 | `0x20` | Tarutaru male | 8,094 |
+| 6 | `0x40` | Tarutaru female | 8,094 |
+| 7 | `0x80` | Mithra | 8,094 |
+| 8 | `0x100` | Galka | 8,094 |
+| 0, 9–15 | — | Never set in the files | 0 |
+
+`jobs` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 1 | `0x2` | Warrior | 3,478 |
+| 2 | `0x4` | Monk | 1,486 |
+| 3 | `0x8` | White Mage | 1,638 |
+| 4 | `0x10` | Black Mage | 1,684 |
+| 5 | `0x20` | Red Mage | 2,132 |
+| 6 | `0x40` | Thief | 2,134 |
+| 7 | `0x80` | Paladin | 2,480 |
+| 8 | `0x100` | Dark Knight | 3,036 |
+| 9 | `0x200` | Beastmaster | 2,050 |
+| 10 | `0x400` | Bard | 1,944 |
+| 11 | `0x800` | Ranger | 2,386 |
+| 12 | `0x1000` | Samurai | 1,836 |
+| 13 | `0x2000` | Ninja | 2,168 |
+| 14 | `0x4000` | Dragoon | 1,768 |
+| 15 | `0x8000` | Summoner | 1,598 |
+| 16 | `0x10000` | Blue Mage | 1,324 |
+| 17 | `0x20000` | Corsair | 1,452 |
+| 18 | `0x40000` | Puppetmaster | 1,334 |
+| 19 | `0x80000` | Dancer | 1,398 |
+| 20 | `0x100000` | Scholar | 1,566 |
+| 21 | `0x200000` | Geomancer | 1,630 |
+| 22 | `0x400000` | Rune Fencer | 1,692 |
+| 0, 23–31 | — | Never set in the files | 0 |
+
+`skill` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No weapon-family label | 614 |
+| 1 | Hand-to-Hand | 1,668 |
+| 2 | Dagger | 702 |
+| 3 | Sword | 1,806 |
+| 4 | Great Sword | 388 |
+| 5 | Axe | 386 |
+| 6 | Great Axe | 368 |
+| 7 | Scythe | 370 |
+| 8 | Polearm | 466 |
+| 9 | Katana | 388 |
+| 10 | Great Katana | 356 |
+| 11 | Club | 600 |
+| 12 | Staff | 698 |
+| 25 | Archery | 410 |
+| 26 | Marksmanship | 566 |
+| 27 | Throwing | 152 |
+| 41 | String Instr. | 60 |
+| 42 | Wind Instr. | 116 |
+| 45 | Handbell | 10 |
+| 48 | Fishing Tackle | 112 |
+| 255 | No weapon-family label; hides equipment requirements | 4 |
+
+`descriptionMode` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Augmentation text with the main description | 10,240 |
+
+### PuppetLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 8192 to 8703; step 1; 512 distinct values. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
+| 0x0E | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0, 1, 2, 3. |
+| 0x10 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | 0, 1, 2, 3, 16, 32, 48, 256, 512, 768, 4096, 8192, 12288, 65536, 131072, 196608, 1048576, 2097152, 2236962, 3145728, 16777216, 33554432, 33698307, 35783427, 50331648, 53486128, 268435456, 536870912, 540025392, 590562084, 590623779, 805306368, 808460848, 858993459, 1127428674. |
+| 0x14 | `level` | `uint16_t` | Required equipment level. | 0 levels. |
+| 0x16 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | None | 1,024 |
+
+`sortKey` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Head | 64 |
+| 1 | Frame | 448 |
+| 2 | Fire attachment | 66 |
+| 3 | Ice attachment | 64 |
+| 4 | Wind attachment | 64 |
+| 5 | Earth attachment | 64 |
+| 6 | Lightning attachment | 64 |
+| 7 | Water attachment | 64 |
+| 8 | Light attachment | 64 |
+| 9 | Dark attachment | 62 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`slots` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Main | 144 |
+| 1 | `0x2` | Sub | 140 |
+| 2–15 | — | Never set in the files | 0 |
+
+Element order: Fire, Ice, Wind, Earth, Lightning, Water, Light, Dark. Each nibble is an integer load.
+
+| Element | Load values |
+|---|---|
+| Fire | 0, 1, 2, 3, 4 load units. |
+| Ice | 0, 1, 2, 3, 4 load units. |
+| Wind | 0, 1, 2, 3, 4 load units. |
+| Earth | 0, 1, 2, 3, 4 load units. |
+| Lightning | 0, 1, 2, 3, 4 load units. |
+| Water | 0, 1, 2, 3 load units. |
+| Light | 0, 1, 2, 3 load units. |
+| Dark | 0, 1, 2, 3, 4 load units. |
+
+These records describe automaton heads, frames and attachments. elementLoads is not a job mask.
+### CurrencyLegacy
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 65535. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0. |
+| 0x06 | `stack` | `uint16_t` | Stored currency stack word. | 57599. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
+| 0x0E | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+
+`flags` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+`stack` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 57599 | Unknown | 2 |
+
+`kind` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 9 | Currency | 2 |
+
+`sortKey` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Unknown | 2 |
+
+`targets` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0–15 | — | Never set in the files | 0 |
+
+### PackedRowHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `fieldCount` | `uint16_t` | Number of 8-byte directory entries following this 4-byte header. | 1, 2, 3, 5, 6, 7, 9, 10 fields. |
+| 0x02 | `padding` | `uint16_t` | Padding | always 0 |
+
+### PackedField
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `offset` | `uint32_t` | Byte offset from the start of PackedRowHeader to a payload. | 12 to 596 bytes; step 4; 137 distinct values. |
+| 0x04 | `type` | `uint32_t` | Payload representation. | 0, 1. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Text | 494,974 |
+| 1 | Integer | 259,272 |
+
+### TextPayloadHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `kind` | `uint16_t` | Text representation accepted by the text accessor. | 1. |
+| 0x02 | `padding` | `uint8_t[26]` | Padding | always 0 |
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| header + 0x1C | `text` | `char[]` | NUL-terminated game text; Shift-JIS with game control bytes. | 0 to 346 bytes before NUL; step 1; 334 distinct values. 254,140 distinct byte strings; zero-filled unused space. |
+
+### IntegerPayload
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `value` | `uint32_t` | Integer selected by the directory entry. | 0, 1, 2, 3, 4, 5, 6, 7. |
+
+Ordinary Japanese rows use field 0 for the name and field 1 for the description.
+English rows use fields 0–4: display name, grammar kind, singular name, plural name and description.
+German rows use eight name/grammar fields, then the description. Field 1 selects a combined noun.
+German fields 2–4 hold first gender, first category and first text; fields 5–7 hold the second group.
+French rows use fields 0–5: display name, noun gender, elision flag, singular name, plural name and description.
+Objective records append a second description field. Species records instead contain one text field.
+
+### IconHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `format` | `uint8_t` | Texture mode byte: bit 7 enables the trailing compression-tag path; bits 4–6 select the texture mode. | 145. |
+| 0x01 | `name` | `char[16]` | 16-byte texture-cache key, padded with spaces; not a NUL-terminated filename. | 13,617 distinct 16-byte keys; space-padded ASCII. |
+| 0x11 | `headerSize` | `uint32_t` | Size of the bitmap-style header after the key. | 40. |
+| 0x15 | `width` | `uint32_t` | Image width. | 32 pixels. |
+| 0x19 | `height` | `uint32_t` | Image height. | 32 pixels. |
+| 0x1D | `planes` | `uint16_t` | Bitmap plane count. | 1. |
+| 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | 8 bits. |
+| 0x21 | `compression` | `uint32_t` | Bitmap compression word. | 0. |
+| 0x25 | `imageSize` | `uint32_t` | Stored bitmap image-size word. | 0. |
+| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal density word. | 0. |
+| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical density word. | 0. |
+| 0x31 | `colorsUsed` | `uint32_t` | Bitmap color-count word. | 0. |
+| 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | 32 bits. |
+
+`format` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Stored, not used by the client | 118,788 |
+| 4 | `0x10` | Texture selection mode 1 | 118,788 |
+| 7 | `0x80` | Check the trailing compression tag | 118,788 |
+| 1–3, 5–6 | — | Never set in the files | 0 |
+
+Palette entries follow the 57-byte icon header for 8-bit images: 256 entries of four bytes each.
+Pixel bytes follow the palette, or immediately follow the header for 32-bit images.
+Image length equals 57 + palette bytes + width × height × bitsPerPixel / 8 in every image.
+The last bitmap word is output color depth, rather than a count of important colors.
+Palette and direct-color bytes range from 0 to 255 in the files. Each palette entry occupies four bytes.
+
+### IconLength and RecordEnd
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x280 | `bytes` | `uint32_t` | Length of the following icon image; only icon-bearing layouts have this field. | 2105 bytes. |
+| stride − 1 | `marker` | `uint8_t` | Record-ready marker. | 255. |
+
+### InstinctEntry
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `instinctId` | `uint16_t` | Instinct item number; 0 in inactive slots. | 0 to 30559; step 1; 865 distinct values. |
+| 0x02 | `level` | `uint16_t` | Species level required to unlock this instinct; 255 in inactive slots. | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 20, 30, 255. |
+
+### MenuEntry
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `selectionKey` | `uint16_t` | Resource record number returned by selection. | 0 to 62132; step 1; 1637 distinct values. |
+| 0x02 | `rowWord` | `uint16_t` | Unknown | 0. |
+| 0x04 | `conditions` | `uint32_t[4]` | Four conditions; all must pass. High byte is operation; low 24 bits hold operands. | 0 to 117440523; step 1; 517 distinct values. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No condition | 453,506 |
+| 1 | Quest flag | 2,872 |
+| 2 | All jobs named by the mask are unlocked | 0 |
+| 3 | Named job meets the required level | 0 |
+| 4 | Zone visited | 1,340 |
+| 5 | Named skill meets the required level | 0 |
+| 6 | Indexed objective status | 572 |
+| 7 | Unity faction | 462 |
+| 8 | Nonzero threshold is at least one job's level | 0 |
+
+Condition 1 stores quest flag + 0x2000 in the low word.
+Condition 2 uses the low 24 bits as a job mask; bit 0 names Warrior, through bit 21 for Rune Fencer.
+Condition 3 stores level in byte 0 and job in byte 1. Condition 4 stores zone in the low word.
+Condition 5 stores threshold in the low word and skill index in byte 2.
+Condition 6 stores expected state in byte 0 and index in byte 1.
+Condition 7 stores a nonzero Unity faction in byte 0.
+Condition 8 stores a nonzero level threshold in byte 0; it passes if any job level is at most that threshold.
+The client accepts all nine condition kinds above; four have no occurrences in the files.
+
+### MapEntry
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `id` | `uint16_t` | Marker identifier within its kind. | 0 to 639; step 1; 640 distinct values. |
+| 0x02 | `kind` | `uint16_t` | Selects marker images and availability rules. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11. |
+| 0x04 | `zone` | `uint16_t` | Zone containing this marker. | 0 to 291; step 1; 162 distinct values. |
+| 0x06 | `cell` | `uint8_t` | Map cell within the zone. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 18. |
+| 0x07 | `availabilityIndex` | `uint8_t` | Index used by marker availability rules. | 0 to 121; step 1; 122 distinct values. |
+| 0x08 | `worldX` | `int32_t` | World X coordinate in 1/1000 world units. | -984000 to 1060000; step 1; 442 distinct values. |
+| 0x0C | `worldZ` | `int32_t` | World Z coordinate in 1/1000 world units. | -866000 to 827000; step 1; 411 distinct values. |
+| 0x10 | `tail` | `uint32_t` | Stored tail word. | 0 to 4294967266; step 1; 267 distinct values. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Home Point | 185 |
+| 1 | Telepoint | 9 |
+| 2 | Survival Guide | 98 |
+| 3 | Waypoint | 51 |
+| 4 | Beginner | 20 |
+| 5 | Zone change | 156 |
+| 6 | Atmos | 18 |
+| 7 | Up | 29 |
+| 8 | Down | 24 |
+| 9 | Atmos (S) | 18 |
+| 10 | Eschan Portal | 23 |
+| 11 | Ethereal Ingress | 9 |
+
+availabilityIndex selects the visited/unlocked bit for kinds 0, 1, 2, 3, 9 and 10. Other kinds display as available.
+
+### SpeciesAbility
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `abilityId` | `uint16_t` | 0 means no ability; nonzero values become command ID abilityId + 0x600. | 0 to 3717; step 1; 1234 distinct values. |
+| 0x02 | `learnLevel` | `uint8_t` | Level at which the species learns the ability, going by its values. The client stores it with the ability list and does not test it. | 0, 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 231, 255. |
+| 0x03 | `modeMask` | `uint8_t` | Bit n allows use while actor model type is n. | 0, 1, 2, 32, 255. |
+
+`learnLevel` values:
+
+| Value | Meaning | Entries |
+|---|---|---|
+| 0 | Empty slot | 24,396 |
+| 1 | Level 1 | 984 |
+| 10 | Level 10 | 812 |
+| 20 | Level 20 | 760 |
+| 30 | Level 30 | 712 |
+| 40 | Level 40 | 600 |
+| 50 | Level 50 | 472 |
+| 60 | Level 60 | 288 |
+| 70 | Level 70 | 116 |
+| 80 | Level 80 | 88 |
+| 90 | Level 90 | 40 |
+| 95 | Level 95 | 8 |
+| 99 | Level 99 | 8 |
+| 231 | Unknown; used by the Sandworm family only | 24 |
+| 255 | Not learned at a level | 3,460 |
+
+Read each abilities word as SpeciesAbility. Values count ability entries, rather than species records.
+
+`modeMask` bits; counts include every entry in this struct.
+
+| Bit | Mask | Meaning | Entries with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Actor model type 0 | 8,324 |
+| 1 | `0x2` | Actor model type 1 | 8,332 |
+| 2 | `0x4` | Actor model type 2 | 8,308 |
+| 3 | `0x8` | Actor model type 3 | 8,308 |
+| 4 | `0x10` | Actor model type 4 | 8,308 |
+| 5 | `0x20` | Actor model type 5 | 8,328 |
+| 6 | `0x40` | Actor model type 6 | 8,308 |
+| 7 | `0x80` | Actor model type 7 | 8,308 |
+
+### Target display fields
+
+The target display marks the area around the selected actor. It does not set the distance allowed for using an item.
+For `targetRange`, the client accepts indices 0–15 for these base radii, in world units:
+0, 1, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 25, 30, 255.
+The displayed radius is limited to 40 world units. Item requests use no radius adjustment.
+The files use indices 0, 3, 4, 8 and 12, giving radii 0, 4, 5, 10 and 20 world units.
+
+For `targetMode`, 0 disables area highlighting; 1 and 3 highlight eligible actors inside the radius.
+The client also accepts 2: it chooses the selected-target path, then becomes 0 before display-mode conversion.
+Only 0 and 1 occur in current item records; legacy records contain only 0.
+
+For `descriptionMode`, 1 puts augmentation text on a separate detail page; 0 keeps it with the main description.
+Augmentation means extra properties added to an individual copy of an item.
+
+### Files by language and item range
+
+| File ID | Language | Layout | Record bytes | Stored IDs, inclusive | Records |
+|---|---|---|---|---|---|
+| 4 | Japanese | General | 5120 | 0 to 4095 | 4,096 |
+| 5 | Japanese | Usable | 5120 | 4096 to 8191 | 4,096 |
+| 6 | Japanese | Weapon | 5120 | 16384 to 23039 | 6,656 |
+| 7 | Japanese | Armor | 5120 | 10240 to 16383 | 6,144 |
+| 8 | Japanese | Puppet | 5120 | 8192 to 8703 | 512 |
+| 9 | Japanese | Currency | 5120 | 65535; fifteen empty slots | 16 |
+| 73 | English | General | 5120 | 0 to 4095 | 4,096 |
+| 74 | English | Usable | 5120 | 4096 to 8191 | 4,096 |
+| 75 | English | Weapon | 5120 | 16384 to 23039 | 6,656 |
+| 76 | English | Armor | 5120 | 10240 to 16383 | 6,144 |
+| 77 | English | Puppet | 5120 | 8192 to 8703 | 512 |
+| 91 | English | Currency | 5120 | 65535; fifteen empty slots | 16 |
+| 95 | Shared | InstinctList | 5120 | 61432 to 61439 | 8 |
+| 55504 | Shared | MapGroup | 5120 | 62976 to 62995 | 20 |
+| 55547 | Japanese | Grid | 5120 | 28672 to 29695 | 1,024 |
+| 55548 | Japanese | Armor | 5120 | 23040 to 28671 | 5,632 |
+| 55549 | Japanese | Species | 5120 | 61440 to 61951 | 512 |
+| 55550 | Japanese | Instinct | 5120 | 29696 to 30719 | 1,024 |
+| 55551 | Japanese | General | 5120 | 8704 to 10239 | 1,536 |
+| 55552 | Japanese | Objective | 5120 | 57344 to 61431 | 4,088 |
+| 55553 | Japanese | ResourceMenu | 5120 | 61952 to 62975 | 1,024 |
+| 55555 | Japanese | General | 5120 | 30720 to 31743 | 1,024 |
+| 55557 | Japanese | GuideEntry | 5120 | 63024 to 63263 | 240 |
+| 55558 | Japanese | GuideList | 5120 | 63008 to 63023 | 16 |
+| 55667 | English | Grid | 5120 | 28672 to 29695 | 1,024 |
+| 55668 | English | Armor | 5120 | 23040 to 28671 | 5,632 |
+| 55669 | English | Species | 5120 | 61440 to 61951 | 512 |
+| 55670 | English | Instinct | 5120 | 29696 to 30719 | 1,024 |
+| 55671 | English | General | 5120 | 8704 to 10239 | 1,536 |
+| 55672 | English | Objective | 5120 | 57344 to 61431 | 4,088 |
+| 55673 | English | ResourceMenu | 5120 | 61952 to 62975 | 1,024 |
+| 55675 | English, German, French | General | 5120 | 30720 to 31743 | 1,024 |
+| 55677 | English | GuideEntry | 5120 | 63024 to 63263 | 240 |
+| 55678 | English | GuideList | 5120 | 63008 to 63023 | 16 |
+| 55787 | German | GridLegacy | 3072 | 28672 to 29695 | 1,024 |
+| 55788 | German | ArmorLegacy | 3072 | 25600 to 28671 | 3,072 |
+| 55789 | German | SpeciesLegacy | 3072 | 61440 to 61951 | 512 |
+| 55790 | German | InstinctLegacy | 3072 | 29696 to 30719 | 1,024 |
+| 55791 | German | GeneralLegacy | 3072 | 8704 to 10239 | 1,536 |
+| 55792 | German | ObjectiveLegacy | 3072 | 57344 to 61431 | 4,088 |
+| 55793 | German | ResourceMenuLegacy | 3072 | 61952 to 62975 | 1,024 |
+| 55797 | German; English guide bytes | GuideEntry | 5120 | 63024 to 63263 | 240 |
+| 55798 | German; English guide bytes | GuideList | 5120 | 63008 to 63023 | 16 |
+| 55815 | German | GeneralLegacy | 3072 | 0 to 4095 | 4,096 |
+| 55816 | German | UsableLegacy | 3072 | 4096 to 8191 | 4,096 |
+| 55817 | German | WeaponLegacy | 3072 | 16384 to 21503 | 5,120 |
+| 55818 | German | ArmorLegacy | 3072 | 10240 to 16383 | 6,144 |
+| 55819 | German | PuppetLegacy | 3072 | 8192 to 8703 | 512 |
+| 55820 | German | CurrencyLegacy | 3072 | 65535; fifteen empty slots | 16 |
+| 56207 | French | GridLegacy | 3072 | 28672 to 29695 | 1,024 |
+| 56208 | French | ArmorLegacy | 3072 | 25600 to 28671 | 3,072 |
+| 56209 | French | SpeciesLegacy | 3072 | 61440 to 61951 | 512 |
+| 56210 | French | InstinctLegacy | 3072 | 29696 to 30719 | 1,024 |
+| 56211 | French | GeneralLegacy | 3072 | 8704 to 10239 | 1,536 |
+| 56212 | French | ObjectiveLegacy | 3072 | 57344 to 61431 | 4,088 |
+| 56213 | French | ResourceMenuLegacy | 3072 | 61952 to 62975 | 1,024 |
+| 56217 | French; English guide bytes | GuideEntry | 5120 | 63024 to 63263 | 240 |
+| 56218 | French; English guide bytes | GuideList | 5120 | 63008 to 63023 | 16 |
+| 56235 | French | GeneralLegacy | 3072 | 0 to 4095 | 4,096 |
+| 56236 | French | UsableLegacy | 3072 | 4096 to 8191 | 4,096 |
+| 56237 | French | WeaponLegacy | 3072 | 16384 to 21503 | 5,120 |
+| 56238 | French | ArmorLegacy | 3072 | 10240 to 16383 | 6,144 |
+| 56239 | French | PuppetLegacy | 3072 | 8192 to 8703 | 512 |
+| 56240 | French | CurrencyLegacy | 3072 | 65535; fifteen empty slots | 16 |
+File IDs 11 and 86 contain 0x400-byte icon records; they are not item records.
+
+## Reading it
+
+1. Select the file and stride from the language table.
+2. Decode the whole file with an 8-bit rotate-left by three.
+3. Read fixed records. Use each record number to select its category header.
+4. Read the packed text directory and, for icon layouts, the image length at 0x280.
+5. Keep zero-fill, empty currency slots and the final 0xFF marker when writing a file.
+
+```python
+import struct
+from pathlib import Path
+
+def read_items(path, stride=0x1400):
+    data = Path(path).read_bytes()
+    assert stride in (0x1400, 0xC00) and len(data) % stride == 0
+    rotate = bytes(((b << 3) | (b >> 5)) & 255 for b in range(256))
+    data = data.translate(rotate)
+    for offset in range(0, len(data), stride):
+        row = data[offset:offset + stride]
+        if not any(row):
+            continue  # Unused currency slot.
+        item_id = struct.unpack_from('<I', row)[0]
+        yield item_id, row  # Use the category layout for this item_id.
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('file')
+    parser.add_argument('--stride', type=lambda s: int(s, 0), default=0x1400)
+    args = parser.parse_args()
+    for item_id, row in read_items(args.file, args.stride):
+        print(item_id, len(row))
 ```
 
-Run it on `ROM/118/106.DAT`: the first record decodes to item id `0`, stack count `1`, kind `1`, `recordKind = 61506` (`0xF042`) and `recordDetail = 0`; the armor file `ROM/118/109.DAT` starts with item id `10240` (`0x2800`). The 15 records after the first record of `ROM/174/48.DAT` decode to all-zero bytes.
+## Not known yet
 
-## Readers
+- The `stack` word of the currency record (57,599).
+- Meaning of the objective date tag beyond its YYYYMMDD representation.
+- What the client does with the map tail words, and the effect of the special itemMode values.
 
-<!-- xidats:generated:begin readers -->
-- `0x1015D0A0`
-- `0x1015D240`
-- `0x1015CA80`
-- `0x1015EEB0`
-- `0x1015B570`
-- `0x1015CDE0`
-- `0x1025CC90`
-- `0x1025CC20`
-- `0x1015D4C0`
-- `0x1015D760`
-- `0x1015D8D0`
-- `0x1015DA40`
-- `0x1015DBA0`
-- `0x1015DD50`
-- `0x1015DF20`
-- `0x1015E090`
-- `0x1015E470`
-- `0x1015EB20`
-<!-- xidats:generated:end readers -->
+## Client functions
 
-- `0x1015D0A0` looks up an item id in the item-cache category table and queues the `0x1400`-byte record read at the computed file offset.
-- `0x1015D240` completes that read, calls `0x1015CA80` and updates history on a full `0x1400`-byte record, and resets the record on a short read.
-- `0x1015CA80` decodes the payload, finds the category row, calls its callback, and fills the text line lengths.
-- `0x1015EEB0` rotates each of the `0x1400` payload bytes left by three bits in place.
-- `0x1015B570` searches the 20-byte category rows for the item-id range that contains the requested id.
-- `0x1015CDE0` initializes the item-cache list and publishes the 18-row category table, filling each row's localized resource id.
-- `0x1025CC90` resolves a localized resource id from the language table selected by `0x1025CC20`.
-- `0x1025CC20` selects the Japanese, English, German or French resource-id table.
-- `0x1015D4C0` seeds the record's name descriptor and text sources from a packed-text block.
-- `0x1015D760` binds the element-item view and initializes its text.
-- `0x1015D8D0` binds the preferred-history view and initializes its text.
-- `0x1015DA40` binds the element-load view and initializes its text.
-- `0x1015DBA0` binds the armor view and initializes its text.
-- `0x1015DD50` binds the weapon view and initializes its text.
-- `0x1015DF20` binds the grid-placement view and initializes its text.
-- `0x1015E090` binds the charged-equipment view and initializes its text.
-- `0x1015E470` binds the single-text view and initializes its text.
-- `0x1015EB20` binds the normal-item view and initializes its packed item text.
+| Address | What it does with this data |
+|---|---|
+| `0x1008E960` | Formats an actor's full and short Monstrosity names from species text. |
+| `0x10099820` | Formats Monstrosity names for party and alliance members. |
+| `0x100998A0` | Copies species ability IDs, extra bytes and mode masks into player state. |
+| `0x100A0E90` | Adds the weapon motion offset when resolving an actor's motion. |
+| `0x10118290` | Compares the main job level with placement byte 0. |
+| `0x101182C0` | Tests the equipment category bit in placement byte 1. |
+| `0x1012F690` | Applies delivery restrictions from item and augment flags. |
+| `0x101319C0` | Copies itemMode into pending equipment records. |
+| `0x10131A30` | Applies equipment level and race restrictions when coloring inventory rows. |
+| `0x10132220` | Compares equipment slots, required level and race masks between candidate items. |
+| `0x10132B90` | Chooses an equipment-menu slot from the slots mask. |
+| `0x10133540` | Tests level, race, job, slot and Superior requirements before equipping. |
+| `0x10133630` | Tests a mannequin's race against the item's races mask. |
+| `0x10133670` | Tests whether the slots mask permits a selected equipment slot. |
+| `0x10133CC0` | Uses item kind, skill and slots to request an equipment change. |
+| `0x10134450` | Uses stack limits while drawing equipped items. |
+| `0x10136610` | Colors equipment-set candidates using level and race requirements. |
+
+| `0x1013B0C0` | Uses stack limits when drawing offered trade items. |
+| `0x1013C5B0` | Supplies the item kind and its weapon damage and delay, or armor defense, for showing type-3 augments. |
+| `0x1013C660` | Supplies the item kind and its weapon damage and delay, or armor defense, for showing type-2 augments. |
+| `0x1013D0E0` | Formats charges and reuse timers in the item detail window. |
+| `0x1013D780` | Uses descriptionMode to choose inline or separate augmentation text. |
+| `0x1013D9F0` | Chooses detail rows using item kind, skill, slots and property flags. |
+| `0x1013E140` | Uses item properties and kind when drawing item-status symbols. |
+| `0x1013E3B0` | Draws item details using equipment restrictions, kind and stack limit. |
+| `0x1013EC50` | Starts detail actions when a ready record has an item-kind field. |
+| `0x1013EC80` | Formats kind-specific details, equipment requirements, element and storage capacity. |
+| `0x10140300` | Uses stack limits while drawing item-list labels. |
+| `0x10140950` | Tests item flags before requesting a treasure lot or pass. |
+| `0x10143380` | Retrieves the active Monstrosity record's display text. |
+| `0x101433C0` | Reads the selected instinct's point cost. |
+| `0x10143C60` | Retrieves the species level-table index. |
+| `0x10144370` | Builds the instinct menu from the stored entry count and list. |
+| `0x1014DD50` | Tests the no-delivery bit for incoming-delivery row colors. |
+| `0x10152520` | Tests trade restrictions when coloring offered inventory items. |
+| `0x10152A90` | Uses stack limits when drawing quantities in the trade window. |
+| `0x1015B6B0` | Copies available record fields into the item-history cache. |
+| `0x1015BD40` | Recreates an item view from cached history fields. |
+| `0x1015D760` | Binds the General header, packed text and icon. |
+| `0x1015D8D0` | Binds the Usable header, packed text and icon. |
+| `0x1015DA40` | Binds Puppet fields, including packed elemental loads, text and icon. |
+| `0x1015DBA0` | Binds Armor fields, equipment requirements, text and icon. |
+| `0x1015DD50` | Binds Weapon fields, motion, charges, timers, text and icon. |
+| `0x1015DF20` | Binds Grid fields and the 64 placement bytes, text and icon. |
+| `0x1015E090` | Binds Instinct fields, cost, text and icon. |
+| `0x1015E220` | Binds Objective progress and rewards, then initializes two text spans. |
+| `0x1015E380` | Binds InstinctList item number, entry count and entries. |
+| `0x1015E470` | Binds Species label, level index, ability entries, packed text and icon. |
+| `0x1015E5E0` | Binds ResourceMenu entry count, entry table and packed text. |
+| `0x1015E740` | Binds MapGroup item number, 32 map entries and end marker. |
+| `0x1015E880` | Binds GuideEntry code, page count and packed text. |
+| `0x1015E9D0` | Binds GuideList category, character IDs, count and packed text. |
+| `0x1015EB20` | Binds Currency item fields, packed text and icon. |
+| `0x101CD020` | Passes the item's kind to type-2 augment flag decoding. |
+| `0x101CD0E0` | Passes the item's kind to type-3 augment flag decoding. |
+| `0x101CEA70` | Uses item kind and storage capacity while creating room furnishings. |
+| `0x101DAD50` | Tests auction restrictions when coloring auction-sale candidates. |
+| `0x101DAF10` | Uses stack and charge limits when choosing auction-sale quantities. |
+| `0x101DC8E0` | Uses equipment restrictions and kind when coloring transfer candidates. |
+| `0x101DD470` | Uses item kind to choose sorting-row colors. |
+| `0x101DD590` | Uses stack limits when selecting quantities for sorting. |
+| `0x101DD930` | Uses stack limits when rebuilding sorting rows. |
+| `0x101DF7E0` | Tests equipment level when coloring bazaar purchases. |
+| `0x101DFE50` | Tests item properties when coloring bazaar-sale candidates. |
+| `0x101DFF20` | Uses stack limits when rebuilding bazaar-sale rows. |
+| `0x101E29A0` | Uses stack limits while drawing synthesis ingredient quantities. |
+| `0x101E4110` | Highlights synthesis crystals identified by kind 8. |
+| `0x101E4130` | Tests kind 8 before starting crystal synthesis selection. |
+| `0x101EDED0` | Tests equipment level and learned-resource fields when coloring shop rows. |
+| `0x101EE270` | Uses stack limits when choosing a guild-purchase quantity. |
+| `0x101EE760` | Tests item properties when validating guild-shop rows. |
+| `0x101F1930` | Uses cast time, charges and the My Room flag during item use. |
+| `0x101F1DB0` | Colors inventory entries according to item kind. |
+| `0x101F1EE0` | Tests usable-item flags and charges when coloring the item-use list. |
+| `0x101F20E0` | Dispatches inventory actions using kind and property flags. |
+| `0x101F2200` | Uses stack limits during inventory sorting. |
+| `0x101F2500` | Uses stack limits while building an inventory row. |
+| `0x101F2900` | Uses stack limits while rebuilding inventory lists. |
+| `0x101F44B0` | Tests kind, usable-item flags and equipment charges before enabling Use. |
+| `0x101F4590` | Updates item actions when the selected item's kind changes. |
+| `0x101F4790` | Uses item flags when confirming an item drop. |
+| `0x101F4970` | Passes the targets mask to the item-use target selector. |
+| `0x101F4A70` | Uses kind and property flags when executing Use or Drop. |
+| `0x101F4C70` | Passes targetRange, targetMode and actionType to target-display resolution. |
+| `0x101F5940` | Uses item kind when coloring furnishing candidates. |
+| `0x101F6280` | Draws item labels using equipment, learned-resource and species fields. |
+| `0x101FAB30` | Copies MapGroup records into the map menu's navigation groups. |
+| `0x101FF090` | Builds the dungeon placement grid and blocked-cell mask. |
+| `0x101FF6F0` | Loads placement bytes and applies pending grid placements. |
+| `0x101FF7C0` | Draws and animates the placement grid. |
+| `0x101FFBE0` | Tests placement bit itemId minus 28800 to accept a rune. |
+| `0x10208840` | Accepts gardening seeds identified by kind 11. |
+| `0x10208BF0` | Accepts placed flowerpots identified by kind 12. |
+| `0x10209DE0` | Uses the item category to build the automaton head list. |
+| `0x10209ED0` | Uses the item category to build the automaton frame list. |
+| `0x10209FC0` | Uses item category and packed elemental loads to list automaton attachments. |
+| `0x1020A4A0` | Draws automaton help text and elemental load symbols. |
+| `0x1020A710` | Uses the cached item category when selecting automaton equipment. |
+| `0x10210E50` | Tests equipment and learned-resource requirements when coloring shop rows. |
+| `0x10211390` | Uses stack limits to choose shop-purchase quantities. |
+| `0x10211650` | Tests item properties to permit an NPC-shop sale. |
+| `0x1021DCC0` | Uses the cached item category to sort an inventory entry. |
+| `0x1021E9E0` | Copies kind, properties, slots and charge count into a sorted inventory record. |
+| `0x10231CF0` | Searches the counted ResourceMenu entries for a selection key. |
+| `0x10232040` | Compares current objective progress with requiredCount. |
+| `0x102320E0` | Tests whether a nonrepeatable objective is already complete. |
+| `0x10232790` | Filters the counted ResourceMenu entries before display. |
+| `0x10232850` | Uses requiredCount and completion state to color objective rows. |
+| `0x10232A70` | Draws an objective progress bar against requiredCount. |
+| `0x10232BB0` | Draws the stored ResourceMenu entry count in brackets. |
+| `0x102337A0` | Draws objective progress, repeatability and all four reward types. |
+| `0x102352B0` | Opens the guide menu using the zone's character count. |
+| `0x10235720` | Counts guide rows using stored character counts. |
+| `0x102359D0` | Selects a child guide entry using character IDs, entry code and page count. |
+| `0x10235BE0` | Looks up a guide marker's character name. |
+| `0x10235C50` | Builds guide rows from stored character IDs and count. |
+| `0x10026890` | Creates an icon texture from the embedded image. |
+| `0x1001D940` | Reads texture dimensions, source depth, output format and palette/pixel addresses. |
+| `0x10258C20` | Resolves a packed-row text field. |
+| `0x10258F30` | Resolves a packed-row integer field. |
+| `0x1015EEB0` | Rotates all bytes in a 0x1400-byte item record left by three bits. |
+| `0x1015D0A0` | Queues the selected record read using item-number range and localized file ID. |
+| `0x1015ECB0` | Builds the English name from packed fields 1–3. |
+| `0x1015ECF0` | Builds the German noun from packed fields 1–7. |
+| `0x1015EDC0` | Builds the French noun from packed fields 1–4. |
+| `0x10224900` | Tests a species ability mode bit against actor model type. |
+| `0x10232670` | Tests all four conditions of a resource-menu entry. |
+| `0x10232630` | Tests condition 8 against all 22 job levels. |
+| `0x1009AFB0` | Converts the target display index to a radius in world units. |
+| `0x1022E9A0` | Converts stored target mode and radius index into display outputs. |
+| `0x1022EA80` | Chooses the target actor from action type and target mode. |
+| `0x101D41D0` | Places furnishings, flowerpots and mannequins from item kinds 10, 12 and 14. |
+| `0x1008F450` | Highlights eligible actors within the radius when targetMode enables area highlighting. |
+| `0x1015C170` | Maps weapon skill numbers to localized weapon-family labels. |
 
 ## Sources
 
-Earlier documentation used the category and ID tables and field terminology from [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0). This revision checks the December retail code and DATs directly. See the earlier source files [`item_info.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/formats/item_info.rs), [`id_mapping.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/id_mapping.rs), [`enums.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/enums.rs) and [`flags.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/flags.rs).
+Earlier documentation used the category and ID tables and field terminology from [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0). See the earlier source files [`item_info.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/formats/item_info.rs), [`id_mapping.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/id_mapping.rs), [`enums.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/enums.rs) and [`flags.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/flags.rs).
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 73 | `ROM/118/106.DAT` | 20971520 | unknown |
-| 74 | `ROM/118/107.DAT` | 20971520 | unknown |
-| 75 | `ROM/118/108.DAT` | 34078720 | unknown |
-| 76 | `ROM/118/109.DAT` | 31457280 | unknown |
-| 77 | `ROM/118/110.DAT` | 2621440 | unknown |
-| 91 | `ROM/174/48.DAT` | 81920 | unknown |
-| 55667 | `ROM/217/21.DAT` | 5242880 | unknown |
-| 55668 | `ROM/286/73.DAT` | 28835840 | unknown |
-| 55669 | `ROM/288/67.DAT` | 2621440 | unknown |
-| 55670 | `ROM/288/80.DAT` | 5242880 | unknown |
-| 55671 | `ROM/301/115.DAT` | 7864320 | unknown |
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 4–9 (6 files) | `ROM/0/4.DAT` to `ROM/0/9.DAT` | 81920 to 34078720 |
+| 11 | `ROM/0/11.DAT` | 786432 |
+| 73–77 (5 files) | `ROM/118/106.DAT` to `ROM/118/110.DAT` | 2621440 to 34078720 |
+| 86 | `ROM/119/56.DAT` | 786432 |
+| 91 | `ROM/174/48.DAT` | 81920 |
+| 95 | `ROM/314/89.DAT` | 40960 |
+| 55504 | `ROM/320/26.DAT` | 102400 |
+| 55547–55553 (7 files) | `ROM/217/20.DAT` to `ROM/307/23.DAT` | 2621440 to 28835840 |
+| 55555 | `ROM/387/13.DAT` | 5242880 |
+| 55557–55558 (2 files) | `ROM/332/46.DAT` to `ROM/332/47.DAT` | 81920 to 1228800 |
+| 55667–55673 (7 files) | `ROM/217/21.DAT` to `ROM/307/24.DAT` | 2621440 to 28835840 |
+| 55675 | `ROM/387/14.DAT` | 5242880 |
+| 55677–55678 (2 files) | `ROM/332/48.DAT` to `ROM/332/49.DAT` | 81920 to 1228800 |
+| 55787–55793 (7 files) | `ROM/217/25.DAT` to `ROM/307/25.DAT` | 1572864 to 12558336 |
+| 55797–55798 (2 files) | `ROM/332/48.DAT` to `ROM/332/49.DAT` | 81920 to 1228800 |
+| 55815–55820 (6 files) | `ROM/176/101.DAT` to `ROM/176/106.DAT` | 49152 to 18874368 |
+| 56207–56213 (7 files) | `ROM/217/26.DAT` to `ROM/307/26.DAT` | 1572864 to 12558336 |
+| 56217–56218 (2 files) | `ROM/332/48.DAT` to `ROM/332/49.DAT` | 81920 to 1228800 |
+| 56235–56240 (6 files) | `ROM/178/40.DAT` to `ROM/178/45.DAT` | 49152 to 18874368 |
 <!-- xidats:generated:end files -->
-
----
-
-_This data is current as of the December 2026 retail client (image 34A63990) and the December 11, 2026 DAT snapshot._
