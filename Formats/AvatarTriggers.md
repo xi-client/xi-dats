@@ -61,8 +61,8 @@ Values cover all eight files: 48 tracks and 889 events.
 
 | Bit | Mask | Meaning | Records with it set |
 |---|---|---|---|
-| 0 | 0x00000001 | Stored, not used by the client. | 8 |
-| 1–31 | 0xFFFFFFFE | Never set, not used by the client. | 0 |
+| 0 | 0x00000001 | Opcode-system initialization flag, also saved and printed. Event playback does not test it. | 8 |
+| 1–31 | 0xFFFFFFFE | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ assert at == len(data)
 
 ## Not known yet
 
-- Intended preview roles of tracks 2 through 5; the regular frame update selects only track 0 or 1.
+Movement code synchronizes tracks 2, 3, 4, and 5 for backward movement, running, standing, and walking. Regular event playback still reads only tracks 0 and 1.
 
 ## Client functions
 

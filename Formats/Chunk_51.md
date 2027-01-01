@@ -142,8 +142,8 @@ String rotation and the string-group layout: [xi-tinkerer](https://github.com/In
 
 ## Not known yet
 
-- Mapping between these older text keys and the current key-item list.
-- How the event-item menu uses the resolved string-group records.
+These are historical key-item identifiers. Current menus read a separate key-item dictionary; matching a name does not prove that an old key is still the current ID.
+Startup resolves this string group, then leaves the saved pointer unused. The key-item menu gets names and descriptions from its current localized dictionary.
 
 ## Client functions
 

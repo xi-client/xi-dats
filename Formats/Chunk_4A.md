@@ -76,13 +76,13 @@ Values cover all 246 chunks in 126 installed files, including zone containers: 4
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[4]` | Stored path identifier. | ASCII `RAB` followed by NUL; four bytes; one distinct value in 246 chunks |
-| 0x04 | `version` | `uint32_t` | Stored, not used by the client. | 5 in 15 chunks; 6 in 32; 7 in 199 |
-| 0x08 | `storedWord08` | `uint32_t` | Stored, not used by the client. | 0 to 1665723939; 102 distinct values; unit Unknown |
+| 0x04 | `version` | `uint32_t` | Saved export version. Current path preparation and sound geometry never read it. | 5 in 15 chunks; 6 in 32; 7 in 199 |
+| 0x08 | `storedWord08` | `uint32_t` | Going by the values, an export timestamp in seconds since the Unix epoch; zero means no timestamp. | 0 to 1665723939; 102 distinct values; seconds, if the timestamp interpretation is correct |
 | 0x0C | `reserved0C` | `uint32_t` | Padding. | Always 0 |
 | 0x10 | `nodeBlockOffset` | `uint32_t` | Byte offset from payload start to node block. | 48 in all 246 chunks; 16-byte aligned |
 | 0x14 | `railBlockOffset` | `uint32_t` | Byte offset from payload start to rail block. | 45 values: 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 704, 768, 800, 832, 864, 896, 928, 960, 1024, 1056, 1088, 1120, 1216, 1248, 1344, 1376, 1408, 1440, 1472, 1504, 1568, 1600, 1632, 1952, 2624, 3392, 3520, 3616, 4704 bytes; 32-byte aligned |
-| 0x18 | `groupBlockOffset` | `uint32_t` | Additional group address, rebased during preparation. | 0 in all 246 chunks; no separate block in the files |
-| 0x1C | `pathGroupBlockOffset` | `uint32_t` | Additional path-group address, rebased during preparation. | 0 in all 246 chunks; no separate block in the files |
+| 0x18 | `groupBlockOffset` | `uint32_t` | Group offset, rebased during preparation but never followed by ambient-sound geometry. Every installed value is zero. | 0 in all 246 chunks; no separate block in the files |
+| 0x1C | `pathGroupBlockOffset` | `uint32_t` | Group offset, rebased during preparation but never followed by ambient-sound geometry. Every installed value is zero. | 0 in all 246 chunks; no separate block in the files |
 
 ### PathBlockHeader
 
@@ -103,56 +103,55 @@ Positions and radii share the zone's coordinate units.
 | 0x08 | `z` | `float` | Node Z position. | -1112.73 to 780.094 zone units; 2536 distinct values |
 | 0x0C | `radius` | `float` | Endpoint radius, interpolated along a rail. Also used as uniform scale by the geometry drawing routine. | -0.725 to 108.95 zone units; 531 distinct values; negative values occur |
 | 0x10 | `reserved10` | `uint32_t[2]` | Padding. | Always 0 |
-| 0x18 | `storedWord18` | `uint32_t` | Stored, not used by the client. | 42 distinct stored values, listed directly below; no runtime unit. |
-| 0x1C | `storedWord1C` | `uint32_t` | Stored, not used by the client. | 0 in 4,016 nodes; 1 in 12 |
+| 0x18 | `storedWord18` | `uint32_t` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 42 distinct stored values, listed directly below; no runtime unit. |
+| 0x1C | `storedWord1C` | `uint32_t` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 0 in 4,016 nodes; 1 in 12 |
 
 **storedWord18**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Stored, not used by the client | 3,919 |
-| `57` | Stored, not used by the client | 1 |
-| `72` | Stored, not used by the client | 1 |
-| `90` | Stored, not used by the client | 1 |
-| `155` | Stored, not used by the client | 1 |
-| `201` | Stored, not used by the client | 2 |
-| `256` | Stored, not used by the client | 7 |
-| `293` | Stored, not used by the client | 1 |
-| `321` | Stored, not used by the client | 1 |
-| `387` | Stored, not used by the client | 1 |
-| `390` | Stored, not used by the client | 1 |
-| `424` | Stored, not used by the client | 1 |
-| `446` | Stored, not used by the client | 1 |
-| `465` | Stored, not used by the client | 2 |
-| `572` | Stored, not used by the client | 1 |
-| `658` | Stored, not used by the client | 2 |
-| `692` | Stored, not used by the client | 1 |
-| `796` | Stored, not used by the client | 1 |
-| `1020` | Stored, not used by the client | 4 |
-| `1023` | Stored, not used by the client | 1 |
-| `1024` | Stored, not used by the client | 1 |
-| `2046` | Stored, not used by the client | 6 |
-| `2047` | Stored, not used by the client | 43 |
-| `2048` | Stored, not used by the client | 2 |
-| `3072` | Stored, not used by the client | 4 |
-| `3299` | Stored, not used by the client | 1 |
-| `3403` | Stored, not used by the client | 1 |
-| `3404` | Stored, not used by the client | 1 |
-| `3523` | Stored, not used by the client | 1 |
-| `3592` | Stored, not used by the client | 1 |
-| `3593` | Stored, not used by the client | 1 |
-| `3630` | Stored, not used by the client | 2 |
-| `3649` | Stored, not used by the client | 1 |
-| `3671` | Stored, not used by the client | 1 |
-| `3774` | Stored, not used by the client | 1 |
-| `3802` | Stored, not used by the client | 1 |
-| `3894` | Stored, not used by the client | 2 |
-| `3940` | Stored, not used by the client | 1 |
-| `4005` | Stored, not used by the client | 1 |
-| `4023` | Stored, not used by the client | 1 |
-| `4038` | Stored, not used by the client | 1 |
-| `4078` | Stored, not used by the client | 4 |
-
+| `0` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 3,919 |
+| `57` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `72` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `90` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `155` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `201` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 2 |
+| `256` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 7 |
+| `293` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `321` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `387` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `390` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `424` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `446` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `465` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 2 |
+| `572` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `658` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 2 |
+| `692` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `796` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `1020` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 4 |
+| `1023` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `1024` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `2046` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 6 |
+| `2047` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 43 |
+| `2048` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 2 |
+| `3072` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 4 |
+| `3299` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3403` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3404` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3523` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3592` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3593` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3630` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 2 |
+| `3649` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3671` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3774` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3802` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `3894` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 2 |
+| `3940` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `4005` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `4023` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `4038` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 1 |
+| `4078` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 4 |
 
 ### PathRail
 
@@ -165,9 +164,9 @@ The first endpoint's high byte contains bit flags: each number is the sum of the
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---:|
-| 24 | `0x01000000` | Stored, not used by the client | 246 |
-| 25 | `0x02000000` | Stored, not used by the client | 2 |
-| 26–31 | `0xFC000000` | Never set, not used by the client | 0 |
+| 24 | `0x01000000` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 246 |
+| 25 | `0x02000000` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 2 |
+| 26–31 | `0xFC000000` | Saved path metadata; ambient-sound positioning never interprets it. Preserve the listed value or mask. | 0 |
 
 The client masks both endpoint words with `0x00FFFFFF` before indexing nodes.
 For each nonzero-length rail, the client finds the closest axis point and subtracts the interpolated radius from its distance.
@@ -214,9 +213,9 @@ while at < len(data):
 
 ## Not known yet
 
-- Meanings of `storedWord08`, `storedWord18`, and `storedWord1C`.
-- Meaning of the stored version differences and endpoint flag bits.
-- Layouts for nonzero group and path-group blocks.
+Going by the values, storedWord08 is an export timestamp. PS2 NodeData names the two final node words dummy; path geometry never interprets them.
+The version is saved metadata; current path preparation has no version branch. Each rail uses only the low 24 bits of each endpoint word. High endpoint flags do not affect ambient sound geometry.
+All installed group offsets are zero. Preparation rebases the offsets, but path drawing and sound-distance queries never follow group or path-group data.
 
 ## Client functions
 

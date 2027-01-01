@@ -83,9 +83,9 @@ the second covers all 768 short records. Array value counts count array elements
 |---|---|---|---|---|
 | `+0x00` | `spellId` | `int16_t` | Spell action id; equals record index. | 0 to 1,023; 1,024 distinct values |
 | `+0x02` | `category` | `int16_t` | Magic menu category. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` |
-| `+0x04` | `element` | `uint16_t` | Going by the values, element of the spell. Not used by the client. | Values below. |
+| `+0x04` | `element` | `uint16_t` | Going by the values, the spell’s element. | Values below. |
 | `+0x06` | `targetInfo` | `uint16_t` | Target-selection mask. | Bit flags: each number is the sum of the masks of the bits that are on. See targetInfo bits below. |
-| `+0x08` | `skill` | `uint16_t` | Going by the values, magic skill the spell uses. Not used by the client. | Values below. |
+| `+0x08` | `skill` | `uint16_t` | Going by the values, the magic skill associated with the spell. | Values below. |
 | `+0x0A` | `magicPointCost` | `uint16_t` | Base MP cost. | 0 to 666 MP; 221 distinct values |
 | `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout in thirds of a second; 0 means zero duration. Example: 12 = 4 seconds. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
 | `+0x0D` | `recastTime` | `uint8_t` | Recast duration in quarter seconds; 0 means zero duration. Example: 240 = 60 seconds. | 0 to 240 integer duration units; 86 distinct values |
@@ -98,14 +98,14 @@ the second covers all 768 short records. Array value counts count array elements
 | `+0x46` | `areaRange` | `uint8_t` | Index for the area display radius. | Values below. |
 | `+0x47` | `areaShapeType` | `uint8_t` | Targeting area mode. | Values below. |
 | `+0x48` | `cursorTargetType` | `uint8_t` | Target-cursor classification. | Values below. |
-| `+0x49` | `unusedInterior` | `uint8_t[3]` | Stored, not used by the client. | `0` |
+| `+0x49` | `unusedInterior` | `uint8_t[3]` | Saved record bytes; spell selection, MP checks, targeting, icons, and cast bars never interpret them. | `0` |
 | `+0x4C` | `areaFlags` | `uint32_t` | Area overrides and three packed classification codes. | Independent flag masks add together; bits 0–2, 3–6 and 7–22 are packed codes. See areaFlags bits below. |
-| `+0x50` | `unusedBodyHead` | `uint8_t[3]` | Stored, not used by the client. | 0 to 255; 185 distinct values |
+| `+0x50` | `unusedBodyHead` | `uint8_t[3]` | Saved record bytes; spell selection, MP checks, targeting, icons, and cast bars never interpret them. | 0 to 255; 185 distinct values |
 | `+0x53` | `chargeThresholdBase` | `uint8_t` | Geomancy area-radius input in distance units: threshold is 3 × value + 3, or 9 × value + 3 under status 508; 0 gives threshold 3. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `22`, `25`, `31`, `34`, `42`, `43`, `44` |
-| `+0x54` | `unusedBodyTail` | `uint8_t[8]` | Stored, not used by the client. | 0 to 255; 197 distinct values |
+| `+0x54` | `unusedBodyTail` | `uint8_t[8]` | Saved record bytes; spell selection, MP checks, targeting, icons, and cast bars never interpret them. | 0 to 255; 197 distinct values |
 | `+0x5C` | `jobPointMask` | `uint32_t` | One bit per job id; select job-point requirement instead of job level. | Bit flags: each number is the sum of the masks of the bits that are on. See jobPointMask bits below. |
-| `+0x60` | `unusedTail` | `uint8_t[3]` | Stored, not used by the client. | Always 0 |
-| `+0x63` | `endMarker` | `uint8_t` | Stored record marker. | 255 in all 1,024 records |
+| `+0x60` | `unusedTail` | `uint8_t[3]` | Saved record bytes; spell selection, MP checks, targeting, icons, and cast bars never interpret them. | Always 0 |
+| `+0x63` | `endMarker` | `uint8_t` | Saved end marker, always 255. Spell record loading uses a fixed 100-byte stride instead of searching for this byte. | 255 in all 1,024 records |
 
 **element**
 
@@ -279,7 +279,6 @@ State 7 highlights living, incompatible targets. State 8 permits dead compatible
 State 9 highlights the local player and pet when living and compatible.
 Compatibility means the client accepts the entity's relationship for friendly targeting.
 
-
 Bit 7 is ignored by the highlight classifier but remains part of the target-selection byte. The client also handles these high-bit forms:
 
 | Value | Meaning | Records |
@@ -332,7 +331,7 @@ category 7 for the separate area-radius display, and categories 1, 4, and 6 for 
 | 5 | `0x20` | Enemy | 520 |
 | 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
 | 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 6 |
-| 8–15 | `0xFF00` | Never set, not used by the client | 0 |
+| 8–15 | `0xFF00` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.
 
@@ -348,8 +347,8 @@ Before casting, the client can expand mask 1 to mask 5 for category 5 with statu
 | 3 | `0x8` | Scholar requires status 377; the normal spell list requires Scholar as main job. | 2 |
 | 4 | `0x10` | Main-job check requires Monstrosity job 23 or status 79. | 1 |
 | 5 | `0x20` | Requires Geomancer main job; enables the separate area-radius display for category 7. | 30 |
-| 6 | `0x40` | Stored, not used by the client. Going by the values, marks the `-ra` elemental spells, such as Fira and Thundara II | 18 |
-| 7 | `0x80` | Stored, not used by the client. Going by the values, marks Death and spell 893 | 2 |
+| 6 | `0x40` | Going by the values, marks the `-ra` elemental spells, such as Fira and Thundara II. | 18 |
+| 7 | `0x80` | Going by the values, marks Death and Full Cure. It does not add a client-side requirement. | 2 |
 
 For example, `6 = 0x2 + 0x4`: the requirements of each set bit apply together.
 
@@ -384,18 +383,17 @@ This word mixes independent flags with three packed codes. Within each code, add
 | 22 | `0x400000` | Contributes 32768 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
 | 23 | `0x800000` | Accession changes the display to an area around the target with radius index 8 | 74 |
 | 24 | `0x1000000` | Manifestation changes the display to an area around the target with radius index 8 | 27 |
-| 25 | `0x2000000` | Stored, not used by the client. Going by the values, marks spells granted by Addendum: White or Addendum: Black | 29 |
-| 26 | `0x4000000` | Stored, not used by the client. Going by the values, marks spells 478 and 502 | 2 |
-| 27 | `0x8000000` | Stored, not used by the client. Going by the values, marks Meteor | 1 |
-| 28 | `0x10000000` | Stored, not used by the client. Going by the values, marks the 30 Geo- spells | 30 |
+| 25 | `0x2000000` | Going by the values, marks spells granted by Addendum: White or Addendum: Black. | 29 |
+| 26 | `0x4000000` | Going by the values, marks Embrava and Kaustra. It does not change the targeting display. | 2 |
+| 27 | `0x8000000` | Going by the values, marks Meteor. | 1 |
+| 28 | `0x10000000` | Going by the values, marks the 30 Geo- spells. | 30 |
 | 29 | `0x20000000` | With status 519, reduce area-radius index by 4, with minimum 1 | 18 |
-| 30 | `0x40000000` | Stored, not used by the client. Going by the values, marks Death and spell 893 | 2 |
-| 31 | `0x80000000` | Never set, not used by the client | 0 |
+| 30 | `0x40000000` | Going by the values, marks Death and Full Cure. It does not change the targeting display. | 2 |
+| 31 | `0x80000000` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, stored word `0x02800201 = 0x02000000 + 0x00800000 + 0x200 + 0x1`: the Addendum and Accession flags, code 4 in bits 7–22, and low code 1. The white-magic override applies with Divine Seal and learned ability 1093, or an equipped mode-1 item. It selects area mode 1 and radius index 8.
 
 For category 7, the radius threshold table is `0, 1, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 25, 30, 255`. The client selects the last entry at most `3 * chargeThresholdBase + 3`, or `9 * chargeThresholdBase + 3` under status 508, using index 0 when none qualifies. That index replaces `areaRange`.
-
 
 **Bits 0–2 code**
 
@@ -486,7 +484,7 @@ For category 7, the radius threshold table is `0, 1, 3, 4, 5, 6, 7, 8, 10, 12, 1
 | 22 | `0x400000` | Require spent job points for Rune Fencer instead of its job level | 1 |
 | 23 | `0x800000` | Require spent job points for Monstrosity instead of its job level | 0 |
 | 0 | `0x1` | Require spent job points for unused job slot 0; never set in the files | 0 |
-| 24–31 | `0xFF000000` | Never set, not used by the client with the defined jobs | 0 |
+| 24–31 | `0xFF000000` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `8 = 0x8` selects White Mage (job 3).
 
@@ -558,7 +556,6 @@ An older copy of the same table, with English names in it. Its fields mean the s
 | 4 | Ninjutsu | 36 |
 | 5 | Song | 144 |
 | 6 | Blue magic | 256 |
-
 
 **ShortSpellRecord.fallbackIconId**
 
@@ -664,7 +661,7 @@ Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md
 | 5 | `0x20` | Enemy | 480 |
 | 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
 | 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 5 |
-| 8–15 | `0xFF00` | Never set in this table; not used by the long-table target translator | 0 |
+| 8–15 | `0xFF00` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.
 
@@ -710,10 +707,10 @@ for path in ("ROM/118/114.DAT", "ROM/118/116.DAT"):
 
 ## Not known yet
 
-- Which client path uses file 83 and its short records?
-- Original purpose of requirement bits 6 and 7, which are stored without client reads.
-- Original names of the areaFlags classification codes beyond their target-display behavior.
-- How does the nominal casting time relate to the client bar timeout?
+File 83 is a legacy short-record table. Boot reads file 81 and decodes 1,024 100-byte spell records; current spell names come from localized text files. No current loading path for the short table is identified.
+Going by the values, bit 6 marks the -ra elemental spells. Bit 7 marks Death and Full Cure. Neither adds a client-side requirement.
+
+The bar lasts stored castTime divided by 3 seconds. A nominal quarter-second cast time reaches 75% of that bar. Action-completion messages can close it earlier.
 
 ## Client functions
 

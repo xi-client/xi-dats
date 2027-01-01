@@ -204,7 +204,7 @@ Shared chunk names:
 | Value | Meaning | Records |
 |---|---|---|
 | `-1` | Unset during ordinary model binding | 19,647 |
-| `100` | Unknown | 13 |
+| `100` | No special branch for 100. It is copied with the attack-schedule selector; animation playback does not read the copied selector. | 13 |
 
 `waistType`:
 
@@ -352,9 +352,9 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Physical weapon categories behind the motion offsets and schedule names; the values select resources rather than naming those categories.
-- Original category names for waistType and the stored secondaryWeaponInOut byte.
-- Purpose of attack-schedule value 100: it is copied into actor settings, but no behavior reading that copied value is identified.
+Weapon-motion selectors are race-relative resource offsets. No complete physical weapon-category naming map is established.
+PS2 KzCib names waistType as waist_type and secondaryWeaponInOut as inout_wep1. These are body-motion and secondary draw/sheath selectors.
+Value 100 has no dedicated behavior. It is retained in actor attack-schedule slots, but playback does not read those copied slots.
 
 ## Client functions
 

@@ -43,7 +43,7 @@ All three words encode type `0x01` and a two-unit length; the other bits are des
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | serializedFileState | uint32_t | Unknown | 17 values; listed immediately below |
+| +0x00 | serializedFileState | uint32_t | PS2 YmResourceFileHeader names this saved word as reference count (bits 0..19), auto-delete (20), scheduler loading (21), read complete (22), search nesting (23..27), and file type (28..31). | 17 values; listed immediately below |
 | +0x04 | resourceId | uint32_t | Initial resource ID; the loader replaces this in a loaded root with its requested file ID or a transient registration ID | 23 values |
 | +0x08 | searchGeneration | uint32_t | Marks the last tree search that visited this group | 21 values |
 | +0x0C | groupEndCell | uint32_t | Initial handle-cell value; tree construction replaces this with the matching end record's handle | 11 values; these are not file offsets |
@@ -61,42 +61,42 @@ The loader replaces this initial value in a loaded root. Values in the files, wi
 | Value | Meaning | Records |
 |---|---|---|
 | `0x00000000` | No search generation recorded | 97,848 |
-| `0x00000009` | Unknown | 1 |
-| `0x0000002F` | Unknown | 2 |
-| `0x00A237B0` | Unknown | 1 |
-| `0x00E70A50` | Unknown | 1 |
-| `0x00E90140` | Unknown | 1 |
-| `0x00EAABC0` | Unknown | 1 |
-| `0x00EC3310` | Unknown | 1 |
-| `0x00F09C50` | Unknown | 1 |
-| `0x0100E000` | Unknown | 93 |
-| `0x0107D250` | Unknown | 1 |
-| `0x010A4F0C` | Unknown | 1 |
-| `0x010A77F8` | Unknown | 1 |
-| `0x014A237C` | Unknown | 1 |
-| `0x01F15A68` | Unknown | 1 |
-| `0x021F7610` | Unknown | 1 |
-| `0x0290C4F4` | Unknown | 1 |
-| `0x02BE33E8` | Unknown | 1 |
-| `0x02BE398C` | Unknown | 1 |
-| `0x02E84988` | Unknown | 1 |
-| `0x035AACDC` | Unknown | 1 |
+| `0x00000009` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x0000002F` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 2 |
+| `0x00A237B0` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x00E70A50` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x00E90140` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x00EAABC0` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x00EC3310` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x00F09C50` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x0100E000` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 93 |
+| `0x0107D250` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x010A4F0C` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x010A77F8` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x014A237C` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x01F15A68` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x021F7610` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x0290C4F4` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x02BE33E8` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x02BE398C` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x02E84988` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x035AACDC` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
 
 **groupEndCell**
 
 | Value | Meaning | Records |
 |---|---|---|
 | `0x00000000` | No end handle recorded | 97,858 |
-| `0x008F3130` | Unknown | 1 |
-| `0x00A29130` | Unknown | 1 |
-| `0x00F8B31C` | Unknown | 1 |
-| `0x0108E318` | Unknown | 1 |
-| `0x010A1688` | Unknown | 1 |
-| `0x010A4F0C` | Unknown | 1 |
-| `0x010A77F8` | Unknown | 1 |
-| `0x020B032C` | Unknown | 1 |
-| `0x414D0412` | Unknown | 1 |
-| `0xE0000080` | Unknown | 94 |
+| `0x008F3130` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x00A29130` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x00F8B31C` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x0108E318` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x010A1688` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x010A4F0C` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x010A77F8` | Initial search-generation number; a search compares it with its current generation, then records that generation. | 1 |
+| `0x020B032C` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0x414D0412` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 1 |
+| `0xE0000080` | Initial end-handle word; tree construction replaces it with the matching group end handle. | 94 |
 
 The loader copies these words to the loaded group at object offsets `+0x30` through `+0x3C`.
 Searches compare `searchGeneration` with their current generation number and follow `groupEndCell` to skip a visited subtree.
@@ -136,8 +136,8 @@ while offset < len(data):
 
 ## Not known yet
 
-- What does `serializedFileState` encode?
-- Why do some files retain nonzero initial registration, generation, and end-handle values?
+PS2 YmResourceFileHeader defines the word as a 20-bit reference count, auto-delete, scheduler-loading and read-complete flags, a five-bit search nesting value, and a four-bit file type. The saved word remains in the PC record; live PC reference counts and search state have separate fields.
+Going by the values, some groups retain saved state from memory. Loading replaces the root resource ID and group end handle. Searches compare the saved generation number with the current search generation.
 
 ## Client functions
 

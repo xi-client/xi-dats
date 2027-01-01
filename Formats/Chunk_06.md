@@ -65,7 +65,7 @@ Their payloads contain 10,213,856 bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `placement` | `uint32_t` | Packed placement and attachment selectors. | 23 distinct values in the files. |
-| 0x04 | `storedValue` | `uint32_t` | Stored attachment descriptor value. | `0`. |
+| 0x04 | `storedValue` | `uint32_t` | Attachment word copied to the in-memory attachment record. It is zero in every camera. Its original purpose is not established. | `0`. |
 | 0x08 | `firstReference` | `uint32_t` | First actor reference; cleared during load. | `0`. |
 | 0x0C | `secondReference` | `uint32_t` | Second actor reference; cleared during load. | `0`. |
 
@@ -110,16 +110,16 @@ For example, `337 = 0x151` selects placement 1 (first actor yaw and point) and f
 | 0x12 | `flags` | `uint16_t` | Extra endpoint and curve-sampling controls. | Bit flags: each number is the sum of the masks of the bits that are on. See camera flag bits below. |
 | 0x14 | `curveMode` | `int32_t` | Built-in easing mode 0..4; other values name a type-0x19 curve. | 11 distinct values in the files. |
 | 0x18 | `curveCache` | `uint32_t` | Runtime handle for the external easing curve. | `0`. |
-| 0x1C | `storedTail` | `uint32_t` | Stored, not used by the client. | `0`. |
+| 0x1C | `storedTail` | `uint32_t` | PS2 YmCamera names the corresponding trailing header word padding; it is zero in every camera. | `0`. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 1 | `0x0002` | No effect. | 11 |
-| 2 | `0x0004` | No effect. | 8 |
+| 1 | `0x0002` | PS2 YmCamera names this enable_auto_focus: automatic camera focus. | 11 |
+| 2 | `0x0004` | PS2 YmCamera names this enable_colligion: camera collision control. | 8 |
 | 3 | `0x0008` | Prepend active camera state. | 889 |
 | 4 | `0x0010` | Reserve a final key; a two-key transition fills it from the target camera. | 0 |
 | 5 | `0x0020` | Sample external easing curve with spline interpolation; clear uses linear interpolation. | 8 |
-| 0, 6..15 | `0xFFC1` | Never set, not used by the client. | 0 |
+| 0, 6..15 | `0xFFC1` | PS2 YmCamera names bit 0 real_time_attach. Bits 6..15 have no named member in that original packed word. | 0 |
 
 For example, `flags = 40 = 0x0008 + 0x0020` prepends the active camera state and samples an external easing curve as a spline (1 chunk).
 
@@ -153,11 +153,11 @@ Two effective keys interpolate directly; more than two build spline channels.
 | 0x14 | `lookAt[1]` | `float` | Look-at target in attachment space. | -1201.4 to 523.455 world units; 109,740 distinct values. |
 | 0x18 | `lookAt[2]` | `float` | Look-at target in attachment space. | -2267.72 to 2218.21 world units; 118,492 distinct values. |
 | 0x1C | `roll` | `float` | Camera roll around view direction. | -3.11713 to 3.13986 radians; 7,208 distinct values. |
-| 0x20 | `storedKeyframe` | `float` | Stored, not used by the camera interpolation readers. | 0 to 1 normalized value; 352 distinct values. |
-| 0x24 | `storedFocusNear` | `int16_t` | Stored, not used by the camera readers. | `-29559`, `-29173`, `-24446`, `-24309`, `-21886`, `-19070`, `-17524`, `-15230`, `-15221`, `-14197`, `-13678`, `-13432`, `-13182`, `-13107`, `-9854`, `-8045`, `-6270`, `-4725`, `-3966`, `-3436`, `-2930`, `-1653`, `-2`, `0`, `41`, `4142`, `7159`, `7422`, `8300`, `10504`, `11147`, `12555`, `12850`, `13088`, `13107`, `16513`, `17163`, `21326`, `26499`, `26755`, `27258`, `27648`, `28547`, `30065`; integer. |
-| 0x26 | `storedFocusFar` | `int16_t` | Stored, not used by the camera readers. | `-32701`, `-32653`, `-30057`, `-29309`, `-29134`, `-23934`, `-21630`, `-19070`, `-16384`, `-15998`, `-15745`, `-15731`, `-14462`, `-13421`, `-6767`, `-6014`, `-5502`, `-3189`, `0`, `1`, `2`, `4`, `6`, `11`, `16`, `54`, `8224`, `15692`, `15890`, `16256`, `16720`, `16723`, `16816`, `17539`, `19240`, `22659`, `26007`, `29541`; integer. |
-| 0x28 | `storedTail[0]` | `uint32_t` | Stored, not used by the camera readers. | `0`, `20`, `116`, `17025`, `18049`, `28380176`, `29746560`, `29746752`, `30800304`, `33863072`, `33863264`, `33863456`, `33863648`, `33863840`, `35686240`, `1047912972`, `1065353216`, `1074035416`, `1082212481`, `1099021698`, `1099025538`, `1137180672`, `1137213440`, `1140293632`, `1141637120`, `1142947840`, `1145569280`, `1146880000`, `1149370368`, `1149462403`, `1157476352`, `1182913166`, `1317231489`, `1361072962`, `1600282996`, `1771195274`, `1851880053`, `2123875458`, `2148732687`, `2150708552`, `2195625965`, `2325203848`, `2474871171`, `2643345537`, `3211607800`, `3263341698`, `3273654272`, `3278897139`, `3284664320`, `3291972417`, `3293540388`, `3295521810`, `3314403714`, `3330468226`, `3380791959`, `3431135378`; word. |
-| 0x2C | `storedTail[1]` | `uint32_t` | Stored, not used by the camera readers. | `0`, `1`, `42129`, `1048577`, `2715492`, `26797184`, `30781168`, `33735056`, `33850224`, `33863008`, `33863152`, `33863200`, `33863344`, `33863392`, `33863584`, `33863776`, `33864144`, `538997345`, `1008981770`, `1053796186`, `1065353216`, `1082220161`, `1135542272`, `1137213440`, `1138835456`, `1166106765`, `1182913166`, `1317231489`, `1936029041`, `1953719669`, `1988212098`, `2021867649`, `2090184843`, `2147483648`, `2151372399`, `2155449252`, `2155830107`, `2191299020`, `2323871875`, `2474859139`, `2726475138`, `2760024706`, `3296882575`, `3296903554`, `3363982227`, `4069802113`; word. |
+| 0x20 | `storedKeyframe` | `float` | PS2 YmCameraKey names this keyframe: the saved position of the key in the camera sequence. Current interpolation uses key order. | 0 to 1 normalized value; 352 distinct values. |
+| 0x24 | `storedFocusNear` | `int16_t` | PS2 YmCameraKey names this focus_near: a saved near-focus setting. | `-29559`, `-29173`, `-24446`, `-24309`, `-21886`, `-19070`, `-17524`, `-15230`, `-15221`, `-14197`, `-13678`, `-13432`, `-13182`, `-13107`, `-9854`, `-8045`, `-6270`, `-4725`, `-3966`, `-3436`, `-2930`, `-1653`, `-2`, `0`, `41`, `4142`, `7159`, `7422`, `8300`, `10504`, `11147`, `12555`, `12850`, `13088`, `13107`, `16513`, `17163`, `21326`, `26499`, `26755`, `27258`, `27648`, `28547`, `30065`; integer. |
+| 0x26 | `storedFocusFar` | `int16_t` | PS2 YmCameraKey names this focus_far: a saved far-focus setting. | `-32701`, `-32653`, `-30057`, `-29309`, `-29134`, `-23934`, `-21630`, `-19070`, `-16384`, `-15998`, `-15745`, `-15731`, `-14462`, `-13421`, `-6767`, `-6014`, `-5502`, `-3189`, `0`, `1`, `2`, `4`, `6`, `11`, `16`, `54`, `8224`, `15692`, `15890`, `16256`, `16720`, `16723`, `16816`, `17539`, `19240`, `22659`, `26007`, `29541`; integer. |
+| 0x28 | `storedTail[0]` | `uint32_t` | PS2 YmCameraKey names these bytes padding; they finish the 48-byte key record. | `0`, `20`, `116`, `17025`, `18049`, `28380176`, `29746560`, `29746752`, `30800304`, `33863072`, `33863264`, `33863456`, `33863648`, `33863840`, `35686240`, `1047912972`, `1065353216`, `1074035416`, `1082212481`, `1099021698`, `1099025538`, `1137180672`, `1137213440`, `1140293632`, `1141637120`, `1142947840`, `1145569280`, `1146880000`, `1149370368`, `1149462403`, `1157476352`, `1182913166`, `1317231489`, `1361072962`, `1600282996`, `1771195274`, `1851880053`, `2123875458`, `2148732687`, `2150708552`, `2195625965`, `2325203848`, `2474871171`, `2643345537`, `3211607800`, `3263341698`, `3273654272`, `3278897139`, `3284664320`, `3291972417`, `3293540388`, `3295521810`, `3314403714`, `3330468226`, `3380791959`, `3431135378`; word. |
+| 0x2C | `storedTail[1]` | `uint32_t` | PS2 YmCameraKey names these bytes padding; they finish the 48-byte key record. | `0`, `1`, `42129`, `1048577`, `2715492`, `26797184`, `30781168`, `33735056`, `33850224`, `33863008`, `33863152`, `33863200`, `33863344`, `33863392`, `33863584`, `33863776`, `33864144`, `538997345`, `1008981770`, `1053796186`, `1065353216`, `1082220161`, `1135542272`, `1137213440`, `1138835456`, `1166106765`, `1182913166`, `1317231489`, `1936029041`, `1953719669`, `1988212098`, `2021867649`, `2090184843`, `2147483648`, `2151372399`, `2155449252`, `2155830107`, `2191299020`, `2323871875`, `2474859139`, `2726475138`, `2760024706`, `3296882575`, `3296903554`, `3363982227`, `4069802113`; word. |
 
 All camera floats are finite; no NaN or infinity occurs.
 
@@ -243,8 +243,8 @@ Camera placement does not apply scale selectors.
 
 | Scale selector | Meaning for cameras | First selector records | Second selector records |
 |---|---|---|---|
-| 0 | No effect | 82915 | 82915 |
-| 1–15 | No effect | 0 | 0 |
+| 0 | No camera scaling: placement builds position and rotation without applying either scale selector. | 82915 | 82915 |
+| 1–15 | No camera scaling: placement builds position and rotation without applying either scale selector. | 0 | 0 |
 Selector bit 19 is copied when attachments merge; it has no separate use in camera placement.
 
 ## Reading it
@@ -279,9 +279,9 @@ for b in chunks(sys.argv[1], 6):
 
 ## Not known yet
 
-- Original purpose of unused transition flag bits 1 and 2.
-- Original role of saved keyframe, focus, and trailing key words.
-- Original purpose of placement selector flag 19, which is copied but not tested in camera placement.
+PS2 YmCamera names flag bit 1 enable_auto_focus and bit 2 enable_colligion. These are automatic-focus and camera-collision controls in the original layout. Current camera interpolation tests neither control.
+PS2 YmCameraKey names the fields keyframe, focus_near, focus_far, and padding. Keyframe stores the key position; the two focus fields store near and far focus settings. Current interpolation uses key order and the first eight floats of each key.
+PS2 YmAttachData places bit 19 in sub_attach_point, its four-bit secondary attachment-point selector. Current placement copies this bit when merging descriptors; its effect beyond that original name is not established.
 
 ## Client functions
 

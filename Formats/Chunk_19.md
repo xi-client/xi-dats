@@ -42,7 +42,7 @@ They contain 1,309,512 keys and 913,728 padding bytes.
 |---|---|---|---|---|
 | +0x00 | time | float | Normalized position along the curve; `0` starts it and `1` ends it. | 0 to 1, dimensionless; 139,032 distinct values. No NaN or infinity. |
 | +0x04 | value | float | Scalar output at this key; position uses model units, scale uses multipliers, and the other conversions are below. | -618.239 to 2771.81; 44,524 distinct values. No NaN or infinity. |
-| After last key | padding | uint8_t[] | Padding | Always 0; absent in 116,924 chunks and 8 bytes in 114,216 chunks. |
+| After last key | padding | uint8_t[] | Zero alignment bytes after the first key whose time is 1, through the chunk boundary; preserve them. | Always 0; absent in 116,924 chunks and 8 bytes in 114,216 chunks. |
 
 Every curve starts at time `0` and ends at time `1`.
 Key times never decrease; 2,293 adjacent pairs have equal times.
@@ -114,7 +114,7 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Which named curves serve each effect and camera in the game.
+- In-game activation labels for curve consumers, and the 318 effect references unresolved within their serialized group, parent groups and standing resources. Static consumer mappings are available separately; identical four-byte names are not global identities.
 
 ## Client functions
 

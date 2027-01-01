@@ -52,15 +52,15 @@ File-ID aliases count once.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `signature` | `char[2]` | Stored height-map signature. | ASCII `bp`, exactly two bytes, no terminator or padding; 1 distinct value (6,666). |
-| 0x02 | `effectDivisor` | `int16_t` | Generic effect command 0x1D divides remaining lifetime by this field when this resource is its selected render resource. | 0 (6,666); dimensionless divisor, unused by the normal-map path. |
+| 0x00 | `signature` | `char[2]` | Going by the values, a bump-map signature. Texture preparation identifies the resource by chunk type, without checking these bytes. | ASCII `bp`, exactly two bytes, no terminator or padding; 1 distinct value (6,666). |
+| 0x02 | `effectDivisor` | `int16_t` | Generic countdown divisor if this resource is selected by that command. Normal-map drawing uses width, height, and height samples instead. | 0 (6,666); dimensionless divisor, unused by the normal-map path. |
 | 0x04 | `width` | `int16_t` | Number of samples in each row; also supplies the horizontal wrap mask. | 16, 32, 64, 128, 256, 512, 1024 samples, all powers of two. |
 | 0x06 | `height` | `int16_t` | Number of rows; supplies the vertical wrap mask together with width. | 16, 32, 64, 128, 256, 512, 1024 rows, all powers of two. |
 | 0x08 | `padding` | `uint8_t[8]` | Padding. | Always 0. |
-| 0x10 | `storedGroup` | `char[8]` | Stored group label; texture registration substitutes `.bumptex`. | ASCII `bump    `, fixed 8 bytes with spaces, no terminator; 1 distinct value (6,666). |
+| 0x10 | `storedGroup` | `char[8]` | Going by the values, a bump-map group label. Texture registration replaces it with .bumptex. | ASCII `bump    `, fixed 8 bytes with spaces, no terminator; 1 distinct value (6,666). |
 | 0x18 | `textureName` | `char[8]` | Last eight bytes of the texture-registry key. | ASCII, fixed 8 bytes, space padding, no terminator; 3,010 distinct values; byte range 32 to 126. |
 
-The signature and stored group are stored, not used by the height-map texture path.
+Normal-map preparation reads dimensions and samples. It creates the texture key from .bumptex plus textureName, without consulting the saved signature or group label.
 The full 16-byte texture key is `.bumptex` followed by `textureName`, including all spaces.
 
 ### HeightSample
@@ -132,8 +132,8 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Whether generic effect command 0x1D ever selects one of these height-map resources.
-- Original purpose of the stored `bp` signature and `bump    ` group label.
+Normal-map drawing does not use effectDivisor. Whether the generic countdown command selects a height-map resource remains unproved.
+Going by the values, bp and bump identify bump-map data. Texture lookup instead combines the resource tag with the .bumptex prefix.
 
 ## Client functions
 

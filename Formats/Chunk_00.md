@@ -61,8 +61,6 @@ while offset < len(data):
 
 ## Not known yet
 
-- Why do `ROM/71/31.DAT` and `ROM/362/18.DAT` contain an extra unmatched end record?
-
 ## Client functions
 
 | Address | What it does with this data |

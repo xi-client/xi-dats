@@ -79,9 +79,9 @@ The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,
 | 0x00 | `storedPrefix` | `uint8_t[3]` | Versions 0..4: signature. Version 5: unsigned 24-bit little-endian payload length in bytes, excluding final alignment. | Versions 0..4: ASCII `MMB`; version 5: 60 to 728684 bytes, followed by 0 to 12 alignment bytes in multiples of 4. |
 | 0x03 | `version` | `uint8_t` | Model storage version. | Version counts below. |
 | 0x04 | `kind` | `uint8_t` | Vertex layout and primitive path; kinds below. | 0 (623); 1 (70,781); 2 (966); the client also handles 3 (0). |
-| 0x05 | `scrambleKey` | `uint8_t` | Version 5: key that undoes the scrambling; see [Unscrambling](#unscrambling). Older versions: not used. | 0 to 255 |
-| 0x06 | `swapMarker` | `uint16_t` | Version 5: `0xFFFF` means 8-byte blocks were also swapped. Older versions: not used. | 0 to 65535; only `0xFFFF` has an effect |
-| 0x08 | `storedTag` | `char[8]` | Stored text tag; no separate use in the model readers. | Short ASCII tag, zero padded; 44 different tags, or empty |
+| 0x05 | `scrambleKey` | `uint8_t` | Version 5: key that undoes the scrambling; see [Unscrambling](#unscrambling). Versions 0–4 do not enter this decoding branch. | 0 to 255 |
+| 0x06 | `swapMarker` | `uint16_t` | Version 5: `0xFFFF` means 8-byte blocks were also swapped. Versions 0–4 do not enter this decoding branch. | 0 to 65535; only `0xFFFF` has an effect |
+| 0x08 | `storedTag` | `char[8]` | Saved text tag. Scenery lookup uses the following 16-byte name and never interprets this tag. | Short ASCII tag, zero padded; 44 different tags, or empty |
 | 0x10 | `name` | `char[16]` | Model resource name used by placements. | 35,742 different names; ASCII, padded with spaces to 16 bytes |
 | 0x20 | `groupCount` | `uint32_t` | Declared number of group-offset slots; versions below 2 use nine slots regardless of this value. | 0 to 38. Version 5: always 0 (4,144) or 1 (63,492) |
 | 0x24 | `bounds` | `float[6]` | Axis-aligned bounds: xmin, xmax, ymin, ymax, zmin, zmax; in model units. | Lowest and highest corner lie within -456.394 to 439.137 on every axis, except in 4 empty models (below) |
@@ -97,8 +97,8 @@ The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `partCount` | `int32_t` | Number of sequential parts. | 1 to 35 parts |
-| 0x04 | `bounds` | `float[6]` | Bounding box of this group, in the same order as the model's own `bounds`. The client copies it but does not use it. | Same as the model box in 63,563 of 73,961 groups |
-| 0x1C | `storedLast` | `uint32_t` | Stored, not used by the client. | 0 to 15531 |
+| 0x04 | `bounds` | `float[6]` | Saved group box. Preparation copies it, but culling uses the model box and collision uses triangles. | Same as the model box in 63,563 of 73,961 groups |
+| 0x1C | `storedLast` | `uint32_t` | Stored in the file; group preparation and drawing never interpret this word. Values range from 0 to 15531. | 0 to 15531 |
 
 ### ModelPart
 
@@ -169,7 +169,7 @@ Kind 2 adds `positionDelta * morphFraction` to each base position: fraction 0 ke
 |---|---|---|---|
 | 28 | 0x10000000 | Enable zone lighting. | 138 |
 | 29 | 0x20000000 | Disable face culling: both sides are drawn. | 15,301 |
-| 30 | 0x40000000 | Stored, not used by the client after copying. | 21 |
+| 30 | 0x40000000 | Retained in the part’s flags, but no drawing switch tests this mask. | 21 |
 | 31 | 0x80000000 | Enable alpha blending. | 41,992 |
 
 For example, the stored high-flag portion `0xA0000000 = 0x20000000 + 0x80000000` draws both faces with alpha blending.
@@ -281,9 +281,7 @@ for tag, kind, payload in chunks(pathlib.Path(sys.argv[1]).read_bytes()):
 
 ## Not known yet
 
-- What the last word of a group (`storedLast`) was meant for.
-
-- Result of the two differing primitive rules for a stored kind-3 model.
+Group preparation and drawing never interpret the last word. Its values range from 0 to 15531.
 
 ## Client functions
 

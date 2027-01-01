@@ -908,8 +908,8 @@ Their payloads contain 50,793,200 bytes.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `placement` | `uint32_t` | Stored, not used by timeline playback. | `0` (304,571); no placement override. |
-| 0x04 | `storedValue` | `uint32_t` | Stored, not used by the client. | `0` (304,571). |
+| 0x00 | `placement` | `uint32_t` | Serialized attachment word copied into the resource during load. Its further purpose in timeline playback is unestablished; preserve the stored value. | `0` (304,571); no placement override. |
+| 0x04 | `storedValue` | `uint32_t` | Serialized attachment word copied into the resource during load. Its further purpose in timeline playback is unestablished; preserve the stored value. | `0` (304,571). |
 | 0x08 | `firstReference` | `uint32_t` | First actor reference; cleared during load, then supplied by the task caller. | `0` = no stored actor reference (304,571). |
 | 0x0C | `secondReference` | `uint32_t` | Second actor reference; cleared during load, then supplied by the task caller. | `0` = no stored actor reference (304,571). |
 
@@ -938,9 +938,9 @@ Game-clock fields use 60 ticks per game second, 3600 per game minute, and 216000
 
 | Control bit | Mask | Meaning | Main records set | Initialization records set | End records set |
 |---|---|---|---|---|---|
-| 21 | `0x00200000` | No effect | 3,369 | 3,383 | 3,392 |
-| 31 | `0x80000000` | No effect | 0 | 14 | 9 |
-| 13..20, 22..30 | `0x7FDFE000` | Never set, not used by the client. | 0 | 0 | 0 |
+| 21 | `0x00200000` | Going by the original PS2 source, bit 21 belongs to YmCodeTag::padding (bits 19..30). Runtime opcode/stride readers mask it out. | 3,369 | 3,383 | 3,392 |
+| 31 | `0x80000000` | Going by the original PS2 source, bit 31 is YmCodeTag::error_yet, an authoring/error marker. Runtime opcode/stride readers mask it out. | 0 | 14 | 9 |
+| 13..20, 22..30 | `0x7FDFE000` | Going by the original PS2 source, bits 13..18 are YmCodeTag::work; bits 19..30 are YmCodeTag::padding. This grouped mask spans both fields. Current opcode/stride readers mask these out. | 0 | 0 | 0 |
 
 For example, control `0x00200100` contains opcode `0x00`, length `1 * 4 = 4` bytes, and flag mask `0x00200000`.
 
@@ -953,14 +953,14 @@ A timeline starts without actors if it has end tag 1 or main command 0x52, unles
 | Stream | Opcode | Meaning | Records | Record length in bytes |
 |---|---|---|---|---|
 | init | `0x00` | End list | 304,571 | `4`; bytes. |
-| init | `0x37` | No effect | 1 | `4`; bytes. |
-| init | `0x69` | No effect | 3,104 | `4`; bytes. |
-| init | `0x6A` | No effect | 3,104 | `4`; bytes. |
+| init | `0x37` | Initialization tags are only retained and searched by header; no scheduler initialization handler executes this opcode. Original authoring purpose remains unresolved. | 1 | `4`; bytes. |
+| init | `0x69` | Initialization tags are only retained and searched by header; no scheduler initialization handler executes this opcode. Original authoring purpose remains unresolved. | 3,104 | `4`; bytes. |
+| init | `0x6A` | Initialization tags are only retained and searched by header; no scheduler initialization handler executes this opcode. Original authoring purpose remains unresolved. | 3,104 | `4`; bytes. |
 | end | `0x00` | End list | 304,571 | `4`; bytes. |
 | end | `0x01` | Restart timeline | 562 | `4`; bytes. |
-| end | `0x37` | No effect | 1 | `4`; bytes. |
-| end | `0x69` | No effect | 3,104 | `4`; bytes. |
-| end | `0x6A` | No effect | 3,104 | `4`; bytes. |
+| end | `0x37` | Restart scanner recognizes only end tag 1. This tag is skipped by encoded stride and performs no end action. Original authoring purpose remains unresolved. | 1 | `4`; bytes. |
+| end | `0x69` | Restart scanner recognizes only end tag 1. This tag is skipped by encoded stride and performs no end action. Original authoring purpose remains unresolved. | 3,104 | `4`; bytes. |
+| end | `0x6A` | Restart scanner recognizes only end tag 1. This tag is skipped by encoded stride and performs no end action. Original authoring purpose remains unresolved. | 3,104 | `4`; bytes. |
 
 Every initialization and end record in the files is exactly four bytes; these records have no argument bytes.
 The client accepts every other nonzero byte opcode as No effect in these streams (0 records in the files). Initialization opcode 0x01 also has No effect (0 records); only the end stream uses it to restart.
@@ -974,7 +974,7 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | Opcode | Meaning | Records | Length in bytes | Wait in frames | Duration in frames |
 |---|---|---|---|---|---|
 | `0x00` | End command list | 304,571 | `8`. | `0`, `29`. | `0`, `29`. |
-| `0x01` | No effect | 304,571 | `8`. | 0 to 5804; 232 distinct values; step 1. | `0`, `1`, `2`, `10`, `16`, `20`, `24`, `30`, `36`, `46`, `49`, `50`, `60`, `68`, `76`, `80`, `82`, `100`, `103`, `108`, `109`, `112`, `116`, `120`, `125`, `130`, `140`, `160`, `180`, `188`, `192`, `198`, `200`, `208`, `220`, `222`, `228`, `230`, `232`, `244`, `250`, `256`, `280`, `288`, `296`, `341`, `348`, `388`, `392`, `440`, `480`, `600`, `989`, `1800`. |
+| `0x01` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 304,571 | `8`. | 0 to 5804; 232 distinct values; step 1. | `0`, `1`, `2`, `10`, `16`, `20`, `24`, `30`, `36`, `46`, `49`, `50`, `60`, `68`, `76`, `80`, `82`, `100`, `103`, `108`, `109`, `112`, `116`, `120`, `125`, `130`, `140`, `160`, `180`, `188`, `192`, `198`, `200`, `208`, `220`, `222`, `228`, `230`, `232`, `244`, `250`, `256`, `280`, `288`, `296`, `341`, `348`, `388`, `392`, `440`, `480`, `600`, `989`, `1800`. |
 | `0x02` | Start effect generator | 208,999 | `16`. | -1819 to 28785; 643 distinct values; step 1. | -224 to 14980; 632 distinct values; step 1. |
 | `0x03` | Start child timeline | 147,295 | `16`. | -1020 to 16536; 429 distinct values; step 1. | 0 to 1050; 101 distinct values; step 1. |
 | `0x04` | Start camera transition | 81,521 | `24`. | 0 to 20089; 1,323 distinct values; step 1. | 0 to 20089; 1,268 distinct values; step 1. |
@@ -1024,14 +1024,14 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x30` | Start child timeline for each battle target | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x31` | Battle-target block marker; no direct effect | 2,795 | `8`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`. | `0`, `28`, `30`, `40`. |
 | `0x32` | Advance battle target and jump to next target block | 4,639 | `8`. | 0 to 314; 244 distinct values; step 1. | `0`, `30`. |
-| `0x33` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x34` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x35` | No effect | 1 | `8`. | `0`. | `0`. |
-| `0x36` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x37` | No effect | 3 | `8`. | `0`, `5`. | `0`. |
-| `0x38` | No effect | 2 | `8`. | `5`. | `0`. |
-| `0x39` | No effect | 3 | `12`, `16`. | `0`. | `0`. |
-| `0x3A` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x33` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x34` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x35` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 1 | `8`. | `0`. | `0`. |
+| `0x36` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x37` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 3 | `8`. | `0`, `5`. | `0`. |
+| `0x38` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 2 | `8`. | `5`. | `0`. |
+| `0x39` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 3 | `12`, `16`. | `0`. | `0`. |
+| `0x3A` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x3B` | Start retained child timeline | 12,909 | `16`. | `0`, `1`, `76`, `600`, `752`. | `0`. |
 | `0x3C` | Start actor-resource child timeline | 1,112 | `16`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`, `9`, `10`, `11`, `12`, `15`, `16`, `17`, `18`, `19`, `20`, `22`, `24`, `25`, `26`, `29`, `30`, `34`, `40`, `82`, `110`. | `0`, `108`. |
 | `0x3D` | Choose random branch when expansion bit zero is available | 8,017 | `8`. | `0`, `1`. | `0`. |
@@ -1048,12 +1048,12 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x48` | Ramp generated element value | 49 | `16`. | `0`, `1`, `4`, `8`, `9`, `10`, `15`, `28`, `37`, `40`, `42`, `60`, `67`, `124`, `230`. | `0`, `12`, `14`, `20`, `25`, `28`, `30`, `40`, `47`, `49`, `50`, `52`, `59`, `60`, `67`, `80`, `154`, `180`, `310`, `330`, `528`, `600`, `915`. |
 | `0x49` | Ramp generated element value on peer | 8 | `16`. | `0`, `16`, `19`, `26`, `76`. | `0`, `4`, `15`, `16`, `40`, `72`. |
 | `0x4A` | Play sound at second actor when controlled actor | 4 | `32`. | `1`. | `0`. |
-| `0x4B` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4C` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4D` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4E` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4F` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x50` | No effect | 11,757 | `8`. | `0`, `1`. | `0`. |
+| `0x4B` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4C` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4D` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4E` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4F` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x50` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 11,757 | `8`. | `0`, `1`. | `0`. |
 | `0x51` | Fade frame-overlay color | 22 | `12`. | `0`, `10`, `30`, `50`, `60`, `70`, `100`, `120`, `150`, `188`, `300`, `7808`. | `30`, `50`, `60`, `70`, `100`, `120`, `150`, `180`, `200`, `300`. |
 | `0x52` | Fork timeline inside recurring game-clock window | 517 | `24`. | `0`, `5`, `10`, `20`, `30`, `50`, `80`, `300`, `325`, `7430`. | `0`. |
 | `0x53` | Find nearest battle target | 2,475 | `32`. | 0 to 324; 189 distinct values; step 1. | `0`, `80`. |
@@ -1070,26 +1070,26 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x5E` | Apply actor blowback | 410 | `24`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `30`, `31`, `32`, `33`, `34`, `35`, `37`, `38`, `39`, `42`, `44`, `45`, `46`, `52`, `54`, `56`, `60`, `62`, `64`, `66`, `69`, `73`, `74`, `108`, `114`, `153`, `192`. | `0`, `9`, `15`. |
 | `0x5F` | Kill all tasks belonging to child timeline | 6,211 | `16`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `14`, `15`, `16`, `17`, `18`, `20`, `21`, `22`, `25`, `28`, `30`, `31`, `32`, `35`, `36`, `37`, `38`, `40`, `41`, `45`, `46`, `47`, `50`, `58`, `60`, `65`, `70`, `75`, `77`, `78`, `80`, `87`, `90`, `94`, `100`, `107`, `120`, `123`, `130`, `159`, `160`, `180`, `187`, `190`, `200`, `208`, `300`, `389`, `530`, `560`, `601`. | `0`, `20`, `28`, `148`, `160`. |
 | `0x60` | Play direct sound and retain playback handle | 6,989 | `32`. | 0 to 840; 257 distinct values; step 1. | `0`, `30`, `42`, `60`, `90`, `165`, `180`, `761`. |
-| `0x61` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x61` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x62` | Turn first actor toward second in steps | 214 | `12`. | `10`, `275`, `300`. | `35`, `300`. |
-| `0x63` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x63` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x64` | Conditional fork | 11,557 | `8`. | `0`. | `0`. |
 | `0x65` | Conditional fork | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x66` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x66` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x67` | Finish conditional branch task | 11,398 | `8`. | `0`. | `0`. |
-| `0x68` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x68` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x69` | Begin nested conditional block; no direct effect | 26,058 | `8`. | `0`, `1`. | `0`. |
 | `0x6A` | Finish conditional block task | 26,058 | `8`. | `0`. | `0`. |
 | `0x6B` | Evaluate expression | 34,669 | `12`, `16`. | `0`. | `0`. |
-| `0x6C` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x6D` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x6C` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x6D` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x6E` | Set actor movement scale | 86 | `12`. | `48`, `90`. | `72`, `120`. |
 | `0x6F` | Fade generated point-light power ratio | 753 | `20`. | `0`, `1`, `10`, `20`, `30`, `32`, `35`, `40`, `41`, `50`, `51`, `52`, `55`, `57`, `60`, `61`, `63`, `66`, `70`, `71`, `80`, `89`, `99`, `100`, `111`, `120`, `130`, `150`, `156`, `164`, `193`, `200`, `230`, `260`, `281`, `292`, `301`, `305`, `400`. | `0`, `1`, `10`, `20`, `30`, `32`, `33`, `34`, `35`, `37`, `38`, `39`, `40`, `45`, `49`, `50`, `51`, `52`, `54`, `55`, `56`, `59`, `60`, `61`, `62`, `63`, `66`, `68`, `71`, `73`, `74`, `76`, `81`, `90`, `100`, `120`, `124`, `130`, `150`, `160`, `200`, `220`, `221`, `234`, `240`, `248`, `250`, `252`, `253`, `259`, `262`, `264`, `266`, `267`, `275`, `281`, `292`, `300`, `305`, `400`. |
 | `0x70` | Fade generated point-light range ratio | 438 | `20`. | `0`, `1`, `2`, `30`, `40`, `47`, `50`, `70`, `200`. | `0`, `1`, `5`, `6`, `10`, `20`, `30`, `40`, `50`. |
 | `0x71` | Dispatch battle message | 83 | `12`. | `0`, `80`, `85`, `90`, `91`, `95`, `107`. | `0`. |
 | `0x72` | Fade screen-wash color | 776 | `12`. | 0 to 7733; 85 distinct values; step 1. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`, `9`, `10`, `12`, `14`, `15`, `16`, `18`, `19`, `20`, `24`, `27`, `28`, `29`, `30`, `33`, `35`, `39`, `40`, `45`, `47`, `50`, `54`, `60`, `70`, `75`, `80`, `83`, `90`, `100`, `120`, `130`, `155`, `180`, `200`, `230`, `250`, `260`, `300`, `383`, `600`. |
 | `0x73` | Execute child timeline | 2,259 | `20`. | 0 to 1240; 83 distinct values; step 1. | `0`, `105`. |
-| `0x74` | No effect | 6 | `20`. | `0`, `288`, `365`. | `300`, `380`, `700`, `730`. |
+| `0x74` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 6 | `20`. | `0`, `288`, `365`. | `300`, `380`, `700`, `730`. |
 | `0x75` | Refresh weapon resource or slot state | 3,268 | `16`. | `0`, `1`, `3`, `4`, `5`, `6`, `7`, `8`, `10`, `11`, `13`, `15`, `18`, `22`, `25`, `26`, `30`, `38`, `39`, `40`, `43`, `44`, `46`, `50`, `51`, `52`, `57`, `60`, `67`, `76`, `82`, `85`, `86`, `90`, `96`, `104`, `112`, `115`, `120`, `128`, `151`, `155`, `245`, `294`, `352`, `1197`. | `0`, `1`, `10`, `15`, `20`, `38`, `56`, `58`, `60`, `86`, `100`, `103`, `110`, `112`, `120`, `124`, `125`, `128`, `156`, `174`, `182`, `195`, `215`, `290`, `420`, `615`. |
 | `0x76` | Start selected weapon-kind timeline | 88 | `12`. | `0`. | `0`. |
 | `0x77` | Start selected peer weapon-kind timeline | 111 | `12`. | `0`, `1`. | `0`. |
@@ -1135,7 +1135,7 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x9F` | Set name-position skeleton element | 32 | `12`. | `0`. | `0`. |
 | `0xA0` | Fade first actor color and apply final color | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0xA1` | Fade second actor color and apply final color | 1 | `16`. | `8`. | `8`. |
-| `0xA2` | No effect; prevents automatic actorless start | 32 | `8`. | `0`, `1`. | `0`. |
+| `0xA2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. Presence of this opcode also blocks automatic actorless start through CanStartWithoutActors. | 32 | `8`. | `0`, `1`. | `0`. |
 | `0xA3` | Update weapon resource or slot state | 1,691 | `16`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `11`, `12`, `16`, `17`, `20`, `22`, `25`, `27`, `28`, `30`, `32`, `34`, `35`, `38`, `40`, `42`, `45`, `50`, `52`, `55`, `63`, `64`, `66`, `68`, `70`, `71`, `74`, `75`, `85`, `92`, `93`, `95`, `102`, `115`, `123`, `136`, `139`, `146`, `176`, `184`, `189`, `207`, `241`, `300`. | `0`, `84`, `90`, `96`, `156`. |
 | `0xA4` | Set run motion tag | 468 | `12`. | `0`, `1`, `2`, `4`, `7`, `10`, `15`, `17`, `18`, `62`, `67`, `86`. | `0`. |
 | `0xA5` | Set walk motion tag | 470 | `12`. | `0`, `1`, `4`, `5`, `10`, `16`, `17`, `22`, `25`, `30`. | `0`. |
@@ -1169,66 +1169,66 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0xC1` | Enable background lighting | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0xC2` | Enable doll-chain motion lookup | 1 | `12`. | `0`. | `0`. |
 | `0xC3` | Set orbit tilt and bind first actor by same bytes as name | 2 | `12`. | `0`. | `0`. |
-| `0xC4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCD` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD0` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD1` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD2` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD3` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDD` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE0` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE1` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE2` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE3` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xED` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF0` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF1` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF2` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF3` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFD` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCD` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD0` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD1` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD3` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDD` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE0` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE1` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE3` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xED` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF0` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF1` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF3` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFD` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 
 ### Command fields
 
@@ -1277,7 +1277,7 @@ Resource-name examples in the files: `cast` (`1953718627`), `shot` (`1953458291`
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [camera transition](Chunk_06.md). | 538992994 to 2054847098 as a four-byte identifier; 17,351 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `8`; bytes per record. Byte values: `0`, `1`, `2`, `16`, `17`, `33`, `41`, `64`, `110`, `128`, `190`, `204`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x17. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `8`; bytes per record. Byte values: `0`, `1`, `2`, `16`, `17`, `33`, `41`, `64`, `110`, `128`, `190`, `204`. |
 
 Resource-name examples in the files: `c001` (`825241699`), `c002` (`842018915`).
 
@@ -1289,12 +1289,12 @@ Resource-name examples in the files: `c001` (`825241699`), `c002` (`842018915`).
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [motion](Chunk_2B.md). The high byte also selects the motion layer. | 540044650 to 1918989671 as a four-byte identifier; 5,432 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 | 0x10 | `weight` | `float` | Contribution of this motion to the pose; 1 = full weight. | 4 distinct stored values, rounded: `0.320001`, `1`, `12`; multiplier. |
-| 0x14 | `speed` | `float` | Stored, not used by the client; playback speed comes from motion length and command duration. | `1`, `1.02344`; multiplier. |
+| 0x14 | `speed` | `float` | Going by the original PS2 source, IdleKickMotionTag::speed is the float playback-speed field at +0x14; this handler computes motion speed from resource length and duration. Preserve its serialized value; no all-binary nonread claim is made. | `1`, `1.02344`; multiplier. |
 | 0x18 | `blendIn` | `uint16_t` | Frames to blend into this motion; 0 uses 1 frame. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `20`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `34`, `35`, `36`, `40`, `43`, `45`, `50`, `51`, `60`, `80`, `90`, `100`, `120`, `150`; frames. |
-| 0x1A | `layerExit` | `uint16_t` | Stored, not used by this motion command. | `0`; frames. |
-| 0x1C | `motionParameters` | `uint32_t` | Bits 0..15: return-to-idle frames; 16..22: loop count; 28..31: motion-half selector. Bits 23..27 have no effect. | 0 to 536936478 packed; 242 distinct values; step 1. |
-| 0x20 | `soundSlot` | `int32_t` | Stored, not used by this motion command. | `0` (71,519), `10` (2); index. |
-| 0x24 | `stored24` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`, `2`, `3`, `8`, `9`, `16`, `17`, `44`, `112`, `229`. |
+| 0x1A | `layerExit` | `uint16_t` | Going by the original PS2 source, IdleKickMotionTag::layer_exit_frame is the unsigned 16-bit layer-exit frame count at +0x1A. Preserve its serialized value; no all-binary nonread claim is made. | `0`; frames. |
+| 0x1C | `motionParameters` | `uint32_t` | Going by the original PS2 source, +0x1C packs return_idle_frame bits 0..15, nloop bits 16..22, is_sync bit 23, layer_no bits 24..27, and playpart_no bits 28..31. Current motion call uses return frames and loops; opcode 5 also uses playpart_no as its motion-half selector. | 0 to 536936478 packed; 242 distinct values; step 1. |
+| 0x20 | `soundSlot` | `int32_t` | Going by the original PS2 source, IdleKickMotionTag::key_frame_id is the signed key-frame identifier at +0x20; this motion handler does not forward it. Preserve its serialized value; no all-binary nonread claim is made. | `0` (71,519), `10` (2); index. |
+| 0x24 | `stored24` | `uint8_t[]` | Going by the original PS2 source, IdleKickMotionTag::key_frame_res is the four-byte runtime key-frame resource pointer/cache at +0x24. Preserve its serialized value; no all-binary nonread claim is made. | `4`; bytes per record. Byte values: `0`, `2`, `3`, `8`, `9`, `16`, `17`, `44`, `112`, `229`. |
 
 | Packed part | Bits | Values in the files |
 |---|---|---|
@@ -1363,12 +1363,12 @@ Resource-name examples in the files: `gud?` (`1063548263`), `at0?` (`1060140129`
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [motion](Chunk_2B.md). | No records in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | No records in the files. |
 | 0x10 | `weight` | `float` | Contribution of this motion to the pose; 1 = full weight. | No records in the files. |
-| 0x14 | `speed` | `float` | Stored, not used by the client; playback speed comes from motion length and command duration. | No records in the files. |
+| 0x14 | `speed` | `float` | Going by the original PS2 source, IdleKickMotionTag::speed is the float playback-speed field at +0x14; this handler computes motion speed from resource length and duration. Preserve its serialized value; no all-binary nonread claim is made. | No records in the files. |
 | 0x18 | `blendIn` | `uint16_t` | Frames to blend into this motion; 0 uses 1 frame. | No records in the files. |
-| 0x1A | `layerExit` | `uint16_t` | Stored, not used by this motion command. | No records in the files. |
-| 0x1C | `motionParameters` | `uint32_t` | Bits 0..15: return-to-idle frames; 16..22: loop count. Bits 23..31 have no effect for this opcode. | No records in the files. |
-| 0x20 | `soundSlot` | `int32_t` | Stored, not used by this motion command. | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| 0x1A | `layerExit` | `uint16_t` | Going by the original PS2 source, IdleKickMotionTag::layer_exit_frame is the unsigned 16-bit layer-exit frame count at +0x1A. Preserve its serialized value; no all-binary nonread claim is made. | No records in the files. |
+| 0x1C | `motionParameters` | `uint32_t` | Going by the original PS2 source, +0x1C packs return_idle_frame bits 0..15, nloop bits 16..22, is_sync bit 23, layer_no bits 24..27, and playpart_no bits 28..31. Current motion call uses return frames and loops; opcode 6 does not use the top nine bits. | No records in the files. |
+| 0x20 | `soundSlot` | `int32_t` | Going by the original PS2 source, IdleKickMotionTag::key_frame_id is the signed key-frame identifier at +0x20; this motion handler does not forward it. Preserve its serialized value; no all-binary nonread claim is made. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x24 through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 The client accepts loop counts 0..127 in bits 16..22: 0 repeats indefinitely, 1 plays once. Return-to-idle length is bits 0..15 in frames. Bits 23..31 have no effect for this opcode; no records occur in the files.
 
@@ -1377,14 +1377,14 @@ The client accepts loop counts 0..127 in bits 16..22: 0 repeats indefinitely, 1 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x08: Retain second attachment for duration
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x09: Start master-actor timeline with actors exchanged
 
@@ -1445,7 +1445,7 @@ The client accepts loop counts 0..127 in bits 16..22: 0 repeats indefinitely, 1 
 | 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | 0 to 5999.98 world units; 177 distinct values. |
 | 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | 22 distinct stored values, rounded: `0`, `3`, `6`, `10`, `13`, `14`, `20`, `21`, `30`, `50`, `60`, `100`, `700`; world units. |
-| 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`, `65`, `239`, `254`, `255`. |
+| 0x1C | `stored1C` | `uint8_t[]` | Retained bytes at +0x1C..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`, `65`, `239`, `254`, `255`. |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -1456,31 +1456,31 @@ The client accepts loop counts 0..127 in bits 16..22: 0 repeats indefinitely, 1 
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 2 | `0x00000004` | No effect. | 1 |
-| 3 | `0x00000008` | No effect. | 1 |
-| 4 | `0x00000010` | No effect. | 1 |
-| 5 | `0x00000020` | No effect. | 1 |
-| 6 | `0x00000040` | No effect. | 1 |
-| 7 | `0x00000080` | No effect. | 1 |
+| 2 | `0x00000004` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 3 | `0x00000008` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 4 | `0x00000010` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 5 | `0x00000020` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 6 | `0x00000040` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 7 | `0x00000080` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
 | 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 39 |
-| 9 | `0x00000200` | No effect. | 1 |
-| 10 | `0x00000400` | No effect. | 1 |
-| 11 | `0x00000800` | No effect. | 1 |
-| 12 | `0x00001000` | No effect. | 1 |
-| 13 | `0x00002000` | No effect. | 1 |
-| 14 | `0x00004000` | No effect. | 1 |
-| 15 | `0x00008000` | No effect. | 1 |
-| 16 | `0x00010000` | No effect. | 1 |
-| 17 | `0x00020000` | No effect. | 1 |
-| 18 | `0x00040000` | No effect. | 8 |
-| 19 | `0x00080000` | No effect. | 1 |
-| 20 | `0x00100000` | No effect. | 7 |
-| 21 | `0x00200000` | No effect. | 8 |
-| 22 | `0x00400000` | No effect. | 1 |
-| 23 | `0x00800000` | No effect. | 7 |
-| 25 | `0x02000000` | No effect. | 8 |
-| 30 | `0x40000000` | No effect. | 8 |
-| 0, 1, 24, 26, 27, 28, 29, 31 | `0xBD000003` | Never set, not used by the client. | 0 |
+| 9 | `0x00000200` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 10 | `0x00000400` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 11 | `0x00000800` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 12 | `0x00001000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 13 | `0x00002000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 14 | `0x00004000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 15 | `0x00008000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 16 | `0x00010000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 17 | `0x00020000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 18 | `0x00040000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 8 |
+| 19 | `0x00080000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 20 | `0x00100000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 7 |
+| 21 | `0x00200000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 8 |
+| 22 | `0x00400000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 1 |
+| 23 | `0x00800000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 7 |
+| 25 | `0x02000000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 8 |
+| 30 | `0x40000000` | Discarded by this sound path: only mask 0x00000100 selects vertical-distance mode. This bit is not forwarded into audio task state. | 8 |
+| 0, 1, 24, 26, 27, 28, 29, 31 | `0xBD000003` | These input bits are discarded by the shared sound path. Only mask 0x00000100 reaches the vertical-distance selector; no other flag bit enters the sound element. | 0 |
 
 For example, `256` = `0x00000100`.
 
@@ -1498,12 +1498,12 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 | 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | 0 to 2000 world units; 77 distinct values. |
 | 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | 20 distinct stored values, rounded: `0`, `0.2`, `3`, `4`, `5`, `9.19999`, `9.99999`, `10`, `20.01`, `30`, `60`; world units. |
-| 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x1C | `stored1C` | `uint8_t[]` | Retained bytes at +0x1C..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 80 |
-| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set, not used by the client. | 0 |
+| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | These input bits are discarded by the shared sound path. Only mask 0x00000100 reaches the vertical-distance selector; no other flag bit enters the sound element. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -1565,7 +1565,7 @@ Negative values turn the opposite way.
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Target packed BGRA color | 0 to 2021687424 color; 89 distinct values; step 1. |
 | 0x0C | `targetScale` | `float` | Target crop/zoom factor for the previous-frame image; sample texture coordinates from 1 - scale to scale. Scale 1 uses the whole image, 0.9 uses 0.1..0.9. | 25 distinct stored values, rounded: `0`, `0.8`, `0.85`, `0.86`, `0.87`, `0.88`, `0.89`, `0.9`, `0.900001`, `0.91`, `0.92`, `0.93`, `0.94`, `0.95`, `0.96`, `0.97`, `0.98`, `0.99`, `0.995`, `0.999`, `1`; multiplier. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x13. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x0F: Fade scene texture tint
 
@@ -1583,7 +1583,7 @@ Negative values turn the opposite way.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `speed` | `float` | Approach or backward-jump speed | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x12: First actor jumps backward
 
@@ -1591,7 +1591,7 @@ Negative values turn the opposite way.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `speed` | `float` | Approach or backward-jump speed | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x13: Second actor approaches first
 
@@ -1599,7 +1599,7 @@ Negative values turn the opposite way.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `speed` | `float` | Approach or backward-jump speed | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x14: Second actor jumps backward
 
@@ -1607,7 +1607,7 @@ Negative values turn the opposite way.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `speed` | `float` | Approach or backward-jump speed | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x19: Invoke actor magic action
 
@@ -1666,7 +1666,7 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 | 0x20 | `position[2]` | `float` | Actor position | No records in the files. |
 | 0x24 | `yaw` | `float` | Actor yaw | No records in the files. |
 | 0x28 | `characterNumber` | `int32_t` | Model resource selector | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Remaining byte span has no independently established field purpose. Preserve the original bytes, including the NUL-terminated actor-name representation. | No records in the files. |
 
 #### 0x1B: Bind first actor by name
 
@@ -1674,7 +1674,7 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `actorName` | `char[]` | NUL-terminated actor name through record end | No records in the files; ASCII bytes through record end. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Remaining byte span has no independently established field purpose. Preserve the original bytes, including the NUL-terminated actor-name representation. | No records in the files. |
 
 #### 0x1C: Bind second actor by name
 
@@ -1682,14 +1682,14 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `actorName` | `char[]` | NUL-terminated actor name through record end | No records in the files; ASCII bytes through record end. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Remaining byte span has no independently established field purpose. Preserve the original bytes, including the NUL-terminated actor-name representation. | No records in the files. |
 
 #### 0x1D: Move lift to scheduled floor
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x17. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `16`; bytes per record. Byte values: `0`. |
 
 #### 0x1E: Stop generator
 
@@ -1706,14 +1706,14 @@ Resource-name examples in the files: `vsng` (`1735291766`), `tb01` (`825254516`)
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x20: Run timed second-actor action
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`, `20`, `65`, `239`, `254`, `255`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`, `20`, `65`, `239`, `254`, `255`. |
 
 #### 0x21: Play damage motion selected by battle damage tier
 
@@ -1726,7 +1726,7 @@ Resource-name examples in the files: `vsng` (`1735291766`), `tb01` (`825254516`)
 | 0x14 | `blendIn` | `float` | Frames to blend into this motion; 0 uses 1 frame. | `1`, `2`, `24`; frames. |
 | 0x18 | `returnToIdle` | `float` | Frames to blend back to idle; negative values use 1 frame. | `10`, `24`, `28`, `32`; frames. |
 | 0x1C | `direction` | `int32_t` | Choose the front or back damage-reaction motion. | The client accepts the values below; other nonzero values act as 1. |
-| 0x20 | `stored20` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x20 | `stored20` | `uint8_t[]` | Retained bytes at +0x20..+0x23. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 **`direction` values**
 
@@ -1742,14 +1742,14 @@ Resource-name examples in the files: `vsng` (`1735291766`), `tb01` (`825254516`)
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`, `2`, `15`, `16`, `249`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`, `2`, `15`, `16`, `249`. |
 
 #### 0x23: Create second attachment doll with registration
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x25: Play battle-selected damage motion on peer
 
@@ -1762,7 +1762,7 @@ Resource-name examples in the files: `vsng` (`1735291766`), `tb01` (`825254516`)
 | 0x14 | `blendIn` | `float` | Frames to blend into this motion; 0 uses 1 frame. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `10`, `11`, `12`, `14`, `15`, `16`, `18`, `19.6`, `20`, `21`, `23`, `24`, `28`, `30`, `31`; frames. |
 | 0x18 | `returnToIdle` | `float` | Frames to blend back to idle; negative values use 1 frame. | 50 distinct stored values, rounded: `5`, `8`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `37`, `38`, `39`, `40`, `41`, `42`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `52`, `53`, `54`, `55`, `56`, `58`, `60`; frames. |
 | 0x1C | `direction` | `int32_t` | Choose the front or back damage-reaction motion. | The client accepts the values below; other nonzero values act as 1. |
-| 0x20 | `stored20` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x20 | `stored20` | `uint8_t[]` | Retained bytes at +0x20..+0x23. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 **`direction` values**
 
@@ -1783,9 +1783,9 @@ Resource-name examples in the files: `vsng` (`1735291766`), `tb01` (`825254516`)
 | 0x10 | `pathFlags` | `uint32_t` | Packed path-drive controls | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | 0x14 | `pathSelector` | `uint32_t` | Shape of progress along the [path](Chunk_3E.md), or the name of a [curve](Chunk_19.md). | The client accepts 0..6 and four-byte curve names above 6; meanings and record counts follow. |
 | 0x18 | `yawOffset` | `float` | Extra path-facing yaw | No records in the files. |
-| 0x1C | `stored` | `uint32_t` | Stored, not used by this command | No records in the files. |
+| 0x1C | `stored` | `uint32_t` | Retained bytes at +0x1C..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | No records in the files. |
 | 0x20 | `curveCache` | `uint32_t` | Resolved curve resource handle | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x24 through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
@@ -1793,11 +1793,11 @@ Resource-name examples in the files: `vsng` (`1735291766`), `tb01` (`825254516`)
 | 1 | `0x00000002` | Facing-mode bit 0; either facing bit enables rotation along the path. | 0 |
 | 2 | `0x00000004` | Facing-mode bit 1; enables yaw and suppresses pitch calculation. | 0 |
 | 3 | `0x00000008` | Reverse normalized path progress. | 0 |
-| 4 | `0x00000010` | No effect. | 0 |
-| 5 | `0x00000020` | No effect. | 0 |
-| 6 | `0x00000040` | No effect. | 0 |
-| 7 | `0x00000080` | No effect. | 0 |
-| 8..31 | `0xFFFFFF00` | Never set, not used by the client. | 0 |
+| 4 | `0x00000010` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 5 | `0x00000020` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 6 | `0x00000040` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 7 | `0x00000080` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 8..31 | `0xFFFFFF00` | Bits 8..31 are excluded from every path flag extraction. Constructor receives only bit 0, bits 1..2, bit 3 and boolean bits 4..7; these upper bits cannot enter stored path state. | 0 |
 
 No records in the files. The same masks apply as in opcode 0x27.
 
@@ -1835,9 +1835,9 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 | 0x10 | `pathFlags` | `uint32_t` | Packed path-drive controls | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | 0x14 | `pathSelector` | `uint32_t` | Shape of progress along the [path](Chunk_3E.md), or the name of a [curve](Chunk_19.md). | The client accepts 0..6 and four-byte curve names above 6; meanings and record counts follow. |
 | 0x18 | `yawOffset` | `float` | Extra path-facing yaw | `-3.1415` (-180 degrees), `-1.57075` (-90 degrees), `-3.34531e-06`, `-8.27014e-07`, `-7.45058e-09`, `0` (0 degrees), `5.61224e-09`, `1.30629e-08`, `7.97069e-08`, `9.76163e-08`, `1.18892e-07`, `0.06283`, `0.0698111` (4 degrees), `1.57075` (90 degrees), `3.1415` (180 degrees); radians. |
-| 0x1C | `stored` | `uint32_t` | Stored, not used by this command | `0`, `30879360`; stored. |
+| 0x1C | `stored` | `uint32_t` | Retained bytes at +0x1C..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `0`, `30879360`; stored. |
 | 0x20 | `curveCache` | `uint32_t` | Resolved curve resource handle | `0`; runtime. |
-| 0x24 | `stored24` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x24 | `stored24` | `uint8_t[]` | Retained bytes at +0x24..+0x27. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
@@ -1894,11 +1894,11 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 | 1 | `0x00000002` | Facing-mode bit 0; either facing bit enables rotation along the path. | 66 |
 | 2 | `0x00000004` | Facing-mode bit 1; enables yaw and suppresses pitch calculation. | 0 |
 | 3 | `0x00000008` | Reverse normalized path progress. | 53 |
-| 4 | `0x00000010` | No effect. | 0 |
-| 5 | `0x00000020` | No effect. | 0 |
-| 6 | `0x00000040` | No effect. | 0 |
-| 7 | `0x00000080` | No effect. | 0 |
-| 8..31 | `0xFFFFFF00` | Never set, not used by the client. | 0 |
+| 4 | `0x00000010` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 5 | `0x00000020` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 6 | `0x00000040` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 7 | `0x00000080` | Combined with bits 4..7 into a boolean passed as the final path-task constructor argument. That argument is ignored; it changes no stored path state or movement. | 0 |
+| 8..31 | `0xFFFFFF00` | Bits 8..31 are excluded from every path flag extraction. Constructor receives only bit 0, bits 1..2, bit 3 and boolean bits 4..7; these upper bits cannot enter stored path state. | 0 |
 
 Path yaw offsets include -3.1415 = -180 degrees, -1.57075 = -90 degrees, and 0.0698111 = 4 degrees.
 
@@ -1941,7 +1941,7 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Actor target color in BGRA byte order | 0 to 2164260863 color; 138 distinct values; step 1. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x2A: Fade second actor color
 
@@ -1949,14 +1949,14 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Actor target color in BGRA byte order | 0 to 2164260863 color; 232 distinct values; step 1. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x2B: Process next battle message
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x2C: Start afterimage trail
 
@@ -1964,7 +1964,7 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [afterimage motion](Chunk_54.md). | 1060122672 to 1064199540 as a four-byte identifier; 107 distinct values; step 1. |
-| 0x0C | `storedSelection` | `uint32_t` | Stored, not used by the client. | 26914528 to 34873872 stored; 423 distinct values; step 16. |
+| 0x0C | `storedSelection` | `uint32_t` | Going by the original PS2 source, this is IdleKickResourceTag::res, the resource-pointer/cache word in the shared resource-selection prefix. The afterimage handler resolves its resource into a local handle instead of using this word. | 26914528 to 34873872 stored; 423 distinct values; step 16. |
 | 0x10 | `firstColor[0]` | `uint8_t` | First edge red level; 0 contributes none of this color. | `0`, `8`, `28`, `38`, `48`, `58`, `68`, `78`, `88`, `98`, `108`, `118`, `128`, `132`, `138`, `148`, `158`, `168`, `188`, `195`, `198`, `208`, `235`, `255`; 0..255. |
 | 0x11 | `firstColor[1]` | `uint8_t` | First edge green level; 0 contributes none of this color. | `0`, `18`, `28`, `35`, `38`, `48`, `58`, `59`, `68`, `78`, `80`, `82`, `88`, `94`, `98`, `100`, `108`, `118`, `120`, `128`, `138`, `145`, `148`, `155`, `158`, `168`, `178`, `188`, `205`, `215`, `225`, `255`; 0..255. |
 | 0x12 | `firstColor[2]` | `uint8_t` | First edge blue level; 0 contributes none of this color. | `0`, `8`, `28`, `38`, `48`, `58`, `60`, `68`, `70`, `78`, `80`, `81`, `85`, `88`, `90`, `98`, `108`, `118`, `125`, `128`, `138`, `145`, `148`, `158`, `168`, `178`, `188`, `195`, `198`, `205`, `208`, `255`; 0..255. |
@@ -1977,18 +1977,18 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 | 0x1C | `firstFade[1]` | `float` | Green decrement per aging pass for both edges, after fadeDelay. | `0`, `0.5`, `1`, `2`, `3`, `4`; channel levels per aging pass. |
 | 0x20 | `firstFade[2]` | `float` | Blue decrement per aging pass for both edges, after fadeDelay. | `0`, `0.5`, `1`, `2`, `3`, `4`, `5`; channel levels per aging pass. |
 | 0x24 | `firstFade[3]` | `float` | Alpha decrement per aging pass for the first edge. | `0`, `1`, `2`, `3`, `4`; channel levels per aging pass. |
-| 0x28 | `secondFade[0]` | `float` | Stored, not used by the client. | `0`, `0.2`, `3`; stored value. |
-| 0x2C | `secondFade[1]` | `float` | Stored, not used by the client. | `0`, `0.02`, `0.2`, `3`; stored value. |
-| 0x30 | `secondFade[2]` | `float` | Stored, not used by the client. | `0`, `0.1`, `3`; stored value. |
+| 0x28 | `secondFade[0]` | `float` | Second-edge red fade coefficient, copied into runtime secondColorFade. Trail aging subtracts firstFade RGB from both edges; only secondFade alpha controls the second edge independently. | `0`, `0.2`, `3`; stored value. |
+| 0x2C | `secondFade[1]` | `float` | Second-edge green fade coefficient, copied into runtime secondColorFade. Trail aging subtracts firstFade RGB from both edges; only secondFade alpha controls the second edge independently. | `0`, `0.02`, `0.2`, `3`; stored value. |
+| 0x30 | `secondFade[2]` | `float` | Second-edge blue fade coefficient, copied into runtime secondColorFade. Trail aging subtracts firstFade RGB from both edges; only secondFade alpha controls the second edge independently. | `0`, `0.1`, `3`; stored value. |
 | 0x34 | `secondFade[3]` | `float` | Alpha decrement per aging pass for the second edge. | `0`, `1.4013e-45`, `1`, `2`, `3`, `8`, `10`; channel levels per aging pass. |
 | 0x38 | `firstPull` | `float` | First edge pull distance | `0.001`, `0.2`; world units. |
 | 0x3C | `secondPull` | `float` | Second edge pull distance | 35 distinct stored values, rounded: `0`, `0.005`, `0.00999999`, `0.01`, `0.015`, `0.02`, `0.025`, `0.03`, `0.05`, `0.06`; world units. |
 | 0x40 | `fadeDelay` | `float` | Fade countdown | `0`, `0.1`, `5`, `10`, `14`, `20`, `30`, `40`, `60`, `80`, `90`, `100`, `120`; frames. |
 | 0x44 | `distortion` | `int32_t` | Zero draws one edge-to-edge strip; nonzero draws two strips meeting at their midpoint. | `0` (1,950), `1` (380); boolean. |
-| 0x48 | `distortionOffset[0]` | `float` | Stored, not used by the client. | 8 distinct stored values, rounded: `0`, `0.09`, `0.1`, `0.12`, `0.2`, `0.3`, `0.4`; stored value. |
-| 0x4C | `distortionOffset[1]` | `float` | Stored, not used by the client. | 8 distinct stored values, rounded: `0`, `0.09`, `0.1`, `0.12`, `0.2`, `0.3`, `0.4`; stored value. |
-| 0x50 | `distortionOffset[2]` | `float` | Stored, not used by the client. | `0`, `0.1`, `0.13`, `0.2`, `0.3`; stored value. |
-| 0x54 | `storedCheck` | `uint16_t` | Stored, not used by the client. | `0`; stored. |
+| 0x48 | `distortionOffset[0]` | `float` | Going by the original PS2 source, X component of KzAfterImage::distortionOfs. Current handler reads it and copies it into CYyAfterImage::distortionOffset. Current draw branches on distortionEnabled, but no displayed displacement from this stored vector was established. | 8 distinct stored values, rounded: `0`, `0.09`, `0.1`, `0.12`, `0.2`, `0.3`, `0.4`; stored value. |
+| 0x4C | `distortionOffset[1]` | `float` | Going by the original PS2 source, Y component of KzAfterImage::distortionOfs. Current handler reads it and copies it into CYyAfterImage::distortionOffset. Current draw branches on distortionEnabled, but no displayed displacement from this stored vector was established. | 8 distinct stored values, rounded: `0`, `0.09`, `0.1`, `0.12`, `0.2`, `0.3`, `0.4`; stored value. |
+| 0x50 | `distortionOffset[2]` | `float` | Going by the original PS2 source, Z component of KzAfterImage::distortionOfs. Current handler reads it and copies it into CYyAfterImage::distortionOffset. Current draw branches on distortionEnabled, but no displayed displacement from this stored vector was established. | `0`, `0.1`, `0.13`, `0.2`, `0.3`; stored value. |
+| 0x54 | `storedCheck` | `uint16_t` | Retained bytes at +0x54..+0x55. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `0`; stored. |
 | 0x56 | `playbackPercent` | `uint16_t` | Base playback factor is value / 200, or 0.5 for zero; final factor also uses frameCount and duration. | `0` = base factor 0.5 (594); `100` = base factor 0.5 (1,736). The client accepts other nonzero codes as value / 200 (0 records); unitless. |
 
 Final trail playback rate is `2 * frameCount / max(duration, 1) * baseFactor`.
@@ -2014,14 +2014,14 @@ Resource-name examples in the files: `gp00` (`808480871`), `fr00` (`808481382`).
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [child timeline](Chunk_07.md). | No records in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x10 through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x39: No effect
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`, `8`; bytes per record. Byte values: `0`, `1`, `3`, `15`, `28`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08 through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`, `8`; bytes per record. Byte values: `0`, `1`, `3`, `15`, `28`. |
 
 #### 0x3B: Start retained child timeline
 
@@ -2065,7 +2065,7 @@ Resource-name examples in the files: `wash` (`1752392055`), `waso` (`1869832567`
 | 0x0C | `resourceCache` | `uint32_t` | Resolved generator handle | `0`; runtime. |
 | 0x10 | `endGeneratorTag` | `uint32_t` | End generator to clone | 0 to 2036624739 as a four-byte identifier; 1,154 distinct values; step 1. |
 | 0x14 | `endCache` | `uint32_t` | Resolved end generator handle | `0`; runtime. |
-| 0x18 | `stored18` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x18 | `stored18` | `uint8_t[]` | Retained bytes at +0x18..+0x1B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 
@@ -2081,7 +2081,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | No effect; zero does not look up a texture. | 21 |
+| `0` | With an empty cache, zero tag suppresses resource lookup, so no texture-drive task starts. An existing nonzero resource cache can still supply a texture. | 21 |
 | `538980971` | Environment-map texture named `k2  `. | 5 |
 | `538994037` | Environment-map texture named `ue  `. | 2 |
 | `538994291` | Environment-map texture named `sf  `. | 2 |
@@ -2133,7 +2133,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | No effect; zero does not look up a texture. | 21 |
+| `0` | With an empty cache, zero tag suppresses resource lookup, so no texture-drive task starts. An existing nonzero resource cache can still supply a texture. | 21 |
 | `538993513` | Environment-map texture named `ic  `. | 9 |
 | `538994295` | Environment-map texture named `wf  `. | 2 |
 | `538994803` | Environment-map texture named `sh  `. | 2 |
@@ -2166,7 +2166,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | 47 distinct stored values, rounded: `-2`, `-1.5`, `-1.4`, `-1.1`, `-1.06`, `-1`, `-0.3`, `-0.1`, `0`, `0.27`, `0.3`, `0.35`, `0.4`, `0.47`, `0.5`, `0.509999`, `0.589999`, `0.599999`, `0.6`, `0.7`, `0.8`, `0.809999`, `0.9`, `0.919999`, `1`, `1.33`, `1.5`, `1.6`, `1.8`, `3`; UV units. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x43: Fade texture U offset on peer
 
@@ -2174,7 +2174,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | -4 to 8 UV units; 71 distinct values. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x44: Fade texture V offset
 
@@ -2182,7 +2182,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | 20 distinct stored values, rounded: `-0.699999`, `-0.4`, `-0.3`, `-0.299999`, `0`, `0.0999997`, `0.18`, `0.2`, `0.28`, `0.3`, `0.4`, `0.44`, `0.46`, `0.499999`, `0.5`, `0.6`, `0.7`, `0.999999`, `1.3`; UV units. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x45: Fade texture V offset on peer
 
@@ -2190,7 +2190,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | 39 distinct stored values, rounded: `-1`, `-0.8`, `-0.6`, `0`, `0.3`, `0.37`, `0.4`, `0.439999`, `0.48`, `0.5`, `0.55`, `0.6`, `0.7`, `0.709999`, `0.8`, `0.9`, `0.929999`, `0.999999`, `1`, `1.01`, `1.03`, `1.07`, `1.15`, `1.2`, `1.39`, `1.59`, `1.9`, `2`, `2.6`; UV units. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x46: Fade generated element color
 
@@ -2198,7 +2198,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Actor target color in BGRA byte order | 0 to 2160679040 color; 201 distinct values; step 1. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x47: Fade generated element color on peer
 
@@ -2206,7 +2206,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Actor target color in BGRA byte order | 0 to 2161140352 color; 124 distinct values; step 1. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x48: Ramp generated element value
 
@@ -2214,7 +2214,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetValue` | `float` | Actor distortion amount: supplies equal horizontal and vertical displacement before projection; 0 disables distortion when the ramp ends. | 12 distinct stored values, rounded: `0`, `0.0001`, `0.01`, `0.02`, `0.04`, `0.05`, `0.1`, `0.12`, `0.5`, `0.6`; displacement units before projection. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x49: Ramp generated element value on peer
 
@@ -2222,7 +2222,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetValue` | `float` | Actor distortion amount: supplies equal horizontal and vertical displacement before projection; 0 disables distortion when the ramp ends. | 7 distinct stored values, rounded: `0`, `0.0229998`, `0.025`, `0.027`, `0.03`, `0.22`; displacement units before projection. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x4A: Play sound at second actor when controlled actor
 
@@ -2234,12 +2234,12 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 | 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | `0`; world units. |
 | 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | `0`; world units. |
-| 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x1C | `stored1C` | `uint8_t[]` | Retained bytes at +0x1C..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 0 |
-| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set, not used by the client. | 0 |
+| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | These input bits are discarded by the shared sound path. Only mask 0x00000100 reaches the vertical-distance selector; no other flag bit enters the sound element. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -2274,7 +2274,12 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `24`; bytes per record. Byte values: `0`, `31`, `48`, `49`, `50`, `51`, `52`, `53`, `54`, `55`, `56`, `57`, `65`, `66`, `71`, `79`, `111`, `112`, `139`, `159`, `168`, `211`, `213`, `214`, `215`, `216`, `217`, `218`, `239`, `241`, `243`, `245`, `246`, `247`, `249`, `250`, `251`, `252`, `253`, `254`, `255`. |
+| 0x08 | `resourceTag` | `uint32_t` | Sound tag, played at the nearest battle target. | Decode the original 24-byte span using these fields. |
+| 0x0C | `resourceCache` | `uint32_t` | Runtime sound-resource handle cache. | Runtime resolves the tag. |
+| 0x10 | `soundFlags` | `uint32_t` | Bit 8 selects ordinary vertical separation. | Mask `0x00000100`; other bits do not alter this audio path. |
+| 0x14 | `farDistance` | `float` | Distance beyond which sound is silent; zero uses current far default. | World units. |
+| 0x18 | `nearDistance` | `float` | Distance at which sound begins fading; zero uses current near default. | World units. |
+| 0x1C | `stored1C` | `uint8_t[4]` | Retained tail; audio handler and callees do not consume these bytes. | Preserve bytes. |
 
 #### 0x54: Drive first environment-map control with packed argument
 
@@ -2284,7 +2289,7 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [texture](Chunk_20.md). | 34 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle | `0`; runtime. |
 | 0x10 | `taskArgument` | `uint16_t` | Packed environment-map alpha mode; low byte becomes bits 0..7 of the actor mode, high byte becomes bits 24..31. | Two values in the files: 68 = `0x0044`, 72 = `0x0048`; high byte always 0. The client transfers both bytes unchanged to those positions. |
-| 0x12 | `stored12` | `uint8_t[]` | Stored, not used by the client. | `2`; bytes per record. Byte values: `0`. |
+| 0x12 | `stored12` | `uint8_t[]` | Retained bytes at +0x12..+0x13. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `2`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
@@ -2329,8 +2334,8 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 
 | Value | Meaning | Records |
 |---|---|---|
-| `68` | Unknown | 57 |
-| `72` | Unknown | 44 |
+| `68` | Going by the values, 68 selects ordinary alpha blending: source * source alpha + destination * (1 - source alpha). Actor storage is proved; current environment-map draw consumption remains unproved. | 57 |
+| `72` | Going by the values, 72 selects additive blending: source * source alpha + destination. Actor storage is proved; current environment-map draw consumption remains unproved. | 44 |
 
 #### 0x55: Drive second environment-map control with packed argument
 
@@ -2340,7 +2345,7 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [texture](Chunk_20.md). | 21 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle | `0`; runtime. |
 | 0x10 | `taskArgument` | `uint16_t` | Packed environment-map alpha mode; low byte becomes bits 0..7 of the actor mode, high byte becomes bits 24..31. | Two values in the files: 68 = `0x0044`, 72 = `0x0048`; high byte always 0. The client transfers both bytes unchanged to those positions. |
-| 0x12 | `stored12` | `uint8_t[]` | Stored, not used by the client. | `2`; bytes per record. Byte values: `0`. |
+| 0x12 | `stored12` | `uint8_t[]` | Retained bytes at +0x12..+0x13. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `2`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
@@ -2372,15 +2377,15 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 
 | Value | Meaning | Records |
 |---|---|---|
-| `68` | Unknown | 67 |
-| `72` | Unknown | 7 |
+| `68` | Going by the values, 68 selects ordinary alpha blending: source * source alpha + destination * (1 - source alpha). Actor storage is proved; current environment-map draw consumption remains unproved. | 67 |
+| `72` | Going by the values, 72 selects additive blending: source * source alpha + destination. Actor storage is proved; current environment-map draw consumption remains unproved. | 7 |
 
 #### 0x56: Run timed actions for battle targets
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`, `66`, `111`, `252`, `255`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`, `66`, `111`, `252`, `255`. |
 
 #### 0x57: Start actor timeline
 
@@ -2402,7 +2407,7 @@ Resource-name examples in the files: `sdam` (`1835099251`), `vdam` (`1835099254`
 | 0x0E | `parry` | `uint16_t` | Zero selects guard, nonzero selects parry | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
 | 0x10 | `blendIn` | `float` | Frames to blend into the motion; 0 uses 1 frame. | `1`; frames. |
 | 0x14 | `fadeOut` | `float` | Frames to blend back to idle; negative values use 1 frame. | `16`; frames. |
-| 0x18 | `stored18` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x18 | `stored18` | `uint8_t[]` | Retained bytes at +0x18..+0x1B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 **`parry` values**
 
@@ -2422,7 +2427,7 @@ Resource-name examples in the files: `sdam` (`1835099251`), `vdam` (`1835099254`
 | 0x0E | `parry` | `uint16_t` | Zero selects guard, nonzero selects parry | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
 | 0x10 | `blendIn` | `float` | Frames to blend into the motion; 0 uses 1 frame. | `1`; frames. |
 | 0x14 | `fadeOut` | `float` | Frames to blend back to idle; negative values use 1 frame. | `24`, `26`; frames. |
-| 0x18 | `stored18` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x18 | `stored18` | `uint8_t[]` | Retained bytes at +0x18..+0x1B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 **`parry` values**
 
@@ -2437,7 +2442,7 @@ Resource-name examples in the files: `sdam` (`1835099251`), `vdam` (`1835099254`
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x5E: Apply actor blowback
 
@@ -2483,7 +2488,7 @@ Resource-name examples in the files: `fsh1` (`828928870`), `fsh0` (`812151654`).
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 808464689 to 960049720 as a four-byte identifier; 999 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `16`; bytes per record. Byte values: `0`. |
 
 Resource-name examples in the files: `6121` (`825372982`), `1005` (`892350513`).
 
@@ -2631,7 +2636,7 @@ Resource-name examples in the files: `zz01` (`825260666`), `lt1a` (`1630631020`)
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `messageMode` | `uint32_t` | 0: primary result message; 1: additional-effect message; 2: spikes message; other values have no effect. | The client accepts the values below; counts are in the files. |
+| 0x08 | `messageMode` | `uint32_t` | 0 selects primary-result message; 1 selects additional-effect message; 2 selects spikes message. Modes outside 0..2 return before message-resource lookup, actor-task creation and battle-log emission. | The client accepts the values below; counts are in the files. |
 
 **`messageMode` values**
 
@@ -2640,7 +2645,7 @@ Resource-name examples in the files: `zz01` (`825260666`), `lt1a` (`1630631020`)
 | `0` | Show the primary battle-result message. | 0 |
 | `1` | Show the additional-effect message. | 72 |
 | `2` | Show the spikes-effect message. | 11 |
-| `Other values` | No effect. | 0 |
+| `Other values` | Modes outside 0..2 return before message-resource lookup, actor-task creation and battle-log emission. | 0 |
 
 #### 0x72: Fade screen-wash color
 
@@ -2659,7 +2664,7 @@ Resource-name examples in the files: `zz01` (`825260666`), `lt1a` (`1630631020`)
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [timeline](Chunk_07.md). | 808464499 to 2038001772 as a four-byte identifier; 369 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x13. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 Resource-name examples in the files: `lop0` (`812674924`), `lop1` (`829452140`).
 
@@ -2668,7 +2673,7 @@ Resource-name examples in the files: `lop0` (`812674924`), `lop1` (`829452140`).
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `12`; bytes per record. Byte values: `0`, `48`, `49`, `103`, `109`, `116`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x13. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `12`; bytes per record. Byte values: `0`, `48`, `49`, `103`, `109`, `116`. |
 
 #### 0x75: Refresh weapon resource or slot state
 
@@ -2753,7 +2758,7 @@ Kinds come from `rangedWeaponKind` in the actor's [appearance attributes](Chunk_
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `farDistance` | `float` | Distance from the camera beyond which the footstep is silent; 0 uses the current far default (initially 30 world units). | `0`; world units. |
 | 0x0C | `nearDistance` | `float` | Camera distance at which the footstep begins fading; 0 uses the current near default (initially 3 world units). | `0`; world units. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x13. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x79: Set battle motion tag
 
@@ -2781,8 +2786,8 @@ Kinds come from `rangedWeaponKind` in the actor's [appearance attributes](Chunk_
 | 0x18 | `attachmentOffset[2]` | `float` | Attachment position offset | `0`; world units. |
 | 0x1C | `attachmentOffset[3]` | `float` | Fourth vector component, copied into the actor; position calculation uses X, Y and Z only. | `1`; homogeneous vector component, not a distance. |
 | 0x20 | `attachmentPoint` | `int32_t` | Point on the second actor to which the first actor is bound for duration; offset is rotated by the second actor's yaw. | Direct [ModelPoint](Chunk_29.md) index except for -1 and 48..60 below. ModelPoint indexes run 0..127. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `8`; bytes per record. Byte values: `0`. |
-| 0x24 | `stored24` | `uint8_t[]` | Stored, not used by the client. | `12`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `8`; bytes per record. Byte values: `0`. |
+| 0x24 | `stored24` | `uint8_t[]` | Retained bytes at +0x24..+0x2F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `12`; bytes per record. Byte values: `0`. |
 
 **`attachmentPoint` values**
 
@@ -2817,7 +2822,7 @@ Other direct point indexes select the same numbered record in the linked actor's
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `zoneId` | `int32_t` | Zone number to load; [zone data](ZoneData.md) and [entity-name tables](EntityNames.md) use the same number. | 25 distinct values in the files. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `12`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x17. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `12`; bytes per record. Byte values: `0`. |
 
 **`zoneId` values**
 
@@ -2884,7 +2889,7 @@ Other direct point indexes select the same numbered record in the linked actor's
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [weather resource](ZoneData.md). | `808464432` = `0000` (1); `825241971` = `s101` (1). |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x7F: Fade multi-texture alpha
 
@@ -2900,7 +2905,7 @@ Other direct point indexes select the same numbered record in the linked actor's
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [camera transition](Chunk_06.md). | No records in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x10 through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x82: Fade focus parameters
 
@@ -2911,7 +2916,7 @@ Other direct point indexes select the same numbered record in the linked actor's
 | 0x0C | `farNumber` | `int32_t` | Target far-focus number | No records in the files. |
 | 0x10 | `nearDistance` | `float` | Target near-focus distance | No records in the files. |
 | 0x14 | `nearNumber` | `uint32_t` | Target near-focus number | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x18 through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x84: Start weapon in/out timeline
 
@@ -2988,7 +2993,7 @@ Other direct point indexes select the same numbered record in the linked actor's
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `actionIndex` | `uint32_t` | Task-resource number minus 2800; starts that resource's `main` timeline on the first actor. | All values in the files follow; no records in the files. The client adds 2800 to any value. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `600` requests resource 3400 and `921` requests resource 3721.
 
@@ -2997,14 +3002,14 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x89: Lock actor look-at for duration
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x08 | `stored08` | `uint8_t[]` | Retained bytes at +0x08..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x8A: Play sound into indexed handle slot
 
@@ -3014,7 +3019,7 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 35 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 | 0x20 | `soundSlot` | `int32_t` | Index in eight sound handles shared by all timeline tasks; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `16`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
@@ -3077,7 +3082,7 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 30 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 | 0x20 | `soundSlot` | `int32_t` | Index in eight sound handles shared by all timeline tasks; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `16`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
@@ -3154,7 +3159,7 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Unknown | 0 |
+| `0` | Race-model bank 0 shares race bank 1 equipment resources and skeleton resource file ID 7072. Zero is not a separately named playable race. | 0 |
 | `1` | Hume male | 103 |
 | `2` | Hume female | 25 |
 | `3` | Elvaan male | 51 |
@@ -3163,15 +3168,15 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 | `6` | Tarutaru female | 7 |
 | `7` | Mithra | 21 |
 | `8` | Galka | 14 |
-| `29` | Unknown | 0 |
-| `30` | Unknown | 0 |
-| `31` | Unknown | 0 |
-| `32` | Unknown | 0 |
-| `33` | Unknown | 0 |
-| `34` | Unknown | 0 |
-| `35` | Unknown | 0 |
-| `36` | Unknown | 0 |
-| `9..28, 37..255` | Unknown; the appearance resource lookup uses race bank 32. | 0 |
+| `29` | Uses race-model resource bank 29, with skeleton resource file ID 30696 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `30` | Uses race-model resource bank 30, with skeleton resource file ID 29912 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `31` | Uses race-model resource bank 31, with skeleton resource file ID 30304 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `32` | Uses race-model resource bank 32, with skeleton resource file ID 55295 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `33` | Uses race-model resource bank 33, with skeleton resource file ID 55329 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `34` | Uses race-model resource bank 34, with skeleton resource file ID 55363 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `35` | Uses race-model resource bank 35, with skeleton resource file ID 55397 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `36` | Uses race-model resource bank 36, with skeleton resource file ID 55431 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `9..28, 37..255` | Lookup depends on actor path: positive races 9..28 and 37 or greater fall back to bank 32 in race-equipment/type-8 paths, or bank 1 in ordinary race-model loading. For actors using an attached entity race, bytes 128..255 sign-extend to negative values and bypass these positive-range checks; no valid race-bank mapping is established for that subset. | 0 |
 
 #### 0x8E: Set face and race appearance
 
@@ -3365,8 +3370,8 @@ The client stores the low 16 bits and replaces bits 12..15 with slot 8 during th
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | No effect. | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| 0x08 | `value` | `uint32_t` | Scalar forwarded to actor vtable slot 64, ReceiveSchedulerValue. Its inherited implementation returns without changing actor state; client actor classes supply no override. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x98: Set appearance selector
 
@@ -3423,12 +3428,12 @@ A negative model scale selects the actor's automatic height/render scale (0 reco
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x08 | `value` | `uint32_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Suppress generator starts; clear allows them. | 162 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into render.visibilityFlags.generatorStartSuppressed. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3461,7 +3466,7 @@ A constraint pairs two bones while building the pose. These keys come from the a
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `height` | `float` | Doll actor Y position | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0x9D: Create second doll at fixed Y
 
@@ -3476,7 +3481,7 @@ A constraint pairs two bones while building the pose. These keys come from the a
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's screen target arrow. | Byte index; values in the files and special values follow. |
-| 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+| 0x09 | `stored09` | `uint8_t[]` | Retained bytes at +0x09..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `3`; bytes per record. Byte values: `0`. |
 
 **`elementIndex` values**
 
@@ -3501,7 +3506,7 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's nameplate. | Byte index; values in the files and special values follow. |
-| 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+| 0x09 | `stored09` | `uint8_t[]` | Retained bytes at +0x09..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `3`; bytes per record. Byte values: `0`. |
 
 **`elementIndex` values**
 
@@ -3525,7 +3530,7 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Actor target color in BGRA byte order | No records in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 #### 0xA1: Fade second actor color and apply final color
 
@@ -3533,7 +3538,7 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Actor target color in BGRA byte order | `2147483648`; color. |
-| 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x0C | `stored0C` | `uint8_t[]` | Retained bytes at +0x0C..+0x0F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0xA3: Update weapon resource or slot state
 
@@ -3542,7 +3547,7 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `updateMode` | `uint32_t` | Choose whether to refresh the weapon resource or enable its model node. | The client accepts 0 = refresh weapon resource; any nonzero value = enable weapon model node. Counts follow. |
 | 0x0C | `weaponSlot` | `int16_t` | Index of a weapon model node tagged wep0..wep9; 0 and 1 also control the primary and secondary weapon actions. | The client forms `wep` plus the ASCII digit for the slot. Values and counts follow. |
-| 0x0E | `requireStateOne` | `uint16_t` | Stored, not used by this opcode. | `0` (1,691); no effect. |
+| 0x0E | `requireStateOne` | `uint16_t` | Shared weapon-update record field. Opcode 0x75 uses it to require motion state 1; opcode 0xA3 reads only updateMode and weaponSlot, then calls the update with force argument 1. | `0` (1,691); no effect. |
 
 **`weaponSlot` values**
 
@@ -3650,7 +3655,7 @@ A constraint pairs two bones while building the pose. These keys come from the a
 | 0x0C | `angles[1]` | `float` | Actor rotation targets X, Y, Z | `-135`, `-90`, `45`, `90`; degrees. |
 | 0x10 | `angles[2]` | `float` | Actor rotation targets X, Y, Z | `0`; degrees. |
 | 0x14 | `mode` | `uint8_t` | 0 applies rotation immediately; 1 interpolates facing and rotation; other values only advance the task timer. | The client accepts the values below; counts are in the files. |
-| 0x15 | `stored15` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+| 0x15 | `stored15` | `uint8_t[]` | Retained bytes at +0x15..+0x17. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `3`; bytes per record. Byte values: `0`. |
 
 **`mode` values**
 
@@ -3669,7 +3674,7 @@ A constraint pairs two bones while building the pose. These keys come from the a
 | 0x0C | `angles[1]` | `float` | Actor rotation targets X, Y, Z | No records in the files. |
 | 0x10 | `angles[2]` | `float` | Actor rotation targets X, Y, Z | No records in the files. |
 | 0x14 | `mode` | `uint8_t` | 0 applies rotation immediately; 1 interpolates facing and rotation; other values only advance the task timer. | The client accepts the values below; counts are in the files. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x15 through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 **`mode` values**
 
@@ -3686,13 +3691,13 @@ This opcode requires the second actor to exist, but applies the rotation to the 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint8_t` | Bit 0 controls this actor setting; bits 1..7 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
-| 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+| 0x08 | `enabled` | `uint8_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x09 | `stored09` | `uint8_t[]` | Retained bytes at +0x09..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `3`; bytes per record. Byte values: `0`. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Restore default motion tags on actor build; clear keeps current tags. | 4 |
-| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+| 1..7 | `0xFE` | Input bits discarded when the setter stores only argument bit 0 into render.visibilityFlags.restoreDefaultMotionsOnActorBuild. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3725,7 +3730,7 @@ Bits 2..31 have no effect; they are zero in every file.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's look-at height. | Byte index; values in the files and special values follow. |
-| 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+| 0x09 | `stored09` | `uint8_t[]` | Retained bytes at +0x09..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `3`; bytes per record. Byte values: `0`. |
 
 **`elementIndex` values**
 
@@ -3806,7 +3811,7 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [camera](Chunk_06.md). | 808464481 to 2033267760 as a four-byte identifier; 364 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `8`; bytes per record. Byte values: `0`. |
+| 0x10 | `stored10` | `uint8_t[]` | Retained bytes at +0x10..+0x17. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `8`; bytes per record. Byte values: `0`. |
 
 Resource-name examples in the files: `9073` (`859254841`), `c045` (`892612707`).
 
@@ -3820,7 +3825,7 @@ Resource-name examples in the files: `9073` (`859254841`), `c045` (`892612707`).
 | 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | `0`; world units. |
 | 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | `0`; world units. |
-| 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+| 0x1C | `stored1C` | `uint8_t[]` | Retained bytes at +0x1C..+0x1F. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `4`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
@@ -3838,7 +3843,7 @@ Resource-name examples in the files: `9073` (`859254841`), `c045` (`892612707`).
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 0 |
-| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set, not used by the client. | 0 |
+| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | These input bits are discarded by the shared sound path. Only mask 0x00000100 reaches the vertical-distance selector; no other flag bit enters the sound element. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3860,12 +3865,12 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x08 | `enabled` | `uint32_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Enable weapon-slot refresh; clear disables it. | 3 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into weaponSlotRefreshEnabled. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3895,27 +3900,27 @@ The client copies bit 0 only: odd values enable this setting and even values cle
 | `6` | Tarutaru female | 7 |
 | `7` | Mithra | 11 |
 | `8` | Galka | 7 |
-| `29` | Unknown | 0 |
-| `30` | Unknown | 0 |
-| `31` | Unknown | 0 |
-| `32` | Unknown | 0 |
-| `33` | Unknown | 0 |
-| `34` | Unknown | 0 |
-| `35` | Unknown | 0 |
-| `36` | Unknown | 0 |
-| `9..28, 37..255` | Unknown; the appearance resource lookup uses race bank 32. | 0 |
+| `29` | Uses race-model resource bank 29, with skeleton resource file ID 30696 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `30` | Uses race-model resource bank 30, with skeleton resource file ID 29912 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `31` | Uses race-model resource bank 31, with skeleton resource file ID 30304 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `32` | Uses race-model resource bank 32, with skeleton resource file ID 55295 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `33` | Uses race-model resource bank 33, with skeleton resource file ID 55329 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `34` | Uses race-model resource bank 34, with skeleton resource file ID 55363 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `35` | Uses race-model resource bank 35, with skeleton resource file ID 55397 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `36` | Uses race-model resource bank 36, with skeleton resource file ID 55431 and that bank's nine-slot equipment table. This identifies the client lookup bank; no global playable-race name is assigned. | 0 |
+| `9..28, 37..255` | Lookup depends on actor path: positive races 9..28 and 37 or greater fall back to bank 32 in race-equipment/type-8 paths, or bank 1 in ordinary race-model loading. For actors using an attached entity race, bytes 128..255 sign-extend to negative values and bypass these positive-range checks; no valid race-bank mapping is established for that subset. | 0 |
 
 #### 0xB8: Enable direct-motion attempt
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x08 | `value` | `uint32_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Enable the direct-motion attempt; clear disables it. | 42 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into actorFlags bit 7. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3929,12 +3934,12 @@ The client copies bit 0 only: odd values enable this setting and even values cle
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x08 | `enabled` | `uint32_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Enable camera requests; clear disables them. | 144 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into cameraRequestEnabled. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3964,13 +3969,13 @@ The client copies bit 0 only: odd values enable this setting and even values cle
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| 0x08 | `value` | `uint32_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Restrict inspection; clear allows it. | 0 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into render.renderStateFlags.inspectRestricted. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3985,7 +3990,7 @@ The client copies bit 0 only: odd values enable this setting and even values cle
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's follow-camera look-at height. | Byte index; values in the files and special values follow. |
-| 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+| 0x09 | `stored09` | `uint8_t[]` | Retained bytes at +0x09..+0x0B. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. | `3`; bytes per record. Byte values: `0`. |
 
 **`elementIndex` values**
 
@@ -4001,12 +4006,12 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x08 | `enabled` | `uint32_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Allow timeline resources to override system motions, including ded? and cor?; clear uses the ordinary lookup. | 0 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | Setter stores only input bit 0 into render.renderStateFlags.schedulerMotionResourceOverride. Bits 1..31 are truncated before any later motion lookup reads the switch. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -4055,7 +4060,7 @@ The client copies bit 0 only: odd values enable this setting and even values cle
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `value` | `uint32_t` | Nonzero enables background lighting. | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
-| variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+| variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. Loader copies them, but no timeline reader consumes them. Closed opcode and callee chains pass only named arguments or bounded subrecords to later tasks; skipped bytes never reach runtime fields or external APIs. No corpus records exist for this opcode; this states decoder behavior for an overlong record, not an observed tail length. | No records in the files. |
 
 **`value` values**
 
@@ -4070,12 +4075,12 @@ The client copies bit 0 only: odd values enable this setting and even values cle
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x08 | `value` | `uint32_t` | Argument bit 0 replaces the named actor switch. The setter stores one bit and discards all higher input bits; those bits cannot affect subsequent switch readers. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Enable doll-chain motion lookup; clear disables it. | 1 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into render.renderStateFlags.dollChainMotionLookup. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -4144,10 +4149,10 @@ for b in chunks(sys.argv[1], 7):
 
 ## Not known yet
 
-- Original purpose of unused control bits 21 and 31.
+- Going by the original PS2 source, YmCodeTag declares work in bits 13..18, padding in bits 19..30, and error_yet in bit 31. Thus bit 21 is padding; bit 31 is an authoring/error marker named error_yet. Current opcode and stride decoding uses only bits 0..12.
 - Original purpose of unused initialization/end tags 0x37, 0x69, and 0x6A.
-- Meaning of stored gap bytes and command bytes without a named interpretation.
-- Visible meanings of environment-map alpha-mode values 68 and 72; the mode is stored on the actor.
+- Going by the original PS2 source, the 16 payload bytes at +0x20..+0x2F match YmScheduler::padding when initOffset is 64: ConstructFromData maps file +0x20 to object +0x40, placing file +0x30 at padding +0x50. This identifies the common header gap. Remaining gap ranges and unnamed command bytes still require original declarations; retain them.
+- Going by the values, 68 denotes ordinary alpha blending and 72 denotes additive blending in shared renderer code. Actor storage is proved; complete current environment-map draw consumption remains unproved.
 - Appearance names for slot-0 variants, equipment model numbers and race banks outside 1..8; their resource indexes depend on the actor model.
 - Names of expansion-mask bits; the command tests the masks without naming their content.
 

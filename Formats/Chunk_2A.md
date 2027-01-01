@@ -218,7 +218,7 @@ Kind 0 stores `drivenSingle`: 0, 123; `drivenPaired`: 0, 79. These counts only c
 | `renderFlags` | 0 | `0x01` | Draw mirrored position and normal streams in kind 0. | 23,547 |
 | `renderFlags` | 1 | `0x02` | Vertex-buffer companion created; runtime state. | 0 |
 | `nodeAndRemap` | 1..6 | `0x7E` | Upper bits of the kind selector; no mesh-node kind beyond 0 and 1 is defined. Never set in the files. | 0 |
-| `renderFlags` | 2..7 | `0xFC` | Never set, not used by the client. | 0 |
+| `renderFlags` | 2..7 | `0xFC` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `renderFlags` bit 0 does not change the stored vertex stride; kind alone selects the vertex record sizes.
 For example, stored `renderFlags = 1 = 0x01` enables the mirrored streams.
@@ -488,13 +488,13 @@ All 16 texture-name bytes take part in matching, including spaces; keep them int
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `color` | `uint32_t` | Packed color; byte order is B, G, R, A. RGB tints the actor color; drawing fixes alpha at 128. | `0x00808080` (40,185); `0x80808080` (47,497); neutral RGB = 128. |
-| 0x04 | `storedHeader` | `uint32_t[2]` | Stored, not used by the client. | Always `{0x45800000, 0x3F800000}`. |
+| 0x04 | `storedHeader` | `uint32_t[2]` | Stored in the file; material shading does not interpret these words. Preserve the listed constants. | Always `{0x45800000, 0x3F800000}`. |
 | 0x0C | `modeWord` | `uint16_t` | Bits 8..11 select a material-usage slot; remaining bits are zero in the files. | 8 values; selectors and counts below. |
 | 0x0E | `environmentEnabled` | `uint16_t` | Nonzero selects the actor environment texture when available and cube maps are supported. | `0` (86,980); `1` (702); 0 = off, nonzero = on. |
 | 0x10 | `lightScale` | `float` | Scales diffuse light RGB; kind 0 also scales ambient RGB, and kind 1 derives emissive RGB. | 24 values: 0.3, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.51, 1.6, 1.7, 1.8, 1.9, 2, 13, 16, 18, 20; dimensionless. |
 | 0x14 | `padding` | `uint32_t[2]` | Padding. | Always 0. |
 | 0x1C | `mode8Override` | `uint16_t` | Nonzero allows a material to use selector 8 when the override path is active. | `0` (87,440); `1` (242); 0 = off, nonzero = on. |
-| 0x1E | `storedInterior` | `uint16_t[3]` | Stored, not used by the client. | Always `{0, 0x4580, 0}`. |
+| 0x1E | `storedInterior` | `uint16_t[3]` | Stored in the file; material shading does not interpret these words. Preserve the listed constants. | Always `{0, 0x4580, 0}`. |
 | 0x24 | `environmentBlend` | `float` | Half this value supplies texture-factor alpha for environment/reflection blending. | 0 to 255; alpha units before division by 2. |
 | 0x28 | `reflectionEnabled` | `float` | Nonzero enables reflection mapping when the environment-map path is inactive and cube maps are supported. | 7 values; enabling test and counts below. |
 
@@ -519,9 +519,9 @@ For kind 1, emissive R/G/B is `max(lightScale - 1.5, 0)`; stored color supplies 
 | `1536` | Skip geometry for drawMode 50. | 2,388 |
 | `1792` | Skip geometry for drawMode 34. | 3,008 |
 | `2048` | Skip geometry for drawMode 5 or 6; runtime override slot. | 0 |
-| `2304` | Unknown | 0 |
-| `2560` | Unknown | 0 |
-| `2816` | Unknown | 0 |
+| `2304` | Selector 9 tests an unwritten model byte. No installed material uses it. | 0 |
+| `2560` | Selector 10 tests an unwritten model byte. No installed material uses it. | 0 |
+| `2816` | Selector 11 tests an unwritten model byte. No installed material uses it. | 0 |
 | `3072` | Skip geometry when bits 0..7 of the model render status are nonzero | 0 |
 | `3328` | Skip geometry when bits 8..15 of the model render status are nonzero | 0 |
 | `3584` | Skip geometry when bits 16..23 of the model render status are nonzero | 0 |
@@ -559,44 +559,44 @@ A UV seam can reuse a source index with different UVs; the client creates an add
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `indices` | `uint16_t[3]` | Source indices; strip continuations are single uint16_t indices. | 0 to 1008; step 1. |
-| 0x06 | `attributeWord` | `uint32_t` | Stored, not used by the client. Going by the values, the word resembles a packed color. | 34 stored values, listed below; four bytes. |
+| 0x06 | `attributeWord` | `uint32_t` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 34 stored values, listed below; four bytes. |
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0x80000000` | Stored, not used by the client. | 55 |
-| `0x80030303` | Stored, not used by the client. | 2 |
-| `0x80150318` | Stored, not used by the client. | 2 |
-| `0x8015100D` | Stored, not used by the client. | 6 |
-| `0x801B1410` | Stored, not used by the client. | 7 |
-| `0x80222129` | Stored, not used by the client. | 25 |
-| `0x80262530` | Stored, not used by the client. | 2 |
-| `0x8027170C` | Stored, not used by the client. | 4 |
-| `0x80331919` | Stored, not used by the client. | 15 |
-| `0x80352620` | Stored, not used by the client. | 3 |
-| `0x8042364B` | Stored, not used by the client. | 2 |
-| `0x80564D47` | Stored, not used by the client. | 7 |
-| `0x80574D48` | Stored, not used by the client. | 14 |
-| `0x80646451` | Stored, not used by the client. | 1 |
-| `0x806C2E1E` | Stored, not used by the client. | 1 |
-| `0x806F2506` | Stored, not used by the client. | 5 |
-| `0x80797979` | Stored, not used by the client. | 12 |
-| `0x807A4936` | Stored, not used by the client. | 3 |
-| `0x807A633A` | Stored, not used by the client. | 2 |
-| `0x807D2222` | Stored, not used by the client. | 6 |
-| `0x8080743C` | Stored, not used by the client. | 75 |
-| `0x80808080` | Stored, not used by the client. | 321 |
-| `0x80869EA8` | Stored, not used by the client. | 2 |
-| `0x8091763C` | Stored, not used by the client. | 2 |
-| `0x809A9A9A` | Stored, not used by the client. | 2 |
-| `0x80B2B2B2` | Stored, not used by the client. | 150 |
-| `0x80B8A8A7` | Stored, not used by the client. | 1 |
-| `0x80C8C8C8` | Stored, not used by the client. | 1 |
-| `0x80D6CDC0` | Stored, not used by the client. | 4 |
-| `0x80D97200` | Stored, not used by the client. | 288 |
-| `0x80E0B95C` | Stored, not used by the client. | 1 |
-| `0x80ECE8E3` | Stored, not used by the client. | 1 |
-| `0x80FEDAB1` | Stored, not used by the client. | 5 |
-| `0x80FFFFFF` | Stored, not used by the client. | 295 |
+| `0x80000000` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 55 |
+| `0x80030303` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x80150318` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x8015100D` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 6 |
+| `0x801B1410` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 7 |
+| `0x80222129` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 25 |
+| `0x80262530` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x8027170C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 4 |
+| `0x80331919` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 15 |
+| `0x80352620` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 3 |
+| `0x8042364B` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x80564D47` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 7 |
+| `0x80574D48` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 14 |
+| `0x80646451` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
+| `0x806C2E1E` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
+| `0x806F2506` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 5 |
+| `0x80797979` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 12 |
+| `0x807A4936` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 3 |
+| `0x807A633A` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x807D2222` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 6 |
+| `0x8080743C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 75 |
+| `0x80808080` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 321 |
+| `0x80869EA8` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x8091763C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x809A9A9A` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 2 |
+| `0x80B2B2B2` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 150 |
+| `0x80B8A8A7` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
+| `0x80C8C8C8` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
+| `0x80D6CDC0` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 4 |
+| `0x80D97200` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 288 |
+| `0x80E0B95C` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
+| `0x80ECE8E3` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 1 |
+| `0x80FEDAB1` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 5 |
+| `0x80FFFFFF` | Going by the values, packed BGRA face color with alpha 128. Index-only commands retain it while supplying triangle indices for cloth normals. | 295 |
 
 ### EndCommand
 
@@ -739,11 +739,9 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Intended use of material selectors 9 through 11, whose model bytes have no defined initialization.
-- Original purpose of MaterialData.storedHeader and MaterialData.storedInterior.
-- Original purpose of IndexTriangle.attributeWord in the 0x0043 and 0x4353 commands.
-- Why 7 sweep lists lack their last declared word, and why one stored sweep index is 16184.
-- Original purpose of nonzero alignment-tail bytes.
+Selectors 9 through 11 test unwritten model bytes. Their result is not defined, and no installed material selects them.
+Material shading never interprets these words. They contain 4096.0 and 1.0 bit patterns, plus the listed fixed interior words.
+Going by the values, attributeWord is a packed BGRA face color with alpha 128. The index-only commands supply cloth-normal triangles without drawing that color.
 
 ## Client functions
 

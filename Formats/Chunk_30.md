@@ -96,7 +96,7 @@ The files contain 2,609 chunks in 20 physical DAT files. File-ID aliases of one 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `name` | `char[16]` | Form lookup name; spaces are significant. | ASCII; exactly 16 bytes, space padded; 510 distinct names. |
-| 0x10 | `stored` | `uint8_t` | Stored, not used by the client. | `1` (2,609) |
+| 0x10 | `stored` | `uint8_t` | Stored control byte; the parser reads only the following button count. It is always 1. | `1` (2,609) |
 | 0x11 | `buttonCount` | `uint8_t` | Number of following button records. | `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `8`; `9`; `10`; `11`; `12`; `13`; `14`; `15`; `16`; `17`; `18`; `19`; `20`; `21`; `22`; `23`; `24`; `25`; `36`; `87` buttons. |
 | 0x12 | `padding` | `uint8_t[14]` | Padding. | Always 0. |
 
@@ -113,7 +113,7 @@ The files contain 2,609 chunks in 20 physical DAT files. File-ID aliases of one 
 | 0x0C | `height` | `int16_t` | Height of the frame or button. | 2 to 768 layout pixels; integer step 1. |
 | 0x0E | `minX` | `int16_t` | Horizontal correction used by frame compensation or button mouse hit testing. | `-256`; `-160`; `-86`; `0`; `1`; `26`; `465`; `480` layout pixels; integer step 1. |
 | 0x10 | `minY` | `int16_t` | Vertical correction used by frame compensation or button mouse hit testing. | `-224`; `-20`; `-8`; `0`; `5`; `8`; `28`; `32`; `34`; `155`; `242` layout pixels; integer step 1. |
-| 0x12 | `storedOpenAnim` | `uint8_t` | Stored, not used by the client. | `0` (2,609) |
+| 0x12 | `storedOpenAnim` | `uint8_t` | PS2 FRSOURCEREC names this opening-animation selector openAnim. It is zero in every installed frame. | `0` (2,609) |
 | 0x13 | `anchor` | `uint8_t` | Screen-edge anchoring mode. | 0–3 in the files; meanings and counts directly below. |
 | 0x14 | `resourceCount` | `uint8_t` | Number of image references. | `1`; `2`; `6`; `7` references. |
 | 0x15 | `helpLength` | `uint8_t` | ASCII help-ID length, excluding its terminator. | `0`; `1`; `2`; `3`; `4` bytes. |
@@ -154,15 +154,15 @@ Record padding: `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `15` bytes; always zero-
 | 0x0E | `minX` | `int16_t` | Horizontal correction used by frame compensation or button mouse hit testing. | `-168`; `-16`; `-12`; `-10`; `-7`; `-2`; `-1`; `0`; `9`; `13`; `14`; `17`; `19`; `22`; `24`; `26`; `27`; `28`; `31`; `34`; `36` layout pixels; integer step 1. |
 | 0x10 | `minY` | `int16_t` | Vertical correction used by frame compensation or button mouse hit testing. | `-4`; `-3`; `-2`; `-1`; `0`; `2`; `4`; `6` layout pixels; integer step 1. |
 | 0x12 | `number` | `int16_t` | One-based selection number matched by navigation and command lookup. | 1 to 87 selection IDs; integer step 1. |
-| 0x14 | `storedCheck` | `uint8_t` | Stored, not used by the client. | `0` (13,412). |
-| 0x15 | `storedPrevious` | `uint8_t` | Stored, not used by the client. | 0 to 255. |
-| 0x16 | `storedNext` | `uint8_t` | Stored, not used by the client. | 0 to 255. |
+| 0x14 | `storedCheck` | `uint8_t` | PS2 BRSOURCEREC names this check byte chkDD. It is zero in every installed button. | `0` (13,412). |
+| 0x15 | `storedPrevious` | `uint8_t` | PS2 BRSOURCEREC names this previous jump target jpBefore. It belongs to button navigation. | 0 to 255. |
+| 0x16 | `storedNext` | `uint8_t` | PS2 BRSOURCEREC names this next jump target jpNext. It belongs to button navigation. | 0 to 255. |
 | 0x17 | `up` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x18 | `down` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x19 | `right` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x1A | `left` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x1B | `resourceCount` | `uint8_t` | Number of image references. | `1`; `2`; `3` references. |
-| 0x1C | `storedCommandLength` | `uint8_t` | Stored, not used by the client; the button parser leaves its command value zero. | `0` (13,412) |
+| 0x1C | `storedCommandLength` | `uint8_t` | PS2 BRSOURCEREC names this command-string length commandLen. Every installed value is zero. | `0` (13,412) |
 | 0x1D | `helpLength` | `uint8_t` | ASCII help-ID length, excluding terminator. | `0`; `1`; `2`; `3`; `4` bytes. |
 | 0x1E | `titleLength` | `uint8_t` | ASCII title-ID length, excluding terminator. | `0`; `1`; `2`; `3` bytes. |
 | 0x1F | `padding` | `uint8_t` | Padding. | Always 0. |
@@ -181,10 +181,10 @@ Record padding: `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `8`; `10`; `12`; `15` by
 |---|---|---|
 | `0` | Applies in every control state | 16,021 |
 | `1` | Pressed-button appearance (state 1, held for two updates) | 105 |
-| `2` | Unknown; selected only by control state 7 | 15 |
+| `2` | Reserved appearance for control state 7. Normal frame and button transitions never enter that state. | 15 |
 | `3` | Selected-button appearance (state 3) | 75 |
 | `4` | Saved default-button appearance (state 5); restored after pressing or deselection | 1,434 |
-| `5` | Unknown; selected only by control state 9 | 15 |
+| `5` | Reserved appearance for control state 9. Normal frame and button transitions never enter that state. | 15 |
 | `6` | Other control states; frame cursor source | 2,019 |
 | `7–32767`, `-32768–-1` | No matching control state; skipped during shape selection | 0 |
 
@@ -298,9 +298,9 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Player-facing meaning of appearance kinds 2 and 5 (control states 7 and 9).
-- Original meanings of storedPrevious and storedNext, which contain nonzero data.
-- Original roles of the stored control byte, storedCheck, storedOpenAnim, and storedCommandLength.
+Kinds 2 and 5 are reserved mappings for states 7 and 9. Normal button and frame state setters never enter those states, so these appearances have no active screen role.
+PS2 BRSOURCEREC names these jpBefore and jpNext: previous and next navigation jump targets.
+PS2 FRSOURCEREC names openAnim as the opening-animation selector. PS2 BRSOURCEREC names chkDD and commandLen as a check byte and command-string length. The control byte has no defined runtime operation.
 
 ## Client functions
 

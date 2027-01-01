@@ -354,7 +354,7 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `uint32_t` | File signature. | `DMB\0` in all 80 files |
-| 0x04 | `headerWord` | `uint32_t` | Reserved word, written as zero. | Always 0. |
+| 0x04 | `headerWord` | `uint32_t` | Reserved header word. The writer explicitly sets it to zero. | Always 0. |
 | 0x08 | `modelAllocation` | `uint32_t` | Runtime owner of the DMB allocation; replaced with its buffer address. | 0 in all 80 values |
 | 0x0C | `extraAllocation` | `uint32_t` | Extra runtime allocation; cleared on load. | 0 in all 80 values |
 | 0x10 | `type` | `uint32_t` | Model object type. | `0x1C0001`: 80 records |
@@ -413,7 +413,7 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 2 | 0x4 | Visible / updates enabled | 0 |
 | 9 | 0x200 | DMB allocation ownership; set during loading | 0 |
 | 15 | 0x8000 | Skeleton drawing enabled | 0 |
-| 3-8, 10-14, 16-31 | 0xFFFF7DF8 | Never set, not used by the client. | 0 |
+| 3-8, 10-14, 16-31 | 0xFFFF7DF8 | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 ### Texture
 
@@ -439,7 +439,7 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 1 | 0x2 | Generated radial falloff texture for specular highlights. | 0 |
 | 2 | 0x4 | Generated anisotropic lighting texture; released with its shader. | 0 |
 | 3 | 0x8 | Texture loading was skipped; free the placeholder object without releasing an image. | 0 |
-| 4-31 | 0xFFFFFFF0 | Never set, not used by the client. | 0 |
+| 4-31 | 0xFFFFFFF0 | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 ### Image
 
@@ -469,7 +469,7 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | 0x1 | Suppress freeing pixel allocation | 0 |
-| 1-7 | 0xFE | Never set, not used by the client. | 0 |
+| 1-7 | 0xFE | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 ### Material
 
@@ -520,7 +520,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 0x5C | `phongMaskTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 3: 2 records; 4: 2 records; `0xEFBEDDBA`: 497 records; 5: 8 records |
 | 0x60 | `maskTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA`: 509 records |
 | 0x64 | `refractTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA`: 509 records |
-| 0x68 | `maskOffset` | `float` | Stored, not used by the client. | 0 in all 509 values; no NaN or infinity |
+| 0x68 | `maskOffset` | `float` | Stored in the file; rendering never reads it. Every value is 0. | 0 in all 509 values; no NaN or infinity |
 | 0x6C | `environmentStrength` | `float` | Environment reflection multiplier. | 4 values: 0, 0.35, 0.5, 1; no NaN or infinity |
 | 0x70 | `bumpStrength` | `float` | Bump-map multiplier. | 0.005 in all 509 values; no NaN or infinity |
 | 0x74 | `phongStrength` | `float` | Highlight multiplier. | 2 values: 0, 1; no NaN or infinity |
@@ -562,7 +562,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 1 | 0x2 | Modulate alpha and add color for Phong pass | 102 |
 | 2 | 0x4 | Modulate alpha and add color for environment pass | 130 |
 | 4 | 0x10 | Modulate alpha and add color for refraction pass | 0 |
-| 3, 5-31 | 0xFFFFFFE8 | Never set, not used by the client. | 0 |
+| 3, 5-31 | 0xFFFFFFE8 | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `GenericShader.bitFlags`
 
@@ -570,7 +570,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 |---|---|---|---|
 | 0 | 0x1 | Exported as `uvPersp`; No effect when drawing | 0 |
 | 1 | 0x2 | Extra material draw before the regular pass; exported as `edgeAA` | 0 |
-| 2-31 | 0xFFFFFFFC | Never set, not used by the client. | 0 |
+| 2-31 | 0xFFFFFFFC | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `GenericShader.cull`
 
@@ -610,7 +610,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 0 | 0x1 | Texture alpha blend | 0 |
 | 1 | 0x2 | Modulate alpha and add color for Phong pass | 148 |
 | 2 | 0x4 | Extra material draw before the regular pass | 0 |
-| 3-31 | 0xFFFFFFF8 | Never set, not used by the client. | 0 |
+| 3-31 | 0xFFFFFFF8 | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `SamplingShader.cull`
 
@@ -635,7 +635,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 0x50 | `visible` | `uint32_t` | Nonzero draws this shader. | 1 = enabled (124); 0 = disabled (0); other nonzero values also enable it (0) |
 | 0x54 | `useAlphaTest` | `uint32_t` | Alpha-test control. | 1 = enabled (124); 0 = disabled (0); other nonzero values also enable it (0) |
 | 0x58 | `mode` | `uint32_t` | Tangent stream selection. | 0 = normals (0); 1 = U tangents (18); 2 = V tangents (106). Other values select no tangent stream during display-list preparation (0). |
-| 0x5C | `clamp` | `uint32_t` | Stored texture-addressing option; No effect in anisotropic drawing. | 0 in all 124 values |
+| 0x5C | `clamp` | `uint32_t` | Saved texture-addressing setting. Anisotropic drawing uses fixed addressing and does not apply this value. | 0 in all 124 values |
 | 0x60 | `colorTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 0: 62 records; 2: 2 records; 3: 60 records |
 | 0x64 | `anisoTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 5: 17 records; 6: 60 records; 7: 45 records; 8: 2 records |
 | 0x68 | `bitFlags` | `uint32_t` | Shader flags; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See AnisotropicShader bits below. |
@@ -649,7 +649,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 0 | 0x1 | Two-sided lighting | 124 |
 | 1 | 0x2 | Low bit of triangle-count-minus-one | 0 |
 | 2 | 0x4 | High bit of triangle-count-minus-one | 0 |
-| 3-31 | 0xFFFFFFF8 | Never set, not used by the client. | 0 |
+| 3-31 | 0xFFFFFFF8 | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `AnisotropicShader.cull`
 
@@ -696,7 +696,7 @@ Anisotropic `bitFlags` bits 1 and 2 store `drawTriangleCount - 1`: 0 means one t
 | 0 | 0x1 | Apply root joint transform | 80 |
 | 1 | 0x2 | Updater payload | 586 |
 | 2 | 0x4 | Shape payload | 506 |
-| 3-31 | 0xFFFFFFF8 | Never set, not used by the client. | 0 |
+| 3-31 | 0xFFFFFFF8 | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 ### PayloadHeader
 
@@ -710,7 +710,7 @@ Anisotropic `bitFlags` bits 1 and 2 store `drawTriangleCount - 1`: 0 means one t
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | 0x00000001 | Transform payload fields starting at version; same flag as [motion headerFlags](AvatarMotion.md#fields). | 0 |
-| 1–31 | 0xFFFFFFFE | Never set, not used by the client. | 0 |
+| 1–31 | 0xFFFFFFFE | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 The payload type identifies what follows:
 
@@ -754,8 +754,8 @@ The payload type identifies what follows:
 | 7 | Deformation weights | 0 |
 | 8 | Deformation matrix indices | 0 |
 | 9 | Deformation matrices | 0 |
-| 10 | User field 0; Unknown | 0 |
-| 11 | User field 1; Unknown | 0 |
+| 10 | Application-defined vertex data. Mesh subdivision can use a free user slot for vertex topology states. | 0 |
+| 11 | Application-defined vertex data. Mesh subdivision can use a free user slot for vertex topology states. | 0 |
 
 ### Mesh
 
@@ -884,20 +884,20 @@ All 506 matrix slots have inline matrices; every matrix is identity.
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0-31 | 0xFFFFFFFF | Never set, not used by the client. | 0 |
+| 0-31 | 0xFFFFFFFF | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `Tables.shaderFlags`
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0-31 | 0xFFFFFFFF | Never set, not used by the client. | 0 |
+| 0-31 | 0xFFFFFFFF | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `Tables.auxiliaryFlags`
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 8 | 0x100 | Owned object | 2740 |
-| 0-7, 9-31 | 0xFFFFFEFF | Never set, not used by the client. | 0 |
+| 0-7, 9-31 | 0xFFFFFEFF | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `Tables.shapeFlags`
 
@@ -911,7 +911,7 @@ All 506 matrix slots have inline matrices; every matrix is identity.
 | 12 | 0x1000 | Recompute vertex normals | 0 |
 | 13 | 0x2000 | Omit scene link | 0 |
 | 14 | 0x4000 | Triangle sort updater present | 146 |
-| 0-4, 8-9, 15-31 | 0xFFFF831F | Never set, not used by the client. | 0 |
+| 0-4, 8-9, 15-31 | 0xFFFF831F | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 ### Updater bindings
 
@@ -1011,9 +1011,9 @@ assert pos == len(data)
 
 ## Not known yet
 
-- Physical unit of translations and integer bone radius; unit and purpose of integer bone influence.
-- Purpose of vertex user fields 0 and 1, which no installed shape stores.
-- Purpose of skin `idMax` beyond its equality to the largest cluster size.
+Translations use preview scene coordinates. Bone radius and influence are zero in every installed model and do not affect skin deformation.
+User slots carry application-defined data; subdivision uses a free slot to classify vertex topology.
+idMax must be positive or the skin loader rejects the block. It does not size the cluster arrays or limit vertex IDs.
 
 ## Client functions
 

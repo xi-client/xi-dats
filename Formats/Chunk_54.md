@@ -64,81 +64,81 @@ Their payloads contain 828,416 bytes.
 |---|---|---|---|---|
 | 0x00 | `sampleCount` | `uint8_t` | Samples per edge. | `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `30`, `31`, `32`, `33`, `35`, `36`, `39`, `40`, `42`, `43`, `44`, `47`, `49`, `50`, `51`, `56`, `58`, `61`, `79`, `81`, `85`, `91`; samples. |
 | 0x01 | `fps` | `uint8_t` | Sample timing divisor; 15, 30, 60 and 120 give sample periods of 2, 1, 0.5 and 0.25 frames at 60 fps, before playback-rate scaling. | `15`, `30`, `60`, `120`; divisor values. |
-| 0x02 | `elementA` | `uint8_t` | Stored, not used by the client. | 25 distinct values in the files. |
-| 0x03 | `elementB` | `uint8_t` | Stored, not used by the client. | 25 distinct values in the files. |
+| 0x02 | `elementA` | `uint8_t` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 25 distinct values in the files. |
+| 0x03 | `elementB` | `uint8_t` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 25 distinct values in the files. |
 | 0x04 | `scale[0]` | `float` | X position scale. | `0.0078125`; world units per integer step. |
 | 0x08 | `scale[1]` | `float` | Y position scale. | `0.0078125`; world units per integer step. |
 | 0x0C | `scale[2]` | `float` | Z position scale. | `0.0078125`; world units per integer step. |
 | 0x10 | `startFrame` | `uint8_t` | Start offset added to sample-index times sample period. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `27`, `28`, `31`, `33`, `34`, `40`, `41`, `42`, `45`, `46`, `49`, `52`, `54`, `55`; animation frames. |
-| 0x11 | `endFrame` | `uint8_t` | Stored, not used by the client. | `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `54`, `55`, `58`, `59`, `61`, `62`, `63`, `69`, `71`, `73`, `85`, `88`; frames. |
+| 0x11 | `endFrame` | `uint8_t` | PS2 KzAfb names this end_frame, the saved ending animation frame. Current playback derives its end from sample timing. | `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `54`, `55`, `58`, `59`, `61`, `62`, `63`, `69`, `71`, `73`, `85`, `88`; frames. |
 | 0x12 | `frameCount` | `uint8_t` | Timing factor used to scale trail playback rate: `2 * frameCount / max(duration, 1)`, times the command base factor. | `9`, `10`, `11`, `12`, `13`, `14`, `15`, `17`, `21`, `22`, `25`, `27`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `42`, `44`, `45`, `47`, `49`, `50`, `51`, `52`, `54`, `55`, `59`, `60`, `62`, `63`, `65`, `67`, `68`, `70`, `71`, `73`, `74`, `75`, `76`, `77`, `80`, `82`, `84`, `85`, `89`, `90`, `96`, `105`, `120`; timing-factor units. |
-| 0x13 | `stored13` | `uint8_t` | Stored, not used by the client. | `205`. |
+| 0x13 | `stored13` | `uint8_t` | Padding, named pad or pad1 in PS2 KzAfb. Every stored byte is 0xCD. | `205`. |
 | 0x14 | `edgeAOffset` | `uint32_t` | Start of first edge table, payload-relative. | `32`; bytes. |
 | 0x18 | `edgeBOffset` | `uint32_t` | Start of second edge table, payload-relative; `32 + 8 * sampleCount`. | `64`, `72`, `80`, `88`, `96`, `104`, `112`, `120`, `128`, `136`, `144`, `152`, `160`, `168`, `184`, `192`, `200`, `208`, `216`, `224`, `232`, `240`, `248`, `256`, `272`, `280`, `288`, `296`, `312`, `320`, `344`, `352`, `368`, `376`, `384`, `408`, `424`, `432`, `440`, `480`, `496`, `520`, `664`, `680`, `712`, `760`; bytes. |
 | 0x1C | `mapped` | `uint8_t` | Runtime offset-rebase latch; set to 1 after resolving both offsets. | `0`. |
-| 0x1D | `stored1D[0]` | `uint8_t` | Stored, not used by the client. | `205`. |
-| 0x1E | `stored1D[1]` | `uint8_t` | Stored, not used by the client. | `205`. |
+| 0x1D | `stored1D[0]` | `uint8_t` | Padding, named pad or pad1 in PS2 KzAfb. Every stored byte is 0xCD. | `205`. |
+| 0x1E | `stored1D[1]` | `uint8_t` | Padding, named pad or pad1 in PS2 KzAfb. Every stored byte is 0xCD. | `205`. |
 | 0x1F | `version` | `uint8_t` | Version 0 selects the expected format. | 0 in all 4,857 chunks. |
 
 **`elementA` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `29` | Stored, not used by the client | 1 |
-| `64` | Stored, not used by the client | 199 |
-| `65` | Stored, not used by the client | 249 |
-| `66` | Stored, not used by the client | 17 |
-| `68` | Stored, not used by the client | 56 |
-| `69` | Stored, not used by the client | 591 |
-| `70` | Stored, not used by the client | 111 |
-| `71` | Stored, not used by the client | 280 |
-| `72` | Stored, not used by the client | 80 |
-| `73` | Stored, not used by the client | 16 |
-| `74` | Stored, not used by the client | 36 |
-| `75` | Stored, not used by the client | 637 |
-| `76` | Stored, not used by the client | 59 |
-| `77` | Stored, not used by the client | 463 |
-| `78` | Stored, not used by the client | 56 |
-| `80` | Stored, not used by the client | 57 |
-| `81` | Stored, not used by the client | 308 |
-| `82` | Stored, not used by the client | 128 |
-| `83` | Stored, not used by the client | 487 |
-| `84` | Stored, not used by the client | 26 |
-| `85` | Stored, not used by the client | 486 |
-| `86` | Stored, not used by the client | 124 |
-| `87` | Stored, not used by the client | 291 |
-| `88` | Stored, not used by the client | 75 |
-| `92` | Stored, not used by the client | 24 |
+| `29` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 1 |
+| `64` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 199 |
+| `65` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 249 |
+| `66` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 17 |
+| `68` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 56 |
+| `69` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 591 |
+| `70` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 111 |
+| `71` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 280 |
+| `72` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 80 |
+| `73` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 16 |
+| `74` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 36 |
+| `75` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 637 |
+| `76` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 59 |
+| `77` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 463 |
+| `78` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 56 |
+| `80` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 57 |
+| `81` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 308 |
+| `82` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 128 |
+| `83` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 487 |
+| `84` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 26 |
+| `85` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 486 |
+| `86` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 124 |
+| `87` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 291 |
+| `88` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 75 |
+| `92` | PS2 KzAfb names this eidno1, the first trail edge’s element identifier. | 24 |
 
 **`elementB` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `32` | Stored, not used by the client | 1 |
-| `64` | Stored, not used by the client | 1,474 |
-| `65` | Stored, not used by the client | 199 |
-| `66` | Stored, not used by the client | 3 |
-| `67` | Stored, not used by the client | 17 |
-| `69` | Stored, not used by the client | 56 |
-| `70` | Stored, not used by the client | 280 |
-| `71` | Stored, not used by the client | 111 |
-| `72` | Stored, not used by the client | 16 |
-| `73` | Stored, not used by the client | 80 |
-| `75` | Stored, not used by the client | 36 |
-| `76` | Stored, not used by the client | 11 |
-| `77` | Stored, not used by the client | 59 |
-| `78` | Stored, not used by the client | 452 |
-| `79` | Stored, not used by the client | 56 |
-| `80` | Stored, not used by the client | 308 |
-| `81` | Stored, not used by the client | 57 |
-| `82` | Stored, not used by the client | 487 |
-| `83` | Stored, not used by the client | 128 |
-| `84` | Stored, not used by the client | 486 |
-| `85` | Stored, not used by the client | 26 |
-| `86` | Stored, not used by the client | 291 |
-| `87` | Stored, not used by the client | 124 |
-| `89` | Stored, not used by the client | 75 |
-| `93` | Stored, not used by the client | 24 |
+| `32` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 1 |
+| `64` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 1,474 |
+| `65` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 199 |
+| `66` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 3 |
+| `67` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 17 |
+| `69` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 56 |
+| `70` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 280 |
+| `71` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 111 |
+| `72` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 16 |
+| `73` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 80 |
+| `75` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 36 |
+| `76` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 11 |
+| `77` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 59 |
+| `78` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 452 |
+| `79` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 56 |
+| `80` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 308 |
+| `81` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 57 |
+| `82` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 487 |
+| `83` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 128 |
+| `84` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 486 |
+| `85` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 26 |
+| `86` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 291 |
+| `87` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 124 |
+| `89` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 75 |
+| `93` | PS2 KzAfb names this eidno2, the second trail edge’s element identifier. | 24 |
 
 **mapped**
 
@@ -156,7 +156,7 @@ The client treats every nonzero mapped byte like 1. No nonzero value occurs in t
 | 0x00 | `x` | `int16_t` | Signed position component; multiply by matching header scale. | -504 to 819 integer steps; 948 distinct values; step 1. |
 | 0x02 | `y` | `int16_t` | Signed position component; multiply by matching header scale. | -1019 to 177 integer steps; 681 distinct values; step 1. |
 | 0x04 | `z` | `int16_t` | Signed position component; multiply by matching header scale. | -588 to 615 integer steps; 694 distinct values; step 1. |
-| 0x06 | `stored` | `uint16_t` | Stored, not used by the client. | `128`. |
+| 0x06 | `stored` | `uint16_t` | Going by the values, a saved fourth vector component. Every value is 128; position decoding supplies W = 1 instead. | `128`. |
 
 Edge B has the same layout and uses integer position steps. Its component values are X: -384 to 881; 836 distinct values; step 1; Y: -874 to 83; 611 distinct values; step 1; Z: -376 to 404; 571 distinct values; step 1.
 Both tables contain 42,062 samples each. The stored word is 128 in both tables.
@@ -197,9 +197,9 @@ for b in chunks(sys.argv[1], 0x54):
 
 ## Not known yet
 
-- Original meanings of the stored elementA and elementB bytes.
-- Purpose of sample word 0x0080 and stored bytes 0xCD.
-- Authored role of endFrame beyond its stored value.
+PS2 KzAfb names elementA and elementB eidno1 and eidno2: the two trail-edge element identifiers. Current playback uses the already sampled edge positions.
+Going by the values, sample word 128 is a saved fourth vector component; decoding rebuilds W as 1. PS2 KzAfb names the 0xCD header bytes padding.
+PS2 KzAfb names the byte end_frame. It records the ending animation frame; current playback uses startFrame, sampleCount, and sample period instead.
 
 ## Client functions
 

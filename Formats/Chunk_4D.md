@@ -144,8 +144,8 @@ String rotation and the string-group layout: [xi-tinkerer](https://github.com/In
 
 ## Not known yet
 
-- Mapping from category-local text keys to the current quest or mission identifiers.
-- Which screen uses each table, and when it requests these files.
+These keys belong to their saved quest or mission category. Current menus read separate localized D-MSG tables, using each row’s first integer as its entry ID. Equal titles provide historical matches, not a universal key conversion.
+Startup loads these chunks inside DAT 80 for Japanese or DAT 82 for Western languages. Current quest and mission screens use separate D-MSG category tables instead of these string groups.
 
 ## Client functions
 

@@ -73,7 +73,7 @@ The tables contain 1,024 detail rows, 1,996 definitions, 512 species slots, and 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---:|
 | 0 | `0x00000001` | Prepend “Main hand:” when the first augment group exists (item-help message 1312) | 124 |
-| 1–31 | `0xFFFFFFFE` | Never set, not used by the client | 0 |
+| 1–31 | `0xFFFFFFFE` | Stored in the file; the client never tests these display-flag bits. They are always zero. | 0 |
 
 For example, `1 = 0x00000001`: prepend “Main hand:”.
 
@@ -81,7 +81,7 @@ For example, `1 = 0x00000001`: prepend “Main hand:”.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `storedPrefix` | `uint8_t[8]` | Stored, not used by the client. | 222 distinct eight-byte sequences; individual bytes 0 to 255; not text |
+| 0x00 | `storedPrefix` | `uint8_t[8]` | Stored in the file; the client never reads this eight-byte prefix. It contains 222 different byte patterns. | 222 distinct eight-byte sequences; individual bytes 0 to 255; not text |
 | 0x08 | `opcode` | `int16_t` | Selects an item-help attribute or an expansion rule. | 129 stored opcodes from 0 to 2076; ordinary labels and every accepted expansion rule below. |
 | 0x0A | `operand` | `int16_t` | Candidate mask, nested opcode, or item-help message ID, selected by `opcode`. | 97 stored values from 0 to 4096; masks, nested opcodes and weapon-skill labels below. |
 | 0x0C | `rankValues` | `int16_t[32]` | Display value selected by rank 0 through 31. Zero displays a separator line (item-help message 1023). | −25 to 500, integer step; 148 distinct values; units depend on the attribute |
@@ -236,7 +236,7 @@ The client accepts ordinary signed opcodes below 2048 as [item-help label IDs](D
 | `2074` | Prefix “Pet:”, then expand operand as another opcode | 0 |
 | `2075` | Prefix “Pet:”, then expand operand as another opcode | 0 |
 | `2076` | Prefix the weapon-skill name selected by operand, then display DMG as a signed percentage of the rank value (message 47) | 61 |
-| `4096` | Display “All Attr.” followed by the rank value; operand is not used | 0 |
+| `4096` | Emits the All Attributes label and the signed rank value. This branch does not consult operand. | 0 |
 
 Other opcodes at least 2048 have no effect; none occur in the files.
 
@@ -255,7 +255,7 @@ Bit flags: each number is the sum of the masks of the bits that are on. Each opc
 | 6 | `0x40` | Select entry 6 from the opcode’s list: 2049: INT, 2050: CHR, 2051: Light element icon | 32 |
 | 7 | `0x80` | Select entry 7 from the opcode’s list: 2049: MND, 2051: Dark element icon | 1 |
 | 8 | `0x100` | Select entry 8 from the opcode’s list: 2049: CHR | 0 |
-| 9–15 | `0xFE00` | Never set, not used by the client | 0 |
+| 9–15 | `0xFE00` | Outside the selectable candidate bits. Under opcode 2050, any set high bit prevents the All Attributes shortcut: only operand 127 selects it. | 0 |
 
 For example, the stored operand `131 = 0x1 + 0x2 + 0x80` under opcode 2049 selects HP, MP and MND. Bit 8 is accepted under 2049 for CHR, with zero records.
 
@@ -276,7 +276,7 @@ For example, the stored operand `131 = 0x1 + 0x2 + 0x80` under opcode 2049 selec
 | `1296` | Chance of double damage; signed rank value in percent | 1 |
 | `1313` | Absorbs damage taken; signed rank value in percent | 1 |
 | `1314` | Special attack damage; signed rank value in percent | 2 |
-| `4096` | Display “All Attr.” followed by the rank value; operand is not used | 10 |
+| `4096` | Emits the All Attributes label and the signed rank value. This branch does not consult operand. | 10 |
 
 A nested opcode accepts the same complete rule set as a top-level opcode.
 
@@ -403,8 +403,8 @@ while at < len(data):
 
 ## Not known yet
 
-- Meanings of the eight stored prefix bytes in an augment definition.
-- Meaning of ordinary message IDs outside the installed label table; the client passes them to text lookup unchanged.
+Stored in the file; the client never reads the eight-byte augment-definition prefix. The 1,996 definitions contain 222 different prefixes.
+An ordinary augment opcode is a localized item-help text row number. A row outside the installed table displays no text. It does not select an undocumented extra property.
 
 ## Client functions
 

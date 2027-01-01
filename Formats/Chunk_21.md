@@ -98,19 +98,19 @@ The reference-only branch saves the original key separately and skips frame conv
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `storedHead` | `uint16_t` | Stored, not used by the client. | `1` (30,001) |
+| 0x00 | `storedHead` | `uint16_t` | Skipped by ordinary frame loading. VU drawing still reads the first six source vertices of an empty frame, which can include the next frame header. | `1` (30,001) |
 | 0x02 | `groupCount` | `uint8_t` | Number of six-vertex groups in this frame. | `0` (2); `1` (28,647); `2` (1,180); `3` (7); `4` (7); `5` (141); `6` (1); `7` (1); `10` (2); `12` (1); `15` (10); `24` (2); range 0 to 24 groups, integer step 1. |
-| 0x03 | `storedTail` | `uint8_t` | Stored, not used by the client. | `0` (29,220); `2` (6); `119` (775) |
+| 0x03 | `storedTail` | `uint8_t` | Skipped by ordinary frame loading. VU drawing still reads the first six source vertices of an empty frame, which can include the next frame header. | `0` (29,220); `2` (6); `119` (775) |
 
 ### FlarePartHeader
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `storedHead` | `uint16_t` | Stored, not used by the client. | `1` (14,180) |
+| 0x00 | `storedHead` | `uint16_t` | Stored in the file; the client never reads this flare-header word. It is always 1. | `1` (14,180) |
 | 0x02 | `groupCount` | `int8_t` | Number of six-vertex groups in this part. | `1` (13,512); `2` (668); range 1 to 2 groups, integer step 1. |
-| 0x03 | `storedTail` | `uint8_t` | Stored, not used by the client. | `0` (14,180) |
+| 0x03 | `storedTail` | `uint8_t` | Stored in the file; the client never reads this flare-header byte. It is always 0. | `0` (14,180) |
 | 0x04 | `screenOffsetScale` | `float` | Fraction of the light-to-mirrored-light screen displacement used for this part. | -0.109375 to 1; 80 distinct values; dimensionless. 0 places the part at the light, 1 at its mirror across screen center; negative values move away from the mirror. |
-| 0x08 | `storedBytes` | `uint8_t[12]` | Stored, not used by the client. | 32 distinct 12-byte sequences; byte range 0 to 255. Exact sequences and record counts follow. |
+| 0x08 | `storedBytes` | `uint8_t[12]` | Stored in the file; the client never reads these twelve flare-header bytes. They contain 32 different byte patterns. | 32 distinct 12-byte sequences; byte range 0 to 255. Exact sequences and record counts follow. |
 
 | Stored bytes, hexadecimal | Records |
 |---|---|
@@ -286,9 +286,9 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Original purpose of the stored frame and flare header bytes.
-- Original purpose of nonzero alignment bytes.
-- Intended appearance of frames with NaN or infinite texture coordinates.
+The ordinary frame parser skips head/tail bytes. The flare renderer skips its head/tail and twelve extra bytes. Their original authoring meaning is not established; the PS2 Shape/Cell layout differs.
+Going by the values, alignment bytes retain unrelated data rather than a rendering control. Nineteen chunks have nonzero tails, including Japanese text and address-like words. Frame and flare counts end the rendered records before these tails.
+The client passes NaN and infinite texture coordinates to the graphics device without fixing them. These bytes do not establish an intended image.
 
 ## Client functions
 

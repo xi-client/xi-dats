@@ -99,7 +99,7 @@ The files contain the types below. The client also creates the two absent dedica
 | `0x5D` | [Height maps](../Formats/Chunk_5D.md) | 6,666 |
 | `0x5E` | [Radial actor blur](../Formats/Chunk_5E.md) | 68 |
 | `0x58` | Sound resource; same playback class as type 0x3D | 0 |
-| `0x5F` | Menu-help resource; preparation has no effect | 0 |
+| `0x5F` | Menu-help resource; preparation and disposal call menu-manager handlers that immediately return. | 0 |
 | 0x02–0x03, 0x08–0x18, 0x1A, 0x1D–0x1E, 0x22–0x24, 0x26–0x28, 0x2C–0x2D, 0x32–0x35, 0x37–0x3C, 0x3F–0x44, 0x46–0x48, 0x4B–0x4C, 0x4E, 0x50, 0x52, 0x55–0x57, 0x5A, 0x5C, 0x60–0x7F | Generic byte payload; no dedicated resource class | 0 |
 
 ### Version and flags
@@ -109,14 +109,14 @@ Its stored values are:
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Unknown | 2,014,745 |
-| 1 | Unknown | 12,269 |
-| 2 | Unknown | 59 |
-| 3 | Unknown | 604 |
-| 4 | Unknown | 104 |
-| 5 | Unknown | 35 |
-| 6 | Unknown | 363 |
-| 7 | Unknown | 137 |
+| 0 | PS2 YmResourceHeader names this ver_num: resource version 0. | 2,014,745 |
+| 1 | PS2 YmResourceHeader names this ver_num: resource version 1. | 12,269 |
+| 2 | PS2 YmResourceHeader names this ver_num: resource version 2. | 59 |
+| 3 | PS2 YmResourceHeader names this ver_num: resource version 3. | 604 |
+| 4 | PS2 YmResourceHeader names this ver_num: resource version 4. | 104 |
+| 5 | PS2 YmResourceHeader names this ver_num: resource version 5. | 35 |
+| 6 | PS2 YmResourceHeader names this ver_num: resource version 6. | 363 |
+| 7 | PS2 YmResourceHeader names this ver_num: resource version 7. | 137 |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
@@ -134,9 +134,9 @@ Bits 28..30 belong to the version value, rather than independent flags.
 | Value | Meaning | Records |
 |---|---|---|
 | `0x00000000` | No initial registry link | 2,028,313 |
-| `0x00EB9974` | Unknown | 1 |
-| `0x00EC52C8` | Unknown | 1 |
-| `0x00EC6DC4` | Unknown | 1 |
+| `0x00EB9974` | Initial registry handle-cell value; resource registration replaces it with a new link. | 1 |
+| `0x00EC52C8` | Initial registry handle-cell value; resource registration replaces it with a new link. | 1 |
+| `0x00EC6DC4` | Initial registry handle-cell value; resource registration replaces it with a new link. | 1 |
 
 A handle cell holds a pointer to a loaded resource, so links remain usable when resource storage moves.
 The root's parent cell points to the root itself after tree construction.
@@ -181,9 +181,8 @@ while offset < len(data):
 
 ## Not known yet
 
-- What do the version values mean for each resource type?
-- Why do three stored headers retain nonzero parent and registry links?
-- Why do two containers end with an extra unmatched group end?
+PS2 YmResourceHeader calls bits 28..30 ver_num, the resource version number. These are numbered revisions, not names for eight resource classes. A version number alone does not describe the payload.
+Going by the values, three headers retain old memory links. They occur in two bitmap test containers. Loading installs new parent and registry links; the saved numbers are not DAT offsets.
 
 ## Client functions
 

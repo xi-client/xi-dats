@@ -79,17 +79,17 @@ Ability values cover all 2,816 main-table records. Name values cover all 1,024 n
 | +0x11 | areaRange | uint8_t | Target area-radius index | 13 values: 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15 |
 | +0x12 | targetMode | uint8_t | Target-display mode; 2 selects the selected-target path | Value meanings and record counts below. |
 | +0x13 | cursorTargetType | uint8_t | Selects player, pet, or input target rules | Value meanings and record counts below. |
-| +0x14 | unusedHeader | uint8_t | Stored, not used by the client | always 0 |
+| +0x14 | unusedHeader | uint8_t | Saved record bytes; ability menus, recast timers, targeting, and icons never interpret them. | always 0 |
 | +0x15 | tpScalingMode | uint8_t | 0 interpolates TP values; other values skip TP interpolation | Value meanings and record counts below. |
 | +0x16 | tpValues[0] | int16_t | Radius adjustment at 1000 TP | 42 values: -128, -100, -72, -60, -50, -32, 0, 1, 2, 4, 5, 10, 15, 20, 30, 32, 35, 50, 64, 128, 144, 192, 256, 286, 320, 340, 361, 384, 448, 526, 617, 768, 873, 1129, 1310, 1385, 1641, 1897, 2153, 2409, 2665, 2921 |
 | +0x18 | tpValues[1] | int16_t | Radius adjustment at 2000 TP | -32763 to 30514; 98 distinct values |
 | +0x1A | tpValues[2] | int16_t | Radius adjustment at 3000 TP | -192 to 12830; 90 distinct values |
 | +0x1C | targetRuleKind | uint16_t | Pending-equipment and pet-target rule selector | Value meanings and record counts below. |
 | +0x1E | targetRuleSubtype | uint16_t | For targetRuleKind 43, 6 enables the pet-target item test; every other value has no effect in this test. | 0 to 33159; 188 distinct values |
-| +0x20 | unusedBody | uint8_t[2] | Stored, not used by the client | Bytes: 0 to 255; 98 distinct two-byte sequences |
+| +0x20 | unusedBody | uint8_t[2] | Saved record bytes; ability menus, recast timers, targeting, and icons never interpret them. | Bytes: 0 to 255; 98 distinct two-byte sequences |
 | +0x22 | targetItemId | uint16_t | Operand of the pet-target test; rule 43, subtype 6 compares 3045, 3051 and 3052. Other values do not force the pet target. | Value meanings and record counts below. |
-| +0x24 | unusedTail | uint8_t[11] | Stored, not used by the client | Always 0 |
-| +0x2F | endMarker | uint8_t | Stored record marker | 255 in all 2,816 records |
+| +0x24 | unusedTail | uint8_t[11] | Saved record bytes; ability menus, recast timers, targeting, and icons never interpret them. | Always 0 |
+| +0x2F | endMarker | uint8_t | Saved end marker, always 255. Current ability loading uses a fixed 48-byte record stride. | 255 in all 2,816 records |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
@@ -101,7 +101,7 @@ Ability values cover all 2,816 main-table records. Name values cover all 1,024 n
 | 5 | `0x20` | Enemy | 1,675 |
 | 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
 | 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 0 |
-| 8–15 | `0xFF00` | Never set, not used by the client | 0 |
+| 8–15 | `0xFF00` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.
 
@@ -233,7 +233,6 @@ States 2 and 5 exclude the local player's pet; states 3 and 6 include it through
 State 7 highlights living, incompatible targets. State 8 permits dead compatible party members too.
 State 9 highlights the local player and pet when living and compatible.
 Compatibility means the client accepts the entity's relationship for friendly targeting.
-
 
 Bit 7 is ignored by the highlight classifier but remains part of the target-selection byte. The client also handles these high-bit forms:
 
@@ -457,7 +456,7 @@ An older copy of the ability table, with English names in it. 469 of its records
 | +0x06 | sharedTimerId | uint16_t | Shared recast timer | 0 to 900; 101 different values |
 | +0x08 | validTargets | uint16_t | Who it can target, as above | Bit flags: each number is the sum of the masks of the bits that are on. See validTargets bits below. |
 | +0x0A | name | char[37] | English name, ending in a zero byte | 476 different names, up to 18 bytes |
-| +0x2F | tail | uint8_t | End marker | Always 255 |
+| +0x2F | tail | uint8_t | Saved end marker, always 255. This legacy name table has fixed 48-byte records. | Always 255 |
 
 **AbilityNameRecord.type**
 
@@ -472,7 +471,6 @@ An older copy of the ability table, with English names in it. 469 of its records
 | 8 | Corsair roll | 25 |
 | 9 | Corsair quick draw shots | 8 |
 | 10 | Blood pact: ward, such as Healing Ruby | 24 |
-
 
 **AbilityNameRecord.fallbackIconId**
 
@@ -519,7 +517,7 @@ Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md
 | 5 | `0x20` | Enemy | 518 |
 | 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
 | 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 0 |
-| 8–15 | `0xFF00` | Never set in this table; not used by the main-table target translator | 0 |
+| 8–15 | `0xFF00` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.
 
@@ -565,8 +563,8 @@ The boot decoder applies the parameter rule. The name variant needs the separate
 
 ## Not known yet
 
-- How the client loads and uses the 1,024-row name variant.
-- Names for icon numbers, timer slots and target rules.
+The 1,024-row name variant is a legacy table. Current boot reads the 2,816-row ability table in DAT 81, while localized name and help files supply displayed text.
+Icon numbers are image-set shape indices, not an ability-name enum. Timer slots group abilities sharing a recast countdown. Target rules select equipment checks and player, pet, or selected targets; their behavior defines the values.
 
 ## Client functions
 

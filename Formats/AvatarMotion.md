@@ -88,7 +88,7 @@ Every stored float and all 57,306,780 reconstructed samples are finite: no NaN o
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | 0x00000001 | Enables payload transformation from file offset +0x0C onward. | 0 |
-| 1–31 | 0xFFFFFFFE | Never set, not used by the client. | 0 |
+| 1–31 | 0xFFFFFFFE | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 ### FrameBody
 
@@ -239,8 +239,8 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Full mapping of slot positions to named bones and camera properties for each file.
-- Meaning of bytes after the note's first NUL.
+Motion slots have no stored bone names. Model channels follow the linked skeleton tree, using each joint’s translation, quaternion, and scale counts. Camera bindings supply a matrix or field-of-view angle.
+These are leftover bytes after the descriptive label. The exporter writes the entire 80-byte stack buffer, including bytes after its first NUL. Loading discards the label.
 
 ## Client functions
 

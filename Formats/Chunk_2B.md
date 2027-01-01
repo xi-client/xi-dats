@@ -152,9 +152,6 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Intended visual effect of the extreme finite translation, scale, and key-pool values.
-- Original purpose of nonzero alignment bytes.
-
 ## Client functions
 
 Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.

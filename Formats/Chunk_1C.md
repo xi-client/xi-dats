@@ -151,7 +151,7 @@ The numbers cover all 667 layouts in 647 DAT files, after unscrambling: 1,128,25
 | 0x18 | `lightsOffset` | `uint32_t` | Payload-relative offset of 256 LightEntry records; 0 means absent. | 920 to 2127568 bytes, multiples of 4 |
 | 0x1C | `layerCode` | `uint8_t` | Runtime layer type minus one; 0 builds the collision grid; 2 selects an animated-path layer. | Layer-code table below. |
 | 0x1D | `searchFlags` | `uint8_t` | Collision search options; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; for example, `12 = 0x04 + 0x08` enables both wider searches. |
-| 0x1E | `padding` | `uint8_t[2]` | Padding. | Always 0 |
+| 0x1E | `padding` | `uint8_t[2]` | Two zero bytes; purpose unknown. | Always 0 |
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -181,11 +181,11 @@ Collision searchFlags
 
 | Bit | Mask | Meaning | Layouts with it set |
 |---|---|---|---|
-| 0 | 0x01 | Stored, without an effect on searches. | 4 |
+| 0 | 0x01 | Stored, without an effect on searches. | Copied to collision-search state +0x34138; purpose unknown. |
 | 2 | 0x04 | Search a wider area in collision checks. | 3 |
 | 3 | 0x08 | Search a wider area in line checks. | 2 |
-| 4 | 0x10 | Stored, without an effect on searches. | 0 |
-| 1, 5..7 | 0xE2 | Never set, not used by the client. | 0 |
+| 4 | 0x10 | Stored, without an effect on searches. | Copied to collision-search state +0x3413B; purpose unknown. |
+| 1, 5..7 | 0xE2 | Never set, not used by the client. | Purpose unknown; clear in surveyed layouts. |
 
 ### Placement
 
@@ -199,23 +199,23 @@ Collision searchFlags
 | 0x38 | `innerLod` | `float` | Inner level-of-detail distance, in scene units; squared at load. | 0 to 1210 scene units; 10 is the most common |
 | 0x3C | `outerLod` | `float` | Outer level-of-detail distance candidate, in scene units; max(innerLod, outerLod) is squared at load. | 0 to 1200 scene units |
 | 0x40 | `cull` | `float` | Cull distance in scene units before zone scaling; squared at load and used when placement flag bit 0 is set. | 0 to 1120 scene units |
-| 0x44 | `storedHead` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 to 255; 0 in 1,045,804 |
-| 0x45 | `storedMiddle` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
+| 0x44 | `storedHead` | `uint8_t` | Copied to placement node +0x09; purpose unknown. | 0 to 255; 0 in 1,045,804 |
+| 0x45 | `storedMiddle` | `uint8_t` | Copied to placement node +0x0A; purpose unknown. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
 | 0x46 | `flags` | `uint8_t` | Placement draw options; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `7 = 0x01 + 0x02 + 0x04`. |
-| 0x47 | `storedTail` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 (193,671)<br>1 (934,581) |
+| 0x47 | `storedTail` | `uint8_t` | Copied to placement node +0x0D; purpose unknown. | 0 (193,671)<br>1 (934,581) |
 | 0x48 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
 | 0x4C | `areaKey` | `char[4]` | Four-letter key of the [lighting and weather area](Chunk_2F.md) that lights this object; none = the zone's normal one. | none (928,884), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
 | 0x50 | `recordKey` | `uint32_t` | Placement key compared with the current submap and used by keyed lookup. | 0 to 999; 0 = none |
-| 0x54 | `lightIndices` | `uint32_t[4]` | Four 1-based indices into the layout’s LightEntry array; 0 means no light. | Light 1: 0 to 251<br>Light 2: 0 to 8738<br>Light 3: 0 to 8738<br>Light 4: 0 to 8738<br>Version 14 files hold unused filler here |
+| 0x54 | `lightIndices` | `uint32_t[4]` | Four 1-based indices into the layout’s LightEntry array; 0 means no light. | Light 1: 0 to 251<br>Light 2: 0 to 8738<br>Light 3: 0 to 8738<br>Light 4: 0 to 8738<br>Versions below 18 force all four runtime indices to zero, regardless of these file words |
 
 Placement flags and names
 
 | Bit | Mask | Meaning | Placements with it set |
 |---|---|---|---|
 | 0 | 0x01 | Use the placement’s distance factor in the cull test. | 746,697 |
-| 1 | 0x02 | No effect in the placement setup path. | 163,663 |
+| 1 | 0x02 | No effect in the placement setup path. | Purpose unknown; placement setup extracts bits 0 and 2 only. |
 | 2 | 0x04 | Queue this placement for deferred drawing. | 400 |
-| 3..7 | 0xF8 | Never set, not used by the client. | 0 |
+| 3..7 | 0xF8 | Never set, not used by the client. | Purpose unknown; placement setup extracts bits 0 and 2 only. |
 
 Level of detail (LOD) chooses a near, medium, or far model according to camera distance. A final nonblank `h`, `m`, or `l` in a name selects its variant family. The client tries the original name, then the medium, high, and low variants. A leading underscore enables alpha testing. A leading `#` selects clamp texture addressing without alpha testing. Other names use wrap addressing without alpha testing. Group keys whose first byte is `_` or `@` collect up to four drawable members per post-pass group.
 
@@ -258,7 +258,7 @@ Level of detail (LOD) chooses a near, medium, or far model according to camera d
 |---|---|---|---|---|
 | 0x00 | `key` | `char[4]` | Four-letter name of a light in the zone; zero = empty slot. | 7,742 different keys; four zero bytes = none |
 | 0x04 | `runtimeSlot` | `uint32_t` | Replaced by the claimed light-pool entry pointer during loading. | Always 0 in the files |
-| 0x08 | `carried` | `uint8_t[68]` | Stored, not used by the client’s light claim, release, or draw paths. | Always 0 |
+| 0x08 | `carried` | `uint8_t[68]` | 68 opaque bytes carried inside each 76-byte record; purpose unknown. | Always 0 |
 
 ### CollisionSection
 
@@ -484,11 +484,11 @@ for tag, kind, payload in chunks(pathlib.Path(sys.argv[1]).read_bytes()):
 
 ## Not known yet
 
-- The 112-byte collision instances of versions 23 and 24.
+Going by the values, versions 23 and 24 use 112-byte collision instances: a 4x4 transform at +0x00, a 3x3 normal matrix at +0x40, flag-like word at +0x64, optional counted placement-index-list offset at +0x68, and four zero bytes at +0x6C. The normal matrix is either row-normalized from the transform or all zero. The current client selects a 128-byte legacy stride, so its handling of these old files remains unresolved.
 
-- Meaning and exact record boundaries of the 2,632 unassigned bytes in version 26.
+Going by the values, the 2,632 version-26 bytes comprise 2,456 zero bytes between typed blocks, 112 bytes of eight-byte exporter stamps, and 64 final zero alignment bytes. The gaps are 8 bytes after each of 279 tree nodes, 12 bytes before each tree block, and 4 bytes before each collision-mesh block. Each of the fourteen tails starts with `tshimono` or `nako\0\1\0\1`; eight tails have eight additional zero bytes.
 
-- Terrain names for material values other than water.
+- Terrain names for material values other than water; numeric footstep dispatch alone does not establish those names.
 
 ## Client functions
 

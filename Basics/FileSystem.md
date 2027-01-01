@@ -92,7 +92,7 @@ These layouts describe what the client accepts. The installed tables above use F
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | `+0x00` | `pathOffset` | `uint32_t` | Byte offset from the named table start to a null-terminated path. | The client accepts 0 for no path, or an offset inside the table; integer byte steps. |
-| `+0x04` | `storedWord` | `uint32_t` | Stored, not used by the path lookup. | Unknown |
+| `+0x04` | `storedWord` | `uint32_t` | The second word has no established meaning. Path lookup and ID enumeration read only the first word. No alternate named-path table was found in the installed snapshot. | Unknown |
 
 For normal installed-file mode, the path is `ROM/folder/file.DAT` for volume 1, and `ROMn/folder/file.DAT` otherwise.
 The client also has a CD-ROM mode. It loads `CDTABLE.DAT` as little-endian 16-bit words,
@@ -162,7 +162,7 @@ xi-tinkerer's DAT path and ID-mapping code, Ashita's `dats.lua` FTABLE/VTABLE lo
 
 ## Not known yet
 
-- What does the second 32-bit word of an alternate named-path entry mean?
+The second word has no established meaning. Path lookup and ID enumeration read only the first word. No alternate named-path table was found in the installed snapshot.
 
 ## Client functions
 

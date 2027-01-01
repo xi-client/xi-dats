@@ -115,7 +115,7 @@ The client accepts every low-nibble value through these layout branches; mode 7 
 | 0 | 0x0001 | Enables alpha test: keep alpha greater than 96. | 0 |
 | 7 | 0x0080 | Initialization latch: either latch skips preparation; preparation sets both. | 0 |
 | 15 | 0x8000 | Initialization latch: either latch skips preparation; preparation sets both. | 0 |
-| 1..6, 8..14 | 0x7F7E | Never set, not used by the client. | 0 |
+| 1..6, 8..14 | 0x7F7E | Never set, not used by the client. | Not interpreted by current client geometry paths. Only bit 0 and initialization bits 7 and 15 control behavior; these other bits are preserved. |
 
 Preparation sets both initialization latches.
 The computed radius is half the position bounding-box diagonal, plus one, truncated and capped at 4095.
@@ -160,7 +160,7 @@ Each color channel ranges from 0 to 255 in the files.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `value` | `uint8_t` | Preserved skipped or trailing byte. | 0 to 255; do not replace with zero. |
+| 0x00 | `value` | `uint8_t` | Going by the values, exporter padding and leftover buffer bytes outside the selected count/reference/vertex spans; preserve verbatim. Nonzero examples include path, index, and float fragments. | 0 to 255; do not replace with zero. |
 
 Skipped count-region bytes: 285,238; values 0 to 255.
 Unused fixed reference slots: 11,440 bytes, always zero.
@@ -229,10 +229,10 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Physical scale of model coordinates.
-- Purpose of nonzero skipped bytes and nonzero tails.
-- Original purpose of unused flag bits 1..6 and 8..14.
-- Whether extreme normal and UV values are intentional source data.
+- Physical scale of model coordinates after effect-element and world transforms; no fixed metre conversion has been established.
+Going by the values, exporter padding and leftover buffer bytes outside the selected count/reference/vertex spans; preserve verbatim. Nonzero examples include path, index, and float fragments.
+Not interpreted by current client geometry paths. Only bit 0 and initialization bits 7 and 15 control behavior; these other bits are preserved.
+- Whether extreme normal and UV values are intentional source data; current loader behavior alone cannot establish author intent.
 
 ## Client functions
 

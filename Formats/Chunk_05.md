@@ -374,15 +374,15 @@ Integer quantities use steps of 1 unless an alignment is stated. Lists and opera
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `attachment` | `uint32_t` | Actor placement and attachment selection. | Bit flags: each number is the sum of the masks of the bits that are on; some bit ranges store selectors. See attachment bits and modes below. |
-| 0x04 | `stored04` | `uint32_t` | Stored, not used by the client. | 0 (332,722). |
+| 0x04 | `stored04` | `uint32_t` | Attachment descriptor value copied into the runtime attachment record; authoring meaning unresolved. | 0 (332,722). |
 | 0x08 | `firstActor` | `uint32_t` | First actor reference slot; cleared during setup. | 0 (332,722). |
 | 0x0C | `secondActor` | `uint32_t` | Second actor reference slot; cleared during setup. | 0 (332,722). |
 | 0x10 | `firstBlend` | `float` | Weight for position scale: 1 + (actor dimension - 1) * weight. A stored 0 uses weight 1. | 0 to 10; 264 distinct. |
 | 0x14 | `secondBlend` | `float` | Weight for transform scale: 1 + (actor dimension - 1) * weight. A stored 0 uses weight 1. | 0 to 5; 297 distinct. |
-| 0x18 | `stored18` | `uint32_t` | Stored, not used by the client. | 0 to 1113961185; 306 distinct. |
+| 0x18 | `stored18` | `uint32_t` | PS2 YmGeneraterHeader names the corresponding slot twin_attach_scale: scale for an attachment between two actors. The current loader skips this saved slot. | 0 to 1113961185; 306 distinct. |
 | 0x1C | `offsetTag` | `uint32_t` | 0 disables attachment offsets; 1 resolves init opcode 0x7B on first use; a resolved runtime value is its address. | 0 (332,561); 1 (161). |
-| 0x20 | `stored20` | `uint32_t` | Stored, not used by the client. | 0 to 1065353216; 5,413 distinct. |
-| 0x50 | `next` | `uint32_t` | Stored link copied to clones; not followed by the client. | 0 to 57122864; 83,096 distinct. |
+| 0x20 | `stored20` | `uint32_t` | PS2 YmGeneraterHeader names the corresponding slot childs: head of the child-generator list. The current loader skips this saved slot. | 0 to 1065353216; 5,413 distinct. |
+| 0x50 | `next` | `uint32_t` | PS2 YmGeneraterHeader names the corresponding slot next: next generator link. Loading and cloning copy the saved link. | 0 to 57122864; 83,096 distinct. |
 | 0x54 | `areaId` | `int32_t` | Key of an area lighting/fog group in [weather and lighting](Chunk_2F.md); 0 uses the zone defaults. An unmatched key also falls back to the zone. | Five keys, defined below. |
 | 0x58 | `age` | `float` | Elapsed generator frames. | 0. |
 | 0x5C | `emissionTimer` | `float` | Frames until next emission. | 0. |
@@ -397,17 +397,17 @@ Integer quantities use steps of 1 unless an alignment is stated. Lists and opera
 | 0x74 | `initOffset` | `uint32_t` | Element-creation list; byte offset from chunk start. | 148 (705); 160 (247,362); 176 (62,744); 192 (21,415); 208 (286); 224 (208); 240 (2). |
 | 0x78 | `idleOffset` | `uint32_t` | Element-update list; byte offset from chunk start. | 228 (705); 240 (16,709); 256 (13,228); 272 (19,192); 288 (27,748); 304 (32,848); 320 (42,018); 336 (30,510); 352 (29,989); 368 (25,730); 384 (22,698); 400 (15,786); 416 (15,095); 432 (10,080); 448 (8,481); 464 (8,212); 480 (7,264); 496 (4,012); 512 (1,668); 528 (596); 544 (102); 560 (45); 576 (5); 592 (1). |
 | 0x7C | `dieOffset` | `uint32_t` | Element-expiry list; byte offset from chunk start. | 232 (705); 256 (12,159); 272 (7,179); 288 (16,806); 304 (19,578); 320 (28,115); 336 (22,514); 352 (27,516); 368 (35,736); 384 (21,876); 400 (24,708); 416 (23,498); 432 (12,782); 448 (18,445); 464 (8,987); 480 (12,270); 496 (9,067); 512 (6,008); 528 (5,272); 544 (5,924); 560 (5,317); 576 (4,224); 592 (1,896); 608 (1,117); 624 (683); 640 (262); 656 (53); 672 (20); 688 (5). |
-| 0x24 | `storedVectors[0]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
-| 0x28 | `storedVectors[1]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
-| 0x2C | `storedVectors[2]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
-| 0x30 | `storedVectors[3]` | `float` | Stored, not used by the client. | 0 to 38.6087; 667 distinct. |
-| 0x34 | `storedVectors[4]` | `float` | Stored, not used by the client. | 0 to 15.2941; 543 distinct. |
-| 0x38 | `storedVectors[5]` | `float` | Stored, not used by the client. | 0 to 15.2941; 550 distinct. |
-| 0x3C | `storedVectors[6]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
-| 0x40 | `storedVectors[7]` | `float` | Stored, not used by the client. | 0 to 15.2941; 598 distinct. |
-| 0x44 | `storedVectors[8]` | `float` | Stored, not used by the client. | 0 to 15.2941; 591 distinct. |
-| 0x48 | `storedVectors[9]` | `float` | Stored, not used by the client. | 0 to 15.2941; 598 distinct. |
-| 0x4C | `storedVectors[10]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
+| 0x24 | `storedVectors[0]` | `float` | PS2 YmGeneraterHeader names the corresponding slot ref_cnt and generated_num: reference count and generated-element count. The current loader skips this saved slot. | 2 values: 0; 1. |
+| 0x28 | `storedVectors[1]` | `float` | PS2 YmGeneraterHeader names the corresponding slot vtx_pos: vertex-position work pointer. The current loader skips this saved slot. | 2 values: 0; 1. |
+| 0x2C | `storedVectors[2]` | `float` | PS2 YmGeneraterHeader names the corresponding slot attach_childs: head of the attached-child list. The current loader skips this saved slot. | 2 values: 0; 1. |
+| 0x30 | `storedVectors[3]` | `float` | PS2 YmGeneraterHeader names the corresponding slot fit_pos_scale[0]: position scale on X. The current loader skips this saved slot. | 0 to 38.6087; 667 distinct. |
+| 0x34 | `storedVectors[4]` | `float` | PS2 YmGeneraterHeader names the corresponding slot fit_pos_scale[1]: position scale on Y. The current loader skips this saved slot. | 0 to 15.2941; 543 distinct. |
+| 0x38 | `storedVectors[5]` | `float` | PS2 YmGeneraterHeader names the corresponding slot fit_pos_scale[2]: position scale on Z. The current loader skips this saved slot. | 0 to 15.2941; 550 distinct. |
+| 0x3C | `storedVectors[6]` | `float` | PS2 YmGeneraterHeader names the corresponding slot parent_elem: parent effect element. The current loader skips this saved slot. | 2 values: 0; 1. |
+| 0x40 | `storedVectors[7]` | `float` | PS2 YmGeneraterHeader names the corresponding slot fit_model_scale[0]: model scale on X. The current loader skips this saved slot. | 0 to 15.2941; 598 distinct. |
+| 0x44 | `storedVectors[8]` | `float` | PS2 YmGeneraterHeader names the corresponding slot fit_model_scale[1]: model scale on Y. The current loader skips this saved slot. | 0 to 15.2941; 591 distinct. |
+| 0x48 | `storedVectors[9]` | `float` | PS2 YmGeneraterHeader names the corresponding slot fit_model_scale[2]: model scale on Z. The current loader skips this saved slot. | 0 to 15.2941; 598 distinct. |
+| 0x4C | `storedVectors[10]` | `float` | PS2 YmGeneraterHeader names the corresponding slot prev: previous generator link. The current loader skips this saved slot. | 2 values: 0; 1. |
 
 Area keys in the files:
 
@@ -451,8 +451,8 @@ Bits 20..23 select position scaling; bits 24..27 select transform scaling. The t
 | 25 | `0x2000000` | Transform inheritance scale mode, values 0..15 | 136 |
 | 26 | `0x4000000` | Transform inheritance scale mode, values 0..15 | 101,717 |
 | 27 | `0x8000000` | Transform inheritance scale mode, values 0..15 | 31,803 |
-| 19 | `0x80000` | Copied from the source attachment when attachment attributes are inherited; further meaning Unknown. Never set in the files. | 0 |
-| 17, 28..31 | `0xF0020000` | Preserved from the destination when attachment attributes are inherited; further meaning Unknown. Never set in the files. | 0 |
+| 19 | `0x80000` | PS2 source places this bit inside YmAttachData::sub_attach_point (bits 16..19). PC attribute inheritance copies bit 19 from the source; a distinct PC placement role remains unproved. | 0 |
+| 17, 28..31 | `0xF0020000` | PS2 source places bit 17 inside YmAttachData::sub_attach_point; bits 28..31 lie beyond its named fields. PC inheritance preserves these destination bits; further PC behavior remains unproved. | 0 |
 
 For example, `attachment = 0x11` contains masks `0x1 + 0x10`: placement mode 1, first actor point 1, second actor point 0 and unit scale modes.
 
@@ -750,19 +750,19 @@ runState:
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Pause generator updates. | 0 |
-| 4 | `0x10` | Stored, not used by the client. | 57,134 |
-| 5 | `0x20` | Stored, not used by the client. | 55,003 |
-| 6 | `0x40` | Stored, not used by the client. | 56,079 |
-| 7 | `0x80` | Stored, not used by the client. | 57,706 |
-| 8 | `0x100` | Stored, not used by the client. | 53,894 |
-| 9 | `0x200` | Stored, not used by the client. | 54,141 |
-| 10 | `0x400` | Stored, not used by the client. | 55,494 |
-| 11 | `0x800` | Stored, not used by the client. | 57,738 |
-| 12 | `0x1000` | Stored, not used by the client. | 53,254 |
-| 13 | `0x2000` | Stored, not used by the client. | 48,586 |
-| 14 | `0x4000` | Stored, not used by the client. | 45,613 |
-| 15 | `0x8000` | Stored, not used by the client. | 49,422 |
-| 1..3 | `0xE` | Never set, not used by the client. | 0 |
+| 4 | `0x10` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 57,134 |
+| 5 | `0x20` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 55,003 |
+| 6 | `0x40` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 56,079 |
+| 7 | `0x80` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 57,706 |
+| 8 | `0x100` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 53,894 |
+| 9 | `0x200` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 54,141 |
+| 10 | `0x400` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 55,494 |
+| 11 | `0x800` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 57,738 |
+| 12 | `0x1000` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 53,254 |
+| 13 | `0x2000` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 48,586 |
+| 14 | `0x4000` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 45,613 |
+| 15 | `0x8000` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 49,422 |
+| 1..3 | `0xE` | Serialized runState bit cleared when the generator is prepared; the stored value does not survive preparation. | 0 |
 
 scaleFlags:
 
@@ -771,8 +771,8 @@ scaleFlags:
 | 0 | `0x1` | Scale repeated emission by effect density * 0.3; VU sample counts of at least 20 use effect density * 0.5. | 48,487 |
 | 1 | `0x2` | Use unclamped frame delta times effect density for the emission timer. | 62,585 |
 | 2 | `0x4` | Preparation clears initial activation when set; name decoding clears this bit first. | 59,460 |
-| 3 | `0x8` | Stored, not used by the client. | 31,150 |
-| 4 | `0x10` | Stored, not used by the client. | 57,178 |
+| 3 | `0x8` | Serialized scaleFlags bit replaced during preparation by zero or by flags decoded from the resource name. | 31,150 |
+| 4 | `0x10` | Serialized scaleFlags bit replaced during preparation by zero or by flags decoded from the resource name. | 57,178 |
 | 5 | `0x20` | Dust-weather classification. | 46,284 |
 | 6 | `0x40` | Dry-weather classification. | 37,630 |
 | 7 | `0x80` | Suppress geometry drawing when effect density is zero. | 65,632 |
@@ -783,7 +783,7 @@ eventFlags:
 |---|---|---|---|
 | 0 | `0x1` | Special terrain-projection effect rule. | 66,337 |
 | 1 | `0x2` | Bypass reference orientation when lighting. | 44,522 |
-| 2..7 | `0xFC` | Never set, not used by the client. | 0 |
+| 2..7 | `0xFC` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, stored `runState = 0x30` contains `0x10 + 0x20`; setup clears both. Stored `scaleFlags = 3` contains `0x1 + 0x2`, selecting both density rules. Stored `eventFlags = 3` contains `0x1 + 0x2`, enabling both special-effect rules.
 
@@ -815,25 +815,25 @@ Bits 0..8 hold repeat count minus one: 54 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 9; 
 | 10 | `0x400` | Treat as a one-shot generator regardless of element lifetime. | 7,690 |
 | 11 | `0x800` | Generator active. | 0 |
 | 12 | `0x1000` | Activate during preparation. | 105,591 |
-| 13 | `0x2000` | Stored, not used by the client. | 0 |
-| 14 | `0x4000` | Activation-margin bit; copied but not used by the generator. | 237 |
-| 15 | `0x8000` | Activation-margin bit; copied but not used by the generator. | 1,737 |
-| 16 | `0x10000` | Activation-margin bit; copied but not used by the generator. | 1,290 |
-| 17 | `0x20000` | Activation-margin bit; copied but not used by the generator. | 825 |
-| 18 | `0x40000` | Activation-margin bit; copied but not used by the generator. | 1,616 |
-| 19 | `0x80000` | Activation-margin bit; copied but not used by the generator. | 842 |
-| 20 | `0x100000` | Activation-margin bit; copied but not used by the generator. | 83 |
-| 21 | `0x200000` | Activation-margin bit; copied but not used by the generator. | 17 |
-| 22 | `0x400000` | Activation-margin bit; copied but not used by the generator. | 0 |
-| 23 | `0x800000` | Activation-margin bit; copied but not used by the generator. | 0 |
-| 24 | `0x1000000` | Activation-margin bit; copied but not used by the generator. | 0 |
-| 25 | `0x2000000` | Activation-margin bit; copied but not used by the generator. | 0 |
-| 26 | `0x4000000` | Activation-margin bit; copied but not used by the generator. | 0 |
-| 27 | `0x8000000` | Activation-margin bit; copied but not used by the generator. | 0 |
-| 28 | `0x10000000` | Stored, not used by the client. | 0 |
+| 13 | `0x2000` | PS2 source names the corresponding generator flag never_die. PC cloning copies it; a PC behavior controlled by this flag remains unproved. | 0 |
+| 14 | `0x4000` | Bit 0 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 237 |
+| 15 | `0x8000` | Bit 1 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 1,737 |
+| 16 | `0x10000` | Bit 2 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 1,290 |
+| 17 | `0x20000` | Bit 3 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 825 |
+| 18 | `0x40000` | Bit 4 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 1,616 |
+| 19 | `0x80000` | Bit 5 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 842 |
+| 20 | `0x100000` | Bit 6 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 83 |
+| 21 | `0x200000` | Bit 7 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 17 |
+| 22 | `0x400000` | Bit 8 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 0 |
+| 23 | `0x800000` | Bit 9 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 0 |
+| 24 | `0x1000000` | Bit 10 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 0 |
+| 25 | `0x2000000` | Bit 11 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 0 |
+| 26 | `0x4000000` | Bit 12 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 0 |
+| 27 | `0x8000000` | Bit 13 of the 14-bit activation carryover field. Starting a non-initially-active timed clone stores elapsed scheduler frames here. | 0 |
+| 28 | `0x10000000` | PS2 source names the corresponding generator flag is_generate_clipping. PC cloning copies it; a PC behavior controlled by this flag remains unproved. | 0 |
 | 29 | `0x20000000` | Use VU particle variants and emit one element per timer event. | 13,522 |
-| 30 | `0x40000000` | Stored, not used by the client. | 42,454 |
-| 31 | `0x80000000` | Stored, not used by the client. | 0 |
+| 30 | `0x40000000` | PS2 source names the corresponding generator flag draw_simple_frame. PC cloning copies it; a PC behavior controlled by this flag remains unproved. | 42,454 |
+| 31 | `0x80000000` | PS2 source names the corresponding generator flag draw_wire_frame. PC cloning copies it; a PC behavior controlled by this flag remains unproved. | 0 |
 
 Bits 14..27 store activation carryover in frames: 17 values: 0; 1; 6; 9; 10; 15; 20; 30; 34; 40; 41; 50; 60; 80; 100; 200; 208.
 
@@ -848,7 +848,7 @@ For example, `countAndFlags = 0x1200` contains `0x1000 + 0x200`: activate during
 | bits 8..12 | `words` | `uint32_t` bits | Record size in 4-byte words; nonzero operations include the header. | 13 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 14; 30. |
 | bits 13..18 | `work` | `uint32_t` bits | 4-byte-word offset from the element work-area start. | 32 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 15; 16; 17; 18; 19; 20; 21; 22; 23; 24; 25; 26; 27; 28; 29; 30; 33. |
 | bits 19..19 | `consumed` | `uint32_t` bits | Bit 19: the idle compiler marks a record after ordering it; clear means not yet consumed. | 0 (6,425,563); the client compiler also writes 1 (0 in the files). |
-| bits 20..31 | `stored` | `uint32_t` bits | Stored, not used by the client. | 0 (6,424,084); 2 (1,479). |
+| bits 20..31 | `stored` | `uint32_t` bits | PS2 source names bits 19..30 padding and bit 31 error_yet, the warning-already-reported latch. The PC compiler uses bit 19 separately; PC meaning of bits 20..31 remains unconfirmed. | 0 (6,424,084); 2 (1,479). |
 The element work area starts immediately after its fixed class data. `work = 3` selects byte 12 of that area, not byte 12 of the chunk.
 A work vector occupies three or four floats. A curve work key stores a handle at +0, status at +4 and an initial scalar or linked-operation address at +8.
 Curve status bits 0..3 select linear (0) or eased (1..15) sampling. For model blend-weight operations, bit 4 chooses time of day instead of lifetime progress. Bits 5..13 give the number of cycles: 0 samples the full progress including endpoint 1; 1..511 sample `(cycles * progress) mod 1`, so 1 wraps back to the first key at the endpoint. Model blend-weight curves ignore this count when bit 4 selects time of day. The visibility time-of-day curve also uses this repeat count. Other curve operations use their opcode's time source and ignore those time/repeat bits.
@@ -869,7 +869,7 @@ A cache value of 0 means no cached handle; setup can fill it from the adjacent n
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 2,678,616 records; size in bytes: 3 values: 4; 8; 20. |
-| 0x04 | `stored04` | `uint8_t[16]` | Stored operand bytes ignored by the selected opcode; preserve any bytes inside the record extent. | 21 byte values: 0 (293,940); 1 (921); 2 (125); 3 (252); 4 (57); 5 (208); 6 (82); 7 (165); 8 (11); 9 (25); 10 (2); 11 (103); 12 (9); 13 (3); 14 (24); 15 (5); 16 (4); 17 (2); 23 (18); 30 (10); 31 (2). Counts are bytes. |
+| 0x04 | `stored04` | `uint8_t[16]` | Opaque optional operand bytes for this argument form. Their interpretation must be checked per opcode; preserve bytes within words * 4. | 21 byte values: 0 (293,940); 1 (921); 2 (125); 3 (252); 4 (57); 5 (208); 6 (82); 7 (165); 8 (11); 9 (25); 10 (2); 11 (103); 12 (9); 13 (3); 14 (24); 15 (5); 16 (4); 17 (2); 23 (18); 30 (10); 31 (2). Counts are bytes. |
 
 ### GenerateKeyOperation
 
@@ -878,9 +878,9 @@ A cache value of 0 means no cached handle; setup can fill it from the adjacent n
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 6,468 records; size in bytes: 20. |
 | 0x04 | `cachedCurve` | `uint32_t` | Curve reference replaced with a handle while loading. | 0 (6,468). |
 | 0x08 | `curveName` | `uint8_t[4]` | Four-byte name of a [keyframe curve](Chunk_19.md) (type 0x19). | Exactly 4 raw bytes, no terminator; byte values 48 to 122; `31 6b 33 6a` to `79 79 79 79`; 568 distinct. |
-| 0x0C | `mode` | `uint8_t` | Low nibble selects linear (0) or eased (nonzero) curve sampling. | Packed evaluator nibble, defined below; bits 4..7 are not used. In the files: 0 (6,104), 1 (364). |
-| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 0. |
-| 0x10 | `firstValue` | `float` | First-key override for generate opcode 4, in emissions/second; 0 starts at zero rate. Stored, not used by the other generate opcodes. | 21 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 15; 16; 18; 20; 30; 40; 60; 90; 120; 180. |
+| 0x0C | `mode` | `uint8_t` | Low nibble selects the generator curve evaluator: 0 linear, nonzero eased. | In the documented files: 0 (6,104), 1 (364). The sampler masks the mode with 0x0F. |
+| 0x0D | `stored0D` | `uint8_t[3]` | PS2 source names this GenerateRangeGClipTag::status: remaining bytes of its status storage. | 0. |
+| 0x10 | `firstValue` | `float` | First-key override used by generate opcode 0x04, in emissions/second. Clone startup can replace it with the template repeat field. | 21 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 15; 16; 18; 20; 30; 40; 60; 90; 120; 180. |
 
 The client accepts every evaluator nibble below; the high nibble has no effect.
 
@@ -911,14 +911,14 @@ The client accepts every evaluator nibble below; the high nibble has no effect.
 | 0x04 | `farDistance` | `float` | Far clipping distance; zero uses zone draw distance. | -70 to 2200; 208 distinct position units. |
 | 0x08 | `nearDistance` | `float` | Near clipping distance. | 41 values: -9; -1; -1.3411e-07; -4.47035e-08; -3.72529e-08; 0; 3.72529e-08; 5.96046e-08; 0.0999999; 0.1; 0.3; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 14; 15; 20; 24; 30; 35; 36; 40; 45; 50; 60; 100; 110; 121; 130; 161; 400; 600 (nearby binary32 values share a rounded label) position units. |
 | 0x0C | `flags` | `uint8_t` | Bit 0 deactivates the generator when clipped. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
-| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 0. |
+| 0x0D | `stored0D` | `uint8_t[3]` | PS2 source names this GenerateCorrectKeyTag::status: remaining bytes of the KeyStatus word at +0x0C. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Deactivate generator when clipped. | 6 |
-| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+| 1..7 | `0xFE` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, `flags = 1` contains `0x1`: deactivate the clipped generator.
 
@@ -943,7 +943,7 @@ Flags:
 | 7 | `0x80` | Blend-level bit; bits 2..9 form level /255. | 188,982 |
 | 8 | `0x100` | Blend-level bit; bits 2..9 form level /255. | 189,240 |
 | 9 | `0x200` | Blend-level bit; bits 2..9 form level /255. | 188,512 |
-| 10..31 | `0xFFFFFC00` | Never set, not used by the client. | 0 |
+| 10..31 | `0xFFFFFC00` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 Blend level: 48 values: 0; 10; 18; 20; 25; 35; 40; 50; 53; 55; 56; 57; 60; 64; 65; 71; 75; 79; 80; 81; 85; 88; 90; 95; 96; 100; 103; 105; 110; 113; 115; 120; 125; 128; 135; 145; 150; 155; 160; 165; 175; 185; 195; 200; 205; 240; 251; 255 1/255.
 
@@ -955,17 +955,17 @@ For example, `flagsAndLevel = 1023` contains `0x1 + 0x2 + 0x3FC`: track position
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 21,974 records; size in bytes: 28. |
 | 0x04 | `boundsResource` | `uint32_t` | Optional bounds-vertex resource cell; 0 uses a unit box. | 0 (21,974). |
-| 0x08 | `storedName` | `uint8_t[4]` | Stored resource name. | Exactly 4 raw bytes, no terminator; byte values 0 to 0; `00 00 00 00` (21,974). |
+| 0x08 | `storedName` | `uint8_t[4]` | PS2 source names this GenerateViewGClipTag::res_id: resource ID slot, rather than an anonymous name. | Exactly 4 raw bytes, no terminator; byte values 0 to 0; `00 00 00 00` (21,974). |
 | 0x0C | `xyzScale` | `float[3]` | Bounding-box scale. | [0]: 0.2 to 200; 83 distinct multipliers. [1]: 0.2 to 200; 85 distinct multipliers. [2]: 0 to 200; 80 distinct multipliers. |
-| 0x18 | `flags` | `uint32_t` | Bit 1 tests the projected depth interval. Bit 0 has no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x18 | `flags` | `uint32_t` | Bit 1 enables the projected depth-interval test; preserve other bits until their function is established. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | `0x1` | Stored, not used by the client. | 45 |
+| 0 | `0x1` | PS2 source names this status bit clip_then_deactive. PC bounds testing reads bit 1; a PC deactivation role for bit 0 remains unproved. | 45 |
 | 1 | `0x2` | Test depth interval. | 86 |
-| 2..31 | `0xFFFFFFFC` | Never set, not used by the client. | 0 |
+| 2..31 | `0xFFFFFFFC` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, `flags = 2` contains `0x2`: enable depth-interval testing.
 
@@ -977,15 +977,15 @@ For example, `flags = 2` contains `0x2`: enable depth-interval testing.
 | 0x04 | `status` | `uint32_t` | Flags copied to the new element. | Bit flags: each number is the sum of the masks of the bits that are on. See Element flags bits below. |
 | 0x08 | `cachedResource` | `uint32_t` | Cached manager cell or map-node reference. | 0 (332,722). |
 | 0x0C | `resourceName` | `uint8_t[4]` | Four-byte resource name. | Exactly 4 raw bytes, no terminator; byte values 0 to 127; `00 00 00 00` to `7a 7a 32 62`; 9,850 distinct. |
-| 0x10 | `secondaryName` | `uint8_t[4]` | Stored, not used by the client. These bytes are not a second resource lookup. | Exactly 4 raw bytes, no terminator; byte values 0 to 128; `00 00 00 00` (332,669); `00 00 00 80` (53). |
+| 0x10 | `secondaryName` | `uint8_t[4]` | PS2 source names this InitLifeTag::res_id2: second resource ID slot; its PC lookup purpose remains unproved. | Exactly 4 raw bytes, no terminator; byte values 0 to 128; `00 00 00 00` (332,669); `00 00 00 80` (53). |
 | 0x14 | `position` | `float[3]` | Initial x, y, z position. | [0]: -4560 to 5190.2; 48,313 distinct position units. [1]: -1447.1 to 710; 39,916 distinct position units. [2]: -2200 to 1923; 47,018 distinct position units. |
 | 0x20 | `workWords` | `uint8_t` | Number of four-byte words allocated after the element class. A value of 4 allocates 16 bytes; 0 allocates no work area. | 38 values: 0; 4; 8; 12; 16; 20; 24; 28; 32; 36; 40; 44; 48; 52; 56; 60; 64; 68; 72; 76; 80; 84; 88; 92; 96; 100; 104; 108; 112; 116; 120; 124; 128; 132; 136; 144; 156; 180 4-byte words. |
 | 0x21 | `resourceType` | `int8_t` | Resource or procedural element kind. | Element kind, defined in the Resource type table below. |
 | 0x22 | `life` | `int16_t` | Element duration; 0 selects a one-shot generator. | -32748 to 31767; 439 distinct frames at 60 fps. |
 | 0x24 | `lifeSpread` | `int16_t` | Random amount added to duration. | 0 to 6000; 114 distinct frames at 60 fps. |
-| 0x26 | `weight` | `int16_t` | Stored, not used by the client. | 0. |
+| 0x26 | `weight` | `int16_t` | PS2 source names this InitLifeTag::weight: signed weight slot; its PC weighting role remains unproved. | 0. |
 | 0x28 | `mapObject` | `uint8_t` | Runtime cache-kind flag: 0 treats cachedResource as a resource handle cell; any nonzero byte treats it as a zone-model node. Name lookup sets this flag. See [zone geometry](Chunk_1C.md). | 0 (332,716); 1 (6); other nonzero bytes have the same cache interpretation (0 records). |
-| 0x29 | `stored29` | `uint8_t[7]` | Stored, not used by the client. | 0. |
+| 0x29 | `stored29` | `uint8_t[7]` | PS2 source names this InitLifeTag::padding: seven padding bytes following cMapObjFlag. | 0. |
 
 Element flags:
 
@@ -1015,9 +1015,9 @@ Element flags:
 | 27 | `0x8000000` | Force depth key to depthBias-viewZ+400; suppress projection depth-bias adjustment | 15,493 |
 | 28 | `0x10000000` | Select primary texture-stage path; selects zone-model texture option and texture-alpha operation | 3,299 |
 | 29 | `0x20000000` | After lifetime expiry wait for attached resource reference count to fall to 1 before destroying element | 103 |
-| 30 | `0x40000000` | Stored, not used by the client. | 547 |
-| 31 | `0x80000000` | Stored, not used by the client. | 4,529 |
-| 4, 5, 10, 11, 15, 19 | `0x88C30` | Never set, not used by the client. | 0 |
+| 30 | `0x40000000` | PS2 source names bit 30 ElemStatus::disable_alpha_test. This is the historical authoring name; a corresponding PC behavior remains unproved. | 547 |
+| 31 | `0x80000000` | PS2 source names bit 31 ElemStatus::quick_activate. This is the historical authoring name; a corresponding PC behavior remains unproved. | 4,529 |
+| 4, 5, 10, 11, 15, 19 | `0x88C30` | PS2 source names these ElemStatus bits check_floor, die_bound, fog_enable, link_ref_mtx, cam_rotz_disable and scissor_enable, respectively. Matching PC behavior for these stored bits remains unproved. | 0 |
 
 Orientation mode:
 
@@ -1027,10 +1027,10 @@ Orientation mode:
 | 1 | Face prior position including elevation. | 4,888 |
 | 2 | Face prior position horizontally. | 57 |
 | 3 | Face active camera. | 30,235 |
-| 4 | No effect. | 0 |
-| 5 | No effect. | 0 |
-| 6 | No effect. | 0 |
-| 7 | No effect. | 0 |
+| 4 | Does not enter the extra-facing branch, which accepts only modes 1..3. Ordinary placement and rotation still apply. | 0 |
+| 5 | Does not enter the extra-facing branch, which accepts only modes 1..3. Ordinary placement and rotation still apply. | 0 |
+| 6 | Does not enter the extra-facing branch, which accepts only modes 1..3. Ordinary placement and rotation still apply. | 0 |
+| 7 | Does not enter the extra-facing branch, which accepts only modes 1..3. Ordinary placement and rotation still apply. | 0 |
 
 View source:
 
@@ -1076,7 +1076,7 @@ For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent tra
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,298,860 records; size in bytes: 2 values: 16; 20. |
 | 0x04 | `xyz` | `float[3]` | Three independent components in x, y, z order. | [0]: -1010 to 1001; 20,539 distinct units given in the opcode table. [1]: -100 to 1610; 25,085 distinct units given in the opcode table. [2]: -301 to 1010; 18,190 distinct units given in the opcode table. |
-| 0x10 | `stored10` | `uint8_t[4]` | Stored, not used by the client. | 0. |
+| 0x10 | `stored10` | `uint8_t[4]` | Going by the values, reserved or alignment bytes after the defined operands; every present span in the supplied corpus is zero. Preserve them. | 0. |
 
 ### SphereOperation
 
@@ -1085,7 +1085,7 @@ For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent tra
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 12,454 records; size in bytes: 16. |
 | 0x04 | `radiusSpread` | `float` | Random radius contribution. | 0 to 25; 167 distinct position units. |
 | 0x08 | `radiusBase` | `float` | Value added to the random radius. | 0 to 10; 97 distinct position units. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0. |
+| 0x0C | `stored0C` | `uint8_t[4]` | PS2 source names this IdleDepthRollTag::range: depth-roll range float. | 0. |
 
 ### SphereScaleOperation
 
@@ -1103,7 +1103,7 @@ For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent tra
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 422,311 record; size in bytes: 2 values: 8; 12. |
 | 0x04 | `value` | `float` | Scalar used by the selected operation. | -20000 to 50000; 13,453 distinct units given in the opcode table. |
-| 0x08 | `stored08` | `uint8_t[4]` | Stored, not used by the client. | 0. |
+| 0x08 | `stored08` | `uint8_t[4]` | PS2 source names this InitSpecifyPointLightTag::padding: padding word after the point-light ID. | 0. |
 
 ### ColorOperation
 
@@ -1118,7 +1118,7 @@ For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent tra
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 28,525 records; size in bytes: 8. |
 | 0x04 | `rgbSpread` | `uint8_t[3]` | Separate upper bounds for red, green and blue increments. | 0 to 240; 79 distinct channel levels. |
-| 0x07 | `stored07` | `uint8_t` | Stored, not used by the client. | 0. |
+| 0x07 | `stored07` | `uint8_t` | PS2 source names this InitRgbRTag::alpha: alpha slot accompanying the random RGB ranges. | 0. |
 
 ### RandomColorOperation
 
@@ -1126,7 +1126,7 @@ For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent tra
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 7,485 records; size in bytes: 8. |
 | 0x04 | `spread` | `uint8_t` | One random increment shared by red, green and blue. | 60 values: 0; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 15; 16; 17; 18; 19; 20; 21; 22; 23; 24; 25; 26; 27; 28; 29; 30; 31; 32; 33; 35; 36; 37; 38; 40; 41; 42; 44; 45; 48; 49; 50; 54; 57; 58; 60; 62; 64; 66; 70; 75; 80; 86; 89; 90; 100; 102; 109; 120 channel levels. |
-| 0x05 | `stored05` | `uint8_t[3]` | Stored, not used by the client. | 0. |
+| 0x05 | `stored05` | `uint8_t[3]` | Going by the values, reserved or alignment bytes after the defined operands; every present span in the supplied corpus is zero. Preserve them. | 0. |
 
 ### RatesOperation
 
@@ -1141,7 +1141,7 @@ For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent tra
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 3,835 records; size in bytes: 12. |
 | 0x04 | `rgbSpread` | `int16_t[3]` | Centered random contribution to each signed color rate. | [0]: 55 values: -1024; -608; -512; -496; -448; -416; -384; -352; -336; -320; -288; -272; -256; -240; -208; -192; -160; -144; -128; -112; -96; -80; -64; -48; -32; -21; -16; -10; -5; -2; -1; 0; 1; 2; 3; 4; 5; 6; 10; 11; 16; 32; 48; 64; 80; 96; 112; 128; 144; 192; 208; 224; 240; 304; 832 1/256 channel step per frame. [1]: 58 values: -704; -576; -512; -496; -448; -432; -416; -384; -368; -336; -320; -288; -272; -256; -240; -208; -192; -176; -165; -160; -144; -128; -112; -96; -80; -64; -50; -48; -32; -16; -9; -6; -1; 0; 1; 2; 3; 5; 6; 10; 11; 16; 32; 48; 64; 80; 96; 112; 128; 144; 160; 176; 192; 224; 240; 288; 384; 544 1/256 channel step per frame. [2]: 55 values: -1024; -512; -448; -416; -384; -336; -320; -288; -272; -256; -240; -208; -192; -160; -128; -112; -96; -64; -58; -50; -48; -32; -16; -14; -10; -9; -3; -2; -1; 0; 1; 2; 3; 5; 6; 9; 10; 11; 16; 32; 48; 64; 80; 96; 112; 128; 144; 160; 192; 240; 256; 272; 288; 416; 496 1/256 channel step per frame. |
-| 0x0A | `stored0A` | `uint8_t[2]` | Stored, not used by the client. | 0. |
+| 0x0A | `stored0A` | `uint8_t[2]` | PS2 source names this InitRgbRV_WTag::alpha: signed alpha-rate slot after the three random RGB rates. | 0. |
 
 ### SelectorOperation
 
@@ -1149,7 +1149,7 @@ For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent tra
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 116,549 records; size in bytes: 8. |
 | 0x04 | `selector` | `uint16_t` | Low byte selects color blending; high byte supplies alpha in modes 98, 100 and 104. | Modes and alpha-byte values below; 65535 is the draw-setup sentinel for the existing selector (0 records). |
-| 0x06 | `stored06` | `uint8_t[2]` | Stored, not used by the client. | 0. |
+| 0x06 | `stored06` | `uint8_t[2]` | Going by the values, reserved or alignment bytes after the defined operands; every present span in the supplied corpus is zero. Preserve them. | 0. |
 
 The low byte selects the blend factors below. A factor multiplies a color before the source and destination colors are combined. These counts combine both creation opcodes. The client accepts all listed modes even when their count is zero.
 
@@ -1166,14 +1166,14 @@ The low byte selects the blend factors below. A factor multiplies a color before
 | 71 | Darken destination by 1-alpha; add no source color. | 12 |
 | 72 | Add source * alpha to destination; use black fog. | 43,121 |
 | 73 | Add source * alpha to destination; keep normal fog. | 60 |
-| 75 | No effect on source and destination blend factors. | 1 |
-| 76 | No effect on source and destination blend factors. | 12 |
+| 75 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 1 |
+| 76 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 12 |
 | 98 | Subtract source * alpha from destination; high byte supplies alpha. | 1 |
 | 100 | Alpha blend; twice the high byte supplies alpha, capped at 255. | 1,429 |
 | 104 | Add source * alpha to destination; twice the high byte supplies alpha, capped at 255. | 40 |
-| 108 | No effect on source and destination blend factors. | 2 |
-| 116 | No effect on source and destination blend factors. | 1 |
-| 132 | No effect on source and destination blend factors. | 4 |
+| 108 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 2 |
+| 116 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 1 |
+| 132 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 4 |
 
 Other low bytes keep the current source and destination blend factors (0 records beyond the default-mode rows above). The full word `65535` (`0xFFFF`) requests the element's existing selector when passed to drawing setup (0 records). Creation opcode 0x43 stores a separate selector for ground-projected model effects; base elements ignore that opcode.
 
@@ -1192,14 +1192,14 @@ The alpha byte is an unsigned level from 0 to 255: 0 is transparent and 255 is o
 | 0x24 | `angleSpread` | `float` | Centered random Z angle contribution. | 0 to 3.14159; 1,077 distinct radians. |
 | 0x28 | `flags` | `uint32_t` | Bit 0 uses the element matrix for the direction. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
 | 0x2C | `subdivision` | `int16_t` | Nonzero divides azimuth into count+1 directions; zero uses random azimuth. | 0 to 110; 66 distinct steps. |
-| 0x2E | `stored2E` | `uint8_t[2]` | Stored, not used by the client. | 0. |
+| 0x2E | `stored2E` | `uint8_t[2]` | PS2 source names this InitBallRangeDX2Tag::padding1: two padding bytes after sub_divide. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Use element matrix. | 8,187 |
-| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+| 1..31 | `0xFFFFFFFE` | PS2 source names bits 1..30 of this status word padding; bit 31 has no declared name. A PC role for this entire range remains unproved. | 0 |
 
 For example, `flags = 1` contains `0x1`: transform the direction through the element matrix.
 
@@ -1230,7 +1230,7 @@ Curve status:
 | 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 399 |
 | 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 367 |
 | 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 46 |
-| 14..31 | `0xFFFFC000` | Never set, not used by the client. | 0 |
+| 14..31 | `0xFFFFC000` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 The client accepts these evaluator-nibble values:
 
@@ -1262,7 +1262,7 @@ The evaluator nibble is 1; the stored cycle count is 4. Only opcodes that read t
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 5,676 records; size in bytes: 12. |
-| 0x04 | `storedWord` | `uint32_t` | Stored, not used by the client. | 0 to 1090623887; 92 distinct. |
+| 0x04 | `storedWord` | `uint32_t` | PS2 source names this InitDistElemParamTag::size: distortion size slot; PC init 0x32 instead uses amount at +0x08. | 0 to 1090623887; 92 distinct. |
 | 0x08 | `value` | `float` | Distortion parameter; model, morph and flat distortion draws shift X and Y by this amount. Ring distortion stores it without applying that shift. | 0 to 10; 332 distinct position units. |
 
 Other element kinds ignore this parameter.
@@ -1276,7 +1276,7 @@ Other element kinds ignore this parameter.
 | 0x14 | `colors` | `uint8_t[16]` | Four red, green, blue, alpha colors. | 0 to 255; 133 distinct channel levels. |
 | 0x24 | `angularDivisions` | `int8_t` | Number of angular divisions. | 21 values: 0; 3; 6; 8; 10; 12; 15; 16; 18; 20; 23; 24; 26; 28; 30; 32; 34; 36; 40; 48; 63 segments. |
 | 0x25 | `intermediateRadii` | `int8_t` | Number of intermediate radial layers: 0 uses two total layers, 1 uses three, and 2 uses four. Counts 3 to 125 also give four layers; 126 and 127 wrap to negative signed-byte totals after adding 2. | 3 values: 0; 1; 2 layers. |
-| 0x26 | `stored26` | `uint8_t[2]` | Stored, not used by the client. | 0. |
+| 0x26 | `stored26` | `uint8_t[2]` | PS2 source names this InitRingElemParamTag::padding: two padding bytes after the division counts. | 0. |
 
 ### ResourceOperation
 
@@ -1293,15 +1293,15 @@ Other element kinds ignore this parameter.
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 76,727 records; size in bytes: 2 values: 12; 16. |
 | 0x04 | `value` | `float` | Base value. | -231 to 12000; 1,779 distinct units given in the opcode table. |
 | 0x08 | `spread` | `float` | Second scalar. | -8.59999 to 3000; 305 distinct units given in the opcode table. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 7 values: 0; 61; 64; 128; 192; 204; 205. |
+| 0x0C | `stored0C` | `uint8_t[4]` | PS2 source names this InitSoundElemParamTag::width: sound width at +0x0C for init 0x4C; this name does not apply to every FloatPairOperation opcode. | 7 values: 0; 61; 64; 128; 192; 204; 205. |
 
 ### FlareOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,086 records; size in bytes: 16. |
-| 0x04 | `size` | `float` | Stored value copied to the flare element; not used for drawing. | 15 values: 2; 5; 8; 10; 14; 20; 31; 50; 60; 70; 80; 90; 100; 150; 300. |
-| 0x08 | `screenColorRate` | `float` | Stored value copied to the flare element; not used for drawing. | 19 values: 0; 0.1; 0.2; 0.22001; 0.3; 0.4; 0.5; 0.6; 0.7; 0.75 (nearby binary32 values share a rounded label). |
+| 0x04 | `size` | `float` | PS2 source uses this size as the world-space light radius projected to the screen for flare visibility testing. PC init copies it to the flare element. | 15 values: 2; 5; 8; 10; 14; 20; 31; 50; 60; 70; 80; 90; 100; 150; 300. |
+| 0x08 | `screenColorRate` | `float` | PS2 source uses this as the screen-coloring multiplier: visibility power times center falloff times this rate scales the screen wash. PC init copies it to the flare element. | 19 values: 0; 0.1; 0.2; 0.22001; 0.3; 0.4; 0.5; 0.6; 0.7; 0.75 (nearby binary32 values share a rounded label). |
 | 0x0C | `rgba` | `uint8_t[4]` | Screen-wash red, green, blue and alpha. If all four bytes are 0, use (128,128,128,128) instead. | 20 values: 0; 10; 20; 30; 35; 40; 50; 60; 70; 80; 90; 100; 110; 120; 128; 130; 140; 150; 160; 170 channel levels. |
 
 ### SplinePositionOperation
@@ -1312,14 +1312,14 @@ Other element kinds ignore this parameter.
 | 0x04 | `cachedSpline` | `uint32_t` | Resolved type-0x3E spline reference. | 0 (646). |
 | 0x08 | `splineName` | `uint8_t[4]` | Four-byte name of a [vertex spline](Chunk_3E.md); for example, `sann` or `ring`. | Exactly 4 raw bytes, no terminator; byte values 0 to 121; `00 00 00 00` (11); `30 38 31 37` (10); `33 70 20 20` (20); `33 70 6f 69` (97); `34 37 33 31` (8); `61 70 75 72` (1); `62 73 20 20` (51); `63 79 6f 20` (1); `65 6c 65 5f` (1); `68 69 76 31` (3); `68 69 76 32` (3); `68 70 31 33` (10); `6b 69 64 6f` (2); `6d 61 77 61` (1); `6d 64 6c 5f` (10); `6d 6a 20 20` (4); `6f 63 74 70` (15); `70 30 20 20` (4); `70 32 20 20` (2); `70 35 20 20` (9); `70 6f 69 6e` (24); `70 70 20 20` (6); `70 74 20 20` (5); `72 69 6e 67` (3); `72 6f 6b 75` (28); `73 31 70 74` (8); `73 32 70 74` (8); `73 33 70 74` (8); `73 34 70 74` (10); `73 35 70 69` (12); `73 61 6e 6e` (227); `73 65 6e 20` (8); `73 65 6e 6e` (30); `74 65 6e 6e` (1); `74 72 69 33` (1); `75 72 61 6e` (2); `76 70 6f 73` (2). |
 | 0x0C | `flags` | `uint8_t` | Bit 0 applies the element matrix. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
-| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 0. |
+| 0x0D | `stored0D` | `uint8_t[3]` | Going by the values, reserved or alignment bytes after the defined operands; every present span in the supplied corpus is zero. Preserve them. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Apply element matrix. | 11 |
-| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+| 1..7 | `0xFE` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, `flags = 1` contains `0x1`: transform the spline offset through the element matrix.
 
@@ -1352,7 +1352,7 @@ Curve status:
 | 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
-| 14..31 | `0xFFFFC000` | Never set, not used by the client. | 0 |
+| 14..31 | `0xFFFFC000` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 The client accepts these evaluator-nibble values:
 
@@ -1386,10 +1386,10 @@ For example, `status = 0` contains no masks; it selects linear sampling and one 
 | 0x04 | `lightRotation` | `float[3]` | Light rotation angles. | [0]: -3.1415 to 3.1415; 166 distinct radians. [1]: -3.1415 to 3.1415; 163 distinct radians. [2]: -3.1415 to 3.1415; 164 distinct radians. |
 | 0x10 | `textureName` | `uint8_t[4]` | Four-byte type-0x0A resource name. | Exactly 4 raw bytes, no terminator; byte values 0 to 122; `00 00 00 00` to `79 73 70 20`; 136 distinct. |
 | 0x14 | `cachedTexture` | `uint32_t` | Resolved texture resource. | 0 (4,126). |
-| 0x18 | `nearDistance` | `float` | Stored distance copied to the element, not used for drawing. | 19 values: 0; 1; 3; 4; 5; 6; 10; 10.9; 15; 20; 30; 32; 40; 50; 100 (nearby binary32 values share a rounded label) position units. |
-| 0x1C | `farDistance` | `float` | Stored distance copied to the element, not used for drawing. | 16 values: 0; 1.8; 10; 20; 30; 30.1; 40; 50; 60; 62.1; 100; 150; 200 (nearby binary32 values share a rounded label) position units. |
+| 0x18 | `nearDistance` | `float` | PS2 source names this InitSpecularElemParamTag::near_: near distance slot copied into the specular element. | 19 values: 0; 1; 3; 4; 5; 6; 10; 10.9; 15; 20; 30; 32; 40; 50; 100 (nearby binary32 values share a rounded label) position units. |
+| 0x1C | `farDistance` | `float` | PS2 source names this InitSpecularElemParamTag::far_: far distance slot copied into the specular element. | 16 values: 0; 1.8; 10; 20; 30; 30.1; 40; 50; 60; 62.1; 100; 150; 200 (nearby binary32 values share a rounded label) position units. |
 | 0x20 | `rgba` | `uint8_t[4]` | Red, green, blue and alpha. | 0 to 255; 152 distinct channel levels. |
-| 0x24 | `flags` | `uint32_t` | Bit 0 uses the supplied light rotation; bit 1 additionally rotates it with the camera. Bit 2 is copied but has no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x24 | `flags` | `uint32_t` | Bit 0 selects supplied light rotation; bit 1 adds camera rotation. PS2 source names bit 2 on_clip; PC creation copies it to the element. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
 
 Flags:
 
@@ -1397,8 +1397,8 @@ Flags:
 |---|---|---|---|
 | 0 | `0x1` | Use supplied light rotation and unscaled RGB tint; clear uses fixed light rotation and scales RGB by the element color. | 4,061 |
 | 1 | `0x2` | Rotate the supplied light with the camera; only applies when bit 0 is set. | 3,558 |
-| 2 | `0x4` | No effect; copied to the element but never tested. | 2,653 |
-| 3..31 | `0xFFFFFFF8` | Never set, not used by the client. | 0 |
+| 2 | `0x4` | PS2 source names bit 2 on_clip and passes it to KO_Vum::SpecularDraw. PC creation copies it to the specular element; this does not establish a PC drawing effect. | 2,653 |
+| 3..31 | `0xFFFFFFF8` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: use the supplied light rotation and camera rotation; bit 2 has no drawing effect.
 
@@ -1427,7 +1427,7 @@ For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: use the supplied light rota
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 217 records; size in bytes: 16. |
 | 0x04 | `pathName` | `uint8_t[4]` | Four-byte name of a [sound path](Chunk_4A.md); for example, `aoka` or `win_`. | Exactly 4 raw bytes, no terminator; byte values 32 to 122; `61 6f 6b 61` to `77 69 6e 5f`; 101 distinct. |
 | 0x08 | `cachedPath` | `uint32_t` | Resolved path resource. | 0 (217). |
-| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0. |
+| 0x0C | `stored0C` | `uint8_t[4]` | PS2 source names this InitPathSoundTag::padding: padding word after the sound-path resource. | 0. |
 
 ### AttachOffsetsOperation
 
@@ -1447,7 +1447,7 @@ For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: use the supplied light rota
 | 0x0C | `status` | `uint32_t` | Curve selection, time source and repeat count. | Packed evaluator, time-source and repeat fields; see Curve status bits below. |
 | 0x10 | `initialFactor` | `float` | Multiplier selected by actor flags: 1 leaves scale unchanged. A value of 0 uses 1 when bit 0 is set, or 0.5 when bit 0 is clear and neither tested actor is controlled. | 38 values: 0; 0.0999981; 0.0999993; 0.0999997; 0.0999998; 0.0999999; 0.1; 0.11; 0.2; 0.3; 0.4; 0.5; 0.6; 0.7; 0.8; 0.9; 1; 1.1 (nearby binary32 values share a rounded label). |
 | 0x14 | `flags` | `uint8_t` | Attachment factor mode flags. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
-| 0x15 | `stored15` | `uint8_t[3]` | Stored, not used by the client. | 0. |
+| 0x15 | `stored15` | `uint8_t[3]` | PS2 source names this IdleRangeAlphaClip2Tag::status: remaining bytes of its status storage. | 0. |
 
 Curve status:
 
@@ -1467,7 +1467,7 @@ Curve status:
 | 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
-| 14..31 | `0xFFFFC000` | Never set, not used by the client. | 0 |
+| 14..31 | `0xFFFFC000` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 The client accepts these evaluator-nibble values:
 
@@ -1498,7 +1498,7 @@ Flags:
 | 0 | `0x1` | Apply factor when a selected actor is player-controlled; clear applies factor when neither is. | 1,283 |
 | 1 | `0x2` | Skip first actor test. | 2,744 |
 | 2 | `0x4` | Skip second actor test. | 209 |
-| 3..7 | `0xF8` | Never set, not used by the client. | 0 |
+| 3..7 | `0xF8` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: select the player-controlled rule but skip both actor tests.
 
@@ -1509,8 +1509,8 @@ For example, `status = 0` contains no masks; it selects linear sampling and one 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 74 records; size in bytes: 12. |
-| 0x04 | `pointLightId` | `uint32_t` | Stored identifier copied to the element and inherited by children; not used to select or update a light. | 29 values: 3158636; 808479846; 825256299; 825257062; 825257072; 825259116; 825260666; 829451376; 829712236; 842033515; 842034288; 858810731; 858811504; 858861932; 858877026; 858877028; 858877029; 863267952; 875573612; 875588720; 875651442; 892365936; 896300645; 909143152; 925905260; 925920368; 959476844; 1667198064; 1886216556. |
-| 0x08 | `stored08` | `uint8_t[4]` | Stored, not used by the client. | 0. |
+| 0x04 | `pointLightId` | `uint32_t` | PS2 source names this InitSpecifyPointLightTag::res_id: point-light resource ID slot; PC copies it to the element and can inherit it. | 29 values: 3158636; 808479846; 825256299; 825257062; 825257072; 825259116; 825260666; 829451376; 829712236; 842033515; 842034288; 858810731; 858811504; 858861932; 858877026; 858877028; 858877029; 863267952; 875573612; 875588720; 875651442; 892365936; 896300645; 909143152; 925905260; 925920368; 959476844; 1667198064; 1886216556. |
+| 0x08 | `stored08` | `uint8_t[4]` | Going by the values, reserved or alignment bytes after the defined operands; every present span in the supplied corpus is zero. Preserve them. | 0. |
 
 ### HandleOperation
 
@@ -1526,7 +1526,7 @@ For example, `status = 0` contains no masks; it selects linear sampling and one 
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 2,658 records; size in bytes: 16. |
 | 0x04 | `angularRate` | `float` | Sine angular rate. | -2.26886 to 10.4717; 297 distinct radians/second. |
 | 0x08 | `phase` | `float` | Sine phase. | -2.14669 to 5.23583; 264 distinct radians. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0 to 250; 65 distinct. |
+| 0x0C | `stored0C` | `uint8_t[4]` | PS2 source names this IdleTurbulenceXTag::data: third float of the turbulence data array; individual authoring meaning remains unproved. | 0 to 250; 65 distinct. |
 
 ### AlphaDistanceOperation
 
@@ -1536,14 +1536,14 @@ For example, `status = 0` contains no masks; it selects linear sampling and one 
 | 0x04 | `nearDistance` | `float` | Distance where fading begins. | -30 to 2300; 187 distinct position units. |
 | 0x08 | `farDistance` | `float` | Distance where visibility reaches zero. | -120 to 2600; 239 distinct position units. |
 | 0x0C | `flags` | `uint8_t` | Bit 0 expires the element when clipped. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
-| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 2 values: 0; 128. |
+| 0x0D | `stored0D` | `uint8_t[3]` | PS2 source names this IdleRangeAlphaClipTag::status: remaining bytes of its status storage. | 2 values: 0; 128. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Set remaining lifetime to 1 when clipped. | 103 |
-| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+| 1..7 | `0xFE` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, `flags = 1` contains `0x1`: expire a clipped element.
 
@@ -1552,11 +1552,11 @@ For example, `flags = 1` contains `0x1`: expire a clipped element.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 62 records; size in bytes: 120. |
-| 0x04 | `cycle` | `int16_t` | Stored, not used by the client. | 1. |
-| 0x06 | `number` | `int16_t` | Stored, not used by the client. | 0. |
+| 0x04 | `cycle` | `int16_t` | PS2 source names this IdleTextureAnimateTag::cycle: texture-animation cycle slot. | 1. |
+| 0x06 | `number` | `int16_t` | PS2 source names this IdleTextureAnimateTag::tex_num: texture-animation number slot. | 0. |
 | 0x08 | `textureName` | `uint8_t[4]` | Four-byte type-0x0A texture name. | Exactly 4 raw bytes, no terminator; byte values 32 to 119; `30 6b 77 20` (62). |
 | 0x0C | `cachedTexture` | `uint32_t` | Texture reference filled during setup. | 0 (62). |
-| 0x10 | `stored10` | `uint8_t[104]` | Stored, not used by the client. | 0. |
+| 0x10 | `stored10` | `uint8_t[104]` | PS2 source names this IdleTextureAnimateTag::res_list: texture-resource list storage; this is not identified as padding in PS2 debug types. | 0. |
 
 ### AlphaDistance4Operation
 
@@ -1568,14 +1568,14 @@ For example, `flags = 1` contains `0x1`: expire a clipped element.
 | 0x0C | `farStart` | `float` | End of fully visible region. | 0 to 5500; 81 distinct position units. |
 | 0x10 | `farEnd` | `float` | Start of far invisible region. | 0 to 6000; 82 distinct position units. |
 | 0x14 | `flags` | `uint8_t` | Bit 0 expires the element when clipped. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
-| 0x15 | `stored15` | `uint8_t[3]` | Stored, not used by the client. | 0. |
+| 0x15 | `stored15` | `uint8_t[3]` | PS2 source names this InitCorrectKeyVibratePadTag::stat: remaining bytes of its PlayerBonusStatus storage. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Set remaining lifetime to 1 when clipped. | 0 |
-| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+| 1..7 | `0xFE` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For example, `flags = 0` contains no masks: clipping does not set remaining lifetime to 1.
 
@@ -1584,7 +1584,7 @@ For example, `flags = 0` contains no masks: clipping does not set remaining life
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,113 records; size in bytes: 40. |
-| 0x04 | `storedHeader` | `uint32_t` | Padding | always 0 |
+| 0x04 | `storedHeader` | `uint32_t` | Header-tail word before the color table. PS2 names it padding; an index of -1 reads it as RGBA at runtime. | always 0 |
 | 0x08 | `colors` | `uint8_t[32]` | RGBA table indexed by the game weekday (0..7); each entry replaces the element color. See weekday indexes below. | 25 values: 18; 20; 28; 30; 38; 40; 48; 50; 58; 60; 68; 70; 78; 88; 90; 98; 100; 108; 118; 128; 138; 148; 178; 188; 208 channel levels. |
 
 Weekday indexes, in table order:
@@ -1607,7 +1607,7 @@ The names follow the [indexed weekday and moon strings](XiString.md), tables 16 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,094 records; size in bytes: 56. |
-| 0x04 | `storedHeader` | `uint32_t` | Padding | always 0 |
+| 0x04 | `storedHeader` | `uint32_t` | Header-tail word before the color table. PS2 names it padding; an index of -1 reads it as RGBA at runtime. | always 0 |
 | 0x08 | `colors` | `uint8_t[48]` | RGBA multiplier table indexed by the 12-step moon cycle (0..11); divide each byte by 128, so 0 removes a channel and 128 keeps it. See moon indexes below. | 8 values: 0; 20; 30; 40; 60; 80; 108; 128 1/128. |
 
 Moon indexes, in table order; each step lasts seven game days:
@@ -1651,7 +1651,7 @@ The names follow the [indexed weekday and moon strings](XiString.md), tables 16 
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 380 records; size in bytes: 16. |
 | 0x04 | `roll` | `float` | Rotation added per depth unit. | 15 values: 0.00226886; 0.00418867; 0.0174528; 0.0523583; 0.05755; 0.0750028; 0.0872639; 0.0924556; 0.174528; 0.523583 (nearby binary32 values share a rounded label) radians per depth unit. |
 | 0x08 | `offset` | `float` | Fixed rotation offset. | 4 values: -0.0523583; 0; 0.157075; 0.174528 radians. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0. |
+| 0x0C | `stored0C` | `uint8_t[4]` | PS2 source names this InitBallRangeTag::padding: padding float after radius spread and minimum. | 0. |
 
 ### DepthScaleOperation
 
@@ -1682,7 +1682,7 @@ The names follow the [indexed weekday and moon strings](XiString.md), tables 16 
 | 0x10 | `centerFar` | `float` | Far projected center threshold. | 10 values: 4910; 14791.5; 23753.8; 54260; 54710; 65017; 65536; 65610; 65710; 355536 squared projected distance. |
 | 0x14 | `penaltyRate` | `float` | Screen-wash multiplier selected by actor flags. A value of 0 uses 1 when bit 0 is set, or 0.5 when bit 0 is clear and neither tested actor is controlled. | 6 values: 0; 0.1; 0.3; 0.5; 1 (nearby binary32 values share a rounded label). |
 | 0x18 | `flags` | `uint8_t` | Player-bonus status. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
-| 0x19 | `stored19` | `uint8_t[3]` | Stored, not used by the client. | 0. |
+| 0x19 | `stored19` | `uint8_t[3]` | PS2 source names this IdleScreenFlashTag::stat: remaining bytes of its PlayerBonusStatus storage. | 0. |
 
 Flags:
 
@@ -1691,7 +1691,7 @@ Flags:
 | 0 | `0x1` | Apply penalty to player-controlled actors; clear applies it to other actors. | 496 |
 | 1 | `0x2` | Skip first actor test. | 3 |
 | 2 | `0x4` | Skip second actor test. | 1 |
-| 3..7 | `0xF8` | Never set, not used by the client. | 0 |
+| 3..7 | `0xF8` | Function of this bit range remains unresolved; preserve the stored bits. Neither observed values nor a handler-local mask proves a whole-client nonread. | 0 |
 
 For `FlashOperation`, let `d = max(-viewZ, 1)`, `px = focalLength*viewX/d`, and `py = -focalLength*viewY/d`. The center test uses `px*px + py*py`, in squared focal-length units.
 
@@ -1705,7 +1705,7 @@ For example, `flags = 4` contains `0x4`: skip the second actor test; the player-
 | 0x04 | `schedulerOrGenerator` | `uint32_t` | Runtime scheduler cell, or serialized four-byte generator name. | 3 values: 808464487; 808481378; 825258594. |
 | 0x08 | `generatorOrScheduler` | `uint32_t` | Runtime generator cell, or serialized four-byte scheduler name. | 0. |
 | 0x0C | `linkedSample` | `float` | Curve sample written by idle opcode 0x6A. | 6 values: 0.4; 0.8; 1.66299; 2.7; 3; 4.14058. |
-| 0x10 | `stored10` | `uint8_t[12]` | Stored, not used by the client. | 8 values: 0; 61; 62; 76; 149; 153; 204; 205. |
+| 0x10 | `stored10` | `uint8_t[12]` | Opaque trailing serialized bytes after linkedSample; intended meaning unresolved. Preserve them. | 8 values: 0; 61; 62; 76; 149; 153; 204; 205. |
 
 ### Opcodes
 
@@ -2101,13 +2101,13 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Intended authoring meanings of stored header words, vectors and operation bytes that the client does not use.
-- Intended use of serialized next-link and area-key values that resemble memory addresses or text.
-- Intended authoring meanings of the unused life-record secondary name, weight, element bits 30..31 and specular clipping bit.
-- Intended purpose of the flare size and screen-color-rate values, which are copied but not used for drawing.
-- Meaning of nonzero bytes in operation gaps.
-- How idle opcode 0x51 receives its runtime generator handle.
-- Physical length represented by one position unit in each effect coordinate space.
+- PS2 source identifies many stored header slots as legacy generator state, including twin_attach_scale, pointer/counter slots and the two fit-scale vectors. Named operation padding and legacy parameters are listed in their field rows; remaining opaque bytes still need authoring evidence.
+- PS2 source calls the serialized next slot YmGeneraterHeader::next and types it as a generator pointer. PC copies it as raw bits. The area slot is a keyed lighting/fog selector, not an address; the provenance of unusual serialized values remains unresolved.
+- PC authoring behavior of life-record res_id2 and weight, element bits named disable_alpha_test and quick_activate in PS2 source, and the copied specular clipping flag.
+- PS2 source shows size as a projected light radius used for flare visibility, and screen_coloring_rate as a multiplier on the screen wash. These are cross-platform authoring correspondences; the PC path copies both fields.
+- Meaning of nonzero operation-gap and final-tail bytes remains unresolved. Eight inter-list gaps contain 18 nonzero bytes; the supplied corpus also has nonzero final tails in ROM/0/85.DAT and ROM/0/86.DAT. Preserve all gap and tail bytes.
+- How idle opcode 0x51 receives its runtime generator handle remains unresolved. Its runtime reader follows the +4 handle cell, but no matching serialized opcode occurs in all 335,702 type-5 records in the supplied content.
+- Physical length per effect position unit remains unresolved. Position vectors pass through model, actor and view transforms; no universal physical conversion was found in effect code.
 
 ## Client functions
 

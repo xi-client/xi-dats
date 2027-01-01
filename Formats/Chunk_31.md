@@ -84,7 +84,7 @@ File-ID aliases count once.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `referenceKey` | `char[16]` | Stored, not used by the client; quad selection uses its own textureKey. | ASCII; fixed 16 bytes with space padding, no terminator; 1,484 distinct values; byte range 32 to 122. |
+| 0x00 | `referenceKey` | `char[16]` | Saved auxiliary name; runtime quad lookup never reads this name. Each quad uses its own textureKey. | ASCII; fixed 16 bytes with space padding, no terminator; 1,484 distinct values; byte range 32 to 122. |
 
 ### ShapeTableHeader
 
@@ -119,7 +119,7 @@ File-ID aliases count once.
 |---|---|---|---|
 | 0 | 0x01 | Reverse U, the horizontal texture coordinate. | 1,576 |
 | 1 | 0x02 | Reverse V, the vertical texture coordinate. | 904 |
-| 2..7 | 0xFC | Never set, not used by the client. | 0 |
+| 2..7 | 0xFC | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `mirrorFlags = 3 = 0x01 + 0x02` reverses both texture axes (622 quads).
 Zero leaves both axes unchanged (136,897 quads); 954 quads reverse U alone and 282 reverse V alone.
@@ -256,8 +256,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Original role of the auxiliary name list, which is separate from quad texture lookup.
-- Original purpose of nonzero alignment bytes in two chunks.
+The auxiliary names are copied into list nodes but never used as texture lookup keys. Quads resolve their own textureKey values.
 
 ## Client functions
 

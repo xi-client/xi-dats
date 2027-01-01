@@ -134,8 +134,8 @@ while pos < len(data):
 
 ## Not known yet
 
-- Which named seed kind corresponds to each row?
-- Which named growth stage corresponds to each column?
+Going by the values, rows 0–7 are fruit seeds, herb seeds, grain seeds, vegetable seeds, cactus stems, tree cuttings, tree saplings, and wildgrass seeds.
+Going by the values, columns 0–11 are empty, planted, first sprouts, first sprouts continued, first feeding, second sprouts, second sprouts continued, second feeding, second sprouts continued again, third sprouts, mature, and wilted.
 
 ## Client functions
 

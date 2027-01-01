@@ -70,16 +70,16 @@ Values cover **4 chunks in 4 physical DAT files**.
 |---|---|---|---|---|
 | 0x00 | `flags` | `uint8_t` | Bits 4..6 select variant; bit 7 enables optional compressed-image selection. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `0x01 = 0x01` (bit 0 only), in all 4 chunks. |
 | 0x01 | `key` | `char[16]` | Exact texture-registry key, first eight bytes group and last eight name. | ASCII; fixed 16 bytes, space padding, no terminator; 4 values below. |
-| 0x11 | `headerSize` | `uint32_t` | Stored bitmap header size; reader advances a fixed 40 bytes. | 40 bytes (4). |
+| 0x11 | `headerSize` | `uint32_t` | Windows bitmap metadata: bitmap header size. The stored value is 40 bytes; texture loading uses its fixed layout and pixel depth. | 40 bytes (4). |
 | 0x15 | `width` | `uint32_t` | Pixel width; client copies low 16 bits. | 32, 128, 256 pixels. |
 | 0x19 | `height` | `uint32_t` | Pixel height; client copies low 16 bits. | 32, 128, 256 pixels; equals width in every chunk. |
-| 0x1D | `planes` | `uint16_t` | Stored bitmap plane count. | 1 (4). |
+| 0x1D | `planes` | `uint16_t` | Windows bitmap metadata: bitmap plane count. The stored value is 1; texture loading uses its fixed layout and pixel depth. | 1 (4). |
 | 0x1F | `bitsPerPixel` | `uint16_t` | Raw image depth; low byte selects pixel layout. | 8 (4); one palette index per pixel. Accepted depths below. |
-| 0x21 | `compression` | `uint32_t` | Stored bitmap compression word; flags select the actual image path. | 0 (4). |
-| 0x25 | `imageSize` | `uint32_t` | Stored bitmap byte count; dimensions determine the image span. | 0 (4). |
-| 0x29 | `xPixelsPerMeter` | `uint32_t` | Stored horizontal resolution. | 0 pixels per metre (4). |
-| 0x2D | `yPixelsPerMeter` | `uint32_t` | Stored vertical resolution. | 0 pixels per metre (4). |
-| 0x31 | `colorsUsed` | `uint32_t` | Stored palette count; indexed depth determines the actual count. | 0 (4). |
+| 0x21 | `compression` | `uint32_t` | Windows bitmap metadata: bitmap compression code. The stored value is 0, meaning uncompressed; texture loading uses its fixed layout and pixel depth. | 0 (4). |
+| 0x25 | `imageSize` | `uint32_t` | Windows bitmap metadata: bitmap image-byte count. The stored value is 0; texture loading uses its fixed layout and pixel depth. | 0 (4). |
+| 0x29 | `xPixelsPerMeter` | `uint32_t` | Windows bitmap metadata: horizontal bitmap resolution. The stored value is 0 pixels per metre; texture loading uses its fixed layout and pixel depth. | 0 pixels per metre (4). |
+| 0x2D | `yPixelsPerMeter` | `uint32_t` | Windows bitmap metadata: vertical bitmap resolution. The stored value is 0 pixels per metre; texture loading uses its fixed layout and pixel depth. | 0 pixels per metre (4). |
+| 0x31 | `colorsUsed` | `uint32_t` | Windows bitmap metadata: declared palette count. The stored value is 0, meaning the full palette for this depth; texture loading uses its fixed layout and pixel depth. | 0 (4). |
 | 0x35 | `outputFormat` | `uint32_t` | Low byte selects palette entry width and upload format. | 32 (4); BGRA bytes, 256 entries. Accepted output formats below. |
 
 The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not used by the bitmap texture reader.
@@ -93,8 +93,8 @@ The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not 
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | 0x01 | Stored, not used by the client. | 4 |
-| 1..3 | 0x0E | Stored, not used by the client; never set in the files. | 0 |
+| 0 | 0x01 | Stored in the file; the client never tests these low flag bits. Bit 0 is always set; bits 1..3 are always clear. | 4 |
+| 1..3 | 0x0E | Stored in the file; the client never tests these low flag bits. Bit 0 is always set; bits 1..3 are always clear. | 0 |
 | 4 | 0x10 | Low bit of the three-bit variant selector below. | 0 |
 | 5 | 0x20 | Middle bit of the three-bit variant selector below. | 0 |
 | 6 | 0x40 | High bit of the three-bit variant selector below. | 0 |
@@ -108,10 +108,10 @@ The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not 
 | 1 | Same raw-pixel layout as 0. | 0 |
 | 2 | Compressed image following its four-byte format marker, when bit 7 is set. | 0 |
 | 3 | Four-byte upload-policy selector followed by the raw image. | 0 |
-| 4 | No effect on pixel selection. | 0 |
-| 5 | No effect on pixel selection. | 0 |
-| 6 | No effect on pixel selection. | 0 |
-| 7 | No effect on pixel selection. | 0 |
+| 4 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
+| 5 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
+| 6 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
+| 7 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
 
 `bitsPerPixel` selects the stored pixels:
 
@@ -136,10 +136,10 @@ Compressed markers and runtime format codes:
 | Marker name | Runtime outputFormat | Meaning | Records |
 |---|---|---|---|
 | DXT1 | 0x80 | Four-by-four compressed color blocks; selected when DXT1 is supported. | 0 |
-| DXT2 | 0x81 | Recognized marker; No effect on image selection. | 0 |
+| DXT2 | 0x81 | Recognized compressed marker, but normal bitmap selection enables only DXT1 and DXT3. | 0 |
 | DXT3 | 0x82 | Four-by-four compressed color blocks with explicit alpha; selected when DXT3 is supported. | 0 |
-| DXT4 | 0x83 | Recognized marker; No effect on image selection. | 0 |
-| DXT5 | 0x84 | Recognized marker; No effect on image selection. | 0 |
+| DXT4 | 0x83 | Recognized compressed marker, but normal bitmap selection enables only DXT1 and DXT3. | 0 |
+| DXT5 | 0x84 | Recognized compressed marker, but normal bitmap selection enables only DXT1 and DXT3. | 0 |
 
 The complete marker byte order and compressed block layouts are in [textures](Chunk_20.md#layout). The codes above are runtime values assigned after reading a compressed marker; all stored outputFormat words here are 32.
 
@@ -205,8 +205,8 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Original purpose of flags bits 0..3, including the always-set bit 0.
-- Which game screens use each of the four installed bitmap resources.
+Stored in the file; the client never tests bitmap flag bits 0..3. Bit 0 is set in all four bitmaps, and bits 1..3 are clear.
+The flare bitmap is referenced by its own flare animation. The chair bitmap belongs to the furniture fallback model. No screen or normal loading path was established for the three standalone test images.
 
 ## Client functions
 

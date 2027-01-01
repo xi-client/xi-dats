@@ -85,7 +85,7 @@ Positions use model-coordinate units and binary32 precision rather than a fixed 
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `stored` | `uint16_t` | Stored, not used by the client. | `1` (671) |
+| 0x00 | `stored` | `uint16_t` | Stored in the file; the client never interprets this word. It is 1 in every chunk. | `1` (671) |
 | 0x02 | `influencesAndAlpha` | `uint8_t` | Bits 0..6: signed target count; bit 7: alpha test. | Packed count and alpha-test flag: targets `2` (461), `3` (138), `4` (45), `5` (27); bit 7 adds mask `0x80`. |
 | 0x03 | `indexOffsetHigh` | `int8_t` | Signed upper byte of the position-index byte offset. | `0` (663); `1` (8) |
 | 0x04 | `positionRows` | `int16_t` | Position rows per target. | 4 to 1606 |
@@ -125,10 +125,10 @@ Texture resolution replaces the first four key bytes with a texture pointer.
 
 | Value of bits 30..31 | Meaning | Records |
 |---|---|---|
-| 0 | Stored, not used by the client. | 406,233 |
-| 1 | Stored, not used by the client. | 4 |
-| 2 | Stored, not used by the client. | 62 |
-| 3 | Stored, not used by the client. | 0 |
+| 0 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 406,233 |
+| 1 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 4 |
+| 2 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 62 |
+| 3 | Upper packed-normal bits. The client discards them when extracting signed X, Y, and Z. | 0 |
 
 ### RowIndex
 
@@ -220,9 +220,8 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Purpose of the stored word at byte 0.
-- Physical scale of model coordinates.
-- Purpose of nonzero gap bytes and the shared source/color bytes.
+The first word is 1 in every installed chunk. It has no reader beyond copying the resource bytes.
+Positions use the model’s local coordinates. Drawing applies the model-to-world transform; the file stores no fixed metre conversion.
 
 ## Client functions
 

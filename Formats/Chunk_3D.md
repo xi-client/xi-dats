@@ -49,7 +49,7 @@ Their payloads contain 64,765,248 bytes.
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[5]` | Numbered sound signature. | ASCII `SeSep`, exactly 5 bytes, in all 374,382 chunks. |
 | 0x05 | `spaces` | `char[2]` | Signature suffix. | ASCII spaces `0x20 0x20` in all 374,382 chunks. |
-| 0x07 | `stored07` | `uint8_t` | Unknown. | 6 distinct values in the files. |
+| 0x07 | `stored07` | `uint8_t` | Saved signature byte; numbered playback never reads it. Preserve the listed value. | 6 distinct values in the files. |
 | 0x08 | `soundId` | `uint32_t` | Sound effect number sent to the audio manager. | 1 to 564016 sound identifiers; 10,664 distinct values; step 1. |
 | 0x0C | `control` | `uint32_t` | Low 31 bits give stored sound length in bytes, including this 16-byte header; bit 31 selects one-shot lifetime handling. | 44 to 2948 bytes, before alignment; 376 distinct values; step 4. |
 
@@ -57,12 +57,12 @@ Their payloads contain 64,765,248 bytes.
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Unknown | 371,515 |
-| 10 | Unknown | 113 |
-| 20 | Unknown | 1,893 |
-| 25 | Unknown | 34 |
-| 30 | Unknown | 203 |
-| 40 | Unknown | 624 |
+| 0 | Saved signature byte; numbered playback never reads it. Preserve the listed value. | 371,515 |
+| 10 | Saved signature byte; numbered playback never reads it. Preserve the listed value. | 113 |
+| 20 | Saved signature byte; numbered playback never reads it. Preserve the listed value. | 1,893 |
+| 25 | Saved signature byte; numbered playback never reads it. Preserve the listed value. | 34 |
+| 30 | Saved signature byte; numbered playback never reads it. Preserve the listed value. | 203 |
+| 40 | Saved signature byte; numbered playback never reads it. Preserve the listed value. | 624 |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
@@ -90,7 +90,7 @@ Other sound IDs use ordinary numbered playback. The ID selects an audio-manager 
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x10 | `storedData` | `uint8_t[]` | Unknown. | 28 to 2932 bytes; 376 distinct lengths; step 4. Ends at the low 31-bit length. |
+| 0x10 | `storedData` | `uint8_t[]` | Stored legacy sound bytes. Numbered playback never reads them; it loads a separate sound file using soundId. | 28 to 2932 bytes; 376 distinct lengths; step 4. Ends at the low 31-bit length. |
 | Stored sound length | `alignment` | `uint8_t[]` | Alignment to 16 bytes; preserve stored values. | 0, 4, 8, or 12 bytes. |
 
 ## Reading it
@@ -125,8 +125,8 @@ for b in chunks(sys.argv[1], 0x3D):
 
 ## Not known yet
 
-- Meaning and structure of bytes after the 16-byte sound header.
-- Meaning of signature byte 7 and nonzero sound-alignment bytes.
+Numbered playback never reads the bytes after this header. It queues only soundId, then loads a separate SeWave sound file.
+Signature byte 7 and the sound-alignment bytes never reach the sound decoder. Numbered playback uses only soundId.
 
 ## Client functions
 

@@ -95,7 +95,7 @@ The files contain 11,979 chunks in 581 physical DATs, including orphan paths. Th
 | 0x54 | `focusNear` | `float` | Near-focus distance parameter, in scene units. | 14 values: 0; 0.1; 0.2; 0.3; 0.4; 0.5; 0.8; 1.7; 2.4; 4; 5.5; 11.1; 14.8; 18.2 |
 | 0x58 | `clipRange` | `float` | Base zone draw distance, in scene units; larger values retain farther scenery. | 64.4 to 1000 |
 | 0x5C | `focusFarCount` | `uint8_t` | Nonzero enables an extra scene-copy pass at focusFar depth; interpolated as an unsigned byte. | Gate values and record counts follow this table. |
-| 0x5D | `focusNearCount` | `uint8_t` | Near-focus state saved and restored by focus transitions, interpolated as an unsigned byte. | Two values, listed below; visual meaning Unknown. |
+| 0x5D | `focusNearCount` | `uint8_t` | Near-focus transition state. It is blended, saved, and restored, but no drawing pass uses it. | Two values, listed below; no render effect. |
 | 0x5E | `sphereSegments` | `uint8_t` | Number of segments around each sky ring; values at most 2 disable the dome. | 10 values: 0; 6; 8; 9; 10; 14; 16; 17; 20; 21 |
 | 0x5F | `worldPadding` | `uint8_t` | Padding. | Always 0. |
 | 0x60 | `effectAmbient` | `uint8_t[4]` | RGBA effect ambient color; retained during world interpolation. | R: 4 values: 0; 49; 50; 74<br>G: 5 values: 0; 53; 57; 66; 94<br>B: 5 values: 0; 68; 82; 94; 115<br>A: 0 |
@@ -118,8 +118,8 @@ The stored near-focus states have no defined drawing effect:
 
 | focusNearCount | Meaning | Records |
 |---|---|---|
-| 0 | Unknown | 11,977 |
-| 1 | Unknown | 2 |
+| 0 | Near-focus transition state; no visible effect is selected by this value. | 11,977 |
+| 1 | Near-focus transition state; no visible effect is selected by this value. | 2 |
 
 ### WeatherAlignment
 
@@ -134,7 +134,7 @@ The stored near-focus states have no defined drawing effect:
 | 0 | 0x00000001 | Room mode: secondary-light RGB bytes encode signed fixed directions. | 6401 |
 | 1 | 0x00000002 | World-environment state bit; no effect on the blend branch. | 0 |
 | 2 | 0x00000004 | Runtime ownership of an allocated current-weather buffer. | 0 |
-| 3..31 | 0xFFFFFFF8 | Never set, not used by the client. | 0 |
+| 3..31 | 0xFFFFFFF8 | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, stored `flags = 1 = 0x00000001` selects room directions; neither runtime bit is set.
 
@@ -193,7 +193,7 @@ Resource names are four ASCII bytes, with no padding. Each numeric name is a tim
 | `2030` | 20:30 on the game clock. | 2 |
 | `2100` | 21:00 on the game clock. | 500 |
 | `2200` | 22:00 on the game clock. | 8 |
-| `s101` | Unknown | 1 |
+| `s101` | Nonstandard time tag. The time arithmetic reads this as 671 hours and 1 minute, without treating s as a special prefix. | 1 |
 
 ### Weather numbers
 
@@ -266,13 +266,11 @@ for name, kind, payload in chunks(data):
 
 ## Not known yet
 
-- Visual effect of focusNearCount values 0 and 1; its consumers save, blend, and restore the byte.
-- Intended meaning of the resource name `s101`, which is not a four-digit time tag.
-- Visual role of near-focus distance, beyond interpolation and focus-transition state.
+Neither 0 nor 1 changes the rendered scene. This byte participates only in near-focus transition state.
+s101 has no named special case. The keyframe time arithmetic reads it as 671 hours and 1 minute.
+Near-focus distance is copied to scene state, but no drawing pass consumes that state. It does not blur near objects.
 
-- An independent use of the serialized effect-ambient and point-light fields.
-
-- Original purpose of unused weather flag bits 3..31.
+The serialized effect-ambient and point-light fields do not supply an independent lighting path. Scene lighting comes from the character and background color blocks.
 
 ## Client functions
 

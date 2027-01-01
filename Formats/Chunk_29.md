@@ -95,7 +95,7 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `parent` | `uint8_t` | Index into this chunk’s Bone array; bone zero is the root and its own parent. | 0 to 117 indices; each non-root parent precedes its child. |
-| 0x01 | `stored` | `uint8_t` | Stored, not used by the client. | `0` (96,815); `1` (75,304) |
+| 0x01 | `stored` | `uint8_t` | Stored in the file; bone calculations never read this byte. Values are 0 or 1. | `0` (96,815); `1` (75,304) |
 | 0x02 | `rotation` | `float[4]` | Resting local quaternion, ordered x, y, z, w. | Each component: -1 to 1; unitless. |
 | 0x12 | `translation` | `float[3]` | Resting local translation added to the motion pose. | X: -23.1809 to 24.5874; Y: -20 to 16.4944; Z: -20 to 23.8797 model units. |
 
@@ -104,7 +104,7 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `pointCount` | `uint16_t` | Number of attachment-point records. | `128` points. |
-| 0x02 | `stored` | `uint16_t` | Stored, not used by the client; distinguishes the two stored suffix lengths. | `0` (3); `65535` (2,960) |
+| 0x02 | `stored` | `uint16_t` | Stored in the file; point and bounds lookup never reads this word. Values are 0 or 65535. | `0` (3); `65535` (2,960) |
 
 ### ModelPoint
 
@@ -198,7 +198,7 @@ Gaze projection substitutes 0.001 for a zero horizontal or vertical extent. Gaze
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `bounds` | `Bounds` | One complete bounding box. | Top -1; bottom 0; left/front 0.5; right/back -0.5 model units. |
-| 0x18 | `stored` | `uint8_t[36]` | Unknown. | All 36 bytes are 0. |
+| 0x18 | `stored` | `uint8_t[36]` | Zero-filled bytes after the first box. Normal full-layout offsets place the second box and part of the third here. | All 36 bytes are 0. |
 
 ## Reading it
 
@@ -255,10 +255,10 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Original meaning of Bone.stored and PointHeader.stored.
-- Meaning of the 36 zero bytes in the short suffix and its intended bounds/gaze usage.
-- Original purpose of nonzero alignment bytes.
-- Intended use of the 32 attachment records whose bone index is outside their chunk’s bone array.
+Bone.stored is 0 or 1. PointHeader.stored is 0 or 65535. Neither affects bone, point, bounds, gaze, or collision-sphere lookup.
+The short suffix contains one box and 36 zero bytes. Normal bounds access still uses three boxes, and gaze access starts 72 bytes after the suffix begins. The short suffix cannot supply that full layout.
+
+Some attachment records name bones outside their skeleton. Their intended targets have not been established.
 
 ## Client functions
 

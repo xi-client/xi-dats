@@ -52,7 +52,7 @@ Values cover 1,024 records in one chunk and one file.
 | 1 | `0x2` | Can support other furnishings. | 94 |
 | 2 | `0x4` | Can stand on another furnishing. | 227 |
 | 3 | `0x8` | Update the model from inventory attributes. | 10 |
-| 4–15 | `0xFFF0` | Never set, not used by the client | 0 |
+| 4–15 | `0xFFF0` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `12 = 0x4 + 0x8`: the rules for each set bit apply together.
 
@@ -101,8 +101,6 @@ while pos < len(data):
 ```
 
 ## Not known yet
-
-- No unresolved payload fields.
 
 ## Client functions
 

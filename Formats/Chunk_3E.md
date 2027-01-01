@@ -53,7 +53,7 @@ Their payloads contain 183,216 bytes.
 | 0x00 | `pointCount` | `int32_t` | Number of control-point rows. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `36`, `38`, `39`, `40`, `41`, `42`, `45`, `46`, `51`, `58`, `61`, `404`; points. |
 | 0x04 | `splineCache` | `uint32_t` | Runtime cache pointer; cleared during preparation. | `0` = no interpolation cache stored in the file. |
 | 0x08 | `referenceCount` | `uint32_t` | Live users of the interpolation cache. | `0` users stored in every file; reaching 0 at runtime releases the cache. |
-| 0x0C | `storedTail` | `uint32_t` | Stored, not used by the client. | `0`. |
+| 0x0C | `storedTail` | `uint32_t` | Stored in the file; path lookup never reads this word. It is always 0. | `0`. |
 
 ### Point
 

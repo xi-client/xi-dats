@@ -50,7 +50,7 @@ The files contain 68 chunks in 68 physical DAT files. File-ID aliases of one pat
 |---|---|---|---|---|
 | 0x00 | `flags` | `uint8_t` | Actor lighting flags; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. See flags bits below. |
 | 0x01 | `passCount` | `uint8_t` | Number of draw passes, including the final unshifted copy. | `4`; `5`; `6`; `7`; `8` passes; the files fill eight slots. |
-| 0x02 | `stored` | `uint8_t[10]` | Stored, not used by the client. | Per-byte values immediately below. |
+| 0x02 | `stored` | `uint8_t[10]` | Going by the values, a little-endian 16-bit amount followed by two packed RGB colors. Their units are not established. | Per-byte values immediately below. |
 
 | Byte within `stored` | Values (records) |
 |---|---|
@@ -67,10 +67,10 @@ The files contain 68 chunks in 68 physical DAT files. File-ID aliases of one pat
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | `0x01` | Stored, not used by the client | 68 |
+| 0 | `0x01` | Saved flag bit; actor lighting and radial-copy drawing never test it. | 68 |
 | 1 | `0x02` | Keep render lights; clear disables their light types. | 60 |
-| 3 | `0x08` | Stored, not used by the client | 66 |
-| 2, 4–7 | `0xF4` | Never set, not used by the client | 0 |
+| 3 | `0x08` | Saved flag bit; actor lighting and radial-copy drawing never test it. | 66 |
+| 2, 4–7 | `0xF4` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 For example, `11 = 0x01 + 0x02 + 0x08`: bit 1 keeps render lights; bits 0 and 3 have no runtime effect. This total occurs in 58 chunks.
 
@@ -89,13 +89,13 @@ Passes before the last read their slot’s radius and color. Pass `i` uses `angl
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `storedWord` | `uint32_t` | Stored, not used by the client. | `0` (8); `2496780` (3); `8421504` (52); `12632256` (4); `16777215` (1) |
+| 0x00 | `storedWord` | `uint32_t` | Going by the values, a packed RGB color. Common values are black, neutral gray, light gray, and white. | `0` (8); `2496780` (3); `8421504` (52); `12632256` (4); `16777215` (1) |
 
 ### ExtendedSuffix
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `storedFloat` | `float` | Stored, not used by the client. | `1`; `5`; original unit Unknown. |
+| 0x00 | `storedFloat` | `float` | Stored in the file; actor lighting and radial-copy drawing never read it. Values are 1 or 5. | `1`; `5`; no runtime unit. |
 | 0x04 | `padding` | `uint8_t[12]` | Padding. | Always 0. |
 
 ## Reading it
@@ -138,8 +138,8 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Original meanings of flags bits 0 and 3.
-- Original meanings of the stored header bytes, suffix word, and extended float.
+Only bit 1 affects actor lighting. Bits 0 and 3 are retained but never tested by lighting or radial-copy drawing.
+Stored in the file; actor lighting and radial-copy drawing never read these header or suffix fields. The extra float is 1 or 5.
 
 ## Client functions
 
