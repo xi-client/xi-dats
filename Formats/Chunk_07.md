@@ -908,10 +908,10 @@ Their payloads contain 50,793,200 bytes.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `placement` | `uint32_t` | Packed placement and attachment selectors. | `0` (304,571); packed word. |
-| 0x04 | `storedValue` | `uint32_t` | Stored attachment descriptor value. | `0`. |
-| 0x08 | `firstReference` | `uint32_t` | First actor reference; cleared during load. | `0`. |
-| 0x0C | `secondReference` | `uint32_t` | Second actor reference; cleared during load. | `0`. |
+| 0x00 | `placement` | `uint32_t` | Stored, not used by timeline playback. | `0` (304,571); no placement override. |
+| 0x04 | `storedValue` | `uint32_t` | Stored, not used by the client. | `0` (304,571). |
+| 0x08 | `firstReference` | `uint32_t` | First actor reference; cleared during load, then supplied by the task caller. | `0` = no stored actor reference (304,571). |
+| 0x0C | `secondReference` | `uint32_t` | Second actor reference; cleared during load, then supplied by the task caller. | `0` = no stored actor reference (304,571). |
 
 ### TimelineHeader
 
@@ -932,7 +932,7 @@ Game-clock fields use 60 ticks per game second, 3600 per game minute, and 216000
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `control` | `uint32_t` | Low byte is opcode; bits 8..12 give record size in four-byte words. | Main stream opcodes and lengths appear below; initialization/end stream values follow. |
+| 0x00 | `control` | `uint32_t` | Low byte is opcode; bits 8..12 give record size in four-byte words. | Opcode and length are packed numbers; extra bit flags are the sum of the masks below. Main and tag-stream values follow. |
 | 0x04 | `wait` | `int16_t` | Signed wait added before running this command. | Per-command values below, in timeline frames; negative values advance execution. |
 | 0x06 | `duration` | `int16_t` | Signed duration passed to timed commands. | Per-command values below, in timeline frames. |
 
@@ -940,7 +940,9 @@ Game-clock fields use 60 ticks per game second, 3600 per game minute, and 216000
 |---|---|---|---|---|---|
 | 21 | `0x00200000` | No effect | 3,369 | 3,383 | 3,392 |
 | 31 | `0x80000000` | No effect | 0 | 14 | 9 |
-| 13..20, 22..30 | `0x7FDFE000` | Never set in the files. | 0 | 0 | 0 |
+| 13..20, 22..30 | `0x7FDFE000` | Never set, not used by the client. | 0 | 0 | 0 |
+
+For example, control `0x00200100` contains opcode `0x00`, length `1 * 4 = 4` bytes, and flag mask `0x00200000`.
 
 ### Initialization and end streams
 
@@ -960,7 +962,8 @@ A timeline starts without actors if it has end tag 1 or main command 0x52, unles
 | end | `0x69` | No effect | 3,104 | `4`; bytes. |
 | end | `0x6A` | No effect | 3,104 | `4`; bytes. |
 
-Every initialization and end record is exactly four bytes; these records have no argument bytes.
+Every initialization and end record in the files is exactly four bytes; these records have no argument bytes.
+The client accepts every other nonzero byte opcode as No effect in these streams (0 records in the files). Initialization opcode 0x01 also has No effect (0 records); only the end stream uses it to restart.
 
 ### Main command list
 
@@ -1166,6 +1169,66 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0xC1` | Enable background lighting | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0xC2` | Enable doll-chain motion lookup | 1 | `12`. | `0`. | `0`. |
 | `0xC3` | Set orbit tilt and bind first actor by same bytes as name | 2 | `12`. | `0`. | `0`. |
+| `0xC4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCD` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD0` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD1` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD2` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD3` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDD` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE0` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE1` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE2` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE3` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xED` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF0` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF1` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF2` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF3` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF4` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF5` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF6` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF7` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF8` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF9` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFA` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFB` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFC` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFD` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFE` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFF` | No effect | 0 | No records in the files. | No records in the files. | No records in the files. |
 
 ### Command fields
 
@@ -1174,6 +1237,8 @@ Wait and duration always use the common header above.
 Resource names are four raw bytes, compared as little-endian words; spaces and `?` are significant.
 A resource cache word is zero in file form and becomes a handle after lookup.
 A BGRA word stores blue, green, red, alpha from lowest to highest byte.
+Actor tint uses 128 for the normal level; 0 alpha is transparent.
+An animation frame is one step of motion; 60 timeline frames = 1 second.
 Stored fields account for gaps between named arguments and bytes through the encoded record end.
 For a command with no named arguments, all bytes after the common header are stored bytes.
 
@@ -1182,36 +1247,50 @@ For a command with no named arguments, all bytes after the common header are sto
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 13168 to 2054646887 as a four-byte identifier; 15,767 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [effect generator](Chunk_05.md). | 13168 to 2054646887 as a four-byte identifier; 15,767 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
+
+Resource-name examples in the files: `g000` (`808464487`), `gp00` (`808480871`).
+
+**`special resourceTag` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `coll` | Skip the generator start when scheduler spawn state is 1. | 2 |
+| `sd03` | Skip the generator start when scheduler spawn state is 1. | 11 |
+| `sd01` | Skip the generator start when scheduler spawn state is 1. | 111 |
 
 #### 0x03: Start child timeline
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 544432483 to 2975951211 as a four-byte identifier; 3,036 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [child timeline](Chunk_07.md). | 544432483 to 2975951211 as a four-byte identifier; 3,036 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
+
+Resource-name examples in the files: `cast` (`1953718627`), `shot` (`1953458291`).
 
 #### 0x04: Start camera transition
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 538992994 to 2054847098 as a four-byte identifier; 17,351 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [camera transition](Chunk_06.md). | 538992994 to 2054847098 as a four-byte identifier; 17,351 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `8`; bytes per record. Byte values: `0`, `1`, `2`, `16`, `17`, `33`, `41`, `64`, `110`, `128`, `190`, `204`. |
+
+Resource-name examples in the files: `c001` (`825241699`), `c002` (`842018915`).
 
 #### 0x05: Play motion on first actor
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Motion resource name; opcode 0x05 also uses its high byte to choose motion layer. | 540044650 to 1918989671 as a four-byte identifier; 5,432 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [motion](Chunk_2B.md). The high byte also selects the motion layer. | 540044650 to 1918989671 as a four-byte identifier; 5,432 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `weight` | `float` | Motion blend weight | 4 distinct stored values, rounded: `0.320001`, `1`, `12`; multiplier. |
+| 0x10 | `weight` | `float` | Contribution of this motion to the pose; 1 = full weight. | 4 distinct stored values, rounded: `0.320001`, `1`, `12`; multiplier. |
 | 0x14 | `speed` | `float` | Stored, not used by the client; playback speed comes from motion length and command duration. | `1`, `1.02344`; multiplier. |
-| 0x18 | `blendIn` | `uint16_t` | Motion blend-in length | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `20`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `34`, `35`, `36`, `40`, `43`, `45`, `50`, `51`, `60`, `80`, `90`, `100`, `120`, `150`; frames. |
+| 0x18 | `blendIn` | `uint16_t` | Frames to blend into this motion; 0 uses 1 frame. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `20`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `34`, `35`, `36`, `40`, `43`, `45`, `50`, `51`, `60`, `80`, `90`, `100`, `120`, `150`; frames. |
 | 0x1A | `layerExit` | `uint16_t` | Stored, not used by this motion command. | `0`; frames. |
 | 0x1C | `motionParameters` | `uint32_t` | Bits 0..15: return-to-idle frames; 16..22: loop count; 28..31: motion-half selector. Bits 23..27 have no effect. | 0 to 536936478 packed; 242 distinct values; step 1. |
 | 0x20 | `soundSlot` | `int32_t` | Stored, not used by this motion command. | `0` (71,519), `10` (2); index. |
@@ -1219,30 +1298,79 @@ For a command with no named arguments, all bytes after the common header are sto
 
 | Packed part | Bits | Values in the files |
 |---|---|---|
-| Return to idle | 0..15 | `0`, `1`, `2`, `4`, `5`, `6`, `7`, `8`, `10`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `34`, `36`, `37`, `38`, `40`, `42`, `45`, `50`, `57`, `60`, `64`, `75`, `98`, `140`; frames at 60 fps. |
-| Loop count | 16..22 | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `27`, `28`, `29`, `30`, `33`, `34`, `36`, `38`, `40`, `45`, `50`, `51`, `60`, `63`, `76`, `84`, `100`, `106`; repeats. |
+| Return to idle (0 = no timed fade) | 0..15 | `0`, `1`, `2`, `4`, `5`, `6`, `7`, `8`, `10`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `34`, `36`, `37`, `38`, `40`, `42`, `45`, `50`, `57`, `60`, `64`, `75`, `98`, `140`; frames at 60 fps. |
+| Loop count (0 = repeat indefinitely; 1 = play once) | 16..22 | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `27`, `28`, `29`, `30`, `33`, `34`, `36`, `38`, `40`, `45`, `50`, `51`, `60`, `63`, `76`, `84`, `100`, `106`; repeats. |
 | Motion half | 28..31 | `0`, `1`, `2`; selector. |
 
-Bit 23 has no effect and is set in 38 records. Bits 24..27 are always zero.
+Bit 23 has no effect and is set in 38 records. Bits 24..27 are never set, not used by the client.
+A return-to-idle length of 0 gives no timed fade; a loop count of 0 repeats indefinitely.
 
-Motion-half selector 1 plays the first half; 2 plays the second half; other values play the full motion.
+For system motion, half selector 1 plays the first half; 2 plays the second half; other values play the full motion.
 For opcode 0x05, resource-tag high byte `?` selects system motion; ASCII `0`..`6` select layers 0..6.
 Other high bytes select layer 0. The packed layer and sync bits do not select those behaviors.
+
+**`motion half` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Full motion. | 70,666 |
+| `1` | First half of system motion. | 431 |
+| `2` | Second half of system motion. | 424 |
+| `3` | Full motion. | 0 |
+| `4` | Full motion. | 0 |
+| `5` | Full motion. | 0 |
+| `6` | Full motion. | 0 |
+| `7` | Full motion. | 0 |
+| `8` | Full motion. | 0 |
+| `9` | Full motion. | 0 |
+| `10` | Full motion. | 0 |
+| `11` | Full motion. | 0 |
+| `12` | Full motion. | 0 |
+| `13` | Full motion. | 0 |
+| `14` | Full motion. | 0 |
+| `15` | Full motion. | 0 |
+
+The half selector affects system motion (`?`) only; numbered motion layers use the whole resource.
+
+**`resourceTag high byte` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0x30 (0)` | Play on motion layer 0. | 5,293 |
+| `0x31 (1)` | Play on motion layer 1. | 176 |
+| `0x32 (2)` | Play on motion layer 2. | 46 |
+| `0x33 (3)` | Play on motion layer 3. | 4 |
+| `0x34 (4)` | Play on motion layer 4. | 1 |
+| `0x35 (5)` | Play on motion layer 5. | 94 |
+| `0x36 (6)` | Play on motion layer 6. | 1 |
+| `0x3F (?)` | Play the actor's system motion; match the first three name bytes. | 65,882 |
+| `Other byte values` | Play on motion layer 0. | 24 |
+
+Resource-name examples in the files: `gud?` (`1063548263`), `at0?` (`1060140129`).
+
+**`special resourceTag` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `ded?` | Use the actor's ordinary system-motion resource unless opcode 0xBE enables resource override. | 1,682 |
+| `cor?` | Use the actor's ordinary system-motion resource unless opcode 0xBE enables resource override. | 2,459 |
 
 #### 0x06: Play motion on second actor
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Motion resource name; opcode 0x05 also uses its high byte to choose motion layer. | No records in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [motion](Chunk_2B.md). | No records in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | No records in the files. |
-| 0x10 | `weight` | `float` | Motion blend weight | No records in the files. |
+| 0x10 | `weight` | `float` | Contribution of this motion to the pose; 1 = full weight. | No records in the files. |
 | 0x14 | `speed` | `float` | Stored, not used by the client; playback speed comes from motion length and command duration. | No records in the files. |
-| 0x18 | `blendIn` | `uint16_t` | Motion blend-in length | No records in the files. |
+| 0x18 | `blendIn` | `uint16_t` | Frames to blend into this motion; 0 uses 1 frame. | No records in the files. |
 | 0x1A | `layerExit` | `uint16_t` | Stored, not used by this motion command. | No records in the files. |
 | 0x1C | `motionParameters` | `uint32_t` | Bits 0..15: return-to-idle frames; 16..22: loop count. Bits 23..31 have no effect for this opcode. | No records in the files. |
 | 0x20 | `soundSlot` | `int32_t` | Stored, not used by this motion command. | No records in the files. |
 | variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+
+The client accepts loop counts 0..127 in bits 16..22: 0 repeats indefinitely, 1 plays once. Return-to-idle length is bits 0..15 in frames. Bits 23..31 have no effect for this opcode; no records occur in the files.
 
 #### 0x07: Retain first attachment for duration
 
@@ -1263,70 +1391,68 @@ Other high bytes select layer 0. The packed layer and sync bits do not select th
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 36 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [child timeline](Chunk_07.md). | 36 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `808477299` | Four-byte resource name | 4 |
-| `812411243` | Four-byte resource name | 4 |
-| `812936803` | Four-byte resource name | 32 |
-| `812938099` | Four-byte resource name | 6 |
-| `813067635` | Four-byte resource name | 6 |
-| `825254515` | Four-byte resource name | 4 |
-| `825259123` | Four-byte resource name | 5 |
-| `828470387` | Four-byte resource name | 2 |
-| `829187428` | Four-byte resource name | 5 |
-| `829188459` | Four-byte resource name | 3 |
-| `829584743` | Four-byte resource name | 45 |
-| `829715315` | Four-byte resource name | 6 |
-| `842031731` | Four-byte resource name | 4 |
-| `842036339` | Four-byte resource name | 6 |
-| `845247603` | Four-byte resource name | 2 |
-| `845964644` | Four-byte resource name | 11 |
-| `858808947` | Four-byte resource name | 4 |
-| `875586163` | Four-byte resource name | 4 |
-| `892363379` | Four-byte resource name | 4 |
-| `909140595` | Four-byte resource name | 4 |
-| `925917811` | Four-byte resource name | 4 |
-| `942695027` | Four-byte resource name | 4 |
-| `959472243` | Four-byte resource name | 4 |
-| `1684960371` | Four-byte resource name | 4 |
-| `1685222759` | Four-byte resource name | 46 |
-| `1735221604` | Four-byte resource name | 58 |
-| `1751738467` | Four-byte resource name | 1 |
-| `1751998820` | Four-byte resource name | 14 |
-| `1768712555` | Four-byte resource name | 2 |
-| `1819044203` | Four-byte resource name | 1 |
-| `1835099244` | Four-byte resource name | 1 |
-| `1835099245` | Four-byte resource name | 135 |
-| `1953065059` | Four-byte resource name | 1,992 |
-| `1953065068` | Four-byte resource name | 1,899 |
-| `2036430707` | Four-byte resource name | 46 |
-| `2037539184` | Four-byte resource name | 46 |
+| `808477299` | Child timeline named `sb00`. | 4 |
+| `812411243` | Child timeline named `kil0`. | 4 |
+| `812936803` | Child timeline named `cnt0`. | 32 |
+| `812938099` | Child timeline named `sst0`. | 6 |
+| `813067635` | Child timeline named `smv0`. | 6 |
+| `825254515` | Child timeline named `sb01`. | 4 |
+| `825259123` | Child timeline named `st01`. | 5 |
+| `828470387` | Child timeline named `sta1`. | 2 |
+| `829187428` | Child timeline named `del1`. | 5 |
+| `829188459` | Child timeline named `kil1`. | 3 |
+| `829584743` | Child timeline named `gur1`. | 45 |
+| `829715315` | Child timeline named `sst1`. | 6 |
+| `842031731` | Child timeline named `sb02`. | 4 |
+| `842036339` | Child timeline named `st02`. | 6 |
+| `845247603` | Child timeline named `sta2`. | 2 |
+| `845964644` | Child timeline named `del2`. | 11 |
+| `858808947` | Child timeline named `sb03`. | 4 |
+| `875586163` | Child timeline named `sb04`. | 4 |
+| `892363379` | Child timeline named `sb05`. | 4 |
+| `909140595` | Child timeline named `sb06`. | 4 |
+| `925917811` | Child timeline named `sb07`. | 4 |
+| `942695027` | Child timeline named `sb08`. | 4 |
+| `959472243` | Child timeline named `sb09`. | 4 |
+| `1684960371` | Child timeline named `stnd`. | 4 |
+| `1685222759` | Child timeline named `gurd`. | 46 |
+| `1735221604` | Child timeline named `damg`. | 58 |
+| `1751738467` | Child timeline named `chih`. | 1 |
+| `1751998820` | Child timeline named `damh`. | 14 |
+| `1768712555` | Child timeline named `kili`. | 2 |
+| `1819044203` | Child timeline named `kill`. | 1 |
+| `1835099244` | Child timeline named `ldam`. | 1 |
+| `1835099245` | Child timeline named `mdam`. | 135 |
+| `1953065059` | Child timeline named `chit`. | 1,992 |
+| `1953065068` | Child timeline named `lhit`. | 1,899 |
+| `2036430707` | Child timeline named `sway`. | 46 |
+| `2037539184` | Child timeline named `pary`. | 46 |
 
 #### 0x0A: Play sound at first actor
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Sound resource name | 808464688 to 2053204851 as a four-byte identifier; 1,934 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 808464688 to 2053204851 as a four-byte identifier; 1,934 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `soundFlags` | `uint32_t` | Sound command controls, bit 8 selects unscaled-height attenuation | 4 distinct values in the files. |
-| 0x14 | `farDistance` | `float` | Far attenuation distance | 0 to 5999.98 world units; 177 distinct values. |
-| 0x18 | `nearDistance` | `float` | Near attenuation distance | 22 distinct stored values, rounded: `0`, `3`, `6`, `10`, `13`, `14`, `20`, `21`, `30`, `50`, `60`, `100`, `700`; world units. |
+| 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | 0 to 5999.98 world units; 177 distinct values. |
+| 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | 22 distinct stored values, rounded: `0`, `3`, `6`, `10`, `13`, `14`, `20`, `21`, `30`, `50`, `60`, `100`, `700`; world units. |
 | 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`, `65`, `239`, `254`, `255`. |
 
-**`soundFlags` values**
-
-| Value | Meaning | Records |
+| Total | Bits it contains | Records |
 |---|---|---|
-| `0` | Sound command controls, bit 8 selects unscaled-height attenuation | 102,086 |
-| `256` | Sound command controls, bit 8 selects unscaled-height attenuation | 38 |
-| `1114636284` | Sound command controls, bit 8 selects unscaled-height attenuation | 1 |
-| `1119092736` | Sound command controls, bit 8 selects unscaled-height attenuation | 7 |
+| `0` | None | 102,086 |
+| `256` | `0x00000100` | 38 |
+| `1114636284` | `0x00000004` + `0x00000008` + `0x00000010` + `0x00000020` + `0x00000040` + `0x00000080` + `0x00000100` + `0x00000200` + `0x00000400` + `0x00000800` + `0x00001000` + `0x00002000` + `0x00004000` + `0x00008000` + `0x00010000` + `0x00020000` + `0x00040000` + `0x00080000` + `0x00200000` + `0x00400000` + `0x02000000` + `0x40000000` | 1 |
+| `1119092736` | `0x00040000` + `0x00100000` + `0x00200000` + `0x00800000` + `0x02000000` + `0x40000000` | 7 |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
@@ -1336,7 +1462,7 @@ Other high bytes select layer 0. The packed layer and sync bits do not select th
 | 5 | `0x00000020` | No effect. | 1 |
 | 6 | `0x00000040` | No effect. | 1 |
 | 7 | `0x00000080` | No effect. | 1 |
-| 8 | `0x00000100` | Use unscaled-height attenuation. | 39 |
+| 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 39 |
 | 9 | `0x00000200` | No effect. | 1 |
 | 10 | `0x00000400` | No effect. | 1 |
 | 11 | `0x00000800` | No effect. | 1 |
@@ -1354,24 +1480,41 @@ Other high bytes select layer 0. The packed layer and sync bits do not select th
 | 23 | `0x00800000` | No effect. | 7 |
 | 25 | `0x02000000` | No effect. | 8 |
 | 30 | `0x40000000` | No effect. | 8 |
-| 0, 1, 24, 26, 27, 28, 29, 31 | `0xBD000003` | Never set in the files. | 0 |
+| 0, 1, 24, 26, 27, 28, 29, 31 | `0xBD000003` | Never set, not used by the client. | 0 |
+
+For example, `256` = `0x00000100`.
+
+Resource-name examples in the files: `skaz` (`2053204851`), `sotr` (`1920233331`).
+
+Special sound names `shit` and `skaz` first try a name whose first byte is ASCII `1`, `2` or `3` for the actor's corresponding model-resource type; the original name is the fallback.
 
 #### 0x0B: Play sound at second actor
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Sound resource name | 808464435 to 1953065075 as a four-byte identifier; 1,331 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 808464435 to 1953065075 as a four-byte identifier; 1,331 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `soundFlags` | `uint32_t` | Sound command controls, bit 8 selects unscaled-height attenuation | `0` (20,177), `256` (80); flags. |
-| 0x14 | `farDistance` | `float` | Far attenuation distance | 0 to 2000 world units; 77 distinct values. |
-| 0x18 | `nearDistance` | `float` | Near attenuation distance | 20 distinct stored values, rounded: `0`, `0.2`, `3`, `4`, `5`, `9.19999`, `9.99999`, `10`, `20.01`, `30`, `60`; world units. |
+| 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | 0 to 2000 world units; 77 distinct values. |
+| 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | 20 distinct stored values, rounded: `0`, `0.2`, `3`, `4`, `5`, `9.19999`, `9.99999`, `10`, `20.01`, `30`, `60`; world units. |
 | 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 8 | `0x00000100` | Use unscaled-height attenuation. | 80 |
-| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set in the files. | 0 |
+| 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 80 |
+| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `0` | None | 20,177 |
+| `256` | `0x00000100` | 80 |
+
+For example, `256` = `0x00000100`.
+
+Resource-name examples in the files: `shit` (`1953065075`), `shil` (`1818847347`).
+
+Special sound names `shit` and `skaz` first try a name whose first byte is ASCII `1`, `2` or `3` for the actor's corresponding model-resource type; the original name is the fallback.
 
 #### 0x0C: Slide door
 
@@ -1381,16 +1524,16 @@ Other high bytes select layer 0. The packed layer and sync bits do not select th
 | 0x08 | `endpoint[0]` | `float` | Door translation target, X. | -160 to 12.428 world units; 78 distinct values. |
 | 0x0C | `endpoint[1]` | `float` | Door translation target, Y. | -100 to 200 world units; 137 distinct values. |
 | 0x10 | `endpoint[2]` | `float` | Door translation target, Z. | 14 distinct stored values, rounded: `-9`, `-3`, `-2`, `-1.5`, `0`, `1.19209e-07`, `0.001`, `0.01`, `1.5`, `1.7`, `2`, `3.5`, `9`; world units. |
-| 0x14 | `arrayIndex` | `uint32_t` | Door animation slot | 4 distinct values in the files. |
+| 0x14 | `arrayIndex` | `uint32_t` | Door part to translate; index in the door's four transform tracks. | The client uses tracks 0..3; each index selects the matching part in the door's transform array. |
 
 **`arrayIndex` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Door animation slot | 9,612 |
-| `1` | Door animation slot | 2,455 |
-| `2` | Door animation slot | 110 |
-| `3` | Door animation slot | 90 |
+| `0` | Translate door track 0 (part 1). | 9,612 |
+| `1` | Translate door track 1 (part 2). | 2,455 |
+| `2` | Translate door track 2 (part 3). | 110 |
+| `3` | Translate door track 3 (part 4). | 90 |
 
 #### 0x0D: Rotate door
 
@@ -1400,16 +1543,16 @@ Other high bytes select layer 0. The packed layer and sync bits do not select th
 | 0x08 | `endpoint[0]` | `float` | Door rotation target, X. | 23 distinct stored values, rounded: `-6.283` (-360 degrees), `-1.74528` (-100 degrees), `-1.57075` (-90 degrees), `-1.04716` (-60 degrees), `-0.785375` (-45 degrees), `-0.541036` (-31 degrees), `-0.523583` (-30 degrees), `-0.453772` (-26 degrees), `-0.366508` (-21 degrees), `-7.45058e-09`, `0` (0 degrees), `3.72529e-09`, `1.03725e-07`, `0.174528` (10 degrees), `0.191981` (11 degrees), `0.261792` (15 degrees), `0.366508` (21 degrees), `0.523583` (30 degrees), `1.04717` (60 degrees), `1.57075` (90 degrees), `1.60566` (92 degrees), `6.283` (360 degrees); radians. |
 | 0x0C | `endpoint[1]` | `float` | Door rotation target, Y. | 31 distinct stored values, rounded: `-2.09433` (-120 degrees), `-1.57075` (-90 degrees), `-1.48349` (-85 degrees), `-1.39623` (-80 degrees), `-1.39622` (-80 degrees), `-1.30896` (-75 degrees), `-1.23915` (-71 degrees), `-1.22169` (-70 degrees), `0` (0 degrees), `4.56353e-10`, `2.00089e-09`, `0.523583` (30 degrees), `1.22169` (70 degrees), `1.39622` (80 degrees), `1.39623` (80 degrees), `1.48349` (85 degrees), `1.57075` (90 degrees); radians. |
 | 0x10 | `endpoint[2]` | `float` | Door rotation target, Z. | 37 distinct stored values, rounded: `-6.283` (-360 degrees), `-3.1415` (-180 degrees), `-2.70518` (-155 degrees), `-1.57075` (-90 degrees), `-1.39622` (-80 degrees), `-1.22169` (-70 degrees), `-0.558489` (-32 degrees), `-0.523591` (-30 degrees), `-0.523584` (-30 degrees), `-0.523583` (-30 degrees), `-0.488678` (-28 degrees), `-0.174528` (-10 degrees), `-0.0872639` (-5 degrees), `-0.0174528` (-1 degrees), `-7.45058e-09`, `0` (0 degrees), `0.0174528` (1 degrees), `0.0872639` (5 degrees), `0.174528` (10 degrees), `0.488678` (28 degrees), `0.523583` (30 degrees), `0.523584` (30 degrees), `0.558489` (32 degrees), `0.872639` (50 degrees), `1.22169` (70 degrees), `1.39622` (80 degrees), `1.57075` (90 degrees), `3.1415` (180 degrees), `6.283` (360 degrees); radians. |
-| 0x14 | `arrayIndex` | `uint32_t` | Door animation slot | 4 distinct values in the files. |
+| 0x14 | `arrayIndex` | `uint32_t` | Door part to rotate; index in the door's four transform tracks. | The client uses tracks 0..3; each index selects the matching part in the door's transform array. |
 
 **`arrayIndex` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Door animation slot | 2,916 |
-| `1` | Door animation slot | 2,202 |
-| `2` | Door animation slot | 232 |
-| `3` | Door animation slot | 232 |
+| `0` | Rotate door track 0 (part 1). | 2,916 |
+| `1` | Rotate door track 1 (part 2). | 2,202 |
+| `2` | Rotate door track 2 (part 3). | 232 |
+| `3` | Rotate door track 3 (part 4). | 232 |
 
 Door angles use the client’s approximation of radians.
 Common values include 0.0174528 = 1 degree, 0.523583 = 30 degrees, 1.57075 = 90 degrees, and 3.1415 = 180 degrees.
@@ -1421,7 +1564,7 @@ Negative values turn the opposite way.
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `targetColor` | `uint32_t` | Target packed BGRA color | 0 to 2021687424 color; 89 distinct values; step 1. |
-| 0x0C | `targetScale` | `float` | Screen-trail target strength | 25 distinct stored values, rounded: `0`, `0.8`, `0.85`, `0.86`, `0.87`, `0.88`, `0.89`, `0.9`, `0.900001`, `0.91`, `0.92`, `0.93`, `0.94`, `0.95`, `0.96`, `0.97`, `0.98`, `0.99`, `0.995`, `0.999`, `1`; multiplier. |
+| 0x0C | `targetScale` | `float` | Target crop/zoom factor for the previous-frame image; sample texture coordinates from 1 - scale to scale. Scale 1 uses the whole image, 0.9 uses 0.1..0.9. | 25 distinct stored values, rounded: `0`, `0.8`, `0.85`, `0.86`, `0.87`, `0.88`, `0.89`, `0.9`, `0.900001`, `0.91`, `0.92`, `0.93`, `0.94`, `0.95`, `0.96`, `0.97`, `0.98`, `0.99`, `0.995`, `0.999`, `1`; multiplier. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x0F: Fade scene texture tint
@@ -1429,10 +1572,10 @@ Negative values turn the opposite way.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `color[0]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `2`, `4`, `5`, `6`, `7`, `8`, `10`, `16`, `28`, `30`, `45`, `48`, `50`, `60`, `64`, `65`, `67`, `68`, `70`, `75`, `78`, `83`, `90`, `91`, `94`, `95`, `96`, `100`, `101`, `108`, `113`, `115`, `117`, `128`, `136`, `138`, `143`, `145`, `148`, `150`, `160`, `164`, `165`, `170`, `198`, `200`, `208`, `220`, `228`, `255`; 0..255. |
-| 0x09 | `color[1]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `16`, `20`, `27`, `30`, `40`, `48`, `50`, `64`, `65`, `67`, `68`, `70`, `75`, `78`, `80`, `82`, `84`, `90`, `91`, `95`, `96`, `100`, `105`, `110`, `111`, `113`, `117`, `120`, `126`, `128`, `132`, `135`, `140`, `158`, `178`, `180`, `181`, `192`, `200`, `228`, `235`, `238`, `255`; 0..255. |
-| 0x0A | `color[2]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `2`, `3`, `4`, `6`, `7`, `8`, `10`, `13`, `16`, `25`, `43`, `48`, `50`, `64`, `65`, `67`, `68`, `69`, `72`, `75`, `76`, `78`, `80`, `86`, `88`, `90`, `95`, `96`, `97`, `98`, `100`, `110`, `120`, `124`, `125`, `128`, `141`, `148`, `150`, `158`, `160`, `168`, `175`, `180`, `200`, `205`, `218`, `228`, `255`; 0..255. |
-| 0x0B | `color[3]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `10`, `40`, `60`, `64`, `70`, `78`, `100`, `125`, `128`; 0..255. |
+| 0x08 | `color[0]` | `uint8_t` | Target red level; 0 contributes none of this color. | `0`, `2`, `4`, `5`, `6`, `7`, `8`, `10`, `16`, `28`, `30`, `45`, `48`, `50`, `60`, `64`, `65`, `67`, `68`, `70`, `75`, `78`, `83`, `90`, `91`, `94`, `95`, `96`, `100`, `101`, `108`, `113`, `115`, `117`, `128`, `136`, `138`, `143`, `145`, `148`, `150`, `160`, `164`, `165`, `170`, `198`, `200`, `208`, `220`, `228`, `255`; 0..255. |
+| 0x09 | `color[1]` | `uint8_t` | Target green level; 0 contributes none of this color. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `16`, `20`, `27`, `30`, `40`, `48`, `50`, `64`, `65`, `67`, `68`, `70`, `75`, `78`, `80`, `82`, `84`, `90`, `91`, `95`, `96`, `100`, `105`, `110`, `111`, `113`, `117`, `120`, `126`, `128`, `132`, `135`, `140`, `158`, `178`, `180`, `181`, `192`, `200`, `228`, `235`, `238`, `255`; 0..255. |
+| 0x0A | `color[2]` | `uint8_t` | Target blue level; 0 contributes none of this color. | `0`, `2`, `3`, `4`, `6`, `7`, `8`, `10`, `13`, `16`, `25`, `43`, `48`, `50`, `64`, `65`, `67`, `68`, `69`, `72`, `75`, `76`, `78`, `80`, `86`, `88`, `90`, `95`, `96`, `97`, `98`, `100`, `110`, `120`, `124`, `125`, `128`, `141`, `148`, `150`, `158`, `160`, `168`, `175`, `180`, `200`, `205`, `218`, `228`, `255`; 0..255. |
+| 0x0B | `color[3]` | `uint8_t` | Target alpha level; 0 is transparent. | `0`, `10`, `40`, `60`, `64`, `70`, `78`, `100`, `125`, `128`; 0..255. |
 
 #### 0x11: First actor approaches second
 
@@ -1471,44 +1614,46 @@ Negative values turn the opposite way.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `actionIndex` | `uint32_t` | Actor action index | 32 distinct values in the files. |
+| 0x08 | `actionIndex` | `uint32_t` | Task-resource number minus 2800; starts that resource's `main` timeline on the first actor. | All values in the files follow; The client adds 2800 to any value. |
 
 **`actionIndex` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `600` | Actor action index | 2 |
-| `601` | Actor action index | 2 |
-| `602` | Actor action index | 2 |
-| `603` | Actor action index | 2 |
-| `604` | Actor action index | 2 |
-| `605` | Actor action index | 5 |
-| `606` | Actor action index | 2 |
-| `607` | Actor action index | 2 |
-| `608` | Actor action index | 6 |
-| `609` | Actor action index | 4 |
-| `610` | Actor action index | 4 |
-| `611` | Actor action index | 4 |
-| `612` | Actor action index | 4 |
-| `613` | Actor action index | 10 |
-| `614` | Actor action index | 4 |
-| `615` | Actor action index | 4 |
-| `616` | Actor action index | 1 |
-| `617` | Actor action index | 1 |
-| `618` | Actor action index | 2 |
-| `619` | Actor action index | 4 |
-| `620` | Actor action index | 1 |
-| `621` | Actor action index | 1 |
-| `622` | Actor action index | 2 |
-| `623` | Actor action index | 1 |
-| `624` | Actor action index | 2 |
-| `625` | Actor action index | 2 |
-| `626` | Actor action index | 2 |
-| `627` | Actor action index | 1 |
-| `628` | Actor action index | 2 |
-| `629` | Actor action index | 2 |
-| `921` | Actor action index | 122 |
-| `922` | Actor action index | 122 |
+| `600` | Start `main` in resource 3400 (`ROM/97/97.DAT`). | 2 |
+| `601` | Start `main` in resource 3401 (`ROM/97/98.DAT`). | 2 |
+| `602` | Start `main` in resource 3402 (`ROM/97/99.DAT`). | 2 |
+| `603` | Start `main` in resource 3403 (`ROM/97/100.DAT`). | 2 |
+| `604` | Start `main` in resource 3404 (`ROM/97/101.DAT`). | 2 |
+| `605` | Start `main` in resource 3405 (`ROM/97/102.DAT`). | 5 |
+| `606` | Start `main` in resource 3406 (`ROM/97/103.DAT`). | 2 |
+| `607` | Start `main` in resource 3407 (`ROM/97/104.DAT`). | 2 |
+| `608` | Start `main` in resource 3408 (`ROM/97/105.DAT`). | 6 |
+| `609` | Start `main` in resource 3409 (`ROM/97/106.DAT`). | 4 |
+| `610` | Start `main` in resource 3410 (`ROM/97/107.DAT`). | 4 |
+| `611` | Start `main` in resource 3411 (`ROM/97/108.DAT`). | 4 |
+| `612` | Start `main` in resource 3412 (`ROM/97/109.DAT`). | 4 |
+| `613` | Start `main` in resource 3413 (`ROM/97/110.DAT`). | 10 |
+| `614` | Start `main` in resource 3414 (`ROM/97/111.DAT`). | 4 |
+| `615` | Start `main` in resource 3415 (`ROM/97/112.DAT`). | 4 |
+| `616` | Start `main` in resource 3416 (`ROM/97/113.DAT`). | 1 |
+| `617` | Start `main` in resource 3417 (`ROM/97/114.DAT`). | 1 |
+| `618` | Start `main` in resource 3418 (`ROM/159/62.DAT`). | 2 |
+| `619` | Start `main` in resource 3419 (`ROM/159/63.DAT`). | 4 |
+| `620` | Start `main` in resource 3420 (`ROM/363/23.DAT`). | 1 |
+| `621` | Start `main` in resource 3421 (`ROM/238/48.DAT`). | 1 |
+| `622` | Start `main` in resource 3422 (`ROM/238/49.DAT`). | 2 |
+| `623` | Start `main` in resource 3423 (`ROM/238/50.DAT`). | 1 |
+| `624` | Start `main` in resource 3424 (`ROM/238/51.DAT`). | 2 |
+| `625` | Start `main` in resource 3425 (`ROM/313/73.DAT`). | 2 |
+| `626` | Start `main` in resource 3426 (`ROM/313/74.DAT`). | 2 |
+| `627` | Start `main` in resource 3427 (`ROM/317/122.DAT`). | 1 |
+| `628` | Start `main` in resource 3428 (`ROM/317/123.DAT`). | 2 |
+| `629` | Start `main` in resource 3429 (`ROM/363/24.DAT`). | 2 |
+| `921` | Start `main` in resource 3721 (`ROM/310/110.DAT`). | 122 |
+| `922` | Start `main` in resource 3722 (`ROM/310/111.DAT`). | 122 |
+
+Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `600` requests resource 3400 and `921` requests resource 3721.
 
 #### 0x1A: Find or create named actor and place it
 
@@ -1551,8 +1696,10 @@ Negative values turn the opposite way.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 13168 to 2054318443 as a four-byte identifier; 6,615 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [effect generator](Chunk_05.md). | 13168 to 2054318443 as a four-byte identifier; 6,615 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
+
+Resource-name examples in the files: `vsng` (`1735291766`), `tb01` (`825254516`).
 
 #### 0x1F: Run timed first-actor action
 
@@ -1573,13 +1720,22 @@ Negative values turn the opposite way.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `weight` | `float` | Damage-motion weight | `0.2`, `0.3`, `0.5`, `1`; multiplier. |
-| 0x0C | `speed` | `float` | Playback speed | `1`, `2`; multiplier. |
-| 0x10 | `loopCount` | `int32_t` | Motion repeats | `1`, `2`; count. |
-| 0x14 | `blendIn` | `float` | Blend-in length | `1`, `2`, `24`; frames. |
-| 0x18 | `returnToIdle` | `float` | Return-to-idle length | `10`, `24`, `28`, `32`; frames. |
-| 0x1C | `direction` | `int32_t` | Front/back reaction selector | `0`, `1`, `2`; selector. |
+| 0x08 | `weight` | `float` | Contribution of the reaction; 1 = full weight before battle damage scaling. | `0.2`, `0.3`, `0.5`, `1`; multiplier. |
+| 0x0C | `speed` | `float` | Playback multiplier; 1 = normal speed, 2 = twice normal speed. | `1`, `2`; multiplier. |
+| 0x10 | `loopCount` | `int32_t` | Playback count; 1 plays once, 0 repeats indefinitely. The queue stores the low byte as signed; negative counts stop advancement. | `1`, `2`; count. |
+| 0x14 | `blendIn` | `float` | Frames to blend into this motion; 0 uses 1 frame. | `1`, `2`, `24`; frames. |
+| 0x18 | `returnToIdle` | `float` | Frames to blend back to idle; negative values use 1 frame. | `10`, `24`, `28`, `32`; frames. |
+| 0x1C | `direction` | `int32_t` | Choose the front or back damage-reaction motion. | The client accepts the values below; other nonzero values act as 1. |
 | 0x20 | `stored20` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+
+**`direction` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Choose front/back from the other actor when stationary; front when moving. | 3,769 |
+| `1` | Front damage reaction. | 5 |
+| `2` | Back damage reaction. | 2 |
+| `Other signed values` | Front damage reaction. | 0 |
 
 #### 0x22: Create first attachment doll with registration
 
@@ -1600,23 +1756,32 @@ Negative values turn the opposite way.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `weight` | `float` | Damage-motion weight | 0.1 to 1 multiplier; 136 distinct values. |
-| 0x0C | `speed` | `float` | Playback speed | 52 distinct stored values, rounded: `0.3`, `0.310001`, `0.380001`, `0.4`, `0.430001`, `0.49`, `0.6`, `0.63`, `0.64`, `0.65`, `0.66`, `0.67`, `0.68`, `0.69`, `0.7`, `0.71`, `0.72`, `0.73`, `0.75`, `0.77`, `0.78`, `0.799999`, `0.8`, `0.81`, `0.83`, `0.84`, `0.85`, `0.86`, `0.87`, `0.88`, `0.89`, `0.9`, `0.91`, `0.92`, `0.93`, `0.94`, `0.95`, `0.96`, `0.97`, `1`, `1.8`, `2`; multiplier. |
-| 0x10 | `loopCount` | `int32_t` | Motion repeats | `1`, `2`, `3`, `4`, `6`, `8`, `10`; count. |
-| 0x14 | `blendIn` | `float` | Blend-in length | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `10`, `11`, `12`, `14`, `15`, `16`, `18`, `19.6`, `20`, `21`, `23`, `24`, `28`, `30`, `31`; frames. |
-| 0x18 | `returnToIdle` | `float` | Return-to-idle length | 50 distinct stored values, rounded: `5`, `8`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `37`, `38`, `39`, `40`, `41`, `42`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `52`, `53`, `54`, `55`, `56`, `58`, `60`; frames. |
-| 0x1C | `direction` | `int32_t` | Front/back reaction selector | `0`, `1`, `2`; selector. |
+| 0x08 | `weight` | `float` | Contribution of the reaction; 1 = full weight before battle damage scaling. | 0.1 to 1 multiplier; 136 distinct values. |
+| 0x0C | `speed` | `float` | Playback multiplier; 1 = normal speed, 2 = twice normal speed. | 52 distinct stored values, rounded: `0.3`, `0.310001`, `0.380001`, `0.4`, `0.430001`, `0.49`, `0.6`, `0.63`, `0.64`, `0.65`, `0.66`, `0.67`, `0.68`, `0.69`, `0.7`, `0.71`, `0.72`, `0.73`, `0.75`, `0.77`, `0.78`, `0.799999`, `0.8`, `0.81`, `0.83`, `0.84`, `0.85`, `0.86`, `0.87`, `0.88`, `0.89`, `0.9`, `0.91`, `0.92`, `0.93`, `0.94`, `0.95`, `0.96`, `0.97`, `1`, `1.8`, `2`; multiplier. |
+| 0x10 | `loopCount` | `int32_t` | Playback count; 1 plays once, 0 repeats indefinitely. The queue stores the low byte as signed; negative counts stop advancement. | `1`, `2`, `3`, `4`, `6`, `8`, `10`; count. |
+| 0x14 | `blendIn` | `float` | Frames to blend into this motion; 0 uses 1 frame. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `10`, `11`, `12`, `14`, `15`, `16`, `18`, `19.6`, `20`, `21`, `23`, `24`, `28`, `30`, `31`; frames. |
+| 0x18 | `returnToIdle` | `float` | Frames to blend back to idle; negative values use 1 frame. | 50 distinct stored values, rounded: `5`, `8`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `37`, `38`, `39`, `40`, `41`, `42`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `52`, `53`, `54`, `55`, `56`, `58`, `60`; frames. |
+| 0x1C | `direction` | `int32_t` | Choose the front or back damage-reaction motion. | The client accepts the values below; other nonzero values act as 1. |
 | 0x20 | `stored20` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+
+**`direction` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Choose front/back from the other actor when stationary; front when moving. | 5,375 |
+| `1` | Front damage reaction. | 1,066 |
+| `2` | Back damage reaction. | 927 |
+| `Other signed values` | Front damage reaction. | 0 |
 
 #### 0x26: Drive first actor along path
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Vector path resource name | No records in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [path](Chunk_3E.md). | No records in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved path resource handle | No records in the files. |
-| 0x10 | `pathFlags` | `uint32_t` | Packed path-drive controls | No records in the files. |
-| 0x14 | `pathSelector` | `uint32_t` | Built-in easing selector 0..5 or curve resource name | No records in the files. |
+| 0x10 | `pathFlags` | `uint32_t` | Packed path-drive controls | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x14 | `pathSelector` | `uint32_t` | Shape of progress along the [path](Chunk_3E.md), or the name of a [curve](Chunk_19.md). | The client accepts 0..6 and four-byte curve names above 6; meanings and record counts follow. |
 | 0x18 | `yawOffset` | `float` | Extra path-facing yaw | No records in the files. |
 | 0x1C | `stored` | `uint32_t` | Stored, not used by this command | No records in the files. |
 | 0x20 | `curveCache` | `uint32_t` | Resolved curve resource handle | No records in the files. |
@@ -1625,28 +1790,50 @@ Negative values turn the opposite way.
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Absolute positions; clear applies path deltas to actor position. | 0 |
-| 1 | `0x00000002` | Low bit of facing mode; enables path-facing rotation. | 0 |
-| 2 | `0x00000004` | High bit of facing mode; suppresses pitch calculation when set. | 0 |
+| 1 | `0x00000002` | Facing-mode bit 0; either facing bit enables rotation along the path. | 0 |
+| 2 | `0x00000004` | Facing-mode bit 1; enables yaw and suppresses pitch calculation. | 0 |
 | 3 | `0x00000008` | Reverse normalized path progress. | 0 |
 | 4 | `0x00000010` | No effect. | 0 |
 | 5 | `0x00000020` | No effect. | 0 |
 | 6 | `0x00000040` | No effect. | 0 |
 | 7 | `0x00000080` | No effect. | 0 |
-| 8..31 | `0xFFFFFF00` | Never set in the files. | 0 |
+| 8..31 | `0xFFFFFF00` | Never set, not used by the client. | 0 |
 
-Path selectors 0..4 apply built-in easing; 5 uses unshaped progress without an external curve.
-Selector 6 also uses unshaped progress with a zero curve cache.
-Selectors above 6 name a type-0x19 curve and use its spline samples.
+No records in the files. The same masks apply as in opcode 0x27.
+
+Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
+
+**`pathSelector` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Linear progress: use t unchanged. | 0 |
+| `1` | Sine quarter-wave: sin(pi * t / 2). | 0 |
+| `2` | Cosine quarter-wave: 1 - cos(pi * t / 2). | 0 |
+| `3` | Piecewise sine: sin(pi * t) / 2 when 2 * pi * t <= 0.5; otherwise 1 - sin(pi * t) / 2. | 0 |
+| `4` | Smooth cosine ramp: (1 - cos(pi * t)) / 2. | 0 |
+| `5` | Linear progress without looking up an external curve. | 0 |
+| `6` | Linear progress with the stored curve cache; zero cache means no external curve. | 0 |
+| `7..4294967295` | Name of a type-0x19 curve; sample its spline to reshape progress. | 0 |
+
+**`facing mode (pathFlags bits 1..2)` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Keep the actor's rotation. | 0 |
+| `1` | Face the path with yaw and pitch. | 0 |
+| `2` | Face the path with yaw only. | 0 |
+| `3` | Face the path with yaw only. | 0 |
 
 #### 0x27: Drive second actor along path
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Vector path resource name | 37 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [path](Chunk_3E.md). | 37 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved path resource handle | `0`; runtime. |
-| 0x10 | `pathFlags` | `uint32_t` | Packed path-drive controls | 4 distinct values in the files. |
-| 0x14 | `pathSelector` | `uint32_t` | Built-in easing selector 0..5 or curve resource name | `0`, `1`, `2`, `4`; selector. |
+| 0x10 | `pathFlags` | `uint32_t` | Packed path-drive controls | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x14 | `pathSelector` | `uint32_t` | Shape of progress along the [path](Chunk_3E.md), or the name of a [curve](Chunk_19.md). | The client accepts 0..6 and four-byte curve names above 6; meanings and record counts follow. |
 | 0x18 | `yawOffset` | `float` | Extra path-facing yaw | `-3.1415` (-180 degrees), `-1.57075` (-90 degrees), `-3.34531e-06`, `-8.27014e-07`, `-7.45058e-09`, `0` (0 degrees), `5.61224e-09`, `1.30629e-08`, `7.97069e-08`, `9.76163e-08`, `1.18892e-07`, `0.06283`, `0.0698111` (4 degrees), `1.57075` (90 degrees), `3.1415` (180 degrees); radians. |
 | 0x1C | `stored` | `uint32_t` | Stored, not used by this command | `0`, `30879360`; stored. |
 | 0x20 | `curveCache` | `uint32_t` | Resolved curve resource handle | `0`; runtime. |
@@ -1656,77 +1843,97 @@ Selectors above 6 name a type-0x19 curve and use its spline samples.
 
 | Value | Meaning | Records |
 |---|---|---|
-| `811693168` | Vector path resource name | 3 |
-| `811758704` | Vector path resource name | 3 |
-| `811824240` | Vector path resource name | 2 |
-| `812872816` | Vector path resource name | 1 |
-| `812938352` | Vector path resource name | 1 |
-| `813003888` | Vector path resource name | 1 |
-| `813069424` | Vector path resource name | 1 |
-| `828470384` | Vector path resource name | 2 |
-| `828535920` | Vector path resource name | 4 |
-| `828601456` | Vector path resource name | 2 |
-| `829650032` | Vector path resource name | 1 |
-| `829710704` | Vector path resource name | 8 |
-| `829715568` | Vector path resource name | 1 |
-| `829781104` | Vector path resource name | 1 |
-| `829846640` | Vector path resource name | 1 |
-| `845247600` | Vector path resource name | 3 |
-| `845313136` | Vector path resource name | 3 |
-| `845378672` | Vector path resource name | 3 |
-| `846427248` | Vector path resource name | 1 |
-| `846487920` | Vector path resource name | 9 |
-| `846492784` | Vector path resource name | 1 |
-| `846558320` | Vector path resource name | 1 |
-| `846623856` | Vector path resource name | 1 |
-| `862024816` | Vector path resource name | 2 |
-| `862090352` | Vector path resource name | 2 |
-| `862155888` | Vector path resource name | 3 |
-| `863265136` | Vector path resource name | 2 |
-| `880042352` | Vector path resource name | 1 |
-| `896819568` | Vector path resource name | 2 |
-| `913596784` | Vector path resource name | 1 |
-| `930374000` | Vector path resource name | 1 |
-| `947151216` | Vector path resource name | 2 |
-| `1701079411` | Vector path resource name | 4 |
-| `1701670755` | Vector path resource name | 4 |
-| `1752457584` | Vector path resource name | 10 |
-| `1885956211` | Vector path resource name | 12 |
-| `1936941424` | Vector path resource name | 1 |
+| `811693168` | [Path](Chunk_3E.md) named `pta0`. | 3 |
+| `811758704` | [Path](Chunk_3E.md) named `ptb0`. | 3 |
+| `811824240` | [Path](Chunk_3E.md) named `ptc0`. | 2 |
+| `812872816` | [Path](Chunk_3E.md) named `pts0`. | 1 |
+| `812938352` | [Path](Chunk_3E.md) named `ptt0`. | 1 |
+| `813003888` | [Path](Chunk_3E.md) named `ptu0`. | 1 |
+| `813069424` | [Path](Chunk_3E.md) named `ptv0`. | 1 |
+| `828470384` | [Path](Chunk_3E.md) named `pta1`. | 2 |
+| `828535920` | [Path](Chunk_3E.md) named `ptb1`. | 4 |
+| `828601456` | [Path](Chunk_3E.md) named `ptc1`. | 2 |
+| `829650032` | [Path](Chunk_3E.md) named `pts1`. | 1 |
+| `829710704` | [Path](Chunk_3E.md) named `pat1`. | 8 |
+| `829715568` | [Path](Chunk_3E.md) named `ptt1`. | 1 |
+| `829781104` | [Path](Chunk_3E.md) named `ptu1`. | 1 |
+| `829846640` | [Path](Chunk_3E.md) named `ptv1`. | 1 |
+| `845247600` | [Path](Chunk_3E.md) named `pta2`. | 3 |
+| `845313136` | [Path](Chunk_3E.md) named `ptb2`. | 3 |
+| `845378672` | [Path](Chunk_3E.md) named `ptc2`. | 3 |
+| `846427248` | [Path](Chunk_3E.md) named `pts2`. | 1 |
+| `846487920` | [Path](Chunk_3E.md) named `pat2`. | 9 |
+| `846492784` | [Path](Chunk_3E.md) named `ptt2`. | 1 |
+| `846558320` | [Path](Chunk_3E.md) named `ptu2`. | 1 |
+| `846623856` | [Path](Chunk_3E.md) named `ptv2`. | 1 |
+| `862024816` | [Path](Chunk_3E.md) named `pta3`. | 2 |
+| `862090352` | [Path](Chunk_3E.md) named `ptb3`. | 2 |
+| `862155888` | [Path](Chunk_3E.md) named `ptc3`. | 3 |
+| `863265136` | [Path](Chunk_3E.md) named `pat3`. | 2 |
+| `880042352` | [Path](Chunk_3E.md) named `pat4`. | 1 |
+| `896819568` | [Path](Chunk_3E.md) named `pat5`. | 2 |
+| `913596784` | [Path](Chunk_3E.md) named `pat6`. | 1 |
+| `930374000` | [Path](Chunk_3E.md) named `pat7`. | 1 |
+| `947151216` | [Path](Chunk_3E.md) named `pat8`. | 2 |
+| `1701079411` | [Path](Chunk_3E.md) named `side`. | 4 |
+| `1701670755` | [Path](Chunk_3E.md) named `come`. | 4 |
+| `1752457584` | [Path](Chunk_3E.md) named `path`. | 10 |
+| `1885956211` | [Path](Chunk_3E.md) named `ship`. | 12 |
+| `1936941424` | [Path](Chunk_3E.md) named `pass`. | 1 |
 
-**`pathFlags` values**
-
-| Value | Meaning | Records |
+| Total | Bits it contains | Records |
 |---|---|---|
-| `1` | Packed path-drive controls | 17 |
-| `3` | Packed path-drive controls | 31 |
-| `9` | Packed path-drive controls | 18 |
-| `11` | Packed path-drive controls | 35 |
+| `1` | `0x00000001` | 17 |
+| `3` | `0x00000001` + `0x00000002` | 31 |
+| `9` | `0x00000001` + `0x00000008` | 18 |
+| `11` | `0x00000001` + `0x00000002` + `0x00000008` | 35 |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Absolute positions; clear applies path deltas to actor position. | 101 |
-| 1 | `0x00000002` | Low bit of facing mode; enables path-facing rotation. | 66 |
-| 2 | `0x00000004` | High bit of facing mode; suppresses pitch calculation when set. | 0 |
+| 1 | `0x00000002` | Facing-mode bit 0; either facing bit enables rotation along the path. | 66 |
+| 2 | `0x00000004` | Facing-mode bit 1; enables yaw and suppresses pitch calculation. | 0 |
 | 3 | `0x00000008` | Reverse normalized path progress. | 53 |
 | 4 | `0x00000010` | No effect. | 0 |
 | 5 | `0x00000020` | No effect. | 0 |
 | 6 | `0x00000040` | No effect. | 0 |
 | 7 | `0x00000080` | No effect. | 0 |
-| 8..31 | `0xFFFFFF00` | Never set in the files. | 0 |
-
-Path selectors 0..4 apply built-in easing; 5 uses unshaped progress without an external curve.
-Selector 6 also uses unshaped progress with a zero curve cache.
-Selectors above 6 name a type-0x19 curve and use its spline samples.
+| 8..31 | `0xFFFFFF00` | Never set, not used by the client. | 0 |
 
 Path yaw offsets include -3.1415 = -180 degrees, -1.57075 = -90 degrees, and 0.0698111 = 4 degrees.
+
+For example, `1` = `0x00000001`.
+
+Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
+
+**`pathSelector` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Linear progress: use t unchanged. | 15 |
+| `1` | Sine quarter-wave: sin(pi * t / 2). | 26 |
+| `2` | Cosine quarter-wave: 1 - cos(pi * t / 2). | 26 |
+| `3` | Piecewise sine: sin(pi * t) / 2 when 2 * pi * t <= 0.5; otherwise 1 - sin(pi * t) / 2. | 0 |
+| `4` | Smooth cosine ramp: (1 - cos(pi * t)) / 2. | 34 |
+| `5` | Linear progress without looking up an external curve. | 0 |
+| `6` | Linear progress with the stored curve cache; zero cache means no external curve. | 0 |
+| `7..4294967295` | Name of a type-0x19 curve; sample its spline to reshape progress. | 0 |
+
+**`facing mode (pathFlags bits 1..2)` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Keep the actor's rotation. | 35 |
+| `1` | Face the path with yaw and pitch. | 66 |
+| `2` | Face the path with yaw only. | 0 |
+| `3` | Face the path with yaw only. | 0 |
 
 #### 0x28: Select and play system motion
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `blendIn` | `float` | System-motion blend-in length | 42 distinct stored values, rounded: `0`, `1`, `4`, `6`, `8`, `9`, `10`, `12`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `24`, `25`, `26`, `27`, `28`, `30`, `31`, `32`, `34`, `35`, `36`, `37`, `38`, `40`, `41`, `42`, `43`, `45`, `46`, `50`, `57`, `60`; frames. |
+| 0x08 | `blendIn` | `float` | Frames to blend into the selected system motion; 0 uses 1 frame. | 42 distinct stored values, rounded: `0`, `1`, `4`, `6`, `8`, `9`, `10`, `12`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `24`, `25`, `26`, `27`, `28`, `30`, `31`, `32`, `34`, `35`, `36`, `37`, `38`, `40`, `41`, `42`, `43`, `45`, `46`, `50`, `57`, `60`; frames. |
 
 #### 0x29: Fade first actor color
 
@@ -1756,16 +1963,16 @@ Path yaw offsets include -3.1415 = -180 degrees, -1.57075 = -90 degrees, and 0.0
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Afterimage motion resource name | 1060122672 to 1064199540 as a four-byte identifier; 107 distinct values; step 1. |
-| 0x0C | `storedSelection` | `uint32_t` | Stored resource selection trailer | 26914528 to 34873872 stored; 423 distinct values; step 16. |
-| 0x10 | `firstColor[0]` | `uint8_t` | First edge color channels | `0`, `8`, `28`, `38`, `48`, `58`, `68`, `78`, `88`, `98`, `108`, `118`, `128`, `132`, `138`, `148`, `158`, `168`, `188`, `195`, `198`, `208`, `235`, `255`; 0..255. |
-| 0x11 | `firstColor[1]` | `uint8_t` | First edge color channels | `0`, `18`, `28`, `35`, `38`, `48`, `58`, `59`, `68`, `78`, `80`, `82`, `88`, `94`, `98`, `100`, `108`, `118`, `120`, `128`, `138`, `145`, `148`, `155`, `158`, `168`, `178`, `188`, `205`, `215`, `225`, `255`; 0..255. |
-| 0x12 | `firstColor[2]` | `uint8_t` | First edge color channels | `0`, `8`, `28`, `38`, `48`, `58`, `60`, `68`, `70`, `78`, `80`, `81`, `85`, `88`, `90`, `98`, `108`, `118`, `125`, `128`, `138`, `145`, `148`, `158`, `168`, `178`, `188`, `195`, `198`, `205`, `208`, `255`; 0..255. |
-| 0x13 | `firstColor[3]` | `uint8_t` | First edge color channels | `32`, `34`, `42`, `50`, `64`, `68`, `76`, `84`, `96`, `104`, `124`, `128`; 0..255. |
-| 0x14 | `secondColor[0]` | `uint8_t` | Second edge color channels | `0`, `18`, `38`, `48`, `58`, `68`, `78`, `80`, `88`, `98`, `108`, `118`, `128`, `138`, `148`, `158`, `178`, `198`, `208`, `218`, `235`, `248`, `255`; 0..255. |
-| 0x15 | `secondColor[1]` | `uint8_t` | Second edge color channels | `0`, `8`, `18`, `28`, `30`, `38`, `58`, `68`, `78`, `88`, `98`, `100`, `108`, `118`, `125`, `128`, `138`, `148`, `155`, `158`, `168`, `198`, `215`, `225`, `255`; 0..255. |
-| 0x16 | `secondColor[2]` | `uint8_t` | Second edge color channels | `0`, `18`, `28`, `48`, `58`, `60`, `68`, `70`, `78`, `80`, `88`, `98`, `108`, `118`, `125`, `128`, `138`, `148`, `158`, `168`, `178`, `188`, `195`, `205`, `208`, `228`, `238`, `255`; 0..255. |
-| 0x17 | `secondColor[3]` | `uint8_t` | Second edge color channels | `0`, `10`, `16`, `34`, `58`; 0..255. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [afterimage motion](Chunk_54.md). | 1060122672 to 1064199540 as a four-byte identifier; 107 distinct values; step 1. |
+| 0x0C | `storedSelection` | `uint32_t` | Stored, not used by the client. | 26914528 to 34873872 stored; 423 distinct values; step 16. |
+| 0x10 | `firstColor[0]` | `uint8_t` | First edge red level; 0 contributes none of this color. | `0`, `8`, `28`, `38`, `48`, `58`, `68`, `78`, `88`, `98`, `108`, `118`, `128`, `132`, `138`, `148`, `158`, `168`, `188`, `195`, `198`, `208`, `235`, `255`; 0..255. |
+| 0x11 | `firstColor[1]` | `uint8_t` | First edge green level; 0 contributes none of this color. | `0`, `18`, `28`, `35`, `38`, `48`, `58`, `59`, `68`, `78`, `80`, `82`, `88`, `94`, `98`, `100`, `108`, `118`, `120`, `128`, `138`, `145`, `148`, `155`, `158`, `168`, `178`, `188`, `205`, `215`, `225`, `255`; 0..255. |
+| 0x12 | `firstColor[2]` | `uint8_t` | First edge blue level; 0 contributes none of this color. | `0`, `8`, `28`, `38`, `48`, `58`, `60`, `68`, `70`, `78`, `80`, `81`, `85`, `88`, `90`, `98`, `108`, `118`, `125`, `128`, `138`, `145`, `148`, `158`, `168`, `178`, `188`, `195`, `198`, `205`, `208`, `255`; 0..255. |
+| 0x13 | `firstColor[3]` | `uint8_t` | First edge alpha level; 0 is transparent. | `32`, `34`, `42`, `50`, `64`, `68`, `76`, `84`, `96`, `104`, `124`, `128`; 0..255. |
+| 0x14 | `secondColor[0]` | `uint8_t` | Second edge red level; 0 contributes none of this color. | `0`, `18`, `38`, `48`, `58`, `68`, `78`, `80`, `88`, `98`, `108`, `118`, `128`, `138`, `148`, `158`, `178`, `198`, `208`, `218`, `235`, `248`, `255`; 0..255. |
+| 0x15 | `secondColor[1]` | `uint8_t` | Second edge green level; 0 contributes none of this color. | `0`, `8`, `18`, `28`, `30`, `38`, `58`, `68`, `78`, `88`, `98`, `100`, `108`, `118`, `125`, `128`, `138`, `148`, `155`, `158`, `168`, `198`, `215`, `225`, `255`; 0..255. |
+| 0x16 | `secondColor[2]` | `uint8_t` | Second edge blue level; 0 contributes none of this color. | `0`, `18`, `28`, `48`, `58`, `60`, `68`, `70`, `78`, `80`, `88`, `98`, `108`, `118`, `125`, `128`, `138`, `148`, `158`, `168`, `178`, `188`, `195`, `205`, `208`, `228`, `238`, `255`; 0..255. |
+| 0x17 | `secondColor[3]` | `uint8_t` | Second edge alpha level; 0 is transparent. | `0`, `10`, `16`, `34`, `58`; 0..255. |
 | 0x18 | `firstFade[0]` | `float` | Red decrement per aging pass for both edges, after fadeDelay. | `0`, `0.5`, `1`, `2`, `3`, `4`, `5`; channel levels per aging pass. |
 | 0x1C | `firstFade[1]` | `float` | Green decrement per aging pass for both edges, after fadeDelay. | `0`, `0.5`, `1`, `2`, `3`, `4`; channel levels per aging pass. |
 | 0x20 | `firstFade[2]` | `float` | Blue decrement per aging pass for both edges, after fadeDelay. | `0`, `0.5`, `1`, `2`, `3`, `4`, `5`; channel levels per aging pass. |
@@ -1781,27 +1988,31 @@ Path yaw offsets include -3.1415 = -180 degrees, -1.57075 = -90 degrees, and 0.0
 | 0x48 | `distortionOffset[0]` | `float` | Stored, not used by the client. | 8 distinct stored values, rounded: `0`, `0.09`, `0.1`, `0.12`, `0.2`, `0.3`, `0.4`; stored value. |
 | 0x4C | `distortionOffset[1]` | `float` | Stored, not used by the client. | 8 distinct stored values, rounded: `0`, `0.09`, `0.1`, `0.12`, `0.2`, `0.3`, `0.4`; stored value. |
 | 0x50 | `distortionOffset[2]` | `float` | Stored, not used by the client. | `0`, `0.1`, `0.13`, `0.2`, `0.3`; stored value. |
-| 0x54 | `storedCheck` | `uint16_t` | Stored execution check | `0`; stored. |
-| 0x56 | `playbackPercent` | `uint16_t` | Base playback factor is value / 200, or 0.5 for zero; final factor also uses frameCount and duration. | `0`, `100`; factor code. |
+| 0x54 | `storedCheck` | `uint16_t` | Stored, not used by the client. | `0`; stored. |
+| 0x56 | `playbackPercent` | `uint16_t` | Base playback factor is value / 200, or 0.5 for zero; final factor also uses frameCount and duration. | `0` = base factor 0.5 (594); `100` = base factor 0.5 (1,736). The client accepts other nonzero codes as value / 200 (0 records); unitless. |
 
 Final trail playback rate is `2 * frameCount / max(duration, 1) * baseFactor`.
 Here frameCount comes from the linked [afterimage motion](Chunk_54.md).
 An aging pass shrinks both edges and subtracts color levels; catch-up sampling can run several passes in one update.
+
+Resource-name examples in the files: `b0a?` (`1063333986`), `b1a?` (`1063334242`).
 
 #### 0x2D: Retire generator clones
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 538994035 to 2054318443 as a four-byte identifier; 1,810 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [effect generator](Chunk_05.md). | 538994035 to 2054318443 as a four-byte identifier; 1,810 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
+
+Resource-name examples in the files: `gp00` (`808480871`), `fr00` (`808481382`).
 
 #### 0x30: Start child timeline for each battle target
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | No records in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [child timeline](Chunk_07.md). | No records in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | No records in the files. |
 | variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
 
@@ -1817,140 +2028,144 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 808464492 to 1869832567 as a four-byte identifier; 92 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [child timeline](Chunk_07.md). | 808464492 to 1869832567 as a four-byte identifier; 92 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
+
+Resource-name examples in the files: `wash` (`1752392055`), `waso` (`1869832567`).
 
 #### 0x3C: Start actor-resource child timeline
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 10 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [child timeline](Chunk_07.md). | 10 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `1634101363` | Four-byte resource name | 1 |
-| `1684104548` | Four-byte resource name | 2 |
-| `1701275763` | Four-byte resource name | 31 |
-| `1752655987` | Four-byte resource name | 282 |
-| `1785620595` | Four-byte resource name | 48 |
-| `1801611379` | Four-byte resource name | 269 |
-| `1818388595` | Four-byte resource name | 231 |
-| `1836279923` | Four-byte resource name | 1 |
-| `1869834355` | Four-byte resource name | 116 |
-| `1953065075` | Four-byte resource name | 131 |
+| `1634101363` | Resource named `shfa`. | 1 |
+| `1684104548` | Resource named `dead`. | 2 |
+| `1701275763` | Resource named `shge`. | 31 |
+| `1752655987` | Resource named `shwh`. | 282 |
+| `1785620595` | Resource named `shnj`. | 48 |
+| `1801611379` | Resource named `shbk`. | 269 |
+| `1818388595` | Resource named `shbl`. | 231 |
+| `1836279923` | Resource named `shsm`. | 1 |
+| `1869834355` | Resource named `shso`. | 116 |
+| `1953065075` | Resource named `shit`. | 131 |
 
 #### 0x3F: Stop generator with end generator
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Generator to stop | 807428401 to 2037277028 as a four-byte identifier; 1,151 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [effect generator](Chunk_05.md). | 807428401 to 2037277028 as a four-byte identifier; 1,151 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved generator handle | `0`; runtime. |
 | 0x10 | `endGeneratorTag` | `uint32_t` | End generator to clone | 0 to 2036624739 as a four-byte identifier; 1,154 distinct values; step 1. |
 | 0x14 | `endCache` | `uint32_t` | Resolved end generator handle | `0`; runtime. |
 | 0x18 | `stored18` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+
+Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 
 #### 0x40: Drive first environment-map control
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 39 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [texture](Chunk_20.md). | 39 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Four-byte resource name | 21 |
-| `538980971` | Four-byte resource name | 5 |
-| `538994037` | Four-byte resource name | 2 |
-| `538994291` | Four-byte resource name | 2 |
-| `538994295` | Four-byte resource name | 3 |
-| `538995059` | Four-byte resource name | 2 |
-| `538995560` | Four-byte resource name | 1 |
-| `538995563` | Four-byte resource name | 3 |
-| `538996075` | Four-byte resource name | 1 |
-| `538996341` | Four-byte resource name | 55 |
-| `538996839` | Four-byte resource name | 5 |
-| `538996840` | Four-byte resource name | 1 |
-| `538996844` | Four-byte resource name | 1 |
-| `538996851` | Four-byte resource name | 2 |
-| `538996853` | Four-byte resource name | 1 |
-| `538997350` | Four-byte resource name | 1 |
-| `538997363` | Four-byte resource name | 1 |
-| `538997365` | Four-byte resource name | 2 |
-| `538997621` | Four-byte resource name | 2 |
-| `538999149` | Four-byte resource name | 1 |
-| `544174695` | Four-byte resource name | 1 |
-| `825259361` | Four-byte resource name | 7 |
-| `825452901` | Four-byte resource name | 1 |
-| `828470901` | Four-byte resource name | 3 |
-| `828599397` | Four-byte resource name | 1 |
-| `829584737` | Four-byte resource name | 8 |
-| `842036577` | Four-byte resource name | 2 |
-| `845770355` | Four-byte resource name | 2 |
-| `846361953` | Four-byte resource name | 1 |
-| `846557806` | Four-byte resource name | 1 |
-| `863267176` | Four-byte resource name | 9 |
-| `879259501` | Four-byte resource name | 30 |
-| `959985968` | Four-byte resource name | 7 |
-| `1634891105` | Four-byte resource name | 3 |
-| `1702257015` | Four-byte resource name | 1 |
-| `1768776046` | Four-byte resource name | 11 |
-| `1769103714` | Four-byte resource name | 2 |
-| `1869769075` | Four-byte resource name | 2 |
-| `1970889076` | Four-byte resource name | 1 |
+| `0` | Environment-map texture named `\x00\x00\x00\x00`. | 21 |
+| `538980971` | Environment-map texture named `k2  `. | 5 |
+| `538994037` | Environment-map texture named `ue  `. | 2 |
+| `538994291` | Environment-map texture named `sf  `. | 2 |
+| `538994295` | Environment-map texture named `wf  `. | 3 |
+| `538995059` | Environment-map texture named `si  `. | 2 |
+| `538995560` | Environment-map texture named `hk  `. | 1 |
+| `538995563` | Environment-map texture named `kk  `. | 3 |
+| `538996075` | Environment-map texture named `km  `. | 1 |
+| `538996341` | Environment-map texture named `un  `. | 55 |
+| `538996839` | Environment-map texture named `gp  `. | 5 |
+| `538996840` | Environment-map texture named `hp  `. | 1 |
+| `538996844` | Environment-map texture named `lp  `. | 1 |
+| `538996851` | Environment-map texture named `sp  `. | 2 |
+| `538996853` | Environment-map texture named `up  `. | 1 |
+| `538997350` | Environment-map texture named `fr  `. | 1 |
+| `538997363` | Environment-map texture named `sr  `. | 1 |
+| `538997365` | Environment-map texture named `ur  `. | 2 |
+| `538997621` | Environment-map texture named `us  `. | 2 |
+| `538999149` | Environment-map texture named `my  `. | 1 |
+| `544174695` | Environment-map texture named `gro `. | 1 |
+| `825259361` | Environment-map texture named `au01`. | 7 |
+| `825452901` | Environment-map texture named `ei31`. | 1 |
+| `828470901` | Environment-map texture named `uva1`. | 3 |
+| `828599397` | Environment-map texture named `elc1`. | 1 |
+| `829584737` | Environment-map texture named `aur1`. | 8 |
+| `842036577` | Environment-map texture named `au02`. | 2 |
+| `845770355` | Environment-map texture named `sni2`. | 2 |
+| `846361953` | Environment-map texture named `aur2`. | 1 |
+| `846557806` | Environment-map texture named `nru2`. | 1 |
+| `863267176` | Environment-map texture named `hit3`. | 9 |
+| `879259501` | Environment-map texture named `moh4`. | 30 |
+| `959985968` | Environment-map texture named `0989`. | 7 |
+| `1634891105` | Environment-map texture named `aura`. | 3 |
+| `1702257015` | Environment-map texture named `wave`. | 1 |
+| `1768776046` | Environment-map texture named `nami`. | 11 |
+| `1769103714` | Environment-map texture named `bari`. | 2 |
+| `1869769075` | Environment-map texture named `siro`. | 2 |
+| `1970889076` | Environment-map texture named `tayu`. | 1 |
 
 #### 0x41: Drive second environment-map control
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 26 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [texture](Chunk_20.md). | 26 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Four-byte resource name | 21 |
-| `538993513` | Four-byte resource name | 9 |
-| `538994295` | Four-byte resource name | 2 |
-| `538994803` | Four-byte resource name | 2 |
-| `538996341` | Four-byte resource name | 5 |
-| `538996843` | Four-byte resource name | 2 |
-| `538996851` | Four-byte resource name | 2 |
-| `538997359` | Four-byte resource name | 1 |
-| `538997864` | Four-byte resource name | 5 |
-| `538997869` | Four-byte resource name | 4 |
-| `538998123` | Four-byte resource name | 1 |
-| `538998133` | Four-byte resource name | 1 |
-| `538999149` | Four-byte resource name | 6 |
-| `538999411` | Four-byte resource name | 1 |
-| `540110443` | Four-byte resource name | 6 |
-| `825323624` | Four-byte resource name | 10 |
-| `825373240` | Four-byte resource name | 14 |
-| `825438772` | Four-byte resource name | 14 |
-| `829581683` | Four-byte resource name | 1 |
-| `842085429` | Four-byte resource name | 14 |
-| `909210722` | Four-byte resource name | 5 |
-| `1734962288` | Four-byte resource name | 1 |
-| `1768776046` | Four-byte resource name | 6 |
-| `1869769075` | Four-byte resource name | 8 |
-| `1953065079` | Four-byte resource name | 2 |
-| `1970889076` | Four-byte resource name | 2 |
+| `0` | Environment-map texture named `\x00\x00\x00\x00`. | 21 |
+| `538993513` | Environment-map texture named `ic  `. | 9 |
+| `538994295` | Environment-map texture named `wf  `. | 2 |
+| `538994803` | Environment-map texture named `sh  `. | 2 |
+| `538996341` | Environment-map texture named `un  `. | 5 |
+| `538996843` | Environment-map texture named `kp  `. | 2 |
+| `538996851` | Environment-map texture named `sp  `. | 2 |
+| `538997359` | Environment-map texture named `or  `. | 1 |
+| `538997864` | Environment-map texture named `ht  `. | 5 |
+| `538997869` | Environment-map texture named `mt  `. | 4 |
+| `538998123` | Environment-map texture named `ku  `. | 1 |
+| `538998133` | Environment-map texture named `uu  `. | 1 |
+| `538999149` | Environment-map texture named `my  `. | 6 |
+| `538999411` | Environment-map texture named `sz  `. | 1 |
+| `540110443` | Environment-map texture named `kn1 `. | 6 |
+| `825323624` | Environment-map texture named `hp11`. | 10 |
+| `825373240` | Environment-map texture named `8221`. | 14 |
+| `825438772` | Environment-map texture named `4231`. | 14 |
+| `829581683` | Environment-map texture named `sir1`. | 1 |
+| `842085429` | Environment-map texture named `5412`. | 14 |
+| `909210722` | Environment-map texture named `bt16`. | 5 |
+| `1734962288` | Environment-map texture named `plig`. | 1 |
+| `1768776046` | Environment-map texture named `nami`. | 6 |
+| `1869769075` | Environment-map texture named `siro`. | 8 |
+| `1953065079` | Environment-map texture named `whit`. | 2 |
+| `1970889076` | Environment-map texture named `tayu`. | 2 |
 
 #### 0x42: Fade texture U offset
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `targetOffset` | `float` | Texture coordinate offset target | 47 distinct stored values, rounded: `-2`, `-1.5`, `-1.4`, `-1.1`, `-1.06`, `-1`, `-0.3`, `-0.1`, `0`, `0.27`, `0.3`, `0.35`, `0.4`, `0.47`, `0.5`, `0.509999`, `0.589999`, `0.599999`, `0.6`, `0.7`, `0.8`, `0.809999`, `0.9`, `0.919999`, `1`, `1.33`, `1.5`, `1.6`, `1.8`, `3`; UV units. |
+| 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | 47 distinct stored values, rounded: `-2`, `-1.5`, `-1.4`, `-1.1`, `-1.06`, `-1`, `-0.3`, `-0.1`, `0`, `0.27`, `0.3`, `0.35`, `0.4`, `0.47`, `0.5`, `0.509999`, `0.589999`, `0.599999`, `0.6`, `0.7`, `0.8`, `0.809999`, `0.9`, `0.919999`, `1`, `1.33`, `1.5`, `1.6`, `1.8`, `3`; UV units. |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x43: Fade texture U offset on peer
@@ -1958,7 +2173,7 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `targetOffset` | `float` | Texture coordinate offset target | -4 to 8 UV units; 71 distinct values. |
+| 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | -4 to 8 UV units; 71 distinct values. |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x44: Fade texture V offset
@@ -1966,7 +2181,7 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `targetOffset` | `float` | Texture coordinate offset target | 20 distinct stored values, rounded: `-0.699999`, `-0.4`, `-0.3`, `-0.299999`, `0`, `0.0999997`, `0.18`, `0.2`, `0.28`, `0.3`, `0.4`, `0.44`, `0.46`, `0.499999`, `0.5`, `0.6`, `0.7`, `0.999999`, `1.3`; UV units. |
+| 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | 20 distinct stored values, rounded: `-0.699999`, `-0.4`, `-0.3`, `-0.299999`, `0`, `0.0999997`, `0.18`, `0.2`, `0.28`, `0.3`, `0.4`, `0.44`, `0.46`, `0.499999`, `0.5`, `0.6`, `0.7`, `0.999999`, `1.3`; UV units. |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x45: Fade texture V offset on peer
@@ -1974,7 +2189,7 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `targetOffset` | `float` | Texture coordinate offset target | 39 distinct stored values, rounded: `-1`, `-0.8`, `-0.6`, `0`, `0.3`, `0.37`, `0.4`, `0.439999`, `0.48`, `0.5`, `0.55`, `0.6`, `0.7`, `0.709999`, `0.8`, `0.9`, `0.929999`, `0.999999`, `1`, `1.01`, `1.03`, `1.07`, `1.15`, `1.2`, `1.39`, `1.59`, `1.9`, `2`, `2.6`; UV units. |
+| 0x08 | `targetOffset` | `float` | Target texture-coordinate offset; 1 = one texture width (U) or height (V). | 39 distinct stored values, rounded: `-1`, `-0.8`, `-0.6`, `0`, `0.3`, `0.37`, `0.4`, `0.439999`, `0.48`, `0.5`, `0.55`, `0.6`, `0.7`, `0.709999`, `0.8`, `0.9`, `0.929999`, `0.999999`, `1`, `1.01`, `1.03`, `1.07`, `1.15`, `1.2`, `1.39`, `1.59`, `1.9`, `2`, `2.6`; UV units. |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x46: Fade generated element color
@@ -1998,7 +2213,7 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `targetValue` | `float` | Effect value ramp target | 12 distinct stored values, rounded: `0`, `0.0001`, `0.01`, `0.02`, `0.04`, `0.05`, `0.1`, `0.12`, `0.5`, `0.6`; multiplier. |
+| 0x08 | `targetValue` | `float` | Actor distortion amount: supplies equal horizontal and vertical displacement before projection; 0 disables distortion when the ramp ends. | 12 distinct stored values, rounded: `0`, `0.0001`, `0.01`, `0.02`, `0.04`, `0.05`, `0.1`, `0.12`, `0.5`, `0.6`; displacement units before projection. |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x49: Ramp generated element value on peer
@@ -2006,7 +2221,7 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `targetValue` | `float` | Effect value ramp target | 7 distinct stored values, rounded: `0`, `0.0229998`, `0.025`, `0.027`, `0.03`, `0.22`; multiplier. |
+| 0x08 | `targetValue` | `float` | Actor distortion amount: supplies equal horizontal and vertical displacement before projection; 0 disables distortion when the ramp ends. | 7 distinct stored values, rounded: `0`, `0.0229998`, `0.025`, `0.027`, `0.03`, `0.22`; displacement units before projection. |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x4A: Play sound at second actor when controlled actor
@@ -2014,27 +2229,35 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Sound resource name | `925904944` (4); tag. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | `925904944` = `0007` (4). |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `soundFlags` | `uint32_t` | Sound command controls, bit 8 selects unscaled-height attenuation | `0` (4); flags. |
-| 0x14 | `farDistance` | `float` | Far attenuation distance | `0`; world units. |
-| 0x18 | `nearDistance` | `float` | Near attenuation distance | `0`; world units. |
+| 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | `0`; world units. |
+| 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | `0`; world units. |
 | 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 8 | `0x00000100` | Use unscaled-height attenuation. | 0 |
-| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set in the files. | 0 |
+| 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 0 |
+| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `0` | None | 4 |
+
+For example, `0` = `0`: no bits are on.
+
+Special sound names `shit` and `skaz` first try a name whose first byte is ASCII `1`, `2` or `3` for the actor's corresponding model-resource type; the original name is the fallback.
 
 #### 0x51: Fade frame-overlay color
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `color[0]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `8`, `128`, `200`, `208`, `245`, `255`; 0..255. |
-| 0x09 | `color[1]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `18`, `128`, `200`, `238`, `245`, `255`; 0..255. |
-| 0x0A | `color[2]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `48`, `128`, `245`, `255`; 0..255. |
-| 0x0B | `color[3]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `128`; 0..255. |
+| 0x08 | `color[0]` | `uint8_t` | Target red level; 0 contributes none of this color. | `0`, `8`, `128`, `200`, `208`, `245`, `255`; 0..255. |
+| 0x09 | `color[1]` | `uint8_t` | Target green level; 0 contributes none of this color. | `0`, `18`, `128`, `200`, `238`, `245`, `255`; 0..255. |
+| 0x0A | `color[2]` | `uint8_t` | Target blue level; 0 contributes none of this color. | `0`, `48`, `128`, `245`, `255`; 0..255. |
+| 0x0B | `color[3]` | `uint8_t` | Target alpha level; 0 is transparent. | `0`, `128`; 0..255. |
 
 #### 0x52: Fork timeline inside recurring game-clock window
 
@@ -2058,85 +2281,99 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Environment-map driver resource name | 34 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [texture](Chunk_20.md). | 34 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle | `0`; runtime. |
-| 0x10 | `taskArgument` | `uint16_t` | Low byte stays in bits 0..7, high byte moves to bits 24..31 | `68` (57), `72` (44); packed. |
+| 0x10 | `taskArgument` | `uint16_t` | Packed environment-map alpha mode; low byte becomes bits 0..7 of the actor mode, high byte becomes bits 24..31. | Two values in the files: 68 = `0x0044`, 72 = `0x0048`; high byte always 0. The client transfers both bytes unchanged to those positions. |
 | 0x12 | `stored12` | `uint8_t[]` | Stored, not used by the client. | `2`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `538993003` | Environment-map driver resource name | 2 |
-| `538994295` | Environment-map driver resource name | 1 |
-| `538994803` | Environment-map driver resource name | 1 |
-| `538994807` | Environment-map driver resource name | 2 |
-| `538995310` | Environment-map driver resource name | 1 |
-| `538995553` | Environment-map driver resource name | 1 |
-| `538995554` | Environment-map driver resource name | 1 |
-| `538995827` | Environment-map driver resource name | 1 |
-| `538996075` | Environment-map driver resource name | 8 |
-| `538996341` | Environment-map driver resource name | 5 |
-| `538996851` | Environment-map driver resource name | 1 |
-| `538997877` | Environment-map driver resource name | 1 |
-| `538998389` | Environment-map driver resource name | 3 |
-| `540112225` | Environment-map driver resource name | 2 |
-| `543518325` | Environment-map driver resource name | 1 |
-| `812213613` | Environment-map driver resource name | 2 |
-| `812934522` | Environment-map driver resource name | 2 |
-| `828465773` | Environment-map driver resource name | 1 |
-| `828471661` | Environment-map driver resource name | 1 |
-| `828864117` | Environment-map driver resource name | 1 |
-| `829584737` | Environment-map driver resource name | 9 |
-| `845247087` | Environment-map driver resource name | 1 |
-| `846883181` | Environment-map driver resource name | 5 |
-| `862872936` | Environment-map driver resource name | 1 |
-| `863267176` | Environment-map driver resource name | 23 |
-| `913470817` | Environment-map driver resource name | 4 |
-| `1634891105` | Environment-map driver resource name | 4 |
-| `1635018082` | Environment-map driver resource name | 2 |
-| `1768776046` | Environment-map driver resource name | 4 |
-| `1852665443` | Environment-map driver resource name | 2 |
-| `1936878958` | Environment-map driver resource name | 2 |
-| `1969318510` | Environment-map driver resource name | 2 |
-| `1970889076` | Environment-map driver resource name | 1 |
-| `2036427879` | Environment-map driver resource name | 3 |
+| `538993003` | Environment-map texture named `ka  `. | 2 |
+| `538994295` | Environment-map texture named `wf  `. | 1 |
+| `538994803` | Environment-map texture named `sh  `. | 1 |
+| `538994807` | Environment-map texture named `wh  `. | 2 |
+| `538995310` | Environment-map texture named `nj  `. | 1 |
+| `538995553` | Environment-map texture named `ak  `. | 1 |
+| `538995554` | Environment-map texture named `bk  `. | 1 |
+| `538995827` | Environment-map texture named `sl  `. | 1 |
+| `538996075` | Environment-map texture named `km  `. | 8 |
+| `538996341` | Environment-map texture named `un  `. | 5 |
+| `538996851` | Environment-map texture named `sp  `. | 1 |
+| `538997877` | Environment-map texture named `ut  `. | 1 |
+| `538998389` | Environment-map texture named `uv  `. | 3 |
+| `540112225` | Environment-map texture named `au1 `. | 2 |
+| `543518325` | Environment-map texture named `une `. | 1 |
+| `812213613` | Environment-map texture named `mei0`. | 2 |
+| `812934522` | Environment-map texture named `zet0`. | 2 |
+| `828465773` | Environment-map texture named `mba1`. | 1 |
+| `828471661` | Environment-map texture named `mya1`. | 1 |
+| `828864117` | Environment-map texture named `uvg1`. | 1 |
+| `829584737` | Environment-map texture named `aur1`. | 9 |
+| `845247087` | Environment-map texture named `ora2`. | 1 |
+| `846883181` | Environment-map texture named `miz2`. | 5 |
+| `862872936` | Environment-map texture named `hen3`. | 1 |
+| `863267176` | Environment-map texture named `hit3`. | 23 |
+| `913470817` | Environment-map texture named `aur6`. | 4 |
+| `1634891105` | Environment-map texture named `aura`. | 4 |
+| `1635018082` | Environment-map texture named `beta`. | 2 |
+| `1768776046` | Environment-map texture named `nami`. | 4 |
+| `1852665443` | Environment-map texture named `cnmn`. | 2 |
+| `1936878958` | Environment-map texture named `nmrs`. | 2 |
+| `1969318510` | Environment-map texture named `njau`. | 2 |
+| `1970889076` | Environment-map texture named `tayu`. | 1 |
+| `2036427879` | Environment-map texture named `glay`. | 3 |
+
+**`taskArgument` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `68` | Unknown | 57 |
+| `72` | Unknown | 44 |
 
 #### 0x55: Drive second environment-map control with packed argument
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Environment-map driver resource name | 21 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [texture](Chunk_20.md). | 21 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle | `0`; runtime. |
-| 0x10 | `taskArgument` | `uint16_t` | Low byte stays in bits 0..7, high byte moves to bits 24..31 | `68` (67), `72` (7); packed. |
+| 0x10 | `taskArgument` | `uint16_t` | Packed environment-map alpha mode; low byte becomes bits 0..7 of the actor mode, high byte becomes bits 24..31. | Two values in the files: 68 = `0x0044`, 72 = `0x0048`; high byte always 0. The client transfers both bytes unchanged to those positions. |
 | 0x12 | `stored12` | `uint8_t[]` | Stored, not used by the client. | `2`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `538995310` | Environment-map driver resource name | 2 |
-| `538995570` | Environment-map driver resource name | 2 |
-| `538995571` | Environment-map driver resource name | 6 |
-| `538996843` | Environment-map driver resource name | 1 |
-| `538997611` | Environment-map driver resource name | 1 |
-| `538997875` | Environment-map driver resource name | 2 |
-| `538997879` | Environment-map driver resource name | 3 |
-| `538998389` | Environment-map driver resource name | 1 |
-| `543515497` | Environment-map driver resource name | 3 |
-| `825324900` | Environment-map driver resource name | 10 |
-| `828600178` | Environment-map driver resource name | 1 |
-| `829584737` | Environment-map driver resource name | 1 |
-| `845505385` | Environment-map driver resource name | 1 |
-| `879916147` | Environment-map driver resource name | 14 |
-| `959985200` | Environment-map driver resource name | 7 |
-| `1633646199` | Environment-map driver resource name | 3 |
-| `1634891105` | Environment-map driver resource name | 2 |
-| `1635018082` | Environment-map driver resource name | 9 |
-| `1768776046` | Environment-map driver resource name | 2 |
-| `1801678706` | Environment-map driver resource name | 1 |
-| `1919908206` | Environment-map driver resource name | 2 |
+| `538995310` | Environment-map texture named `nj  `. | 2 |
+| `538995570` | Environment-map texture named `rk  `. | 2 |
+| `538995571` | Environment-map texture named `sk  `. | 6 |
+| `538996843` | Environment-map texture named `kp  `. | 1 |
+| `538997611` | Environment-map texture named `ks  `. | 1 |
+| `538997875` | Environment-map texture named `st  `. | 2 |
+| `538997879` | Environment-map texture named `wt  `. | 3 |
+| `538998389` | Environment-map texture named `uv  `. | 1 |
+| `543515497` | Environment-map texture named `ice `. | 3 |
+| `825324900` | Environment-map texture named `du11`. | 10 |
+| `828600178` | Environment-map texture named `roc1`. | 1 |
+| `829584737` | Environment-map texture named `aur1`. | 1 |
+| `845505385` | Environment-map texture named `ice2`. | 1 |
+| `879916147` | Environment-map texture named `str4`. | 14 |
+| `959985200` | Environment-map texture named `0689`. | 7 |
+| `1633646199` | Environment-map texture named `wv_a`. | 3 |
+| `1634891105` | Environment-map texture named `aura`. | 2 |
+| `1635018082` | Environment-map texture named `beta`. | 9 |
+| `1768776046` | Environment-map texture named `nami`. | 2 |
+| `1801678706` | Environment-map texture named `rock`. | 1 |
+| `1919908206` | Environment-map texture named `nyor`. | 2 |
+
+**`taskArgument` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `68` | Unknown | 67 |
+| `72` | Unknown | 7 |
 
 #### 0x56: Run timed actions for battle targets
 
@@ -2150,32 +2387,50 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 808464432 to 2053204851 as a four-byte identifier; 550 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [timeline](Chunk_07.md). | 808464432 to 2053204851 as a four-byte identifier; 550 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
+
+Resource-name examples in the files: `sdam` (`1835099251`), `vdam` (`1835099254`).
 
 #### 0x5A: Start defensive motion
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `speed` | `float` | Defensive-motion playback speed | `1`; multiplier. |
-| 0x0C | `loopCount` | `int16_t` | Motion repeat count | `4`; count. |
-| 0x0E | `parry` | `uint16_t` | Zero selects guard, nonzero selects parry | `0` (211), `1` (129); boolean. |
-| 0x10 | `blendIn` | `float` | Blend-in duration | `1`; frames. |
-| 0x14 | `fadeOut` | `float` | Fade-out duration | `16`; frames. |
+| 0x08 | `speed` | `float` | Playback multiplier; 1 = normal speed. | `1`; multiplier. |
+| 0x0C | `loopCount` | `int16_t` | Playback count; 1 plays once, 0 repeats indefinitely. The queue stores the low byte as signed; negative counts stop advancement. | `4`; count. |
+| 0x0E | `parry` | `uint16_t` | Zero selects guard, nonzero selects parry | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
+| 0x10 | `blendIn` | `float` | Frames to blend into the motion; 0 uses 1 frame. | `1`; frames. |
+| 0x14 | `fadeOut` | `float` | Frames to blend back to idle; negative values use 1 frame. | `16`; frames. |
 | 0x18 | `stored18` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+
+**`parry` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Play guard motion. | 211 |
+| `1` | Play parry motion. | 129 |
+| `Other nonzero values` | Play parry motion. | 0 |
 
 #### 0x5B: Start defensive motion on peer
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `speed` | `float` | Defensive-motion playback speed | `1`; multiplier. |
-| 0x0C | `loopCount` | `int16_t` | Motion repeat count | `2`; count. |
-| 0x0E | `parry` | `uint16_t` | Zero selects guard, nonzero selects parry | `0` (2); boolean. |
-| 0x10 | `blendIn` | `float` | Blend-in duration | `1`; frames. |
-| 0x14 | `fadeOut` | `float` | Fade-out duration | `24`, `26`; frames. |
+| 0x08 | `speed` | `float` | Playback multiplier; 1 = normal speed. | `1`; multiplier. |
+| 0x0C | `loopCount` | `int16_t` | Playback count; 1 plays once, 0 repeats indefinitely. The queue stores the low byte as signed; negative counts stop advancement. | `2`; count. |
+| 0x0E | `parry` | `uint16_t` | Zero selects guard, nonzero selects parry | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
+| 0x10 | `blendIn` | `float` | Frames to blend into the motion; 0 uses 1 frame. | `1`; frames. |
+| 0x14 | `fadeOut` | `float` | Frames to blend back to idle; negative values use 1 frame. | `24`, `26`; frames. |
 | 0x18 | `stored18` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+
+**`parry` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Play guard motion. | 2 |
+| `1` | Play parry motion. | 0 |
+| `Other nonzero values` | Play parry motion. | 0 |
 
 #### 0x5C: Start movement timeline
 
@@ -2189,28 +2444,48 @@ An aging pass shrinks both edges and subtracts color levels; catch-up sampling c
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `explicitParameters` | `uint16_t` | Use explicit values instead of battle preset | `0` (404), `1` (6); boolean. |
-| 0x0A | `reverse` | `int16_t` | Reverse movement direction | `0` (401), `1` (9); boolean. |
+| 0x08 | `explicitParameters` | `uint16_t` | Use explicit values instead of battle preset | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
+| 0x0A | `reverse` | `int16_t` | Reverse knockback direction and exchange the front/back reaction motions when nonzero. | 0 = ordinary direction; any nonzero signed halfword = reverse. Counts follow. |
 | 0x0C | `power` | `float` | Blowback power, divided by 60 during setup | `5`, `8`, `12`, `20`; world units. |
 | 0x10 | `damping` | `float` | Blowback damping | 2 distinct stored values, rounded: `0.125`; multiplier. |
 | 0x14 | `motionDuration` | `float` | Motion and blowback duration | `0`, `25`; frames. |
+
+**`explicitParameters` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Use the battle blowback preset (preset 1 without battle status). | 404 |
+| `1` | Use power, damping and motionDuration from this command. | 6 |
+| `Other nonzero values` | Use power, damping and motionDuration from this command. | 0 |
+
+**`reverse` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Ordinary knockback direction. | 401 |
+| `1` | Reverse knockback direction. | 9 |
+| `Other nonzero signed halfwords` | Reverse knockback direction. | 0 |
 
 #### 0x5F: Kill all tasks belonging to child timeline
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 808464492 to 2054517603 as a four-byte identifier; 956 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [timeline](Chunk_07.md). | 808464492 to 2054517603 as a four-byte identifier; 956 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
+
+Resource-name examples in the files: `fsh1` (`828928870`), `fsh0` (`812151654`).
 
 #### 0x60: Play direct sound and retain playback handle
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 808464689 to 960049720 as a four-byte identifier; 999 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 808464689 to 960049720 as a four-byte identifier; 999 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
+
+Resource-name examples in the files: `6121` (`825372982`), `1005` (`892350513`).
 
 #### 0x62: Turn first actor toward second in steps
 
@@ -2263,15 +2538,32 @@ For other operations, literalKind and literal bytes do not supply the operands; 
 Pushed signed integer values in the files: `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `63`, `256`, `257`, `258`, `259`, `260`, `261`, `262`, `263`, `875`.
 No floating-point literals occur; the client accepts kind 2.
 
-| Literal kind | Meaning | Push records |
+| Literal kind | Meaning | Records |
 |---|---|---|
 | 1 | Signed integer | 11,556 |
 | 2 | Binary32 float | 0 |
 | 3 | Queried operand | 11,557 |
+| 0 | For operator 28, push the previous expression result; ignored by other operators. | 11,556 |
+| Other signed halfwords | For operator 28, push the previous expression result. | 0 |
 
 | Operand selector | Meaning | Records |
 |---|---|---|
-| 17..32 | Read one of 16 expression slots. | 0 |
+| 17 | Read expression slot 0. | 0 |
+| 18 | Read expression slot 1. | 0 |
+| 19 | Read expression slot 2. | 0 |
+| 20 | Read expression slot 3. | 0 |
+| 21 | Read expression slot 4. | 0 |
+| 22 | Read expression slot 5. | 0 |
+| 23 | Read expression slot 6. | 0 |
+| 24 | Read expression slot 7. | 0 |
+| 25 | Read expression slot 8. | 0 |
+| 26 | Read expression slot 9. | 0 |
+| 27 | Read expression slot 10. | 0 |
+| 28 | Read expression slot 11. | 0 |
+| 29 | Read expression slot 12. | 0 |
+| 30 | Read expression slot 13. | 0 |
+| 31 | Read expression slot 14. | 0 |
+| 32 | Read expression slot 15. | 0 |
 | 4 | Random integer from -5 through 4. | 0 |
 | 33 | Action command number. | 0 |
 | 34 | Action command argument. | 0 |
@@ -2317,44 +2609,59 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Point-light generator resource name | 3223657 to 1970298736 as a four-byte identifier; 198 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [light generator](Chunk_05.md). | 3223657 to 1970298736 as a four-byte identifier; 198 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved generator handle | `0`; runtime. |
-| 0x10 | `targetValue` | `float` | Power ratio for 0x6F or range ratio for 0x70 | 8 distinct stored values, rounded: `0`, `5.96046e-08`, `0.5`, `0.7`, `1`; multiplier. |
+| 0x10 | `targetValue` | `float` | Target brightness multiplier for the generated light; 0 = zero, 1 = unchanged. | 8 distinct stored values, rounded: `0`, `5.96046e-08`, `0.5`, `0.7`, `1`; multiplier. |
+
+Resource-name examples in the files: `zz01` (`825260666`), `lt1a` (`1630631020`).
 
 #### 0x70: Fade generated point-light range ratio
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Point-light generator resource name | 3241318 to 1970298736 as a four-byte identifier; 161 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [light generator](Chunk_05.md). | 3241318 to 1970298736 as a four-byte identifier; 161 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved generator handle | `0`; runtime. |
-| 0x10 | `targetValue` | `float` | Power ratio for 0x6F or range ratio for 0x70 | 6 distinct stored values, rounded: `0`, `0.7`, `1`; multiplier. |
+| 0x10 | `targetValue` | `float` | Target range multiplier for the generated light; 0 = zero, 1 = unchanged. | 6 distinct stored values, rounded: `0`, `0.7`, `1`; multiplier. |
+
+Resource-name examples in the files: `zz01` (`825260666`), `lt1a` (`1630631020`).
 
 #### 0x71: Dispatch battle message
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `messageMode` | `uint32_t` | 0: primary result message; 1: additional-effect message; 2: spikes message; other values have no effect. | `1` (72), `2` (11); enum. |
+| 0x08 | `messageMode` | `uint32_t` | 0: primary result message; 1: additional-effect message; 2: spikes message; other values have no effect. | The client accepts the values below; counts are in the files. |
+
+**`messageMode` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Show the primary battle-result message. | 0 |
+| `1` | Show the additional-effect message. | 72 |
+| `2` | Show the spikes-effect message. | 11 |
+| `Other values` | No effect. | 0 |
 
 #### 0x72: Fade screen-wash color
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `color[0]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `2`, `5`, `6`, `8`, `10`, `12`, `16`, `17`, `18`, `20`, `24`, `26`, `28`, `30`, `32`, `33`, `35`, `38`, `40`, `41`, `48`, `50`, `58`, `60`, `63`, `64`, `66`, `67`, `68`, `70`, `73`, `78`, `88`, `90`, `95`, `96`, `98`, `100`, `107`, `108`, `110`, `118`, `128`, `137`, `140`, `148`, `155`, `168`, `175`, `180`, `188`, `195`, `196`, `205`, `250`, `255`; 0..255. |
-| 0x09 | `color[1]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `2`, `3`, `4`, `5`, `7`, `8`, `10`, `14`, `15`, `16`, `17`, `18`, `20`, `22`, `24`, `25`, `26`, `28`, `30`, `32`, `36`, `38`, `40`, `48`, `50`, `52`, `58`, `60`, `64`, `67`, `68`, `70`, `72`, `73`, `78`, `80`, `88`, `90`, `95`, `96`, `98`, `100`, `107`, `108`, `110`, `116`, `118`, `120`, `128`, `138`, `140`, `148`, `180`, `188`, `195`, `196`, `205`, `215`, `220`, `250`, `255`; 0..255. |
-| 0x0A | `color[2]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `1`, `2`, `3`, `8`, `10`, `12`, `13`, `15`, `16`, `18`, `20`, `22`, `24`, `28`, `30`, `32`, `36`, `37`, `38`, `40`, `44`, `48`, `50`, `58`, `60`, `64`, `67`, `68`, `70`, `78`, `80`, `88`, `90`, `96`, `98`, `108`, `118`, `120`, `123`, `128`, `139`, `140`, `148`, `160`, `168`, `180`, `188`, `195`, `196`, `205`, `220`, `250`, `255`; 0..255. |
-| 0x0B | `color[3]` | `uint8_t` | Target red, green, blue, alpha channels | `0`, `10`, `12`, `18`, `20`, `30`, `35`, `40`, `44`, `48`, `60`, `78`, `88`, `90`, `100`, `128`; 0..255. |
+| 0x08 | `color[0]` | `uint8_t` | Target red level; 0 contributes none of this color. | `0`, `2`, `5`, `6`, `8`, `10`, `12`, `16`, `17`, `18`, `20`, `24`, `26`, `28`, `30`, `32`, `33`, `35`, `38`, `40`, `41`, `48`, `50`, `58`, `60`, `63`, `64`, `66`, `67`, `68`, `70`, `73`, `78`, `88`, `90`, `95`, `96`, `98`, `100`, `107`, `108`, `110`, `118`, `128`, `137`, `140`, `148`, `155`, `168`, `175`, `180`, `188`, `195`, `196`, `205`, `250`, `255`; 0..255. |
+| 0x09 | `color[1]` | `uint8_t` | Target green level; 0 contributes none of this color. | `0`, `2`, `3`, `4`, `5`, `7`, `8`, `10`, `14`, `15`, `16`, `17`, `18`, `20`, `22`, `24`, `25`, `26`, `28`, `30`, `32`, `36`, `38`, `40`, `48`, `50`, `52`, `58`, `60`, `64`, `67`, `68`, `70`, `72`, `73`, `78`, `80`, `88`, `90`, `95`, `96`, `98`, `100`, `107`, `108`, `110`, `116`, `118`, `120`, `128`, `138`, `140`, `148`, `180`, `188`, `195`, `196`, `205`, `215`, `220`, `250`, `255`; 0..255. |
+| 0x0A | `color[2]` | `uint8_t` | Target blue level; 0 contributes none of this color. | `0`, `1`, `2`, `3`, `8`, `10`, `12`, `13`, `15`, `16`, `18`, `20`, `22`, `24`, `28`, `30`, `32`, `36`, `37`, `38`, `40`, `44`, `48`, `50`, `58`, `60`, `64`, `67`, `68`, `70`, `78`, `80`, `88`, `90`, `96`, `98`, `108`, `118`, `120`, `123`, `128`, `139`, `140`, `148`, `160`, `168`, `180`, `188`, `195`, `196`, `205`, `220`, `250`, `255`; 0..255. |
+| 0x0B | `color[3]` | `uint8_t` | Target alpha level; 0 is transparent. | `0`, `10`, `12`, `18`, `20`, `30`, `35`, `40`, `44`, `48`, `60`, `78`, `88`, `90`, `100`, `128`; 0..255. |
 
 #### 0x73: Execute child timeline
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 808464499 to 2038001772 as a four-byte identifier; 369 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [timeline](Chunk_07.md). | 808464499 to 2038001772 as a four-byte identifier; 369 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
+
+Resource-name examples in the files: `lop0` (`812674924`), `lop1` (`829452140`).
 
 #### 0x74: No effect
 
@@ -2368,44 +2675,84 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `updateMode` | `uint32_t` | Zero refreshes weapon resource, nonzero updates slot state | `0` (901), `1` (2,367); enum. |
-| 0x0C | `weaponSlot` | `int16_t` | Weapon slot | 8 distinct values in the files. |
+| 0x08 | `updateMode` | `uint32_t` | Choose whether to refresh the weapon resource or enable its model node. | The client accepts 0 = refresh weapon resource; any nonzero value = enable weapon model node. Counts follow. |
+| 0x0C | `weaponSlot` | `int16_t` | Index of a weapon model node tagged wep0..wep9; 0 and 1 also control the primary and secondary weapon actions. | The client forms `wep` plus the ASCII digit for the slot. Values and counts follow. |
 | 0x0E | `requireStateOne` | `uint16_t` | Require actor motion state 1 when nonzero | `0` (2,291), `1` (977); boolean. |
 
 **`weaponSlot` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Weapon slot | 961 |
-| `1` | Weapon slot | 590 |
-| `2` | Weapon slot | 1,554 |
-| `3` | Weapon slot | 79 |
-| `4` | Weapon slot | 64 |
-| `5` | Weapon slot | 11 |
-| `6` | Weapon slot | 3 |
-| `7` | Weapon slot | 6 |
+| `0` | Weapon model node `wep0`; primary weapon action. | 961 |
+| `1` | Weapon model node `wep1`; secondary weapon action. | 590 |
+| `2` | Weapon model node `wep2`. | 1,554 |
+| `3` | Weapon model node `wep3`. | 79 |
+| `4` | Weapon model node `wep4`. | 64 |
+| `5` | Weapon model node `wep5`. | 11 |
+| `6` | Weapon model node `wep6`. | 3 |
+| `7` | Weapon model node `wep7`. | 6 |
+| `8` | Weapon model node `wep8`. | 0 |
+| `9` | Weapon model node `wep9`. | 0 |
+
+**`updateMode` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Refresh weapon resource and its visibility state. | 901 |
+| `1` | Enable weapon model node. | 2,367 |
+| `Other nonzero values` | Same as 1. | 0 |
+
+**`requireStateOne` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Apply in any actor motion state. | 2,291 |
+| `1` | Apply only when actor motion state is 1 (battle stance). | 977 |
+| `Other nonzero values` | Same as 1. | 0 |
 
 #### 0x76: Start selected weapon-kind timeline
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `weaponKind` | `uint32_t` | Weapon kind selector, 1 and 2 have dedicated branches | `0` (31), `1` (49), `2` (8); enum. |
+| 0x08 | `weaponKind` | `uint32_t` | Choose how the actor's ranged-weapon kind selects a timeline. | The client accepts the values below; other values act as 0. |
+
+**`weaponKind` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Use the actor's nonnegative weapon kind unchanged in `lcNN`. | 31 |
+| `1` | Use kind 0, 1 or 2; kinds above 2 use 0 in `lcNN`. | 49 |
+| `2` | Use kind 11 when equipped; all other kinds use 10 in `lcNN`. | 8 |
+| `Other values` | Same as 0. | 0 |
+
+Kinds come from `rangedWeaponKind` in the actor's [appearance attributes](Chunk_45.md).
 
 #### 0x77: Start selected peer weapon-kind timeline
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `weaponKind` | `uint32_t` | Weapon kind selector, 1 and 2 have dedicated branches | `0` (54), `1` (49), `2` (8); enum. |
+| 0x08 | `weaponKind` | `uint32_t` | Choose how the actor's ranged-weapon kind selects a timeline. | The client accepts the values below; other values act as 0. |
+
+**`weaponKind` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Use the actor's nonnegative weapon kind unchanged in `lsNN`. | 54 |
+| `1` | Use kind 0, 1 or 2; kinds above 2 use 0 in `lsNN`. | 49 |
+| `2` | Use kind 11 when equipped; all other kinds use 10 in `lsNN`. | 8 |
+| `Other values` | Same as 0. | 0 |
+
+Kinds come from `rangedWeaponKind` in the actor's [appearance attributes](Chunk_45.md).
 
 #### 0x78: Play footstep sound
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `farDistance` | `float` | Footstep far attenuation distance | `0`; world units. |
-| 0x0C | `nearDistance` | `float` | Footstep near attenuation distance | `0`; world units. |
+| 0x08 | `farDistance` | `float` | Distance from the camera beyond which the footstep is silent; 0 uses the current far default (initially 30 world units). | `0`; world units. |
+| 0x0C | `nearDistance` | `float` | Camera distance at which the footstep begins fading; 0 uses the current near default (initially 3 world units). | `0`; world units. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x79: Set battle motion tag
@@ -2419,10 +2766,10 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Index in selected battle, idle, run, or walk motion-name table | 319 |
-| `1` | Index in selected battle, idle, run, or walk motion-name table | 235 |
-| `2` | Index in selected battle, idle, run, or walk motion-name table | 70 |
-| `3` | Index in selected battle, idle, run, or walk motion-name table | 46 |
+| `0` | Select motion `btl ` (default). | 319 |
+| `1` | Select motion `1tl ` (variant 1). | 235 |
+| `2` | Select motion `2tl ` (variant 2). | 70 |
+| `3` | Select motion `3tl ` (variant 3). | 46 |
 
 #### 0x7A: Bind actor with position offset and attachment point
 
@@ -2432,8 +2779,8 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | 0x10 | `attachmentOffset[0]` | `float` | Attachment position offset | `0`, `0.2`, `0.3`, `0.5`, `1`, `1.2`, `2`; world units. |
 | 0x14 | `attachmentOffset[1]` | `float` | Attachment position offset | `-1`, `-0.6`, `0`, `0.1`, `1.2`; world units. |
 | 0x18 | `attachmentOffset[2]` | `float` | Attachment position offset | `0`; world units. |
-| 0x1C | `attachmentOffset[3]` | `float` | Attachment position offset | `1`; world units. |
-| 0x20 | `attachmentPoint` | `int32_t` | Target attachment point selector | 7 distinct values in the files. |
+| 0x1C | `attachmentOffset[3]` | `float` | Fourth vector component, copied into the actor; position calculation uses X, Y and Z only. | `1`; homogeneous vector component, not a distance. |
+| 0x20 | `attachmentPoint` | `int32_t` | Point on the second actor to which the first actor is bound for duration; offset is rotated by the second actor's yaw. | Direct [ModelPoint](Chunk_29.md) index except for -1 and 48..60 below. ModelPoint indexes run 0..127. |
 | 0x08 | `stored08` | `uint8_t[]` | Stored, not used by the client. | `8`; bytes per record. Byte values: `0`. |
 | 0x24 | `stored24` | `uint8_t[]` | Stored, not used by the client. | `12`; bytes per record. Byte values: `0`. |
 
@@ -2441,87 +2788,102 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Target attachment point selector | 11 |
-| `1` | Target attachment point selector | 1 |
-| `2` | Target attachment point selector | 1 |
-| `5` | Target attachment point selector | 1 |
-| `6` | Target attachment point selector | 1 |
-| `7` | Target attachment point selector | 1 |
-| `49` | Target attachment point selector | 212 |
+| `0` | Use linked actor ModelPoint[0]; face opposite the linked actor. | 11 |
+| `1` | Use linked actor ModelPoint[1]; face opposite the linked actor. | 1 |
+| `2` | Use linked actor ModelPoint[2]; face opposite the linked actor. | 1 |
+| `5` | Use linked actor ModelPoint[5]; face opposite the linked actor. | 1 |
+| `6` | Use linked actor ModelPoint[6]; face opposite the linked actor. | 1 |
+| `7` | Use linked actor ModelPoint[7]; face opposite the linked actor. | 1 |
+| `-1` | Disable the binding. | 0 |
+| `48` | Use the terrain intersection beneath the linked actor; keep its Y position. | 0 |
+| `49` | Choose the linked actor's closest point among 13..20 to the actor being moved; keep the linked actor's Y. | 212 |
+| `50` | Same closest-point search as 49. | 0 |
+| `51` | Choose the linked actor's closest point among 13..20 to the camera; keep the linked actor's Y. | 0 |
+| `52` | Use the linked actor's stored footstep-effect position; keep its current Y. | 0 |
+| `53` | Use the linked actor's stored current position; keep its current Y. | 0 |
+| `54` | Use linked actor ModelPoint[126]; keep its current Y. | 0 |
+| `55` | Use linked actor ModelPoint[127]; keep its current Y. | 0 |
+| `56` | Use linked actor ModelPoint[102]; keep its current Y. | 0 |
+| `57` | Use linked actor ModelPoint[103]; keep its current Y. | 0 |
+| `58` | Use linked actor ModelPoint[104]; keep its current Y. | 0 |
+| `59` | Use linked actor ModelPoint[105]; keep its current Y. | 0 |
+| `60` | Use linked actor ModelPoint[106]; keep its current Y. | 0 |
+
+Other direct point indexes select the same numbered record in the linked actor's [skeleton point array](Chunk_29.md). Their anatomical positions depend on that skeleton.
 
 #### 0x7B: Enter zone
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `zoneId` | `int32_t` | Zone to enter | 25 distinct values in the files. |
+| 0x08 | `zoneId` | `int32_t` | Zone number to load; [zone data](ZoneData.md) and [entity-name tables](EntityNames.md) use the same number. | 25 distinct values in the files. |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `12`; bytes per record. Byte values: `0`. |
 
 **`zoneId` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `2` | Zone to enter | 1 |
-| `4` | Zone to enter | 1 |
-| `24` | Zone to enter | 1 |
-| `25` | Zone to enter | 1 |
-| `29` | Zone to enter | 1 |
-| `33` | Zone to enter | 1 |
-| `50` | Zone to enter | 1 |
-| `51` | Zone to enter | 1 |
-| `54` | Zone to enter | 1 |
-| `61` | Zone to enter | 1 |
-| `68` | Zone to enter | 1 |
-| `102` | Zone to enter | 1 |
-| `103` | Zone to enter | 1 |
-| `104` | Zone to enter | 1 |
-| `106` | Zone to enter | 1 |
-| `109` | Zone to enter | 1 |
-| `111` | Zone to enter | 1 |
-| `121` | Zone to enter | 1 |
-| `123` | Zone to enter | 1 |
-| `126` | Zone to enter | 1 |
-| `130` | Zone to enter | 1 |
-| `141` | Zone to enter | 1 |
-| `231` | Zone to enter | 1 |
-| `235` | Zone to enter | 1 |
-| `239` | Zone to enter | 1 |
+| `2` | Carpenters' Landing | 1 |
+| `4` | Bibiki Bay | 1 |
+| `24` | Lufaise Meadows | 1 |
+| `25` | Misareaux Coast | 1 |
+| `29` | Riverne - Site #B01 | 1 |
+| `33` | Al'Taieu | 1 |
+| `50` | Aht Urhgan Whitegate | 1 |
+| `51` | Wajaom Woodlands | 1 |
+| `54` | Arrapago Reef | 1 |
+| `61` | Mount Zhayolm | 1 |
+| `68` | Aydeewa Subterrane | 1 |
+| `102` | La Theine Plateau | 1 |
+| `103` | Valkurm Dunes | 1 |
+| `104` | Jugner Forest | 1 |
+| `106` | North Gustaberg | 1 |
+| `109` | Pashhow Marshlands | 1 |
+| `111` | Beaucedine Glacier | 1 |
+| `121` | The Sanctuary of Zi'Tah | 1 |
+| `123` | Yuhtunga Jungle | 1 |
+| `126` | Qufim Island | 1 |
+| `130` | Ru'Aun Gardens | 1 |
+| `141` | Fort Ghelsba | 1 |
+| `231` | Northern San d'Oria | 1 |
+| `235` | Bastok Markets | 1 |
+| `239` | Windurst Walls | 1 |
 
 #### 0x7C: Set weather
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `weatherId` | `uint32_t` | Weather to select | 10 distinct values in the files. |
+| 0x08 | `weatherId` | `uint32_t` | Four-byte name of the weather resource in the [zone](ZoneData.md); these are name bytes, not sequential weather numbers. | Names and counts in the files follow. The client accepts matching weather resource names. |
 
 **`weatherId` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `1634891105` | Weather to select | 2 |
-| `1685023843` | Weather to select | 10 |
-| `1701734758` | Weather to select | 20 |
-| `1852399986` | Weather to select | 3 |
-| `1919182964` | Weather to select | 3 |
-| `1953720685` | Weather to select | 7 |
-| `1953723748` | Weather to select | 1 |
-| `2003791475` | Weather to select | 3 |
-| `2004447844` | Weather to select | 2 |
-| `2037282163` | Weather to select | 29 |
+| `1634891105` | Going by the values, aurora (`aura`). | 2 |
+| `1685023843` | Going by the values, cloudy weather (`clod`). | 10 |
+| `1701734758` | Going by the values, clear weather (`fine`). | 20 |
+| `1852399986` | Going by the values, rain (`rain`). | 3 |
+| `1919182964` | Going by the values, thunder (`thdr`). | 3 |
+| `1953720685` | Going by the values, mist (`mist`). | 7 |
+| `1953723748` | Going by the values, dust (`dust`). | 1 |
+| `2003791475` | Going by the values, snow (`snow`). | 3 |
+| `2004447844` | Going by the values, dry weather (`dryw`). | 2 |
+| `2037282163` | Going by the values, sunshine (`suny`). | 29 |
 
 #### 0x7D: Set game clock
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `tickCount` | `int32_t` | Game time of day or zone time override | 0 to 5176800 ticks; 89 distinct values; step 3600. |
+| 0x08 | `tickCount` | `int32_t` | Game-clock time of day; 216000 ticks = 01:00, 2160000 = 10:00, 3024000 = 14:00. | 0 to 5176800 ticks; 89 distinct values; step 3600. |
 
 #### 0x7E: Set default weather resource
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Weather resource name | `808464432` (1), `825241971` (1); tag. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [weather resource](ZoneData.md). | `808464432` = `0000` (1); `825241971` = `s101` (1). |
 | 0x0C | `stored0C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 #### 0x7F: Fade multi-texture alpha
@@ -2529,14 +2891,14 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `alpha` | `uint32_t` | Target multi-texture alpha | `0`, `128`; integer. |
+| 0x08 | `alpha` | `uint32_t` | Target opacity in levels of 1/128; 0 = transparent, 128 = full opacity. | `0`, `128`; integer. |
 
 #### 0x81: Start camera transition
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | No records in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [camera transition](Chunk_06.md). | No records in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | No records in the files. |
 | variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
 
@@ -2556,61 +2918,77 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `inOut` | `int16_t` | Weapon in/out selector | `0` (68), `1` (68); enum. |
-| 0x0A | `weaponSelector` | `int16_t` | Weapon slot selector | `0` (68), `1` (68); index. |
+| 0x08 | `inOut` | `int16_t` | Weapon in/out selector | The client accepts the values below; counts are in the files. |
+| 0x0A | `weaponSelector` | `int16_t` | Weapon slot selector | The client accepts the values below; counts are in the files. |
+
+**`inOut` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Start weapon draw timeline (`in10` or `in20`, before the appearance suffix). | 68 |
+| `1` | Start weapon sheathe timeline (`ot10` or `ot20`, before the appearance suffix). | 68 |
+
+**`weaponSelector` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Primary weapon: use in10/ot10 and primary weapon appearance. | 68 |
+| `1` | Secondary weapon: use in20/ot20 and secondary weapon appearance. | 68 |
 
 #### 0x85: Replace running actor timeline
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 32 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [timeline](Chunk_07.md). | 32 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `808478067` | Four-byte resource name | 8 |
-| `808480876` | Four-byte resource name | 21 |
-| `808546412` | Four-byte resource name | 21 |
-| `812017253` | Four-byte resource name | 16 |
-| `812085101` | Four-byte resource name | 8 |
-| `812411747` | Four-byte resource name | 4 |
-| `812674147` | Four-byte resource name | 2 |
-| `812674150` | Four-byte resource name | 42 |
-| `812674167` | Four-byte resource name | 3 |
-| `812674924` | Four-byte resource name | 1,272 |
-| `812802420` | Four-byte resource name | 8 |
-| `812867939` | Four-byte resource name | 16 |
-| `812935028` | Four-byte resource name | 16 |
-| `812938083` | Four-byte resource name | 64 |
-| `829188963` | Four-byte resource name | 4 |
-| `829452140` | Four-byte resource name | 649 |
-| `829715299` | Four-byte resource name | 40 |
-| `846229356` | Four-byte resource name | 154 |
-| `846492515` | Four-byte resource name | 16 |
-| `863269731` | Four-byte resource name | 8 |
-| `926036339` | Four-byte resource name | 15 |
-| `947155811` | Four-byte resource name | 8 |
-| `963933027` | Four-byte resource name | 8 |
-| `1633903987` | Four-byte resource name | 24 |
-| `1635018099` | Four-byte resource name | 16 |
-| `1701279097` | Four-byte resource name | 1 |
-| `1702125923` | Four-byte resource name | 6 |
-| `1831888243` | Four-byte resource name | 8 |
-| `1836278115` | Four-byte resource name | 8 |
-| `1886351212` | Four-byte resource name | 109 |
-| `1953718627` | Four-byte resource name | 9 |
-| `1999660403` | Four-byte resource name | 8 |
+| `808478067` | Replacement timeline named `se00`. | 8 |
+| `808480876` | Replacement timeline named `lp00`. | 21 |
+| `808546412` | Replacement timeline named `lp10`. | 21 |
+| `812017253` | Replacement timeline named `eff0`. | 16 |
+| `812085101` | Replacement timeline named `mog0`. | 8 |
+| `812411747` | Replacement timeline named `ckl0`. | 4 |
+| `812674147` | Replacement timeline named `clp0`. | 2 |
+| `812674150` | Replacement timeline named `flp0`. | 42 |
+| `812674167` | Replacement timeline named `wlp0`. | 3 |
+| `812674924` | Replacement timeline named `lop0`. | 1,272 |
+| `812802420` | Replacement timeline named `tar0`. | 8 |
+| `812867939` | Replacement timeline named `cas0`. | 16 |
+| `812935028` | Replacement timeline named `tgt0`. | 16 |
+| `812938083` | Replacement timeline named `cst0`. | 64 |
+| `829188963` | Replacement timeline named `ckl1`. | 4 |
+| `829452140` | Replacement timeline named `lop1`. | 649 |
+| `829715299` | Replacement timeline named `cst1`. | 40 |
+| `846229356` | Replacement timeline named `lop2`. | 154 |
+| `846492515` | Replacement timeline named `cst2`. | 16 |
+| `863269731` | Replacement timeline named `cst3`. | 8 |
+| `926036339` | Replacement timeline named `s127`. | 15 |
+| `947155811` | Replacement timeline named `cst8`. | 8 |
+| `963933027` | Replacement timeline named `cst9`. | 8 |
+| `1633903987` | Replacement timeline named `seca`. | 24 |
+| `1635018099` | Replacement timeline named `seta`. | 16 |
+| `1701279097` | Replacement timeline named `yuge`. | 1 |
+| `1702125923` | Replacement timeline named `cate`. | 6 |
+| `1831888243` | Replacement timeline named `se0m`. | 8 |
+| `1836278115` | Replacement timeline named `casm`. | 8 |
+| `1886351212` | Replacement timeline named `loop`. | 109 |
+| `1953718627` | Replacement timeline named `cast`. | 9 |
+| `1999660403` | Replacement timeline named `se0w`. | 8 |
 
 #### 0x87: Invoke actor magic action
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `actionIndex` | `uint32_t` | Actor action index | No records in the files. |
+| 0x08 | `actionIndex` | `uint32_t` | Task-resource number minus 2800; starts that resource's `main` timeline on the first actor. | All values in the files follow; no records in the files. The client adds 2800 to any value. |
 | variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+
+Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `600` requests resource 3400 and `921` requests resource 3721.
 
 #### 0x88: Lock actor color for duration
 
@@ -2631,9 +3009,9 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Sound resource name. | 35 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 35 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x20 | `soundSlot` | `int32_t` | Playback-handle slot, from 0 through 7. | `0` (62); index. |
+| 0x20 | `soundSlot` | `int32_t` | Index in this timeline task's eight retained sound handles; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
@@ -2676,14 +3054,27 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | `959524912` | Motion or sound resource name | 1 |
 | `960049206` | Motion or sound resource name | 1 |
 
+**`soundSlot` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Play into sound-handle slot 0. | 62 |
+| `1` | Play into sound-handle slot 1. | 0 |
+| `2` | Play into sound-handle slot 2. | 0 |
+| `3` | Play into sound-handle slot 3. | 0 |
+| `4` | Play into sound-handle slot 4. | 0 |
+| `5` | Play into sound-handle slot 5. | 0 |
+| `6` | Play into sound-handle slot 6. | 0 |
+| `7` | Play into sound-handle slot 7. | 0 |
+
 #### 0x8B: Stop sound from indexed handle slot
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Sound resource name. | 30 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 30 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x20 | `soundSlot` | `int32_t` | Playback-handle slot, from 0 through 7. | `0` (51); index. |
+| 0x20 | `soundSlot` | `int32_t` | Index in this timeline task's eight retained sound handles; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
@@ -2721,6 +3112,19 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | `959524912` | Motion or sound resource name | 1 |
 | `960049206` | Motion or sound resource name | 1 |
 
+**`soundSlot` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Stop playback from sound-handle slot 0. | 51 |
+| `1` | Stop playback from sound-handle slot 1. | 0 |
+| `2` | Stop playback from sound-handle slot 2. | 0 |
+| `3` | Stop playback from sound-handle slot 3. | 0 |
+| `4` | Stop playback from sound-handle slot 4. | 0 |
+| `5` | Stop playback from sound-handle slot 5. | 0 |
+| `6` | Stop playback from sound-handle slot 6. | 0 |
+| `7` | Stop playback from sound-handle slot 7. | 0 |
+
 #### 0x8C: Set idle motion tag
 
 | Offset | Field | Type | Meaning | Values |
@@ -2732,80 +3136,227 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Index in selected battle, idle, run, or walk motion-name table | 290 |
-| `1` | Index in selected battle, idle, run, or walk motion-name table | 272 |
-| `2` | Index in selected battle, idle, run, or walk motion-name table | 74 |
-| `3` | Index in selected battle, idle, run, or walk motion-name table | 48 |
+| `0` | Select motion `idl ` (default). | 290 |
+| `1` | Select motion `1dl ` (variant 1). | 272 |
+| `2` | Select motion `2dl ` (variant 2). | 74 |
+| `3` | Select motion `3dl ` (variant 3). | 48 |
 
 #### 0x8D: Set race
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Actor race number. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`; integer. |
+| 0x08 | `value` | `uint32_t` | Actor race number. | Low 8 bits select the entity race; names and file counts follow. Without an entity, the full value is stored as the default race. |
+
+**`value` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Unknown | 0 |
+| `1` | Hume male | 103 |
+| `2` | Hume female | 25 |
+| `3` | Elvaan male | 51 |
+| `4` | Elvaan female | 18 |
+| `5` | Tarutaru male | 13 |
+| `6` | Tarutaru female | 7 |
+| `7` | Mithra | 21 |
+| `8` | Galka | 14 |
+| `29` | Unknown | 0 |
+| `30` | Unknown | 0 |
+| `31` | Unknown | 0 |
+| `32` | Unknown | 0 |
+| `33` | Unknown | 0 |
+| `34` | Unknown | 0 |
+| `35` | Unknown | 0 |
+| `36` | Unknown | 0 |
+| `9..28, 37..255` | Unknown; the appearance resource lookup uses race bank 32. | 0 |
 
 #### 0x8E: Set face and race appearance
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Packed face and race appearance value. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `25`, `26`, `27`, `28`, `29`, `30`; integer. |
+| 0x08 | `value` | `uint32_t` | Appearance model index in slot 0; the selected actor model type determines whether it is a face/hair choice or a whole-model variant. | The client stores the low 16 bits. Values and file counts follow; the visible model is specific to the actor's race and model type. |
+
+**`value` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Unknown | 3 |
+| `1` | Unknown | 7 |
+| `2` | Unknown | 5 |
+| `3` | Unknown | 11 |
+| `4` | Unknown | 4 |
+| `5` | Unknown | 8 |
+| `6` | Unknown | 11 |
+| `7` | Unknown | 7 |
+| `8` | Unknown | 3 |
+| `9` | Unknown | 1 |
+| `10` | Unknown | 8 |
+| `11` | Unknown | 10 |
+| `12` | Unknown | 4 |
+| `13` | Unknown | 3 |
+| `14` | Unknown | 5 |
+| `15` | Unknown | 5 |
+| `25` | Unknown | 1 |
+| `26` | Unknown | 1 |
+| `27` | Unknown | 4 |
+| `28` | Unknown | 24 |
+| `29` | Unknown | 103 |
+| `30` | Unknown | 24 |
 
 #### 0x8F: Set head equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Head equipment model number. | 0 to 365 integer; 78 distinct values; step 1. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for head, slot 1; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | 0 to 365 integer; 78 distinct values; step 1. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 1 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
 
 #### 0x90: Set body equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Body equipment model number. | 0 to 343 integer; 81 distinct values; step 1. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for body, slot 2; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | 0 to 343 integer; 81 distinct values; step 1. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 2 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
 
 #### 0x91: Set hand equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Hand equipment model number. | 0 to 363 integer; 74 distinct values; step 1. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for hands, slot 3; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | 0 to 363 integer; 74 distinct values; step 1. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 3 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
 
 #### 0x92: Set leg equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Leg equipment model number. | 0 to 364 integer; 67 distinct values; step 1. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for legs, slot 4; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | 0 to 364 integer; 67 distinct values; step 1. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 4 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
 
 #### 0x93: Set foot equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Foot equipment model number. | 0 to 364 integer; 79 distinct values; step 1. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for feet, slot 5; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | 0 to 364 integer; 79 distinct values; step 1. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 5 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
 
 #### 0x94: Set main weapon equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Main-weapon equipment model number. | 0 to 709 integer; 131 distinct values; step 1. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for main weapon, slot 6; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | 0 to 709 integer; 131 distinct values; step 1. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 6 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
 
 #### 0x95: Set sub weapon equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Sub-weapon equipment model number. | `0`, `21`, `25`, `26`, `27`, `28`, `29`, `30`, `32`, `35`, `36`, `38`, `41`, `42`, `43`, `45`, `47`, `48`, `49`, `53`, `117`, `118`, `126`, `127`, `128`, `129`, `140`, `180`, `309`, `312`, `313`, `314`, `315`, `367`, `379`, `394`, `492`, `509`, `510`, `613`, `617`, `647`, `653`, `709`; integer. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for secondary weapon or shield, slot 7; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | All values in the files follow; the exact visible equipment names are unknown. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 7 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
+
+**`value` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Base appearance for this slot. | 159 |
+| `21` | Unknown | 1 |
+| `25` | Unknown | 1 |
+| `26` | Unknown | 4 |
+| `27` | Unknown | 1 |
+| `28` | Unknown | 1 |
+| `29` | Unknown | 2 |
+| `30` | Unknown | 1 |
+| `32` | Unknown | 1 |
+| `35` | Unknown | 4 |
+| `36` | Unknown | 4 |
+| `38` | Unknown | 2 |
+| `41` | Unknown | 2 |
+| `42` | Unknown | 8 |
+| `43` | Unknown | 2 |
+| `45` | Unknown | 4 |
+| `47` | Unknown | 2 |
+| `48` | Unknown | 1 |
+| `49` | Unknown | 1 |
+| `53` | Unknown | 2 |
+| `117` | Unknown | 3 |
+| `118` | Unknown | 2 |
+| `126` | Unknown | 1 |
+| `127` | Unknown | 1 |
+| `128` | Unknown | 1 |
+| `129` | Unknown | 1 |
+| `140` | Unknown | 1 |
+| `180` | Unknown | 1 |
+| `309` | Unknown | 1 |
+| `312` | Unknown | 1 |
+| `313` | Unknown | 2 |
+| `314` | Unknown | 2 |
+| `315` | Unknown | 1 |
+| `367` | Unknown | 2 |
+| `379` | Unknown | 2 |
+| `394` | Unknown | 2 |
+| `492` | Unknown | 1 |
+| `509` | Unknown | 2 |
+| `510` | Unknown | 1 |
+| `613` | Unknown | 1 |
+| `617` | Unknown | 1 |
+| `647` | Unknown | 1 |
+| `653` | Unknown | 1 |
+| `709` | Unknown | 1 |
 
 #### 0x96: Set ranged equipment
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Ranged-weapon equipment model number. | `0`, `22`, `27`, `30`, `31`, `32`, `38`, `43`, `48`, `53`, `55`, `57`, `60`, `64`, `67`, `76`, `80`, `82`, `83`, `89`, `90`, `92`, `113`, `114`, `116`, `118`, `119`; integer. |
+| 0x08 | `value` | `uint32_t` | Appearance model number for ranged weapon, slot 8; not an inventory item ID. The low 12 bits select a model within the race's slot resource ranges. | All values in the files follow; the exact visible equipment names are unknown. |
+
+The client stores the low 16 bits and replaces bits 12..15 with slot 8 during the race-model lookup. Model 0 selects that slot's base appearance. [Appearance attributes](Chunk_45.md) describe the loaded model's motion and attachment choices.
+
+**`value` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Base appearance for this slot. | 42 |
+| `22` | Unknown | 3 |
+| `27` | Unknown | 1 |
+| `30` | Unknown | 4 |
+| `31` | Unknown | 1 |
+| `32` | Unknown | 1 |
+| `38` | Unknown | 1 |
+| `43` | Unknown | 1 |
+| `48` | Unknown | 1 |
+| `53` | Unknown | 1 |
+| `55` | Unknown | 2 |
+| `57` | Unknown | 1 |
+| `60` | Unknown | 1 |
+| `64` | Unknown | 2 |
+| `67` | Unknown | 1 |
+| `76` | Unknown | 1 |
+| `80` | Unknown | 1 |
+| `82` | Unknown | 1 |
+| `83` | Unknown | 2 |
+| `89` | Unknown | 1 |
+| `90` | Unknown | 6 |
+| `92` | Unknown | 2 |
+| `113` | Unknown | 1 |
+| `114` | Unknown | 1 |
+| `116` | Unknown | 2 |
+| `118` | Unknown | 2 |
+| `119` | Unknown | 1 |
 
 #### 0x97: Send scheduler value to actor
 
@@ -2820,28 +3371,87 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Appearance value written through selector zero. | `790`, `1004`, `1160`, `1443`, `1444`, `1553`, `1554`, `1555`, `1600`, `1601`, `1602`, `1625`, `1640`, `1641`, `1642`, `1643`, `1665`, `1666`, `1667`, `1680`, `1681`, `1682`, `1705`, `1706`, `1732`, `1976`, `1981`, `1986`, `1991`; integer. |
+| 0x08 | `value` | `uint32_t` | Appearance model index in slot 0; the selected actor model type determines whether it is a face/hair choice or a whole-model variant. | The client stores the low 16 bits. Values and file counts follow; the visible model is specific to the actor's race and model type. |
+
+**`value` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `790` | Unknown | 1 |
+| `1004` | Unknown | 4 |
+| `1160` | Unknown | 9 |
+| `1443` | Unknown | 1 |
+| `1444` | Unknown | 1 |
+| `1553` | Unknown | 8 |
+| `1554` | Unknown | 8 |
+| `1555` | Unknown | 8 |
+| `1600` | Unknown | 13 |
+| `1601` | Unknown | 5 |
+| `1602` | Unknown | 1 |
+| `1625` | Unknown | 11 |
+| `1640` | Unknown | 10 |
+| `1641` | Unknown | 5 |
+| `1642` | Unknown | 6 |
+| `1643` | Unknown | 2 |
+| `1665` | Unknown | 8 |
+| `1666` | Unknown | 2 |
+| `1667` | Unknown | 2 |
+| `1680` | Unknown | 10 |
+| `1681` | Unknown | 8 |
+| `1682` | Unknown | 2 |
+| `1705` | Unknown | 8 |
+| `1706` | Unknown | 4 |
+| `1732` | Unknown | 5 |
+| `1976` | Unknown | 14 |
+| `1981` | Unknown | 14 |
+| `1986` | Unknown | 15 |
+| `1991` | Unknown | 12 |
 
 #### 0x99: Set model scale
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `modelScale` | `float` | Actor model scale | 5 distinct stored values, rounded: `1.25`, `1.5`; multiplier. |
+| 0x08 | `modelScale` | `float` | Actor size multiplier; 1 = original size, 1.5 = 150%. | 5 distinct stored values, rounded: `1.25`, `1.5`; multiplier. |
+
+A negative model scale selects the actor's automatic height/render scale (0 records in the files).
 
 #### 0x9A: Suppress generator starts
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Nonzero suppresses generator starts. | `0`, `1`; integer. |
+| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Suppress generator starts; clear allows them. | 162 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `0` | None | 266 |
+| `1` | `0x00000001` | 162 |
+
+For example, `1` = `0x00000001`: bit 0 is on.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0x9B: Override constraint for duration
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `constraintIndex` | `int32_t` | Constraint control index | `0` (48); index. |
+| 0x08 | `constraintIndex` | `int32_t` | Choose one of the actor's two constraint-override controls. | 0 and 1 select separate controls; values 2 and above select control 0. Meanings and file counts follow. |
+
+**`constraintIndex` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Enable primary bone pairing: anchor key 0x7F with appearance constraintId. | 48 |
+| `1` | Enable secondary bone pairing: anchor key 0x7E with subConstraintId. | 0 |
+| `2..2147483647` | Same as 0. | 0 |
+
+A constraint pairs two bones while building the pose. These keys come from the actor's [appearance attributes](Chunk_45.md); opcode 0x9B clears its override when the duration expires. If both override controls are clear, the actor's ordinary constraint state applies.
 
 #### 0x9C: Create first doll at fixed Y
 
@@ -2863,45 +3473,49 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `elementIndex` | `uint8_t` | Skeleton element for selected actor anchor | 10 distinct values in the files. |
+| 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's screen target arrow. | Byte index; values in the files and special values follow. |
 | 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
 
 **`elementIndex` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `5` | Skeleton element for selected actor anchor | 4 |
-| `24` | Skeleton element for selected actor anchor | 4 |
-| `28` | Skeleton element for selected actor anchor | 6 |
-| `29` | Skeleton element for selected actor anchor | 5 |
-| `30` | Skeleton element for selected actor anchor | 4 |
-| `31` | Skeleton element for selected actor anchor | 3 |
-| `32` | Skeleton element for selected actor anchor | 4 |
-| `40` | Skeleton element for selected actor anchor | 3 |
-| `44` | Skeleton element for selected actor anchor | 1 |
-| `47` | Skeleton element for selected actor anchor | 11 |
+| `5` | Use ModelPoint[5] for the screen target arrow. | 4 |
+| `24` | Use ModelPoint[24] for the screen target arrow. | 4 |
+| `28` | Use ModelPoint[28] for the screen target arrow. | 6 |
+| `29` | Use ModelPoint[29] for the screen target arrow. | 5 |
+| `30` | Use ModelPoint[30] for the screen target arrow. | 4 |
+| `31` | Use ModelPoint[31] for the screen target arrow. | 3 |
+| `32` | Use ModelPoint[32] for the screen target arrow. | 4 |
+| `40` | Use ModelPoint[40] for the screen target arrow. | 3 |
+| `44` | Use ModelPoint[44] for the screen target arrow. | 1 |
+| `47` | Use ModelPoint[47] for the screen target arrow. | 11 |
+
+The ordinary indexes point into the model's [128-point array](Chunk_29.md); point 2 is the default screen/name anchor. A point's exact location comes from that model.
 
 #### 0x9F: Set name-position skeleton element
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `elementIndex` | `uint8_t` | Skeleton element for selected actor anchor | 9 distinct values in the files. |
+| 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's nameplate. | Byte index; values in the files and special values follow. |
 | 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
 
 **`elementIndex` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `5` | Skeleton element for selected actor anchor | 4 |
-| `24` | Skeleton element for selected actor anchor | 4 |
-| `28` | Skeleton element for selected actor anchor | 1 |
-| `29` | Skeleton element for selected actor anchor | 3 |
-| `30` | Skeleton element for selected actor anchor | 2 |
-| `36` | Skeleton element for selected actor anchor | 3 |
-| `40` | Skeleton element for selected actor anchor | 3 |
-| `44` | Skeleton element for selected actor anchor | 1 |
-| `47` | Skeleton element for selected actor anchor | 11 |
+| `5` | Use ModelPoint[5] for the nameplate. | 4 |
+| `24` | Use ModelPoint[24] for the nameplate. | 4 |
+| `28` | Use ModelPoint[28] for the nameplate. | 1 |
+| `29` | Use ModelPoint[29] for the nameplate. | 3 |
+| `30` | Use ModelPoint[30] for the nameplate. | 2 |
+| `36` | Use ModelPoint[36] for the nameplate. | 3 |
+| `40` | Use ModelPoint[40] for the nameplate. | 3 |
+| `44` | Use ModelPoint[44] for the nameplate. | 1 |
+| `47` | Use ModelPoint[47] for the nameplate. | 11 |
+
+The ordinary indexes point into the model's [128-point array](Chunk_29.md); point 2 is the default screen/name anchor. A point's exact location comes from that model.
 
 #### 0xA0: Fade first actor color and apply final color
 
@@ -2924,23 +3538,32 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `updateMode` | `uint32_t` | Zero refreshes weapon resource, nonzero updates slot state | `0` (744), `1` (947); enum. |
-| 0x0C | `weaponSlot` | `int16_t` | Weapon slot | 9 distinct values in the files. |
-| 0x0E | `requireStateOne` | `uint16_t` | Require actor motion state 1 when nonzero | `0` (1,691); boolean. |
+| 0x08 | `updateMode` | `uint32_t` | Choose whether to refresh the weapon resource or enable its model node. | The client accepts 0 = refresh weapon resource; any nonzero value = enable weapon model node. Counts follow. |
+| 0x0C | `weaponSlot` | `int16_t` | Index of a weapon model node tagged wep0..wep9; 0 and 1 also control the primary and secondary weapon actions. | The client forms `wep` plus the ASCII digit for the slot. Values and counts follow. |
+| 0x0E | `requireStateOne` | `uint16_t` | Stored, not used by this opcode. | `0` (1,691); no effect. |
 
 **`weaponSlot` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Weapon slot | 109 |
-| `1` | Weapon slot | 25 |
-| `2` | Weapon slot | 8 |
-| `3` | Weapon slot | 739 |
-| `4` | Weapon slot | 362 |
-| `5` | Weapon slot | 250 |
-| `6` | Weapon slot | 157 |
-| `7` | Weapon slot | 39 |
-| `8` | Weapon slot | 2 |
+| `0` | Weapon model node `wep0`; primary weapon action. | 109 |
+| `1` | Weapon model node `wep1`; secondary weapon action. | 25 |
+| `2` | Weapon model node `wep2`. | 8 |
+| `3` | Weapon model node `wep3`. | 739 |
+| `4` | Weapon model node `wep4`. | 362 |
+| `5` | Weapon model node `wep5`. | 250 |
+| `6` | Weapon model node `wep6`. | 157 |
+| `7` | Weapon model node `wep7`. | 39 |
+| `8` | Weapon model node `wep8`. | 2 |
+| `9` | Weapon model node `wep9`. | 0 |
+
+**`updateMode` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Refresh weapon resource and its visibility state. | 744 |
+| `1` | Enable weapon model node. | 947 |
+| `Other nonzero values` | Same as 1. | 0 |
 
 #### 0xA4: Set run motion tag
 
@@ -2953,10 +3576,10 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Index in selected battle, idle, run, or walk motion-name table | 249 |
-| `1` | Index in selected battle, idle, run, or walk motion-name table | 174 |
-| `2` | Index in selected battle, idle, run, or walk motion-name table | 31 |
-| `3` | Index in selected battle, idle, run, or walk motion-name table | 14 |
+| `0` | Select motion `run ` (default). | 249 |
+| `1` | Select motion `1un ` (variant 1). | 174 |
+| `2` | Select motion `2un ` (variant 2). | 31 |
+| `3` | Select motion `3un ` (variant 3). | 14 |
 
 #### 0xA5: Set walk motion tag
 
@@ -2969,17 +3592,17 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Index in selected battle, idle, run, or walk motion-name table | 250 |
-| `1` | Index in selected battle, idle, run, or walk motion-name table | 175 |
-| `2` | Index in selected battle, idle, run, or walk motion-name table | 31 |
-| `3` | Index in selected battle, idle, run, or walk motion-name table | 14 |
+| `0` | Select motion `wlk ` (default). | 250 |
+| `1` | Select motion `1lk ` (variant 1). | 175 |
+| `2` | Select motion `2lk ` (variant 2). | 31 |
+| `3` | Select motion `3lk ` (variant 3). | 14 |
 
 #### 0xA6: Schedule sound-volume change
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `targetVolume` | `float` | Target sound volume | `0`; multiplier. |
+| 0x08 | `targetVolume` | `float` | Target volume multiplier; 0 = silent. | `0`; multiplier. |
 | 0x0C | `volumeDuration` | `int32_t` | Sound-volume transition duration | `30`, `60`; frames. |
 
 #### 0xA7: Enable constraint override
@@ -2987,14 +3610,34 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `constraintIndex` | `int32_t` | Constraint index 0 or 1; values 2 and above select index 0. | `0` (6), `1` (8); index. |
+| 0x08 | `constraintIndex` | `int32_t` | Choose one of the actor's two constraint-override controls. | 0 and 1 select separate controls; values 2 and above select control 0. Meanings and file counts follow. |
+
+**`constraintIndex` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Enable primary bone pairing: anchor key 0x7F with appearance constraintId. | 6 |
+| `1` | Enable secondary bone pairing: anchor key 0x7E with subConstraintId. | 8 |
+| `2..2147483647` | Same as 0. | 0 |
+
+A constraint pairs two bones while building the pose. These keys come from the actor's [appearance attributes](Chunk_45.md); opcode 0x9B clears its override when the duration expires. If both override controls are clear, the actor's ordinary constraint state applies.
 
 #### 0xA8: Disable constraint override
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `constraintIndex` | `int32_t` | Constraint index 0 or 1; values 2 and above select index 0. | `0` (8), `1` (3); index. |
+| 0x08 | `constraintIndex` | `int32_t` | Choose one of the actor's two constraint-override controls. | 0 and 1 select separate controls; values 2 and above select control 0. Meanings and file counts follow. |
+
+**`constraintIndex` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Clear primary bone pairing: anchor key 0x7F with appearance constraintId. | 8 |
+| `1` | Clear secondary bone pairing: anchor key 0x7E with subConstraintId. | 3 |
+| `2..2147483647` | Same as 0. | 0 |
+
+A constraint pairs two bones while building the pose. These keys come from the actor's [appearance attributes](Chunk_45.md); opcode 0x9B clears its override when the duration expires. If both override controls are clear, the actor's ordinary constraint state applies.
 
 #### 0xA9: Drive first actor rotation
 
@@ -3004,8 +3647,16 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | 0x08 | `angles[0]` | `float` | Actor rotation targets X, Y, Z | `0`; degrees. |
 | 0x0C | `angles[1]` | `float` | Actor rotation targets X, Y, Z | `-135`, `-90`, `45`, `90`; degrees. |
 | 0x10 | `angles[2]` | `float` | Actor rotation targets X, Y, Z | `0`; degrees. |
-| 0x14 | `mode` | `uint8_t` | 0 applies rotation immediately; 1 interpolates facing and rotation; other values only advance the task timer. | `0` (5); enum. |
+| 0x14 | `mode` | `uint8_t` | 0 applies rotation immediately; 1 interpolates facing and rotation; other values only advance the task timer. | The client accepts the values below; counts are in the files. |
 | 0x15 | `stored15` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+
+**`mode` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Apply target rotation immediately. | 5 |
+| `1` | Interpolate facing and rotation for the command duration. | 0 |
+| `2..255` | Advance the timer without changing rotation. | 0 |
 
 #### 0xAA: Drive second actor rotation
 
@@ -3015,16 +3666,38 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | 0x08 | `angles[0]` | `float` | Actor rotation targets X, Y, Z | No records in the files. |
 | 0x0C | `angles[1]` | `float` | Actor rotation targets X, Y, Z | No records in the files. |
 | 0x10 | `angles[2]` | `float` | Actor rotation targets X, Y, Z | No records in the files. |
-| 0x14 | `mode` | `uint8_t` | 0 applies rotation immediately; 1 interpolates facing and rotation; other values only advance the task timer. | No records in the files. |
+| 0x14 | `mode` | `uint8_t` | 0 applies rotation immediately; 1 interpolates facing and rotation; other values only advance the task timer. | The client accepts the values below; counts are in the files. |
 | variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+
+**`mode` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Apply target rotation immediately. | 0 |
+| `1` | Interpolate facing and rotation for the command duration. | 0 |
+| `2..255` | Advance the timer without changing rotation. | 0 |
+
+This opcode requires the second actor to exist, but applies the rotation to the first actor.
 
 #### 0xAB: Restore default motions on actor build
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint8_t` | Restore default motions when building actor | `1` (4); boolean. |
+| 0x08 | `enabled` | `uint8_t` | Bit 0 controls this actor setting; bits 1..7 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Restore default motion tags on actor build; clear keeps current tags. | 4 |
+| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `1` | `0x00000001` | 4 |
+
+For example, `1` = `0x00000001`: bit 0 is on.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0xAC: Set death-motion type
 
@@ -3033,76 +3706,145 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `value` | `uint32_t` | Low two bits select death timeline: 0 = `dead`, 1 = `1ead`, 2 = `2ead`, 3 = `3ead`. | `0`, `1`; integer. |
 
+**`value & 3` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Start death timeline `dead`. | 9 |
+| `1` | Start death timeline `1ead`. | 1 |
+| `2` | Start death timeline `2ead`. | 0 |
+| `3` | Start death timeline `3ead`. | 0 |
+
+Bits 2..31 have no effect; they are zero in every file.
+
 #### 0xAD: Set look-at-height skeleton element
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `elementIndex` | `uint8_t` | Skeleton element for selected actor anchor | 4 distinct values in the files. |
+| 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's look-at height. | Byte index; values in the files and special values follow. |
 | 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
 
 **`elementIndex` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `2` | Skeleton element for selected actor anchor | 6 |
-| `12` | Skeleton element for selected actor anchor | 4 |
-| `28` | Skeleton element for selected actor anchor | 1 |
-| `46` | Skeleton element for selected actor anchor | 3 |
+| `2` | Use ModelPoint[2] for the look-at height. | 6 |
+| `12` | Use ModelPoint[12] for the look-at height. | 4 |
+| `28` | Use ModelPoint[28] for the look-at height. | 1 |
+| `46` | Use ModelPoint[46] for the look-at height. | 3 |
+| `128` | Automatic height: use ModelPoint[7], or 80% of ModelPoint[5] for eligible leg modes 1/2. | 0 |
+
+The ordinary indexes point into the model's [128-point array](Chunk_29.md); point 2 is the default screen/name anchor. A point's exact location comes from that model.
 
 #### 0xAE: Select weather key table and transition
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `tableIndex` | `uint32_t` | Weather key table selector | `0` (14), `1` (14); index. |
+| 0x08 | `tableIndex` | `uint32_t` | Weather key table selector | The client accepts the values below; counts are in the files. |
 | 0x0C | `transitionDuration` | `float` | Weather transition duration; multiply by 3600 game-clock ticks. | `0`, `30`; game minutes. |
+
+**`tableIndex` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Default weather names: fine, suny, clod, mist, and the other four-letter keys. | 14 |
+| `1` | Alternate weather names: fin1, sun1, clo1, mis1, and the other keys ending in 1. | 14 |
+| `2..4294967295` | Use the default weather names, as for 0. | 0 |
 
 #### 0xAF: Choose random branch gated by selected expansion bit
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `expansionBit` | `uint32_t` | Expansion bit required in server and installed masks | `1` (1), `2` (1), `3` (1); index. |
+| 0x08 | `expansionBit` | `uint32_t` | Bit index in both the installed-expansion mask and the server-expansion mask; fork only when both bits are on. | The client uses `value & 31`, so 32 repeats bit 0. All 32 bit indexes follow. |
+
+**`expansionBit` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Require mask `0x00000001` in both expansion masks. | 0 |
+| `1` | Require mask `0x00000002` in both expansion masks. | 1 |
+| `2` | Require mask `0x00000004` in both expansion masks. | 1 |
+| `3` | Require mask `0x00000008` in both expansion masks. | 1 |
+| `4` | Require mask `0x00000010` in both expansion masks. | 0 |
+| `5` | Require mask `0x00000020` in both expansion masks. | 0 |
+| `6` | Require mask `0x00000040` in both expansion masks. | 0 |
+| `7` | Require mask `0x00000080` in both expansion masks. | 0 |
+| `8` | Require mask `0x00000100` in both expansion masks. | 0 |
+| `9` | Require mask `0x00000200` in both expansion masks. | 0 |
+| `10` | Require mask `0x00000400` in both expansion masks. | 0 |
+| `11` | Require mask `0x00000800` in both expansion masks. | 0 |
+| `12` | Require mask `0x00001000` in both expansion masks. | 0 |
+| `13` | Require mask `0x00002000` in both expansion masks. | 0 |
+| `14` | Require mask `0x00004000` in both expansion masks. | 0 |
+| `15` | Require mask `0x00008000` in both expansion masks. | 0 |
+| `16` | Require mask `0x00010000` in both expansion masks. | 0 |
+| `17` | Require mask `0x00020000` in both expansion masks. | 0 |
+| `18` | Require mask `0x00040000` in both expansion masks. | 0 |
+| `19` | Require mask `0x00080000` in both expansion masks. | 0 |
+| `20` | Require mask `0x00100000` in both expansion masks. | 0 |
+| `21` | Require mask `0x00200000` in both expansion masks. | 0 |
+| `22` | Require mask `0x00400000` in both expansion masks. | 0 |
+| `23` | Require mask `0x00800000` in both expansion masks. | 0 |
+| `24` | Require mask `0x01000000` in both expansion masks. | 0 |
+| `25` | Require mask `0x02000000` in both expansion masks. | 0 |
+| `26` | Require mask `0x04000000` in both expansion masks. | 0 |
+| `27` | Require mask `0x08000000` in both expansion masks. | 0 |
+| `28` | Require mask `0x10000000` in both expansion masks. | 0 |
+| `29` | Require mask `0x20000000` in both expansion masks. | 0 |
+| `30` | Require mask `0x40000000` in both expansion masks. | 0 |
+| `31` | Require mask `0x80000000` in both expansion masks. | 0 |
 
 #### 0xB0: Cancel tasks owned by camera
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Four-byte resource name | 808464481 to 2033267760 as a four-byte identifier; 364 distinct values; step 1. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [camera](Chunk_06.md). | 808464481 to 2033267760 as a four-byte identifier; 364 distinct values; step 1. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `8`; bytes per record. Byte values: `0`. |
+
+Resource-name examples in the files: `9073` (`859254841`), `c045` (`892612707`).
 
 #### 0xB3: Play sound when configuration flag 1 is set
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `resourceTag` | `uint32_t` | Sound resource name | 8 distinct values in the files. |
+| 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 8 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x10 | `soundFlags` | `uint32_t` | Sound command controls, bit 8 selects unscaled-height attenuation | `0` (200); flags. |
-| 0x14 | `farDistance` | `float` | Far attenuation distance | `0`; world units. |
-| 0x18 | `nearDistance` | `float` | Near attenuation distance | `0`; world units. |
+| 0x10 | `soundFlags` | `uint32_t` | Sound distance controls; bit 8 uses ordinary vertical separation | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+| 0x14 | `farDistance` | `float` | Distance from the camera beyond which the sound is silent; 0 uses the current far default (initially 30 world units). | `0`; world units. |
+| 0x18 | `nearDistance` | `float` | Camera distance at which the sound begins fading; 0 uses the current near default (initially 3 world units). | `0`; world units. |
 | 0x1C | `stored1C` | `uint8_t[]` | Stored, not used by the client. | `4`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `825255266` | Sound resource name | 32 |
-| `842032482` | Sound resource name | 24 |
-| `858809698` | Sound resource name | 24 |
-| `875586914` | Sound resource name | 24 |
-| `892364130` | Sound resource name | 24 |
-| `909141346` | Sound resource name | 24 |
-| `925918562` | Sound resource name | 24 |
-| `942695778` | Sound resource name | 24 |
+| `825255266` | [Sound](Chunk_3D.md) named `be01`. | 32 |
+| `842032482` | [Sound](Chunk_3D.md) named `be02`. | 24 |
+| `858809698` | [Sound](Chunk_3D.md) named `be03`. | 24 |
+| `875586914` | [Sound](Chunk_3D.md) named `be04`. | 24 |
+| `892364130` | [Sound](Chunk_3D.md) named `be05`. | 24 |
+| `909141346` | [Sound](Chunk_3D.md) named `be06`. | 24 |
+| `925918562` | [Sound](Chunk_3D.md) named `be07`. | 24 |
+| `942695778` | [Sound](Chunk_3D.md) named `be08`. | 24 |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 8 | `0x00000100` | Use unscaled-height attenuation. | 0 |
-| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set in the files. | 0 |
+| 8 | `0x00000100` | Use ordinary 3D distance; clear counts vertical separation three times. | 0 |
+| 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | `0xFFFFFEFF` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `0` | None | 200 |
+
+For example, `0` = `0`: no bits are on.
+
+Special sound names `shit` and `skaz` first try a name whose first byte is ASCII `1`, `2` or `3` for the actor's corresponding model-resource type; the original name is the fallback.
 
 #### 0xB4: Apply timed vertical anchor offset
 
@@ -3116,91 +3858,229 @@ Selectors 58..62 can use actor state directly. Other selectors require battle st
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint32_t` | Nonzero enables weapon-slot refresh. | `0` (5), `1` (3); boolean. |
+| 0x08 | `enabled` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Enable weapon-slot refresh; clear disables it. | 3 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `0` | None | 5 |
+| `1` | `0x00000001` | 3 |
+
+For example, `1` = `0x00000001`: bit 0 is on.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0xB7: Set race override
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Race override number. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`; integer. |
+| 0x08 | `value` | `uint32_t` | Actor race number; zero clears the race override. | Low 8 bits select the entity race; names and file counts follow. Without an entity, the full value is stored as the default race. |
+
+**`value` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Clear the race override. | 0 |
+| `1` | Hume male | 9 |
+| `2` | Hume female | 13 |
+| `3` | Elvaan male | 14 |
+| `4` | Elvaan female | 5 |
+| `5` | Tarutaru male | 10 |
+| `6` | Tarutaru female | 7 |
+| `7` | Mithra | 11 |
+| `8` | Galka | 7 |
+| `29` | Unknown | 0 |
+| `30` | Unknown | 0 |
+| `31` | Unknown | 0 |
+| `32` | Unknown | 0 |
+| `33` | Unknown | 0 |
+| `34` | Unknown | 0 |
+| `35` | Unknown | 0 |
+| `36` | Unknown | 0 |
+| `9..28, 37..255` | Unknown; the appearance resource lookup uses race bank 32. | 0 |
 
 #### 0xB8: Enable direct-motion attempt
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Nonzero enables the direct-motion attempt. | `1`; integer. |
+| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Enable the direct-motion attempt; clear disables it. | 42 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `1` | `0x00000001` | 42 |
+
+For example, `1` = `0x00000001`: bit 0 is on.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0xB9: Enable camera request
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint32_t` | Nonzero enables the camera request. | `0` (6), `1` (144); boolean. |
+| 0x08 | `enabled` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Enable camera requests; clear disables them. | 144 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `0` | None | 6 |
+| `1` | `0x00000001` | 144 |
+
+For example, `1` = `0x00000001`: bit 0 is on.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0xBA: Suppress default motion
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint32_t` | Nonzero suppresses default motion. | `0` (9), `1` (655); boolean. |
+| 0x08 | `enabled` | `uint32_t` | Nonzero suppresses default motion. | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
+
+**`enabled` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Allow default motion. | 9 |
+| `1` | Suppress default motion. | 655 |
+| `Other nonzero values` | Suppress default motion. | 0 |
 
 #### 0xBB: Restrict inspection
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Nonzero restricts inspection. | No records in the files. |
+| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
 | variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Restrict inspection; clear allows it. | 0 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| No records in the files | None | 0 |
+
+Opcode 0x9A uses the same encoding: `1` = `0x00000001`, as stored in its files.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0xBD: Set camera-look-at skeleton element
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `elementIndex` | `uint8_t` | Skeleton element for selected actor anchor | `31` (2); index. |
+| 0x08 | `elementIndex` | `uint8_t` | [ModelPoint](Chunk_29.md) index used for the actor's follow-camera look-at height. | Byte index; values in the files and special values follow. |
 | 0x09 | `stored09` | `uint8_t[]` | Stored, not used by the client. | `3`; bytes per record. Byte values: `0`. |
+
+**`elementIndex` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `31` | Use ModelPoint[31] for the follow-camera look-at height. | 2 |
+| `128` | Automatic camera height from model bounds, with mounted and seated adjustments. | 0 |
+
+The ordinary indexes point into the model's [128-point array](Chunk_29.md); point 2 is the default screen/name anchor. A point's exact location comes from that model.
 
 #### 0xBE: Enable scheduler motion resource override
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `enabled` | `uint32_t` | Nonzero enables the scheduler motion-resource override. | `0` (188); boolean. |
+| 0x08 | `enabled` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Allow timeline resources to override system motions, including ded? and cor?; clear uses the ordinary lookup. | 0 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `0` | None | 188 |
+
+For example, `0` = `0`: no bits are on.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0xBF: Apply delayed motion effect
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `explicitParameters` | `uint16_t` | Use explicit values instead of battle preset | `0` (49); boolean. |
-| 0x0A | `reverse` | `int16_t` | Reverse movement direction | `0` (42), `1` (7); boolean. |
+| 0x08 | `explicitParameters` | `uint16_t` | Use explicit values instead of battle preset | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
+| 0x0A | `reverse` | `int16_t` | Reverse knockback direction and exchange the front/back reaction motions when nonzero. | 0 = ordinary direction; any nonzero signed halfword = reverse. Counts follow. |
 | 0x0C | `power` | `float` | Blowback power, divided by 60 during setup | `12`; world units. |
 | 0x10 | `damping` | `float` | Blowback damping | `0.125`; multiplier. |
 | 0x14 | `motionDuration` | `float` | Motion and blowback duration | `0`; frames. |
+
+**`explicitParameters` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Use the battle blowback preset (preset 1 without battle status). | 49 |
+| `1` | Use power, damping and motionDuration from this command. | 0 |
+| `Other nonzero values` | Use power, damping and motionDuration from this command. | 0 |
+
+**`reverse` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Ordinary knockback direction. | 42 |
+| `1` | Reverse knockback direction. | 7 |
+| `Other nonzero signed halfwords` | Reverse knockback direction. | 0 |
 
 #### 0xC0: Set zone time override
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `tickCount` | `int32_t` | Game time of day or zone time override | `2160000`, `3024000`; ticks. |
+| 0x08 | `tickCount` | `int32_t` | Game-clock time of day; 216000 ticks = 01:00, 2160000 = 10:00, 3024000 = 14:00. | `2160000`, `3024000`; ticks. |
 
 #### 0xC1: Enable background lighting
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Nonzero enables background lighting. | No records in the files. |
+| 0x08 | `value` | `uint32_t` | Nonzero enables background lighting. | The client accepts 0 = off and any nonzero value = on; meanings and counts follow. |
 | variable | `storedBytes` | `uint8_t[]` | Stored bytes through encoded record end. | No records in the files. |
+
+**`value` values**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Disable background lighting. | 0 |
+| `1` | Enable background lighting. | 0 |
+| `Other nonzero values` | Enable background lighting. | 0 |
 
 #### 0xC2: Enable doll-chain motion lookup
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Nonzero enables doll-chain motion lookup. | `1`; integer. |
+| 0x08 | `value` | `uint32_t` | Bit 0 controls this actor setting; bits 1..31 have no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below. |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | `0x00000001` | Enable doll-chain motion lookup; clear disables it. | 1 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| `1` | `0x00000001` | 1 |
+
+For example, `1` = `0x00000001`: bit 0 is on.
+The client copies bit 0 only: odd values enable this setting and even values clear it.
 
 #### 0xC3: Set orbit tilt and bind first actor by same bytes as name
 
@@ -3265,7 +4145,9 @@ for b in chunks(sys.argv[1], 7):
 - Original purpose of unused control bits 21 and 31.
 - Original purpose of unused initialization/end tags 0x37, 0x69, and 0x6A.
 - Meaning of stored gap bytes and command bytes without a named interpretation.
-- Meanings of motion-table entries, race variants, and equipment model numbers beyond their numeric selectors.
+- Visible meanings of environment-map alpha-mode values 68 and 72; the mode is stored on the actor.
+- Appearance names for slot-0 variants, equipment model numbers and race banks outside 1..8; their resource indexes depend on the actor model.
+- Names of expansion-mask bits; the command tests the masks without naming their content.
 
 ## Client functions
 
@@ -3311,6 +4193,46 @@ Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAAB
 | `0x100629F0` | Resolves expression operand selectors. |
 | `0x1001C260` | Shrinks trail edges and applies the color decrements. |
 | `0x1009E180` | Selects primary, additional-effect, or spikes battle messages. |
+| `0x10055BD0` | Shapes path progress with the built-in sine/cosine modes. |
+| `0x1005EAB0` | Applies the path-facing mode, reverse flag and curve progress. |
+| `0x100CDE50` | Selects front/back and stationary/moving damage reactions. |
+| `0x100D6000` | Refreshes the indexed weapon resource and visibility state. |
+| `0x100D61D0` | Enables the indexed weapon model node. |
+| `0x100A97F0` | Adds 2800 to an action index before requesting its task resource. |
+| `0x100A99C0` | Requests the action resource and its named timeline. |
+| `0x1018D1A0` | Selects the default or alternate weather-name table. |
+| `0x1005FB10` | Converts rotation targets from degrees and stores rotation mode. |
+| `0x1005FC20` | Applies immediate rotation, interpolation or timer-only behavior. |
+| `0x10036C70` | Applies sound-distance defaults and vertical-distance scaling. |
+| `0x1001AD00` | Stores loop count and substitutes motion blend defaults. |
+| `0x1001A8E0` | Repeats or ends motion from the signed loop count. |
+| `0x1002A140` | Uses primary and secondary constraint bone pairings. |
+| `0x100620C0` | Installs a timed actor binding and position offset. |
+| `0x100C64C0` | Moves a bound actor using its attachment point or special selector. |
+| `0x1003BA20` | Resolves special attachment positions 48..60. |
+| `0x100D6760` | Resolves the automatic look-at-height value 128. |
+| `0x1001EE60` | Uses automatic camera height for point index 128. |
+| `0x10084830` | Sets or clears the race override. |
+| `0x10084870` | Sets the race byte and requests an appearance rebuild. |
+| `0x10084A00` | Stores the low 16 bits of an appearance slot value. |
+| `0x100D3050` | Maps appearance indexes through race and model resource ranges. |
+| `0x10084BC0` | Stores the two-bit death-motion selector. |
+| `0x1005E0F0` | Tests an installed-expansion bit using the low five index bits. |
+| `0x1005E110` | Tests the matching server-expansion bit. |
+| `0x10061330` | Starts a ramp of the actor distortion amount. |
+| `0x100612D0` | Applies final distortion amount and disables zero distortion. |
+| `0x100618A0` | Transfers the decoded environment-map alpha mode to the actor. |
+| `0x100A4A40` | Stores the environment-map alpha mode. |
+| `0x10107360` | Looks up a zone name from its numeric index. |
+| `0x100132B0` | Uses the screen-trail scale as a texture-coordinate crop. |
+| `0x10084AD0` | Copies only argument bit 0 for the corresponding actor switch. |
+| `0x1005E810` | Copies only argument bit 0 for the corresponding actor switch. |
+| `0x1005E8D0` | Copies only argument bit 0 for the corresponding actor switch. |
+| `0x10084AB0` | Copies only argument bit 0 for the corresponding actor switch. |
+| `0x100D7040` | Copies only argument bit 0 for the corresponding actor switch. |
+| `0x10084CD0` | Copies only argument bit 0 for the corresponding actor switch. |
+| `0x10083320` | Copies only argument bit 0 for the corresponding actor switch. |
+| `0x10084B40` | Copies only argument bit 0 for the corresponding actor switch. |
 
 ## Files
 

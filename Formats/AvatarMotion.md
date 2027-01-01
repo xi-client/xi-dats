@@ -72,15 +72,23 @@ Every stored float and all 57,306,780 reconstructed samples are finite: no NaN o
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | +0x00 | magic | char[4] | Byte order marker. | `SQLE`: 536 files; file reader also accepts `SQBE`. |
-| +0x04 | headerFlags | uint32_t | Payload transformation flags. | All 536 are 0; bits below. |
-| +0x08 | channelType | uint32_t | Selects body layout. | `0x50001`: frame, 360 files; `0x50003`: playback, 176 files. The file reader also accepts `0x50002` = key, `0x50006` = Maya, and `0x50009` = stream array; each occurs in 0 files. |
+| +0x04 | headerFlags | uint32_t | Payload transformation flags. | Bit flags: each number is the sum of the masks of the bits that are on. All 536 are 0 (no masks); bits below. |
+| +0x08 | channelType | uint32_t | Selects body layout. | Channel-type table below. The avatar memory reader accepts frame, playback, and key channels; the file reader also accepts Maya and stream-array channels. |
 | +0x0C | channelVersion | uint32_t | Body version. | 4: 360 frame files; 3: 176 playback files. Memory reader accepts exactly these; file readers accept frame >=4, playback >=3. |
 | +0x10 | note | char[80] | Exporter's descriptive label, discarded during loading. | 394 distinct 80-byte blocks, containing 362 distinct ASCII labels. ASCII prefix lengths: 58, 59, 61, 62, 66, 67, 68, 69, 70, 71, 72 bytes, followed by NUL. Remaining bytes are not zero padding. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0x50001 | Evenly spaced, uncompressed sample frames. | 360 |
+| 0x50002 | Sparse keys with explicit sample times. | 0 |
+| 0x50003 | Evenly spaced samples, optionally packed as deltas. | 176 |
+| 0x50006 | Maya animation curve evaluated at the playback time. | 0 |
+| 0x50009 | Streamed array of motion components. | 0 |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | 0x00000001 | Enables payload transformation from file offset +0x0C onward. | 0 |
-| 1–31 | 0xFFFFFFFE | Stored, not used by the client. | 0 |
+| 1–31 | 0xFFFFFFFE | Never set, not used by the client. | 0 |
 
 ### FrameBody
 
@@ -111,8 +119,7 @@ Distinct binary32 durations can share a displayed value after rounding.
 | 0 | Scalar; linear interpolation. Default when disabled: 0. | 73,526 |
 | 1 | Quaternion group, four consecutive slots ordered x, y, z, w; spherical interpolation. Default when disabled: (0, 0, 0, 1). | 111,228 |
 | 2 | Scalar; linear interpolation. Default when disabled: 1. | 0 |
-
-Other kinds have no effect during interpolation and default to 0 when disabled.
+| 3 to 4294967295 | No effect during interpolation; default to 0 when disabled. | 0 |
 
 ### QuantizedEntry
 
@@ -131,6 +138,8 @@ Other kinds have no effect during interpolation and default to 0 when disabled.
 | 4 | One sign bit, three magnitude bits. | 517 |
 | 8 | One sign bit, seven magnitude bits. | 2,500 |
 | 16 | One sign bit, fifteen magnitude bits. | 13,277 |
+| 32 | No effect on decoded samples: uses zero deltas. The width chooser uses 32 when the requested precision needs more than 15 magnitude bits. | 0 |
+| Other uint32 values | No effect on decoded samples: uses zero deltas. | 0 |
 
 The client uses a zero-delta decoder for every width other than 2, 4, 8, and 16.
 Width 0 leaves every sample equal to `baseValue`; its payload byte is still present.
@@ -267,6 +276,9 @@ if __name__ == '__main__':
 | `0x10285340` | Converts the field-of-view angle from degrees for projection. |
 | `0x1027E180` | Walks skeleton nodes in motion-slot order. |
 | `0x10292F10` | Reads enabled translation, rotation, and scale components for one joint. |
+| `0x10294F70` | Chooses a delta width, including 32 when 16 bits cannot preserve the requested precision. |
+| `0x10297150` | Samples a sparse channel using explicit key times. |
+| `0x102A62E0` | Evaluates a Maya channel at normalized playback time. |
 
 ## Files
 

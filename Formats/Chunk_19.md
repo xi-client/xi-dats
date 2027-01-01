@@ -41,7 +41,7 @@ They contain 1,309,512 keys and 913,728 padding bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | +0x00 | time | float | Normalized position along the curve; `0` starts it and `1` ends it. | 0 to 1, dimensionless; 139,032 distinct values. No NaN or infinity. |
-| +0x04 | value | float | Scalar output at this key; its unit depends on the caller. | -618.239 to 2771.81; 44,524 distinct values. No NaN or infinity. |
+| +0x04 | value | float | Scalar output at this key; position uses model units, scale uses multipliers, and the other conversions are below. | -618.239 to 2771.81; 44,524 distinct values. No NaN or infinity. |
 | After last key | padding | uint8_t[] | Padding | Always 0; absent in 116,924 chunks and 8 bytes in 114,216 chunks. |
 
 Every curve starts at time `0` and ends at time `1`.
@@ -51,7 +51,7 @@ Curves contain 2 to 69 keys, in integer steps of 1.
 ### value
 
 The stored output is not restricted to `0..1`.
-Color channels multiply the sampled output by `255`; sound levels multiply it by `127`.
+Color channels multiply the sampled output by `255` (`1 = 255`, full intensity); sound levels multiply it by `127` (`1 = 127`, full requested level). A scale output of 1 keeps the original size; 0 collapses that axis. Position output is a displacement in the model coordinate system.
 Rotation callers treat two output units as one full turn, then wrap the result into radians around zero.
 Some effect commands replace the first key's value with a runtime starting value for one sample, then restore it.
 The payload contains no interpolation selector; camera flags and effect command status select linear or eased sampling.

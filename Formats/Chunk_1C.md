@@ -149,9 +149,43 @@ The numbers cover all 667 layouts in 647 DAT files, after unscrambling: 1,128,25
 | 0x10 | `elementLayout` | `uint32_t` | Version at least 21: root TreeNode offset in payload bytes; earlier: number of groups. | Version 21 and up: 148 to 1691196 bytes, multiples of 4. Older versions: 0, 1, 2 or 67 groups |
 | 0x14 | `groupsOffset` | `uint32_t` | Payload-relative group stream offset, immediately after placements. | 116 to 1555632 bytes, multiples of 4 |
 | 0x18 | `lightsOffset` | `uint32_t` | Payload-relative offset of 256 LightEntry records; 0 means absent. | 920 to 2127568 bytes, multiples of 4 |
-| 0x1C | `layerCode` | `uint8_t` | Runtime layer type minus one; 0 builds the collision grid; 2 selects an animated-path layer. | 0 (650)<br>2 (17) |
-| 0x1D | `searchFlags` | `uint8_t` | Collision search options; bits below. | 0 (661)<br>1 (3)<br>5 (1)<br>12 (2) |
+| 0x1C | `layerCode` | `uint8_t` | Runtime layer type minus one; 0 builds the collision grid; 2 selects an animated-path layer. | Layer-code table below. |
+| 0x1D | `searchFlags` | `uint8_t` | Collision search options; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; for example, `12 = 0x04 + 0x08` enables both wider searches. |
 | 0x1E | `padding` | `uint8_t[2]` | Padding. | Always 0 |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Ordinary layer; builds the base collision grid. | 650 |
+| 1 | Layer without the base-grid or animated-path behavior. | 0 |
+| 2 | Layer transformed along an animated path. | 17 |
+| 3 to 255 | Layer without the base-grid or animated-path behavior. | 0 |
+
+version
+
+| Value | Meaning | Records |
+|---|---|---|
+| 5 | Plain; 84-byte placements, group count in the header. | 6 |
+| 6 | Plain; 84-byte placements, group count in the header. | 5 |
+| 8 | Plain; 84-byte placements, group count in the header. | 14 |
+| 9 | Plain; 92-byte placements with two light-index words, group count in the header. | 4 |
+| 14 | Plain; 100-byte placements, group count in the header. | 4 |
+| 17 | Plain; 100-byte placements, group count in the header. | 1 |
+| 18 | Plain; 100-byte placements, group count in the header. | 2 |
+| 20 | Plain; 100-byte placements, group count in the header. | 1 |
+| 23 | Plain; group stream begins with its count; 112-byte collision instances. | 2 |
+| 24 | Plain; group stream begins with its count; 112-byte collision instances. | 5 |
+| 26 | Plain; 192-byte collision instances. | 14 |
+| 27 | Same layout as 26, scrambled. | 609 |
+
+Collision searchFlags
+
+| Bit | Mask | Meaning | Layouts with it set |
+|---|---|---|---|
+| 0 | 0x01 | Stored, without an effect on searches. | 4 |
+| 2 | 0x04 | Search a wider area in collision checks. | 3 |
+| 3 | 0x08 | Search a wider area in line checks. | 2 |
+| 4 | 0x10 | Stored, without an effect on searches. | 0 |
+| 1, 5..7 | 0xE2 | Never set, not used by the client. | 0 |
 
 ### Placement
 
@@ -167,12 +201,23 @@ The numbers cover all 667 layouts in 647 DAT files, after unscrambling: 1,128,25
 | 0x40 | `cull` | `float` | Cull distance in scene units before zone scaling; squared at load and used when placement flag bit 0 is set. | 0 to 1120 scene units |
 | 0x44 | `storedHead` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 to 255; 0 in 1,045,804 |
 | 0x45 | `storedMiddle` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
-| 0x46 | `flags` | `uint8_t` | Placement draw options; bits below. | 0 to 7; bits below |
+| 0x46 | `flags` | `uint8_t` | Placement draw options; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `7 = 0x01 + 0x02 + 0x04`. |
 | 0x47 | `storedTail` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 (193,671)<br>1 (934,581) |
 | 0x48 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
 | 0x4C | `areaKey` | `char[4]` | Four-letter key of the [lighting and weather area](Chunk_2F.md) that lights this object; none = the zone's normal one. | none (928,884), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
 | 0x50 | `recordKey` | `uint32_t` | Placement key compared with the current submap and used by keyed lookup. | 0 to 999; 0 = none |
 | 0x54 | `lightIndices` | `uint32_t[4]` | Four 1-based indices into the layout’s LightEntry array; 0 means no light. | Light 1: 0 to 251<br>Light 2: 0 to 8738<br>Light 3: 0 to 8738<br>Light 4: 0 to 8738<br>Version 14 files hold unused filler here |
+
+Placement flags and names
+
+| Bit | Mask | Meaning | Placements with it set |
+|---|---|---|---|
+| 0 | 0x01 | Use the placement’s distance factor in the cull test. | 743,739 |
+| 1 | 0x02 | No effect in the placement setup path. | 163,663 |
+| 2 | 0x04 | Queue this placement for deferred drawing. | 400 |
+| 3..7 | 0xF8 | Never set, not used by the client. | 0 |
+
+Level of detail (LOD) chooses a near, medium, or far model according to camera distance. A final nonblank `h`, `m`, or `l` in a name selects its variant family. The client tries the original name, then the medium, high, and low variants. A leading underscore enables alpha testing. A leading `#` selects clamp texture addressing without alpha testing. Other names use wrap addressing without alpha testing. Group keys whose first byte is `_` or `@` collect up to four drawable members per post-pass group.
 
 ### GroupTableHeader
 
@@ -252,79 +297,7 @@ The numbers cover all 667 layouts in 647 DAT files, after unscrambling: 1,128,25
 | 0x04 | `vertex2Flags` | `uint16_t` | Low 14 bits: vertex 2 index. Bit 14: exclude from filtered world trace. Bit 15: material bit 2. | Index: 0 to one less than the vertex count; bit 14 set in 245,198 |
 | 0x06 | `normalMaterial` | `uint16_t` | Low 15 bits: normal index. Bit 15: material bit 3. | Index: 0 to one less than the normal count |
 
-### CollisionInstance
-
-| Offset | Field | Type | Meaning | Values |
-|---|---|---|---|---|
-| 0x00 | `transform` | `float[16]` | Row-major 4×4 model-to-world matrix; translation uses scene units, other entries are dimensionless. | Translation: X -1200 to 1340, Y -1033.07 to 521, Z -9932912 to 1202.11<br>The last column is always 0, 0, 0, 1 |
-| 0x40 | `inverse` | `float[16]` | Row-major 4×4 world-to-model matrix; translation uses model units, other entries are dimensionless. | The inverse of `transform`; always finite |
-| 0x80 | `normalMatrix` | `float[9]` | Row-major 3×3 dimensionless matrix for transforming collision normals. | Always finite |
-| 0xA4 | `flags` | `uint32_t` | Packed winding, box, indoor, map cell ID, water-height, and remap fields; bit layout below. | See the bit table below |
-| 0xA8 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
-| 0xAC | `lights` | `uint8_t[4]` | Four 1-based light-table indices; 0 means no light; remapped to pool indices at load. | Light 1: 0 to 251<br>Light 2: 0 to 251<br>Light 3: 0 to 221<br>Light 4: 0 to 211 |
-| 0xB0 | `areaKey` | `char[4]` | Four-byte lighting/fog area key. | none (880,217), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
-| 0xB4 | `minY` | `float` | Lower world-space Y bound, in scene units. | -1072.72 to 501 |
-| 0xB8 | `maxY` | `float` | Upper world-space Y bound, in scene units. | -1023.75 to 581 |
-| 0xBC | `filterKey` | `char[4]` | A query with this exclusion key skips the instance. | 262 different keys; four zero bytes = none |
-
-### CollisionCell
-
-| Offset | Field | Type | Meaning | Values |
-|---|---|---|---|---|
-| 0x00 | `header` | `uint32_t` | Packed pair count, grid coordinates, and link flags; bit layout below. | See the bit table below |
-
-### CollisionPair
-
-| Offset | Field | Type | Meaning | Values |
-|---|---|---|---|---|
-| 0x00 | `instanceOffset` | `uint32_t` | Payload-relative byte offset of a CollisionInstance. | Always the start of an instance record |
-| 0x04 | `meshOffset` | `uint32_t` | Payload-relative byte offset of a CollisionMesh. | Always the start of a mesh record |
-
-### CollisionLink
-
-| Offset | Field | Type | Meaning | Values |
-|---|---|---|---|---|
-| 0x00 | `offset` | `uint32_t` | Cell-head offset into the payload; the trailing cell link becomes a runtime chain pointer. | 0 after every cell. In the grid, 0 = empty, otherwise the start of a cell |
-
-### version
-
-| Value | Meaning | Records |
-|---|---|---|
-| 5 | Plain legacy body. | 6 |
-| 6 | Plain legacy body. | 5 |
-| 8 | Plain legacy body. | 14 |
-| 9 | Plain legacy body. | 4 |
-| 14 | Plain legacy body. | 4 |
-| 17 | Plain legacy body. | 1 |
-| 18 | Plain legacy body. | 2 |
-| 20 | Plain legacy body. | 1 |
-| 23 | Plain legacy body. | 2 |
-| 24 | Plain legacy body. | 5 |
-| 26 | Plain; 192-byte collision instances. | 14 |
-| 27 | Same layout as 26, scrambled. | 609 |
-
-### Placement flags and names
-
-| Bit | Mask | Meaning | Placements with it set |
-|---|---|---|---|
-| 0 | 0x01 | Use the placement’s distance factor in the cull test. | 743,739 |
-| 1 | 0x02 | No effect in the placement setup path. | 163,663 |
-| 2 | 0x04 | Queue this placement for deferred drawing. | 400 |
-| 3..7 | 0xF8 | Never set in the files. | 0 |
-
-Level of detail (LOD) chooses a near, medium, or far model according to camera distance. A final nonblank `h`, `m`, or `l` in a name selects its variant family. The client tries the original name, then the medium, high, and low variants. A leading underscore enables alpha testing. A leading `#` selects clamp texture addressing without alpha testing. Other names use wrap addressing without alpha testing. Group keys whose first byte is `_` or `@` collect up to four drawable members per post-pass group.
-
-### Collision searchFlags
-
-| Bit | Mask | Meaning | Layouts with it set |
-|---|---|---|---|
-| 0 | 0x01 | Stored, without an effect on searches. | 4 |
-| 2 | 0x04 | Search a wider area in collision checks. | 3 |
-| 3 | 0x08 | Search a wider area in line checks. | 2 |
-| 4 | 0x10 | Stored, without an effect on searches. | 0 |
-| 1, 5..7 | 0xE2 | Never set in the files. | 0 |
-
-### Collision triangle flags
+Collision triangle flags
 
 All masked triangle indices address their corresponding vertex or normal arrays. Material combines the high bits as `(word0 >> 15) | ((word1 >> 15) << 1) | ((word2 >> 15) << 2) | ((word3 >> 15) << 3)`. The zero-edge flag is clear in all 17,340,197 stored triangles; the loader recomputes it from the vertex positions. The filtered-trace exclusion bit is set in 245,198 triangles.
 
@@ -340,10 +313,33 @@ All masked triangle indices address their corresponding vertex or normal arrays.
 | 7 | Own footstep sound and effect. | 2,024,637 |
 | 8 | Own footstep sound and effect, and footprints. | 35,929 |
 | 9 | Water: footsteps, footprints off, water effects. | 260,119 |
+| 10 | Select ground sound/effect key character `:`; no footprints or water-entry effect. | 0 |
+| 11 | Select ground sound/effect key character `;`; no footprints or water-entry effect. | 0 |
+| 12 | Select ground sound/effect key character `<`; no footprints or water-entry effect. | 0 |
+| 13 | Select ground sound/effect key character `=`; no footprints or water-entry effect. | 0 |
+| 14 | Select ground sound/effect key character `>`; no footprints or water-entry effect. | 0 |
+| 15 | Select ground sound/effect key character `?`; no footprints or water-entry effect. | 0 |
 
-The client accepts every value from 0 to 15; 10 to 15 do not occur in the files.
+The material is a four-bit number, not independent surface flags. For example, 9 means water; it does not combine the behaviors of materials 1 and 8. Sound keys begin with `0`, then the ground character, then the model footstep variant and size. Effect keys use the same ground character; footprint markers are limited to materials 3, 4, and 8.
 
-### CollisionInstance flags
+### CollisionInstance
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `transform` | `float[16]` | Row-major 4×4 model-to-world matrix; translation uses scene units, other entries are dimensionless. | Translation: X -1200 to 1340, Y -1033.07 to 521, Z -9932912 to 1202.11<br>The last column is always 0, 0, 0, 1 |
+| 0x40 | `inverse` | `float[16]` | Row-major 4×4 world-to-model matrix; translation uses model units, other entries are dimensionless. | The inverse of `transform`; always finite |
+| 0x80 | `normalMatrix` | `float[9]` | Row-major 3×3 dimensionless matrix for transforming collision normals. | Always finite |
+| 0xA4 | `flags` | `uint32_t` | Packed winding, box, indoor, map cell ID, water-height, and remap fields; bit layout below. | See the bit table below |
+| 0xA8 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
+| 0xAC | `lights` | `uint8_t[4]` | Four 1-based light-table indices; 0 means no light; remapped to pool indices at load. | Light 1: 0 to 251<br>Light 2: 0 to 251<br>Light 3: 0 to 221<br>Light 4: 0 to 211 |
+| 0xB0 | `areaKey` | `char[4]` | Four-byte lighting/fog area key. | none (880,217), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
+| 0xB4 | `minY` | `float` | Lower world-space Y bound, in scene units. | -1072.72 to 501 |
+| 0xB8 | `maxY` | `float` | Upper world-space Y bound, in scene units. | -1023.75 to 581 |
+| 0xBC | `filterKey` | `char[4]` | A query with this exclusion key skips the instance. | 262 different keys; four zero bytes = none |
+
+The independent options in `CollisionInstance.flags` add their masks. The map-cell ID and water-height ranges are packed numbers instead; extract them before interpreting their values. A zero flags word has no options, map-cell ID 0, water height 0, and no remapped lights.
+
+CollisionInstance flags
 
 | Bit | Mask | Meaning | Instances with it set |
 |---|---|---|---|
@@ -364,7 +360,15 @@ The five map cell ID bits form `(flags >> 3 & 7) | (flags >> 23 & 24)`. The clie
 
 Bits 6..25 hold a signed 20-bit water height in 1/256 scene units. Sign-extend that field before dividing by 256. Stored heights run from -418.203 to 102 scene units; 0 = none. Each nonzero light index is remapped through the claimed light-pool table, then its matching remap bit is set.
 
-### CollisionCell header
+### CollisionCell
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `header` | `uint32_t` | Packed pair count, grid coordinates, and link flags; bit layout below. | See the bit table below |
+
+`CollisionCell.header` packs counts and coordinates alongside three independent flags. Do not interpret its complete number as a mode. For example, the pair-count field value 1 means one following CollisionPair; bit 13 independently suppresses those pairs.
+
+CollisionCell header
 
 | Bits | Mask | Meaning | Values in the files |
 |---|---|---|---|
@@ -376,6 +380,19 @@ Bits 6..25 hold a signed 20-bit water height in 1/256 scene units. Sign-extend t
 | 23..31 | 0xFF800000 | Grid Z coordinate. | 0 to 511 |
 
 The grid is centered on world X=0, Z=0. Each cell is four scene units wide. World position `(x,z)` maps to `int((x + X1*X2/2)/4)` and `int((z + Z1*Z2/2)/4)` within the grid. Bit 12 marks a layer-file node; it does not mean the final node of a chain.
+
+### CollisionPair
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `instanceOffset` | `uint32_t` | Payload-relative byte offset of a CollisionInstance. | Always the start of an instance record |
+| 0x04 | `meshOffset` | `uint32_t` | Payload-relative byte offset of a CollisionMesh. | Always the start of a mesh record |
+
+### CollisionLink
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `offset` | `uint32_t` | Cell-head offset into the payload; the trailing cell link becomes a runtime chain pointer. | 0 after every cell. In the grid, 0 = empty, otherwise the start of a cell |
 
 ## Reading it
 

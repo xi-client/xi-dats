@@ -84,7 +84,7 @@ Positions and float normals use binary32 precision rather than a fixed coordinat
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `radiusAndMode` | `uint16_t` | Low nibble selects layout; upper 12 bits store a radius, initially zero. | Modes below; stored radius `0`. |
-| 0x02 | `flags` | `uint16_t` | Runtime initialization and alpha-test flags. | `0` (71,841) on disk; bits below. |
+| 0x02 | `flags` | `uint16_t` | Runtime initialization and alpha-test flags. | Bit flags: each number is the sum of the masks of the bits that are on. `0` (71,841) on disk has no masks; bits below. |
 | 0x04 | `textureCount` | `uint8_t` | Number of texture references and textured triangle groups. | `0`; `1`; `2`; `3`; `5`; `6`; `8`; `10`; `13` |
 | 0x05 | `trailingCount` | `uint8_t` | Presence of an extra untextured group. | `0` (68,465); `1` (3,376) |
 | 0x06 | `triangleCount` | `uint16_t` | Total triangles; three vertices each. | 1 to 8774 |
@@ -113,9 +113,9 @@ The client accepts every low-nibble value through these layout branches; mode 7 
 | Bit | Mask | Meaning | Records set on disk |
 |---|---|---|---|
 | 0 | 0x0001 | Enables alpha test: keep alpha greater than 96. | 0 |
-| 7 | 0x0080 | Initialization latch. | 0 |
-| 15 | 0x8000 | Initialization latch. | 0 |
-| 1..6, 8..14 | 0x7F7E | Unknown. | 0 |
+| 7 | 0x0080 | Initialization latch: either latch skips preparation; preparation sets both. | 0 |
+| 15 | 0x8000 | Initialization latch: either latch skips preparation; preparation sets both. | 0 |
+| 1..6, 8..14 | 0x7F7E | Never set, not used by the client. | 0 |
 
 Preparation sets both initialization latches.
 The computed radius is half the position bounding-box diagonal, plus one, truncated and capped at 4095.
@@ -231,7 +231,7 @@ if __name__ == '__main__':
 
 - Physical scale of model coordinates.
 - Purpose of nonzero skipped bytes and nonzero tails.
-- Meaning of flag bits 1..6 and 8..14.
+- Original purpose of unused flag bits 1..6 and 8..14.
 - Whether extreme normal and UV values are intentional source data.
 
 ## Client functions

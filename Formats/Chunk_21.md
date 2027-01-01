@@ -81,7 +81,7 @@ Float lists round to six significant digits; counts combine stored values that r
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `textureScaleMode` | `int16_t` | Frame UV scaling: values at least 1 enable division by texture width and height, unless disabled. | `0` = no dimension scaling (10,497); `1` = enable dimension scaling (1,915). Flare headers are 0; the client enables scaling for any signed value at least 1. |
+| 0x00 | `textureScaleMode` | `int16_t` | Frame UV scaling: signed values at most 0 keep UVs unchanged; values at least 1 enable division by texture width and height, unless disabled. | `0` = no dimension scaling (10,497); `1` = enable dimension scaling (1,915). Flare headers are 0; the client enables scaling for any signed value at least 1. |
 | 0x02 | `frameCount` | `int16_t` | Number of frame blocks; bounds the animation frame index. Lens flares use partCount instead. | `1` (9,677); `2` (823); `3` (5); `4` (2); `5` (1); `6` (4); `7` (30); `8` (39); `9` (5); `11` (1); `12` (405); `13` (11); `14` (12); `15` (5); `16` (709); `17` (229); `18` (156); `20` (3); `21` (3); `24` (5); `26` (216); `28` (1); `29` (3); `32` (35); `33` (1); `36` (1); `40` (8); `47` (5); `48` (8); `52` (4); `58` (1); `106` (1); `111` (1); `112` (1); `240` (1); range 1 to 240 frames, integer step 1. |
 | 0x04 | `referenceOnly` | `uint8_t` | 0 builds animation geometry; nonzero retains the texture key for later flare drawing. | `0` = frame geometry (11,357); `1` = saved texture reference (1,055). The client accepts any nonzero byte for the second path. |
 | 0x05 | `partCount` | `int8_t` | Flare part count; VU animation uses this count to size its four-corner cache. | `-16` (1); `1` (9,677); `2` (823); `3` (5); `4` (2); `5` (1); `6` (4); `7` (30); `8` (39); `9` (5); `11` (1); `12` (405); `13` (11); `14` (12); `15` (5); `16` (709); `17` (229); `18` (156); `20` (3); `21` (3); `24` (5); `26` (216); `28` (1); `29` (3); `32` (35); `33` (1); `36` (1); `40` (8); `47` (5); `48` (8); `52` (4); `58` (1); `106` (1); `111` (1); `112` (1); range -16 to 112 parts, integer step 1. Flare values are 1 to 26. |
@@ -109,7 +109,7 @@ The reference-only branch saves the original key separately and skips frame conv
 | 0x00 | `storedHead` | `uint16_t` | Stored, not used by the client. | `1` (14,180) |
 | 0x02 | `groupCount` | `int8_t` | Number of six-vertex groups in this part. | `1` (13,512); `2` (668); range 1 to 2 groups, integer step 1. |
 | 0x03 | `storedTail` | `uint8_t` | Stored, not used by the client. | `0` (14,180) |
-| 0x04 | `screenOffsetScale` | `float` | Fraction of the light-to-mirrored-light screen displacement used for this part. | -0.109375 to 1; 80 distinct values; dimensionless. 0 places the part at the light, 1 at its mirror across screen center. |
+| 0x04 | `screenOffsetScale` | `float` | Fraction of the light-to-mirrored-light screen displacement used for this part. | -0.109375 to 1; 80 distinct values; dimensionless. 0 places the part at the light, 1 at its mirror across screen center; negative values move away from the mirror. |
 | 0x08 | `storedBytes` | `uint8_t[12]` | Stored, not used by the client. | 32 distinct 12-byte sequences; byte range 0 to 255. Exact sequences and record counts follow. |
 
 | Stored bytes, hexadecimal | Records |
@@ -158,7 +158,7 @@ Flare UVs pass through unchanged; the frame-loader texture-scale flags do not af
 | 0x00 | `x` | `float` | Horizontal position. | Frame: -15.3125 to 11.9375; flare: -24 to 24. Frame positions use model units; flare X/Y use sixteenths of viewport dimensions. |
 | 0x04 | `y` | `float` | Vertical position. | Frame: -15.9375 to 8.5625; flare: -18 to 18. Frame positions use model units; flare X/Y use sixteenths of viewport dimensions. |
 | 0x08 | `z` | `float` | Depth position; the flare renderer ignores it. | Frame: 0 to 0; flare: 0 to 0. Frame positions use model units; flare X/Y use sixteenths of viewport dimensions. |
-| 0x0C | `color` | `uint32_t` | Diffuse color, packed 0xAARRGGBB; little-endian bytes B, G, R, A. | Frame: 26 values; flare: 30 values. Full values and counts follow. |
+| 0x0C | `color` | `uint32_t` | Diffuse color, packed 0xAARRGGBB; little-endian bytes B, G, R, A. Each byte is an intensity from 0 (off) to 255 (full); alpha 0 is transparent. | Frame: 26 values; flare: 30 values. Full values and counts follow. |
 | 0x10 | `u` | `float` | Texture coordinate; frame loader divides by texture width only when scaling is enabled. | Frame finite range 0 to 255; flare 0 to 1. Normalized coordinates are dimensionless; enabled frame scaling accepts texture-pixel coordinates. Nonfinite counts are above. |
 | 0x14 | `v` | `float` | Texture coordinate; frame loader divides by texture height only when scaling is enabled. | Frame finite range 0 to 191; flare 0 to 1. Normalized coordinates are dimensionless; enabled frame scaling accepts texture-pixel coordinates. Nonfinite counts are above. |
 

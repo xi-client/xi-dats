@@ -365,11 +365,11 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x25 | `activePadding` | `uint8_t`[3] | Padding | always 0 |
 | 0x28 | `update` | `uint32_t` | Runtime update callback slot; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x2C | `textures` | `uint32_t` | Runtime pointer slot for the textures table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x30 | `textureFlags` | `uint32_t` | Runtime pointer slot for the textureFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x30 | `textureFlags` | `uint32_t` | Runtime pointer slot for the textureFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
 | 0x34 | `textureCount` | `uint32_t` | Number of texture entries. | 8 values: 2, 3, 4, 5, 6, 7, 8, 9 |
 | 0x38 | `textureCapacity` | `uint32_t` | Allocated texture slots; used to size word tables. | 8 values: 2, 3, 4, 5, 6, 7, 8, 9 |
 | 0x3C | `shaders` | `uint32_t` | Runtime pointer slot for the shaders table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x40 | `shaderFlags` | `uint32_t` | Runtime pointer slot for the shaderFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x40 | `shaderFlags` | `uint32_t` | Runtime pointer slot for the shaderFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
 | 0x44 | `shaderCount` | `uint32_t` | Number of shader entries. | 13 values: 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18 |
 | 0x48 | `shaderCapacity` | `uint32_t` | Allocated shader slots; used to size word tables. | 13 values: 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18 |
 | 0x4C | `updaters` | `uint32_t` | Runtime pointer slot for the updaters table; replaced on load. | `0xEFBEDDBA` in all 80 values |
@@ -378,11 +378,11 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x58 | `updaterCapacity` | `uint32_t` | Allocated updater slots; used to size word tables. | 9 values: 20, 21, 22, 23, 25, 26, 27, 28, 29 |
 | 0x5C | `shapes` | `uint32_t` | Runtime pointer slot for the shapes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x60 | `matrices` | `uint32_t` | Runtime pointer slot for the matrices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x64 | `shapeFlags` | `uint32_t` | Runtime pointer slot for the shapeFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x64 | `shapeFlags` | `uint32_t` | Runtime pointer slot for the shapeFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
 | 0x68 | `shapeCount` | `uint32_t` | Number of shape entries. | 7 values: 3, 4, 5, 6, 7, 8, 9 |
 | 0x6C | `shapeCapacity` | `uint32_t` | Allocated shape slots; used to size word tables. | 7 values: 3, 4, 5, 6, 7, 8, 9 |
 | 0x70 | `auxiliary` | `uint32_t` | Runtime pointer slot for the auxiliary table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x74 | `auxiliaryFlags` | `uint32_t` | Runtime pointer slot for the auxiliaryFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
+| 0x74 | `auxiliaryFlags` | `uint32_t` | Runtime pointer slot for the auxiliaryFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
 | 0x78 | `auxiliaryCount` | `uint32_t` | Number of auxiliary entries. | 20 values: 14, 16, 17, 19, 20, 21, 22, 23, 26, 27, 34, 35, 36, 38, 39, 41, 42, 43, 44, 45 |
 | 0x7C | `auxiliaryCapacity` | `uint32_t` | Allocated auxiliary slots; used to size word tables. | 20 values: 14, 16, 17, 19, 20, 21, 22, 23, 26, 27, 34, 35, 36, 38, 39, 41, 42, 43, 44, 45 |
 | 0x80 | `tags` | `uint32_t` | Runtime pointer slot for the tags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
@@ -399,7 +399,20 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0xAC | `sceneIndices` | `uint32_t` | Runtime pointer slot for the sceneIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0xB0 | `shapeIndices` | `uint32_t` | Runtime pointer slot for the shapeIndices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0xB4 | `sceneCount` | `uint32_t` | Number of scene entries. | 0 in all 80 values |
-| 0xB8 | `flags` | `uint32_t` | Model state flags; see bit meanings below. | 1 in all 80 values |
+| 0xB8 | `flags` | `uint32_t` | Model state flags; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
+
+`flags = 1` contains only mask 0x1: model loaded.
+
+`DmbHeader.flags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Model loaded | 80 |
+| 1 | 0x2 | Linked to a scene | 0 |
+| 2 | 0x4 | Visible / updates enabled | 0 |
+| 9 | 0x200 | DMB allocation ownership; set during loading | 0 |
+| 15 | 0x8000 | Skeleton drawing enabled | 0 |
+| 3-8, 10-14, 16-31 | 0xFFFF7DF8 | Never set, not used by the client. | 0 |
 
 ### Texture
 
@@ -413,7 +426,19 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x14 | `textureId` | `uint32_t` | Runtime GPU texture id; reset to -1 on load. | `0xFFFFFFFF` in all 561 values |
 | 0x18 | `paletteId` | `uint32_t` | Runtime GPU palette id; reset to -1 on load. | `0xFFFFFFFF` in all 561 values |
 | 0x1C | `imageReference` | `uint32_t` | Image presence marker; -1 means no image. | `0xEFBEDDBA` in all 561 values |
-| 0x20 | `flags` | `uint32_t` | Texture state; bit 0 marks uploaded pixels. | 1 in all 561 values |
+| 0x20 | `flags` | `uint32_t` | Texture state; bits identify file, generated, or skipped-load textures. | Bit flags: each number is the sum of the masks of the bits that are on. See Texture bits below. |
+
+`flags = 1` contains only mask 0x1: image-file texture.
+
+`Texture.flags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Image-file texture; the DMB loader also sets it after uploading inline or shared pixels. | 561 |
+| 1 | 0x2 | Generated radial falloff texture for specular highlights. | 0 |
+| 2 | 0x4 | Generated anisotropic lighting texture; released with its shader. | 0 |
+| 3 | 0x8 | Texture loading was skipped; free the placeholder object without releasing an image. | 0 |
+| 4-31 | 0xFFFFFFF0 | Never set, not used by the client. | 0 |
 
 ### Image
 
@@ -424,17 +449,26 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x08 | `validate` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 561 values |
 | 0x0C | `destroy` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 561 values |
 | 0x10 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 561 values |
-| 0x14 | `flags` | `uint8_t` | Bit 0 suppresses freeing the pixel allocation. | 0 in all 561 values |
+| 0x14 | `flags` | `uint8_t` | Bit 0 suppresses freeing the pixel allocation. | Bit flags: each number is the sum of the masks of the bits that are on. See Image bits below. |
 | 0x15 | `padding` | `uint8_t`[3] | Padding | always 0 |
 | 0x18 | `name` | `uint32_t` | Image name pointer slot. | 0 in all 561 values |
 | 0x1C | `width` | `uint32_t` | Width in pixels. | 5 values: 16, 64, 128, 256, 512; pixels |
 | 0x20 | `height` | `uint32_t` | Height in pixels. | 5 values: 1, 32, 64, 128, 512; pixels |
 | 0x24 | `channels` | `uint32_t` | Bytes per pixel; selects the pixel representation. | 1 = palette index or luminance: 54 images; 3 = RGB: 355; 4 = RGBA: 152. The client also accepts 2 = luminance and alpha: 0 images. |
 | 0x28 | `pixels` | `uint32_t` | Inline pixels, absent pixels, or an earlier texture index. | `0xEFBEDDBA` in all 561 values |
-| 0x2C | `scanOrder` | `uint32_t` | Stored image row order; 0 puts the top row at the lowest address, nonzero puts the bottom row there. | 0: top row first, 561 images. |
+| 0x2C | `scanOrder` | `uint32_t` | Stored image row order; 0 puts the top row at the lowest address, nonzero puts the bottom row there. | 0 = top row first (561); nonzero = bottom row first (0). |
 | 0x30 | `paletteEntryBytes` | `uint32_t` | Bytes per palette color, stored in red, green, blue, then optional alpha order. | 3 = RGB: 513 records; 4 = RGBA: 48 records. |
-| 0x34 | `paletteCount` | `uint32_t` | Number of palette entries. | 2 values: 0, 256 |
-| 0x38 | `palette` | `uint32_t` | Palette presence marker; -1 means absent. | 2 values: `0xEFBEDDBA`, `0xFFFFFFFF` |
+| 0x34 | `paletteCount` | `uint32_t` | Number of palette entries. | 0 = no palette (513); 256 = full byte-index palette (48) |
+| 0x38 | `palette` | `uint32_t` | Palette presence marker; -1 means absent. | `0xEFBEDDBA` = inline palette (48); `0xFFFFFFFF` = no palette (513) |
+
+`flags = 0` contains no masks.
+
+`Image.flags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Suppress freeing pixel allocation | 0 |
+| 1-7 | 0xFE | Never set, not used by the client. | 0 |
 
 ### Material
 
@@ -454,6 +488,20 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x34 | `metallic` | `uint8_t` | Nonzero selects metallic material lighting. | 0 (off): 649 records; 1 (on): 132 records |
 | 0x35 | `padding` | `uint8_t`[3] | Padding | always 0 |
 
+Shader `type` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0xF0001 | Generic color, highlight, reflection, and refraction passes. | 509 |
+| 0xF0002 | Sixteen-color lighting ramp and optional highlight pass. | 148 |
+| 0xF0003 | Runtime glow shader; no serialized DMB layout. | 0 |
+| 0xF0004 | Runtime two-pass cartoon shading; no serialized DMB layout. | 0 |
+| 0xF0005 | Directional highlight using normals or tangents. | 124 |
+| 0xF0006 | Runtime material and texture shading with an additive second pass; no serialized DMB layout. | 0 |
+| 0xF0007 | Runtime directional ambient-map shading; no serialized DMB layout. | 0 |
+
+The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader. The other values name runtime drawing branches, with no records in these files.
+
 ### GenericShader
 
 | Offset | Field | Type | Meaning | Values |
@@ -464,13 +512,13 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x0C | `destroy` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 509 values |
 | 0x10 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 509 values |
 | 0x14 | `material` | `Material` | Embedded material settings. | 781 records across the three shader types |
-| 0x4C | `colorTexture` | `uint32_t` | Texture index; unset marker means no texture. | 0: 246 records; 1: 4 records; 2: 12 records; 3: 194 records; 4: 5 records; 5: 43 records; 6: 2 records; 7: 2 records; 8: 1 records |
-| 0x50 | `environmentTexture` | `uint32_t` | Texture index; unset marker means no texture. | 3: 2 records; 4: 123 records; `0xEFBEDDBA`: 379 records; 5: 3 records; 6: 2 records |
-| 0x54 | `bumpTexture` | `uint32_t` | Texture index; unset marker means no texture. | `0xEFBEDDBA`: 509 records |
-| 0x58 | `phongTexture` | `uint32_t` | Texture index; unset marker means no texture. | 1: 57 records; 2: 37 records; 3: 4 records; 4: 1 records; `0xEFBEDDBA`: 407 records; 5: 3 records |
-| 0x5C | `phongMaskTexture` | `uint32_t` | Texture index; unset marker means no texture. | 3: 2 records; 4: 2 records; `0xEFBEDDBA`: 497 records; 5: 8 records |
-| 0x60 | `maskTexture` | `uint32_t` | Texture index; unset marker means no texture. | `0xEFBEDDBA`: 509 records |
-| 0x64 | `refractTexture` | `uint32_t` | Texture index; unset marker means no texture. | `0xEFBEDDBA`: 509 records |
+| 0x4C | `colorTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 0: 246 records; 1: 4 records; 2: 12 records; 3: 194 records; 4: 5 records; 5: 43 records; 6: 2 records; 7: 2 records; 8: 1 records |
+| 0x50 | `environmentTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 3: 2 records; 4: 123 records; `0xEFBEDDBA`: 379 records; 5: 3 records; 6: 2 records |
+| 0x54 | `bumpTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA`: 509 records |
+| 0x58 | `phongTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 1: 57 records; 2: 37 records; 3: 4 records; 4: 1 records; `0xEFBEDDBA`: 407 records; 5: 3 records |
+| 0x5C | `phongMaskTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 3: 2 records; 4: 2 records; `0xEFBEDDBA`: 497 records; 5: 8 records |
+| 0x60 | `maskTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA`: 509 records |
+| 0x64 | `refractTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA`: 509 records |
 | 0x68 | `maskOffset` | `float` | Stored, not used by the client. | 0 in all 509 values; no NaN or infinity |
 | 0x6C | `environmentStrength` | `float` | Environment reflection multiplier. | 4 values: 0, 0.35, 0.5, 1; no NaN or infinity |
 | 0x70 | `bumpStrength` | `float` | Bump-map multiplier. | 0.005 in all 509 values; no NaN or infinity |
@@ -478,22 +526,59 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x78 | `refractStrength` | `float` | Refraction multiplier. | 0 in all 509 values; no NaN or infinity |
 | 0x7C | `refractLevel` | `float` | Refraction index. | 1 in all 509 values; no NaN or infinity |
 | 0x80 | `phongSize` | `float` | Highlight size setting. | 5 values: 0, 0.13594, 0.17476, 0.5, 0.6; no NaN or infinity |
-| 0x84 | `bitFlags` | `uint32_t` | Shader flags; see bit meanings below. | 0 in all 509 values |
-| 0x88 | `cull` | `uint32_t` | Culling controls; see bit meanings below. | 1 in all 509 values |
-| 0x8C | `visible` | `uint32_t` | Nonzero draws this shader. | 1 (on): 509 records |
+| 0x84 | `bitFlags` | `uint32_t` | Shader flags; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See GenericShader bits below. |
+| 0x88 | `cull` | `uint32_t` | Culling controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See GenericShader bits below. |
+| 0x8C | `visible` | `uint32_t` | Nonzero draws this shader. | 1 = draw (509); 0 = hidden (0); other nonzero values also draw (0) |
 | 0x90 | `decal` | `uint32_t` | Depth-bias adjustment for drawing this shader; measured in integer bias steps. | 0 in all 509 values |
-| 0x94 | `clamp` | `uint32_t` | Texture addressing controls; zero repeats. | 0 in all 509 values |
-| 0x98 | `useLights` | `uint32_t` | Nonzero enables lights. | 1 (on): 509 records |
-| 0x9C | `twoSide` | `uint32_t` | Nonzero enables two-sided lighting. | 0 (off): 508 records; 1 (on): 1 records |
-| 0xA0 | `alphaBlendFlags` | `uint32_t` | Blend controls; see bit meanings below. | 5 values: 0, 1, 2, 4, 6 |
-| 0xA4 | `useAlphaTest` | `uint32_t` | Stored alpha-test option; No effect in generic drawing. | 0: 337 records; 1: 172 records |
-| 0xA8 | `useVertexColors` | `uint32_t` | Nonzero uses per-vertex colors. | 0 (off): 509 records |
-| 0xAC | `ambientTexture1` | `uint32_t` | Texture index; unset marker means no texture. | `0xEFBEDDBA`: 509 records |
-| 0xB0 | `ambientTexture2` | `uint32_t` | Texture index; unset marker means no texture. | `0xEFBEDDBA`: 509 records |
+| 0x94 | `clamp` | `uint32_t` | Texture addressing switch; 0 repeats both U and V, any nonzero value clamps both coordinates to the texture edge. | 0 = repeat (509); nonzero = clamp (0) |
+| 0x98 | `useLights` | `uint32_t` | Nonzero enables lights. | 1 = lights enabled (509); 0 = lights disabled (0); other nonzero values also enable lights (0) |
+| 0x9C | `twoSide` | `uint32_t` | Nonzero enables two-sided lighting. | 0 = one-sided lighting (508); 1 = two-sided lighting (1); other nonzero values also enable it (0) |
+| 0xA0 | `alphaBlendFlags` | `uint32_t` | Blend controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See GenericShader bits below. |
+| 0xA4 | `useAlphaTest` | `uint32_t` | Stored alpha-test option; No effect in generic drawing. | 0: 337 records; 1: 172 records; both have No effect in generic drawing |
+| 0xA8 | `useVertexColors` | `uint32_t` | Nonzero uses per-vertex colors. | 0 = vertex colors disabled (509); nonzero = enabled (0) |
+| 0xAC | `ambientTexture1` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA`: 509 records |
+| 0xB0 | `ambientTexture2` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA`: 509 records |
 | 0xB4 | `ambientMapCount` | `uint32_t` | Number of active ambient maps. | 0 in all 509 values |
 | 0xB8 | `position` | `float`[30] | Ten ambient-map direction vectors. | 0 in all 15,270 values; no NaN or infinity |
 | 0x130 | `weight` | `float`[10] | Ten ambient-map strengths. | 0 in all 5,090 values; no NaN or infinity |
-| 0x158 | `image` | `int32_t`[10] | Ten ambient-map image references. | `0xEFBEDDBA` (-272704070) in all 5,090 slots |
+| 0x158 | `image` | `int32_t`[10] | Ten zero-based Texture-array references for ambient maps; `0xEFBEDDBA` means no texture. | `0xEFBEDDBA` (-272704070) in all 5,090 slots |
+
+`alphaBlendFlags = 6` is `0x2 + 0x4`: Phong and environment additive passes (2 records). Zero bitFlags contains no masks; cull 1 has only mask 0x1.
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | None | 80 |
+| 1 | 0x1 | 199 |
+| 2 | 0x2 | 100 |
+| 4 | 0x4 | 128 |
+| 6 | 0x2 + 0x4 | 2 |
+
+`GenericShader.alphaBlendFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Texture/material alpha blend | 199 |
+| 1 | 0x2 | Modulate alpha and add color for Phong pass | 102 |
+| 2 | 0x4 | Modulate alpha and add color for environment pass | 130 |
+| 4 | 0x10 | Modulate alpha and add color for refraction pass | 0 |
+| 3, 5-31 | 0xFFFFFFE8 | Never set, not used by the client. | 0 |
+
+`GenericShader.bitFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Exported as `uvPersp`; No effect when drawing | 0 |
+| 1 | 0x2 | Extra material draw before the regular pass; exported as `edgeAA` | 0 |
+| 2-31 | 0xFFFFFFFC | Never set, not used by the client. | 0 |
+
+`GenericShader.cull`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Enable bounds culling | 509 |
+| 1 | 0x2 | Cull counterclockwise faces | 0 |
+| 2 | 0x4 | Cull clockwise faces | 0 |
+| 3-31 | 0xFFFFFFF8 | No face-culling effect; setting any of these bits still enables bounds culling. | 0 |
 
 ### SamplingShader
 
@@ -505,15 +590,35 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x0C | `destroy` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 148 values |
 | 0x10 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 148 values |
 | 0x14 | `material` | `Material` | Embedded material settings. | 781 records across the three shader types |
-| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. | 1 in all 148 values |
-| 0x50 | `colorTexture` | `uint32_t` | Texture index; unset marker means no texture. | 0: 78 records; 1: 1 records; 2: 4 records; 3: 64 records; 4: 1 records |
-| 0x54 | `phongTexture` | `uint32_t` | Texture index; unset marker means no texture. | 1: 46 records; 2: 98 records; 3: 1 records; 4: 3 records |
+| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See SamplingShader bits below. |
+| 0x50 | `colorTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 0: 78 records; 1: 1 records; 2: 4 records; 3: 64 records; 4: 1 records |
+| 0x54 | `phongTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 1: 46 records; 2: 98 records; 3: 1 records; 4: 3 records |
 | 0x58 | `backFactor` | `float` | Back lighting multiplier. | 0 in all 148 values; no NaN or infinity |
 | 0x5C | `color` | `float`[64] | Sixteen RGBA colors used as a lighting ramp. | 0 to 1, dimensionless; 135 distinct values; no NaN or infinity. |
 | 0x15C | `phongSize` | `float` | Highlight size setting. | 5 values: 0, 0.1, 0.18446, 0.2233, 0.5; no NaN or infinity |
 | 0x160 | `phongStrength` | `float` | Highlight multiplier. | 3 values: 0, 0.05, 1; no NaN or infinity |
-| 0x164 | `alphaBlendFlags` | `uint32_t` | Blend controls; see bit meanings below. | 2 in all 148 values |
-| 0x168 | `clamp` | `uint32_t` | Texture addressing controls; zero repeats. | 0 in all 148 values |
+| 0x164 | `alphaBlendFlags` | `uint32_t` | Blend controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See SamplingShader bits below. |
+| 0x168 | `clamp` | `uint32_t` | Texture addressing switch; 0 repeats both U and V, any nonzero value clamps both coordinates to the texture edge. | 0 = repeat (148); nonzero = clamp (0) |
+
+`alphaBlendFlags = 2` has only mask 0x2. `cull = 1` has only mask 0x1.
+
+`SamplingShader.alphaBlendFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Texture alpha blend | 0 |
+| 1 | 0x2 | Modulate alpha and add color for Phong pass | 148 |
+| 2 | 0x4 | Extra material draw before the regular pass | 0 |
+| 3-31 | 0xFFFFFFF8 | Never set, not used by the client. | 0 |
+
+`SamplingShader.cull`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Enable bounds culling | 148 |
+| 1 | 0x2 | Cull counterclockwise faces | 0 |
+| 2 | 0x4 | Cull clockwise faces | 0 |
+| 3-31 | 0xFFFFFFF8 | No face-culling effect; setting any of these bits still enables bounds culling. | 0 |
 
 ### AnisotropicShader
 
@@ -525,14 +630,36 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x0C | `destroy` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 124 values |
 | 0x10 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 124 values |
 | 0x14 | `material` | `Material` | Embedded material settings. | 781 records across the three shader types |
-| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. | 1 in all 124 values |
-| 0x50 | `visible` | `uint32_t` | Nonzero draws this shader. | 1 (on): 124 records |
-| 0x54 | `useAlphaTest` | `uint32_t` | Alpha-test control. | 1 (on): 124 records |
-| 0x58 | `mode` | `uint32_t` | Tangent stream selection. | 1 = U tangents: 18 records; 2 = V tangents: 106 records. The client also accepts 0 = normals: 0 records. |
+| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See AnisotropicShader bits below. |
+| 0x50 | `visible` | `uint32_t` | Nonzero draws this shader. | 1 = enabled (124); 0 = disabled (0); other nonzero values also enable it (0) |
+| 0x54 | `useAlphaTest` | `uint32_t` | Alpha-test control. | 1 = enabled (124); 0 = disabled (0); other nonzero values also enable it (0) |
+| 0x58 | `mode` | `uint32_t` | Tangent stream selection. | 0 = normals (0); 1 = U tangents (18); 2 = V tangents (106). Other values select no tangent stream during display-list preparation (0). |
 | 0x5C | `clamp` | `uint32_t` | Stored texture-addressing option; No effect in anisotropic drawing. | 0 in all 124 values |
-| 0x60 | `colorTexture` | `uint32_t` | Texture index; unset marker means no texture. | 0: 62 records; 2: 2 records; 3: 60 records |
-| 0x64 | `anisoTexture` | `uint32_t` | Texture index; unset marker means no texture. | 5: 17 records; 6: 60 records; 7: 45 records; 8: 2 records |
-| 0x68 | `bitFlags` | `uint32_t` | Shader flags; see bit meanings below. | 1 in all 124 values |
+| 0x60 | `colorTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 0: 62 records; 2: 2 records; 3: 60 records |
+| 0x64 | `anisoTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 5: 17 records; 6: 60 records; 7: 45 records; 8: 2 records |
+| 0x68 | `bitFlags` | `uint32_t` | Shader flags; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See AnisotropicShader bits below. |
+
+`bitFlags = 1` has only mask 0x1: two-sided lighting. `cull = 1` has only mask 0x1.
+
+`AnisotropicShader.bitFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Two-sided lighting | 124 |
+| 1 | 0x2 | Low bit of triangle-count-minus-one | 0 |
+| 2 | 0x4 | High bit of triangle-count-minus-one | 0 |
+| 3-31 | 0xFFFFFFF8 | Never set, not used by the client. | 0 |
+
+`AnisotropicShader.cull`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Enable bounds culling | 124 |
+| 1 | 0x2 | Cull counterclockwise faces | 0 |
+| 2 | 0x4 | Cull clockwise faces | 0 |
+| 3-31 | 0xFFFFFFF8 | No face-culling effect; setting any of these bits still enables bounds culling. | 0 |
+
+Anisotropic `bitFlags` bits 1 and 2 store `drawTriangleCount - 1`: 0 means one triangle, 1 two, 2 three, and 3 four. The files all encode one (124 shaders); two, three, and four each have 0 records. The setter clamps the count to 1 through 4. These two bits form a count, not separate draw options.
 
 ### Matrix
 
@@ -544,7 +671,7 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `flags` | `uint32_t` | Block kind and optional root transform; see bit meanings below. | 3 values: 2, 3, 4 |
+| 0x00 | `flags` | `uint32_t` | Block kind and optional root transform; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See ResourceBlockHeader bits below. |
 | 0x04 | `payloadBytes` | `uint32_t` | Payload length in bytes, excluding this 64-byte header. | 208 to 129440; 489 distinct values |
 | 0x08 | `resourceName` | `char`[8] | ASCII name, seven bytes plus NUL. | Seven ASCII bytes followed by NUL; 80 distinct names across 1,092 blocks. |
 | 0x10 | `translation` | `float`[3] | Translation vector. | 0 in all 3,276 values; no NaN or infinity |
@@ -553,14 +680,46 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x30 | `scale` | `float`[3] | Scale factors on three axes. | 2 values: 0, 1; no NaN or infinity |
 | 0x3C | `scaleW` | `float` | Fourth scale component; not applied by the loader. | 1 in all 1,092 values; no NaN or infinity |
 
+`flags = 3` is `0x1 + 0x2`: an updater with a root transform.
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 2 | 0x2 | 506 |
+| 3 | 0x1 + 0x2 | 80 |
+| 4 | 0x4 | 506 |
+
+`ResourceBlockHeader.flags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x1 | Apply root joint transform | 80 |
+| 1 | 0x2 | Updater payload | 586 |
+| 2 | 0x4 | Shape payload | 506 |
+| 3-31 | 0xFFFFFFF8 | Never set, not used by the client. | 0 |
+
 ### PayloadHeader
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char`[4] | Payload signature. | `SQLE` in all 1,092 values |
-| 0x04 | `options` | `uint32_t` | Payload options; plain data uses zero. | 0 in all 1,092 values |
-| 0x08 | `type` | `uint32_t` | Object type tag. | `0x150001`: 506 records; `0xA0009`: 506 records; `0xB0001`: 80 records |
-| 0x0C | `version` | `uint32_t` | Format version; skeleton and skin include binary bit 0x10000. | 2: 506 triangle meshes; 0x10004: 80 binary skeletons; 0x10002: 506 binary skins |
+| 0x04 | `options` | `uint32_t` | Payload transformation flags. | Bit flags: each number is the sum of the masks of the bits that are on. All 1,092 are 0 (no masks); bits below. |
+| 0x08 | `type` | `uint32_t` | Object type tag. | Type table below. |
+| 0x0C | `version` | `uint32_t` | Format version; skeleton and skin include binary bit 0x10000. | 2 = triangle meshes with subdivision word (506); 0x10004 = binary skeleton version 4 (80); 0x10002 = binary skin version 2 (506). Mesh versions at most 1 omit subdivision and use 0 (0 records); points and curves accept version 1 (0 records). |
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x00000001 | Transform payload fields starting at version; same flag as [motion headerFlags](AvatarMotion.md#fields). | 0 |
+| 1–31 | 0xFFFFFFFE | Never set, not used by the client. | 0 |
+
+The payload type identifies what follows:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0xA0002 | Curves: vertex attributes, subdivision precision, and curve point counts. | 0 |
+| 0xA0005 | Points: independent vertices and their attributes. | 0 |
+| 0xA0009 | Triangle lists or strips, selected by signed mesh-group lengths. | 506 |
+| 0xB0001 | Bone hierarchy and bind transforms. | 80 |
+| 0x150001 | Skin clusters assigning weighted vertices to bones. | 506 |
 
 ### PayloadDescription
 
@@ -628,9 +787,9 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x00 | `translation` | `float`[3] | Translation vector. | -2.0195 to 15.9659; 3938 distinct values; no NaN or infinity |
 | 0x0C | `rotation` | `float`[4] | Quaternion XYZW; quaternion stores a rotation in four numbers. | -0.807906 to 1; 6710 distinct values; no NaN or infinity |
 | 0x1C | `scale` | `float`[3] | Scale factors on three axes. | 1 in all 15,891 values; no NaN or infinity; dimensionless |
-| 0x28 | `translationChannels` | `int32_t` | Translation animation channel count. | 2 values: 0, 3 |
-| 0x2C | `rotationChannels` | `int32_t` | Rotation animation channel count. | 2 values: 0, 4 |
-| 0x30 | `scaleChannels` | `int32_t` | Scale animation channel count. | 2 values: 0, 3 |
+| 0x28 | `translationChannels` | `int32_t` | Translation animation channel count. | 0 = no animated components; 3 = XYZ components. Both occur in the files; positive counts enable XYZ motion input. |
+| 0x2C | `rotationChannels` | `int32_t` | Rotation animation channel count. | 0 = no animated components; 4 = quaternion XYZW. Both occur in the files; positive counts enable quaternion motion input. |
+| 0x30 | `scaleChannels` | `int32_t` | Scale animation channel count. | 0 = no animated components; 3 = XYZ components. Both occur in the files; positive counts enable XYZ motion input. |
 | 0x34 | `radius` | `int32_t` | Integer radius, converted numerically to float. | 0 in all 5,297 values |
 | 0x38 | `influence` | `int32_t` | Integer influence, converted numerically to float. | 0 in all 5,297 values |
 | 0x3C | `parent` | `int32_t` | Parent bone index; first bone uses -1 and has no parent. | -1 to 121; 119 distinct values |
@@ -665,18 +824,18 @@ Auxiliary entries, shape indices, and scene indices are rebuilt during loading.
 | `auxiliary` | Owned runtime objects; rebuilt on load. | `0xEFBEDDBA` in all 2,740 values |
 | `tags` | Tag string pointer slots. | `0xEFBEDDBA` in all 2,074 values |
 | `files` | File name pointer slots. | `0xEFBEDDBA` in all 1,653 values |
-| `tagTypes` | Object class for each tag. | 4 values: 0, 1, 2, 3 |
-| `fileTypes` | Object class for each file name. | 3 values: 0, 2, 3 |
+| `tagTypes` | Object class for each tag. | Class table below. |
+| `fileTypes` | Object class for each file name. | Class table below. |
 | `tagIndices` | Object index within its class. | 18 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 |
 | `fileIndices` | Object index within its class. | 10 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 |
 | `shaderIndices` | Shader index for each shape. | 14 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15 |
 | `shapeIndices` | Shape index for each linked scene object; cleared on load. | 0 in all 506 values |
 | `sceneIndices` | Scene handle for each linked object; low 16 bits object, signed high 16 bits layer. | 0 in all 506 values |
-| `textureFlags` | Per-texture flags. | 0 in all 561 values |
-| `shaderFlags` | Per-shader flags. | 0 in all 781 values |
-| `updaterFlags` | Packed skeleton, skin, or sort binding; see rules below. | 18 values: 0, 513, 769, 1025, 1281, 1537, 1793, 2049, 3154116608, 3154116609, 3154116610, 3154116611, 3154116612, 3154116613, 3154116614, 3154116615, 3154116616, `0xEDFEEDFE` |
-| `shapeFlags` | Shape options; see bit meanings below. | 2 values: 3168, 17504 |
-| `auxiliaryFlags` | Bit 8 marks a model-owned object; cleared on load. | 256 in all 2,740 values |
+| `textureFlags` | Per-texture flags. | Bit flags: each number is the sum of the masks of the bits that are on. All 561 are 0; bits below. |
+| `shaderFlags` | Per-shader flags. | Bit flags: each number is the sum of the masks of the bits that are on. All 781 are 0; bits below. |
+| `updaterFlags` | Tagged skeleton, skin, or sort binding; packed indexes are not independent flags. | Binding values and their meanings below. |
+| `shapeFlags` | Shape options. | Bit flags: each number is the sum of the masks of the bits that are on. Bits and worked examples below. |
+| `auxiliaryFlags` | Bit 8 marks a model-owned object; cleared on load. | Bit flags: each number is the sum of the masks of the bits that are on. All 2,740 are 256; bits below. |
 
 Object classes are 0 = texture, 1 = shader, 2 = updater, 3 = shape, 4 = auxiliary, 5 = matrix, 6 = file name.
 The client accepts all seven classes; file and tag type counts in these files are:
@@ -691,9 +850,67 @@ The client accepts all seven classes; file and tag type counts in these files ar
 | 5 | Matrix | 0 | 0 |
 | 6 | File name | 0 | 0 |
 
+`updaterFlags` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Unused capacity slot. | 1,280 |
+| 0xEDFEEDFE | Skeleton updater. | 80 |
+| 0x00000201 | Triangle sorting for shape 2, every 1 updater call. | 3 |
+| 0x00000301 | Triangle sorting for shape 3, every 1 updater call. | 3 |
+| 0x00000401 | Triangle sorting for shape 4, every 1 updater call. | 33 |
+| 0x00000501 | Triangle sorting for shape 5, every 1 updater call. | 53 |
+| 0x00000601 | Triangle sorting for shape 6, every 1 updater call. | 32 |
+| 0x00000701 | Triangle sorting for shape 7, every 1 updater call. | 18 |
+| 0x00000801 | Triangle sorting for shape 8, every 1 updater call. | 4 |
+| 0xBC000000 | Skin binding to shape 0 and skeleton updater 0. | 80 |
+| 0xBC000001 | Skin binding to shape 1 and skeleton updater 0. | 80 |
+| 0xBC000002 | Skin binding to shape 2 and skeleton updater 0. | 80 |
+| 0xBC000003 | Skin binding to shape 3 and skeleton updater 0. | 74 |
+| 0xBC000004 | Skin binding to shape 4 and skeleton updater 0. | 71 |
+| 0xBC000005 | Skin binding to shape 5 and skeleton updater 0. | 65 |
+| 0xBC000006 | Skin binding to shape 6 and skeleton updater 0. | 34 |
+| 0xBC000007 | Skin binding to shape 7 and skeleton updater 0. | 18 |
+| 0xBC000008 | Skin binding to shape 8 and skeleton updater 0. | 4 |
+
 The model uses counts equal to capacities, except `updaterCapacity == updaterCount + 16`.
 This relation holds in every DMB file.
 All 506 matrix slots have inline matrices; every matrix is identity.
+
+`shapeFlags = 3168` is `0x20 + 0x40 + 0x400 + 0x800` (360 records); `17504` is `0x20 + 0x40 + 0x400 + 0x4000` (146). Auxiliary flags 256 has only mask 0x100; textureFlags and shaderFlags are 0 with no masks.
+
+`Tables.textureFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0-31 | 0xFFFFFFFF | Never set, not used by the client. | 0 |
+
+`Tables.shaderFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0-31 | 0xFFFFFFFF | Never set, not used by the client. | 0 |
+
+`Tables.auxiliaryFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 8 | 0x100 | Owned object | 2740 |
+| 0-7, 9-31 | 0xFFFFFEFF | Never set, not used by the client. | 0 |
+
+`Tables.shapeFlags`
+
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 5 | 0x20 | Inline matrix ownership | 506 |
+| 6 | 0x40 | Casts shadows | 506 |
+| 7 | 0x80 | Receives shadows | 0 |
+| 10 | 0x400 | Deformed shape; update bounds | 506 |
+| 11 | 0x800 | Optimize with shader | 360 |
+| 12 | 0x1000 | Recompute vertex normals | 0 |
+| 13 | 0x2000 | Omit scene link | 0 |
+| 14 | 0x4000 | Triangle sort updater present | 146 |
+| 0-4, 8-9, 15-31 | 0xFFFF831F | Never set, not used by the client. | 0 |
 
 ### Updater bindings
 
@@ -709,7 +926,7 @@ Every installed skin uses skeleton updater zero, and shape indices run from zero
 An `untitled` file name consumes no DMP block.
 Find its tag with the same first-match lookup in `tagTypes` and `tagIndices`.
 A tag ending in `_sort` creates an updater that sorts the chosen shape's triangles.
-Sort interval is `updaterFlags[i] & 0xF`, measured in updater calls.
+Sort interval is `updaterFlags[i] & 0xF`, measured in updater calls with an attached scene. The client accepts 0 to 15: 1 sorts each call, 2 every second call, through 15 every fifteenth. Zero matches only when the unsigned call counter wraps after 4,294,967,296 calls. Only 1 occurs in the files (146 updaters); the other intervals have 0 records.
 Shape index is arithmetic `int32(updaterFlags[i]) >> 8`.
 All 146 sort updaters use interval 1, sorting on every update, and select shape indices 2 through 8.
 
@@ -744,145 +961,8 @@ ResourceBlockHeader names contain exactly seven ASCII bytes before NUL, with 80 
 The 80-byte descriptions are skipped by the payload readers; preserve all bytes when editing.
 Bytes after their first NUL are not padding and are not required to be zero.
 
-Material colors, lighting multipliers, transparency, shininess, and shader strengths are dimensionless.
+Material colors, lighting multipliers, transparency, shininess, and shader strengths are dimensionless. RGB components use 0 for no color and 1 for full color. A lighting multiplier of 0 removes that contribution; 1 keeps its full contribution. Transparency is subtracted from 1 to make alpha: 0 is opaque and 1 transparent.
 Highlight size is dimensionless; the renderer stores `1 - phongSize` as its highlight parameter.
-
-### Flag bits
-
-Records counts refer to the containing table or struct, including capacity slots.
-Bits grouped as never set have zero records in the files.
-
-`DmbHeader.flags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Model loaded | 80 |
-| 1 | 0x2 | Linked to a scene | 0 |
-| 2 | 0x4 | Visible / updates enabled | 0 |
-| 9 | 0x200 | DMB allocation ownership; set during loading | 0 |
-| 15 | 0x8000 | Skeleton drawing enabled | 0 |
-| 3-8, 10-14, 16-31 | - | Never set in the files | 0 |
-
-`Texture.flags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Pixels uploaded | 561 |
-| 1-31 | - | Never set in the files | 0 |
-
-`Image.flags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Suppress freeing pixel allocation | 0 |
-| 1-7 | - | Never set in the files | 0 |
-
-`ResourceBlockHeader.flags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Apply root joint transform | 80 |
-| 1 | 0x2 | Updater payload | 586 |
-| 2 | 0x4 | Shape payload | 506 |
-| 3-31 | - | Never set in the files | 0 |
-
-`Tables.textureFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0-31 | - | Never set in the files | 0 |
-
-`Tables.shaderFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0-31 | - | Never set in the files | 0 |
-
-`Tables.auxiliaryFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 8 | 0x100 | Owned object | 2740 |
-| 0-7, 9-31 | - | Never set in the files | 0 |
-
-`Tables.shapeFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 5 | 0x20 | Inline matrix ownership | 506 |
-| 6 | 0x40 | Casts shadows | 506 |
-| 7 | 0x80 | Receives shadows | 0 |
-| 10 | 0x400 | Deformed shape; update bounds | 506 |
-| 11 | 0x800 | Optimize with shader | 360 |
-| 12 | 0x1000 | Recompute vertex normals | 0 |
-| 13 | 0x2000 | Omit scene link | 0 |
-| 14 | 0x4000 | Triangle sort updater present | 146 |
-| 0-4, 8-9, 15-31 | - | Never set in the files | 0 |
-
-`GenericShader.alphaBlendFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Texture/material alpha blend | 199 |
-| 1 | 0x2 | Modulate alpha and add color for Phong pass | 102 |
-| 2 | 0x4 | Modulate alpha and add color for environment pass | 130 |
-| 4 | 0x10 | Modulate alpha and add color for refraction pass | 0 |
-| 3, 5-31 | - | Never set in the files | 0 |
-
-`GenericShader.bitFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Exported as `uvPersp`; No effect when drawing | 0 |
-| 1 | 0x2 | Extra material draw before the regular pass; exported as `edgeAA` | 0 |
-| 2-31 | - | Never set in the files | 0 |
-
-`AnisotropicShader.bitFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Two-sided lighting | 124 |
-| 1 | 0x2 | Low bit of triangle-count-minus-one | 0 |
-| 2 | 0x4 | High bit of triangle-count-minus-one | 0 |
-| 3-31 | - | Never set in the files | 0 |
-
-`SamplingShader.alphaBlendFlags`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Texture alpha blend | 0 |
-| 1 | 0x2 | Modulate alpha and add color for Phong pass | 148 |
-| 2 | 0x4 | Extra material draw before the regular pass | 0 |
-| 3-31 | - | Never set in the files | 0 |
-
-Any nonzero `cull` value enables bounds culling as well as its individual face-culling bits.
-
-`GenericShader.cull`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Enable bounds culling | 509 |
-| 1 | 0x2 | Cull counterclockwise faces | 0 |
-| 2 | 0x4 | Cull clockwise faces | 0 |
-| 3-31 | - | Never set in the files | 0 |
-
-`SamplingShader.cull`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Enable bounds culling | 148 |
-| 1 | 0x2 | Cull counterclockwise faces | 0 |
-| 2 | 0x4 | Cull clockwise faces | 0 |
-| 3-31 | - | Never set in the files | 0 |
-
-`AnisotropicShader.cull`
-
-| Bit | Mask | Meaning | Records set |
-|---|---|---|---|
-| 0 | 0x1 | Enable bounds culling | 124 |
-| 1 | 0x2 | Cull counterclockwise faces | 0 |
-| 2 | 0x4 | Cull clockwise faces | 0 |
-| 3-31 | - | Never set in the files | 0 |
 
 ### Bone channels and parent links
 
@@ -987,6 +1067,14 @@ assert pos == len(data)
 | `0x1029AD40` | Selects normal or tangent streams while preparing an anisotropic shape. |
 | `0x102A4C00` | Applies material color and lighting values. |
 | `0x10285650` | Stores one minus the dimensionless highlight-size setting. |
+| `0x102833B0` | Copies the address mode to both texture-coordinate axes. |
+| `0x102834E0` | Selects repeat for zero address mode and edge clamp for nonzero. |
+| `0x1029A4D0` | Creates a radial highlight texture and sets texture flag bit 1. |
+| `0x1029A540` | Creates an anisotropic lookup texture and sets texture flag bit 2. |
+| `0x1027B980` | Frees skipped-load texture placeholders when bit 3 is set. |
+| `0x10279010` | Reads the anisotropic draw count from bits 1 and 2. |
+| `0x10279020` | Clamps and stores the anisotropic draw count. |
+| `0x102A3650` | Dispatches the seven runtime shader types. |
 
 ## Files
 

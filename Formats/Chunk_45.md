@@ -45,7 +45,7 @@ Every payload is exactly 16 bytes. The shared chunk name selects its interpretat
 
 ## Fields
 
-The files contain 19,699 chunks in 18,909 physical DAT files. File-ID aliases of one path count once. Of these, 39 are `moun`; 19,660 use other names. Negative signed bytes mark absent settings during ordinary model binding. Scale bytes use 255 as their absent marker. The model fills unset actor settings, while an equipment component replaces the settings assigned to its slot.
+The files contain 19,699 chunks in 18,909 physical DAT files. File-ID aliases of one path count once. Of these, 39 are `moun`; 19,660 use other names. Negative signed bytes (-128 to -1) mark absent settings during ordinary model binding; -1 is the usual saved sentinel. Scale bytes use 255 as their absent marker. The model fills unset actor settings, while an equipment component replaces the settings assigned to its slot.
 
 Shared chunk names:
 
@@ -118,6 +118,13 @@ Shared chunk names:
 | `25` | Sound-key variant `p` | 5 |
 | `26` | Sound-key variant `q` | 56 |
 | `27` | Sound-key variant `r` | 18 |
+| `28` | Sound-key variant `s` | 0 |
+| `29` | Sound-key variant `t` | 0 |
+| `30` | Sound-key variant `u` | 0 |
+| `31` | Sound-key variant `v` | 0 |
+| `32` | Sound-key variant `w` | 0 |
+| `33` | Sound-key variant `x` | 0 |
+| `34` | Sound-key variant `y` | 0 |
 | `35` | Sound-key variant `z` | 243 |
 
 `sizeFoot`:
@@ -151,10 +158,10 @@ Shared chunk names:
 | Value | Meaning | Records |
 |---|---|---|
 | `-1` | Unset during ordinary model binding | 10,647 |
-| `0` | Draw/sheath selector 0; specific weapon category Unknown | 7,214 |
-| `1` | Draw/sheath selector 1; specific weapon category Unknown | 1,432 |
-| `2` | Draw/sheath selector 2; specific weapon category Unknown | 320 |
-| `3` | Draw/sheath selector 3; specific weapon category Unknown | 47 |
+| `0` | Select main draw `in10`, sheath `ot10`, and battle transitions `in 0` / `out0`; secondary equipment uses `in20` / `ot20` | 7,214 |
+| `1` | Select main draw `in11`, sheath `ot11`, and battle transitions `in 1` / `out1`; secondary equipment uses `in21` / `ot21` | 1,432 |
+| `2` | Select main draw `in12`, sheath `ot12`, and battle transitions `in 2` / `out2`; secondary equipment uses `in22` / `ot22` | 320 |
+| `3` | Select main draw `in13`, sheath `ot13`, and battle transitions `in 3` / `out3`; secondary equipment uses `in23` / `ot23` | 47 |
 
 `isShield`:
 
@@ -169,7 +176,7 @@ Shared chunk names:
 | Value | Meaning | Records |
 |---|---|---|
 | `-1` | Unset during ordinary model binding | 10,117 |
-| `100` | Primary attachment point 100 | 13 |
+| `100` | Model-point key 100 in the [skeleton point table](Chunk_29.md); primary attachment | 13 |
 | `112` | Primary attachment point 112 | 498 |
 | `113` | Primary attachment point 113 | 1,404 |
 | `114` | Primary attachment point 114 | 842 |
@@ -197,7 +204,7 @@ Shared chunk names:
 | Value | Meaning | Records |
 |---|---|---|
 | `-1` | Unset during ordinary model binding | 19,647 |
-| `100` | Attack-schedule selector 100 | 13 |
+| `100` | Unknown | 13 |
 
 `waistType`:
 
@@ -207,7 +214,7 @@ Shared chunk names:
 | `0` | No paired appearance-motion resource | 222 |
 | `1` | First paired appearance-motion resource variant | 873 |
 | `2` | Second paired appearance-motion resource variant | 2,593 |
-| `100` | Body/waist motion selector 100; specific category Unknown | 13 |
+| `100` | Select the second paired motion variant; indexed motion lookups use variant index 99 | 13 |
 
 `scale[0]`: `10`; `20`; `30`; `35`; `37`; `40`; `45`; `50`; `53`; `55`; `58`; `60`; `65`; `70`; `75`; `77`; `80`; `82`; `85`; `87`; `88`; `89`; `90`; `92`; `94`; `95`; `97`; `100`; `101`; `105`; `106`; `108`; `115`; `120`; `125`; `130`; `140`; `150`; `160`; `170`; `180`; `200`; `250`; `254`; `255` percent; 255 is unset.
 
@@ -227,15 +234,15 @@ Shared chunk names:
 | `-96` | Unset during ordinary model binding; raw mount value 160 | 1 |
 | `-56` | Unset during ordinary model binding; raw mount value 200 | 1 |
 | `-1` | Unset during ordinary model binding | 18,650 |
-| `0` | Ranged scheduler selector 0; specific weapon category Unknown | 10 |
-| `1` | Ranged scheduler selector 1; specific weapon category Unknown | 121 |
-| `2` | Ranged scheduler selector 2; specific weapon category Unknown | 112 |
-| `3` | Ranged scheduler selector 3; specific weapon category Unknown | 295 |
-| `4` | Ranged scheduler selector 4; specific weapon category Unknown | 51 |
-| `5` | Ranged scheduler selector 5; specific weapon category Unknown | 44 |
-| `6` | Ranged scheduler selector 6; specific weapon category Unknown | 348 |
-| `8` | Ranged scheduler selector 8; specific weapon category Unknown | 8 |
-| `11` | Ranged scheduler selector 11; specific weapon category Unknown | 15 |
+| `0` | Select ranged schedules `lc00` / `ls00` before the mode remapping below | 10 |
+| `1` | Select ranged schedules `lc01` / `ls01` before the mode remapping below | 121 |
+| `2` | Select ranged schedules `lc02` / `ls02` before the mode remapping below | 112 |
+| `3` | Select ranged schedules `lc03` / `ls03` before the mode remapping below | 295 |
+| `4` | Select ranged schedules `lc04` / `ls04` before the mode remapping below | 51 |
+| `5` | Select ranged schedules `lc05` / `ls05` before the mode remapping below | 44 |
+| `6` | Select ranged schedules `lc06` / `ls06` before the mode remapping below | 348 |
+| `8` | Select ranged schedules `lc08` / `ls08` before the mode remapping below | 8 |
+| `11` | Select ranged schedules `lc11` / `ls11` before the mode remapping below | 15 |
 
 `alternateConstraintId`:
 
@@ -249,15 +256,33 @@ Shared chunk names:
 | `75` | Primary attachment point 75 | 1 |
 | `80` | Primary attachment point 80 | 3 |
 | `90` | Primary attachment point 90 | 3 |
-| `100` | Primary attachment point 100 | 24 |
+| `100` | Model-point key 100 in the [skeleton point table](Chunk_29.md); primary attachment | 24 |
 | `120` | Primary attachment point 120 | 4 |
 | `125` | Secondary attachment point 125 | 4 |
+
+### Accepted selector ranges
+
+The client accepts nonnegative signed-byte selectors from 0 to 127. The tables list every stored value and the special branches. Remaining values follow these rules:
+
+| Field | Remaining values | Meaning | Records |
+|---|---|---|---|
+| legMode | 4 to 127 | Foot contacts; ordinary notice-height point and water handling. | 0 |
+| materialFoot | 36 to 127 | Sound-key byte is value + 87, rather than a letter. | 0 |
+| sizeFoot | 3 to 127 | Sound-key byte is value + 49; no special size behavior. | 0 |
+| primaryWeaponMotion | 11 to 127 | Index added to the selected race/hand motion-file base. | 0 |
+| primaryWeaponInOut | 4 to 127 | Final name byte is value + ASCII 0; the same draw/sheath naming rule applies. | 0 |
+| isShield | 2 to 127 | Noncombat motion-file offset is value + 1. | 0 |
+| rangedWeaponKind | 7, 9, 10, 12 to 127 | Decimal kind in the ranged schedule name, with the mode remapping below. | 0 |
+
+All negative signed-byte values are absent settings during ordinary model binding. For mount overrides, reinterpret the last two bytes as unsigned: 0 to 254 are hundredths of height or percent scale; 255 leaves the setting unchanged.
 
 ### Scheduler names
 
 The draw/sheath selector becomes the final digit of `in1N`/`ot1N` for the main weapon and `in2N`/`ot2N` for the secondary weapon. Negative actor selectors use digit 0. Battle-in and battle-out names use `in N` and `outN`, where `N` is the main selector digit.
 
 Ranged-kind selectors become two decimal digits in `lcNN` or `lsNN`. A scheduler mode of 1 maps kinds above 2 to `00`; mode 2 selects `11` for kind 11 and `10` otherwise. Other modes use the nonnegative kind directly.
+
+A nonnegative weapon-motion index selects `raceMotionBase + index`; for example, 0 selects the first weapon-motion file and 1 the next. The offsets name files, not weapon categories. A nonnegative attachment key selects the skeleton model-point entry with that key; for example, keys 112 and 121 are distinct attachment points. The named purposes of individual points are not encoded here.
 
 ### Scale and mount overrides
 
@@ -274,7 +299,7 @@ Slot 2 takes `waistType`. Slot 5 takes foot material and size. Slot 6 takes main
 | 0x00 | `rotationOffset` | `uint8_t[8]` | Per-race rider Y-rotation offset; multiply by approximately 0.0245917 radians. | Each entry’s full set is directly below; 255 means zero rotation. |
 | 0x08 | `motionDigit` | `uint8_t[8]` | Per-race rider motion-name digit. | Each entry’s full set is directly below; 255 means digit 0. |
 
-For both arrays, races 0 and 1 select entry 0; races 2–8 select entries 1–7. Races 9 and above produce zero.
+For both arrays, races 0 and 1 select entry 0; races 2–8 select entries 1–7. Races 9 and above produce zero. Rotation bytes 0 to 254 multiply by 0.0245917 radians per step (about 1.409 degrees); 255 gives zero instead. Motion bytes 0 to 254 supply the numeric motion-name digit; 255 gives 0 instead. The files use only the values below.
 
 | Entry | Races | Rotation byte (records) | Motion digit (records) |
 |---|---|---|---|
@@ -327,9 +352,9 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Human-readable weapon categories for the motion, draw/sheath, and ranged-kind selectors.
+- Physical weapon categories behind the motion offsets and schedule names; the values select resources rather than naming those categories.
 - Original category names for waistType and the stored secondaryWeaponInOut byte.
-- Specific attack-schedule effects selected by value 100.
+- Purpose of attack-schedule value 100: it is copied into actor settings, but no behavior reading that copied value is identified.
 
 ## Client functions
 

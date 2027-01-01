@@ -68,19 +68,19 @@ Values cover **4 chunks in 4 physical DAT files**.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `flags` | `uint8_t` | Bits 4..6 select variant; bit 7 enables optional compressed-image selection. | 0x01 (4); variant 0, selection bit clear. |
+| 0x00 | `flags` | `uint8_t` | Bits 4..6 select variant; bit 7 enables optional compressed-image selection. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `0x01 = 0x01` (bit 0 only), in all 4 chunks. |
 | 0x01 | `key` | `char[16]` | Exact texture-registry key, first eight bytes group and last eight name. | ASCII; fixed 16 bytes, space padding, no terminator; 4 values below. |
 | 0x11 | `headerSize` | `uint32_t` | Stored bitmap header size; reader advances a fixed 40 bytes. | 40 bytes (4). |
 | 0x15 | `width` | `uint32_t` | Pixel width; client copies low 16 bits. | 32, 128, 256 pixels. |
 | 0x19 | `height` | `uint32_t` | Pixel height; client copies low 16 bits. | 32, 128, 256 pixels; equals width in every chunk. |
 | 0x1D | `planes` | `uint16_t` | Stored bitmap plane count. | 1 (4). |
-| 0x1F | `bitsPerPixel` | `uint16_t` | Raw image depth; low byte selects pixel layout. | 8 (4); one palette index per pixel. |
+| 0x1F | `bitsPerPixel` | `uint16_t` | Raw image depth; low byte selects pixel layout. | 8 (4); one palette index per pixel. Accepted depths below. |
 | 0x21 | `compression` | `uint32_t` | Stored bitmap compression word; flags select the actual image path. | 0 (4). |
 | 0x25 | `imageSize` | `uint32_t` | Stored bitmap byte count; dimensions determine the image span. | 0 (4). |
 | 0x29 | `xPixelsPerMeter` | `uint32_t` | Stored horizontal resolution. | 0 pixels per metre (4). |
 | 0x2D | `yPixelsPerMeter` | `uint32_t` | Stored vertical resolution. | 0 pixels per metre (4). |
 | 0x31 | `colorsUsed` | `uint32_t` | Stored palette count; indexed depth determines the actual count. | 0 (4). |
-| 0x35 | `outputFormat` | `uint32_t` | Low byte selects palette entry width and upload format. | 32 (4); BGRA bytes, 256 entries. |
+| 0x35 | `outputFormat` | `uint32_t` | Low byte selects palette entry width and upload format. | 32 (4); BGRA bytes, 256 entries. Accepted output formats below. |
 
 The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not used by the bitmap texture reader.
 
@@ -95,10 +95,53 @@ The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not 
 |---|---|---|---|
 | 0 | 0x01 | Stored, not used by the client. | 4 |
 | 1..3 | 0x0E | Stored, not used by the client; never set in the files. | 0 |
-| 4 | 0x10 | Variant bit 0; clear in every chunk. | 0 |
-| 5 | 0x20 | Variant bit 1; clear in every chunk. | 0 |
-| 6 | 0x40 | Variant bit 2; clear in every chunk. | 0 |
+| 4 | 0x10 | Low bit of the three-bit variant selector below. | 0 |
+| 5 | 0x20 | Middle bit of the three-bit variant selector below. | 0 |
+| 6 | 0x40 | High bit of the three-bit variant selector below. | 0 |
 | 7 | 0x80 | Enable optional compressed-image selection; never set here. | 0 |
+
+`(flags >> 4) & 7` selects the variant:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Raw pixels, with a palette for indexed depths. | 4 |
+| 1 | Same raw-pixel layout as 0. | 0 |
+| 2 | Compressed image following its four-byte format marker, when bit 7 is set. | 0 |
+| 3 | Four-byte upload-policy selector followed by the raw image. | 0 |
+| 4 | No effect on pixel selection. | 0 |
+| 5 | No effect on pixel selection. | 0 |
+| 6 | No effect on pixel selection. | 0 |
+| 7 | No effect on pixel selection. | 0 |
+
+`bitsPerPixel` selects the stored pixels:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 4 | Two 16-color palette indexes per byte; high nibble first. | 0 |
+| 8 | One 256-color palette index per byte. | 4 |
+| 16 | Little-endian A1R5G5B5 pixels: one alpha bit and five bits per color. | 0 |
+| 24 | Blue, green, red bytes; opaque. | 0 |
+| 32 | Blue, green, red, alpha bytes. | 0 |
+
+`outputFormat` selects raw output:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 16 | Two-byte A1R5G5B5 palette entries or output pixels. | 0 |
+| 24 | Three-byte blue, green, red palette span or output pixels. | 0 |
+| 32 | Four-byte blue, green, red, alpha palette entries or output pixels. | 4 |
+
+Compressed markers and runtime format codes:
+
+| Marker name | Runtime outputFormat | Meaning | Records |
+|---|---|---|---|
+| DXT1 | 0x80 | Four-by-four compressed color blocks; selected when DXT1 is supported. | 0 |
+| DXT2 | 0x81 | Recognized marker; No effect on image selection. | 0 |
+| DXT3 | 0x82 | Four-by-four compressed color blocks with explicit alpha; selected when DXT3 is supported. | 0 |
+| DXT4 | 0x83 | Recognized marker; No effect on image selection. | 0 |
+| DXT5 | 0x84 | Recognized marker; No effect on image selection. | 0 |
+
+The complete marker byte order and compressed block layouts are in [textures](Chunk_20.md#layout). The codes above are runtime values assigned after reading a compressed marker; all stored outputFormat words here are 32.
 
 ### PaletteEntry
 

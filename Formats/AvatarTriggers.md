@@ -54,14 +54,19 @@ Values cover all eight files: 48 tracks and 889 events.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | magic | char[8] | Format and version, ASCII without a terminator. | `OC:01.00` in 8 headers; 8 bytes, one distinct value. |
-| 0x08 | flags | uint32_t | System state copied into the runtime object. | Bit 0 (`0x1`): Unknown, set in 8 headers. Bits 1–31 never set. |
-| 0x0C | trackIndex | int32_t | Selected track index; `-1` means none selected. | `-1` in 8 headers; runtime indices are zero-based. |
+| 0x08 | flags | uint32_t | System state copied into the runtime object. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `1 = 0x1`. |
+| 0x0C | trackIndex | int32_t | Selected track index; `-1` means none selected. | `-1` in 8 headers means none selected. The selection function treats a request of -1 as the last track (index 5 here); 0 to `trackCount-1` select tracks directly. |
 | 0x10 | trackCount | int32_t | Number of serialized tracks. | 6 in every header; equals `trackCapacity`. |
 | 0x14 | trackCapacity | int32_t | Number of runtime track slots to reserve. | 6 in every header, measured in tracks. |
 
+| Bit | Mask | Meaning | Records with it set |
+|---|---|---|---|
+| 0 | 0x00000001 | Stored, not used by the client. | 8 |
+| 1–31 | 0xFFFFFFFE | Never set, not used by the client. | 0 |
+
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | opcodeIndex | int32_t | Current event index; `-1` means no current event. | `-1` in all 48 tracks; runtime indices are zero-based. |
+| 0x00 | opcodeIndex | int32_t | Current event index; `-1` means no current event. | `-1` in all 48 tracks; runtime indices are zero-based; a requested index outside 0 to `opcodeCount-1` clears the selection to -1. |
 | 0x04 | opcodeCount | int32_t | Number of events following this header. | 10 values: 0, 2, 34, 44, 67, 97, 103, 116, 122, 258; equals `opcodeCapacity`. |
 | 0x08 | opcodeCapacity | int32_t | Number of runtime event slots to reserve. | Same 10 values as `opcodeCount`; 0 means an empty track. |
 
@@ -70,18 +75,24 @@ Tracks 1 and 4 are empty; tracks 2, 3, and 5 each contain two events in every fi
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | id | int32_t | Event action. | 0 = sound, 889 events. The client also accepts 1 = set left vibration, 2 = set right vibration; other ids have no effect. |
+| 0x00 | id | int32_t | Event action. | Action table below. |
 | 0x04 | triggerFrame | int32_t | First animation sample frame at which this event is due. | 1 to 2944 frames, integer steps; non-decreasing within every track. |
 | 0x08 | payload | int32_t | Sound tag for id 0; replacement vibration value for ids 1 and 2. | 1 to 9092, integer steps, in the files; all belong to sound events. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Play the sound named by payload. | 889 |
+| 1 | Replace the left vibration request. | 0 |
+| 2 | Replace the right vibration request. | 0 |
+| All other int32 values | No effect. | 0 |
 
 ### payload
 
 For a sound, format the number as at least four decimal digits, padding with leading zeros.
 The first four ASCII bytes select a type-`0x3D` resource in the companion file.
-Tag `4056` starts direct playback; other tags create positioned sound elements.
+Tag `4056` starts direct playback (1 event in the files); other tags create positioned sound elements (888 events).
 Vibration events replace the stored left or right value; they do not add to it.
-During each update, positive left vibration adds its value to the input request.
-Positive right vibration sets a pending request and adds one only when its value exceeds 127.
+For either vibration action, payload values at or below 0 stop that side. Left values above 0 add that many request units per update. Right values 1 to 127 mark a pending request but add no units; values 128 to 2147483647 add one unit per update. These are integer input-request units, not percentages; no file contains vibration actions.
 
 ## Reading it
 
@@ -116,7 +127,6 @@ assert at == len(data)
 
 ## Not known yet
 
-- Meaning of system flag bit 0.
 - Intended preview roles of tracks 2 through 5; the regular frame update selects only track 0 or 1.
 
 ## Client functions
@@ -151,6 +161,7 @@ assert at == len(data)
 | `0x1028ADD0` | Walks counted tracks to release their runtime storage. |
 | `0x1028B2D0` | Releases a track's event storage. |
 | `0x10254940` | Releases companion resources and the trigger system. |
+| `0x1028AD50` | Initializes an empty trigger system with flags 1. |
 
 ## Files
 
