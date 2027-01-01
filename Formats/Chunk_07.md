@@ -1256,9 +1256,9 @@ Resource-name examples in the files: `g000` (`808464487`), `gp00` (`808480871`).
 
 | Value | Meaning | Records |
 |---|---|---|
-| `coll` | Skip the generator start when scheduler spawn state is 1. | 2 |
-| `sd03` | Skip the generator start when scheduler spawn state is 1. | 11 |
-| `sd01` | Skip the generator start when scheduler spawn state is 1. | 111 |
+| `coll` | Skip an uncached generator start when scheduler spawn state is 1. | 2 |
+| `sd03` | Skip an uncached generator start when scheduler spawn state is 1. | 11 |
+| `sd01` | Skip an uncached generator start when scheduler spawn state is 1. | 111 |
 
 #### 0x03: Start child timeline
 
@@ -1822,8 +1822,8 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 |---|---|---|
 | `0` | Keep the actor's rotation. | 0 |
 | `1` | Face the path with yaw and pitch. | 0 |
-| `2` | Face the path with yaw only. | 0 |
-| `3` | Face the path with yaw only. | 0 |
+| `2` | Set yaw from the path; pitch is not calculated. | 0 |
+| `3` | Set yaw from the path; pitch is not calculated. | 0 |
 
 #### 0x27: Drive second actor along path
 
@@ -1925,8 +1925,8 @@ Here `t = remaining duration / original duration`; bit 3 replaces t with 1 - t.
 |---|---|---|
 | `0` | Keep the actor's rotation. | 35 |
 | `1` | Face the path with yaw and pitch. | 66 |
-| `2` | Face the path with yaw only. | 0 |
-| `3` | Face the path with yaw only. | 0 |
+| `2` | Set yaw from the path; pitch is not calculated. | 0 |
+| `3` | Set yaw from the path; pitch is not calculated. | 0 |
 
 #### 0x28: Select and play system motion
 
@@ -2081,7 +2081,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Environment-map texture named `\x00\x00\x00\x00`. | 21 |
+| `0` | No effect; zero does not look up a texture. | 21 |
 | `538980971` | Environment-map texture named `k2  `. | 5 |
 | `538994037` | Environment-map texture named `ue  `. | 2 |
 | `538994291` | Environment-map texture named `sf  `. | 2 |
@@ -2133,7 +2133,7 @@ Resource-name examples in the files: `m000` (`808464493`), `m001` (`825241709`).
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Environment-map texture named `\x00\x00\x00\x00`. | 21 |
+| `0` | No effect; zero does not look up a texture. | 21 |
 | `538993513` | Environment-map texture named `ic  `. | 9 |
 | `538994295` | Environment-map texture named `wf  `. | 2 |
 | `538994803` | Environment-map texture named `sh  `. | 2 |
@@ -2927,6 +2927,8 @@ Other direct point indexes select the same numbered record in the linked actor's
 |---|---|---|
 | `0` | Start weapon draw timeline (`in10` or `in20`, before the appearance suffix). | 68 |
 | `1` | Start weapon sheathe timeline (`ot10` or `ot20`, before the appearance suffix). | 68 |
+| `2` | Start secondary-prefix draw timeline `in20`; the appearance suffix still follows weaponSelector. | 0 |
+| `3` | Start secondary-prefix sheathe timeline `ot20`; the appearance suffix still follows weaponSelector. | 0 |
 
 **`weaponSelector` values**
 
@@ -3011,7 +3013,7 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 35 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x20 | `soundSlot` | `int32_t` | Index in this timeline task's eight retained sound handles; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
+| 0x20 | `soundSlot` | `int32_t` | Index in eight sound handles shared by all timeline tasks; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**
@@ -3074,7 +3076,7 @@ Resource numbers are [catalogue file IDs](../Catalog/README.md); for example, `6
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
 | 0x08 | `resourceTag` | `uint32_t` | Four raw bytes naming a [sound](Chunk_3D.md). | 30 distinct values in the files. |
 | 0x0C | `resourceCache` | `uint32_t` | Resolved resource handle after loading | `0`; runtime. |
-| 0x20 | `soundSlot` | `int32_t` | Index in this timeline task's eight retained sound handles; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
+| 0x20 | `soundSlot` | `int32_t` | Index in eight sound handles shared by all timeline tasks; a later stop command uses the same slot. | The client uses slots 0..7; all are listed below. |
 | 0x10 | `stored10` | `uint8_t[]` | Stored, not used by the client. | `16`; bytes per record. Byte values: `0`. |
 
 **`resourceTag` values**

@@ -72,14 +72,14 @@ Every stored float and all 57,306,780 reconstructed samples are finite: no NaN o
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | +0x00 | magic | char[4] | Byte order marker. | `SQLE`: 536 files; file reader also accepts `SQBE`. |
-| +0x04 | headerFlags | uint32_t | Payload transformation flags. | Bit flags: each number is the sum of the masks of the bits that are on. All 536 are 0 (no masks); bits below. |
+| +0x04 | headerFlags | uint32_t | Payload transformation flags. | Bit flags: each number is the sum of the masks of the bits that are on. All 532 are 0 (no masks); bits below. |
 | +0x08 | channelType | uint32_t | Selects body layout. | Channel-type table below. The avatar memory reader accepts frame, playback, and key channels; the file reader also accepts Maya and stream-array channels. |
 | +0x0C | channelVersion | uint32_t | Body version. | 4: 360 frame files; 3: 176 playback files. Memory reader accepts exactly these; file readers accept frame >=4, playback >=3. |
 | +0x10 | note | char[80] | Exporter's descriptive label, discarded during loading. | 394 distinct 80-byte blocks, containing 362 distinct ASCII labels. ASCII prefix lengths: 58, 59, 61, 62, 66, 67, 68, 69, 70, 71, 72 bytes, followed by NUL. Remaining bytes are not zero padding. |
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0x50001 | Evenly spaced, uncompressed sample frames. | 360 |
+| 0x50001 | Evenly spaced, uncompressed sample frames. | 356 |
 | 0x50002 | Sparse keys with explicit sample times. | 0 |
 | 0x50003 | Evenly spaced samples, optionally packed as deltas. | 176 |
 | 0x50006 | Maya animation curve evaluated at the playback time. | 0 |

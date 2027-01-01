@@ -212,7 +212,7 @@ Placement flags and names
 
 | Bit | Mask | Meaning | Placements with it set |
 |---|---|---|---|
-| 0 | 0x01 | Use the placement’s distance factor in the cull test. | 743,739 |
+| 0 | 0x01 | Use the placement’s distance factor in the cull test. | 746,697 |
 | 1 | 0x02 | No effect in the placement setup path. | 163,663 |
 | 2 | 0x04 | Queue this placement for deferred drawing. | 400 |
 | 3..7 | 0xF8 | Never set, not used by the client. | 0 |

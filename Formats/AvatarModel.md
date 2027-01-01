@@ -345,6 +345,7 @@ There is no alignment within a payload.
 Values cover all 160 files: 80 DMB files and their 80 DMP companions.
 
 There are 561 textures, 781 shaders, 506 shapes, 80 skeletons, 5,297 bones, 506 skins, and 6,057 clusters.
+Word-table record counts include reserved capacity slots.
 
 Float values below are finite; no NaN or infinity occurs. Float vector ranges cover all components.
 
@@ -365,11 +366,11 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x25 | `activePadding` | `uint8_t`[3] | Padding | always 0 |
 | 0x28 | `update` | `uint32_t` | Runtime update callback slot; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x2C | `textures` | `uint32_t` | Runtime pointer slot for the textures table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x30 | `textureFlags` | `uint32_t` | Runtime pointer slot for the textureFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
+| 0x30 | `textureFlags` | `uint32_t` | Runtime pointer slot for the textureFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x34 | `textureCount` | `uint32_t` | Number of texture entries. | 8 values: 2, 3, 4, 5, 6, 7, 8, 9 |
 | 0x38 | `textureCapacity` | `uint32_t` | Allocated texture slots; used to size word tables. | 8 values: 2, 3, 4, 5, 6, 7, 8, 9 |
 | 0x3C | `shaders` | `uint32_t` | Runtime pointer slot for the shaders table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x40 | `shaderFlags` | `uint32_t` | Runtime pointer slot for the shaderFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
+| 0x40 | `shaderFlags` | `uint32_t` | Runtime pointer slot for the shaderFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x44 | `shaderCount` | `uint32_t` | Number of shader entries. | 13 values: 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18 |
 | 0x48 | `shaderCapacity` | `uint32_t` | Allocated shader slots; used to size word tables. | 13 values: 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18 |
 | 0x4C | `updaters` | `uint32_t` | Runtime pointer slot for the updaters table; replaced on load. | `0xEFBEDDBA` in all 80 values |
@@ -378,11 +379,11 @@ Float values below are finite; no NaN or infinity occurs. Float vector ranges co
 | 0x58 | `updaterCapacity` | `uint32_t` | Allocated updater slots; used to size word tables. | 9 values: 20, 21, 22, 23, 25, 26, 27, 28, 29 |
 | 0x5C | `shapes` | `uint32_t` | Runtime pointer slot for the shapes table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x60 | `matrices` | `uint32_t` | Runtime pointer slot for the matrices table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x64 | `shapeFlags` | `uint32_t` | Runtime pointer slot for the shapeFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
+| 0x64 | `shapeFlags` | `uint32_t` | Runtime pointer slot for the shapeFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x68 | `shapeCount` | `uint32_t` | Number of shape entries. | 7 values: 3, 4, 5, 6, 7, 8, 9 |
 | 0x6C | `shapeCapacity` | `uint32_t` | Allocated shape slots; used to size word tables. | 7 values: 3, 4, 5, 6, 7, 8, 9 |
 | 0x70 | `auxiliary` | `uint32_t` | Runtime pointer slot for the auxiliary table; replaced on load. | `0xEFBEDDBA` in all 80 values |
-| 0x74 | `auxiliaryFlags` | `uint32_t` | Runtime pointer slot for the auxiliaryFlags table; replaced on load. | Bit flags: each number is the sum of the masks of the bits that are on. See DmbHeader bits below. |
+| 0x74 | `auxiliaryFlags` | `uint32_t` | Runtime pointer slot for the auxiliaryFlags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
 | 0x78 | `auxiliaryCount` | `uint32_t` | Number of auxiliary entries. | 20 values: 14, 16, 17, 19, 20, 21, 22, 23, 26, 27, 34, 35, 36, 38, 39, 41, 42, 43, 44, 45 |
 | 0x7C | `auxiliaryCapacity` | `uint32_t` | Allocated auxiliary slots; used to size word tables. | 20 values: 14, 16, 17, 19, 20, 21, 22, 23, 26, 27, 34, 35, 36, 38, 39, 41, 42, 43, 44, 45 |
 | 0x80 | `tags` | `uint32_t` | Runtime pointer slot for the tags table; replaced on load. | `0xEFBEDDBA` in all 80 values |
@@ -527,7 +528,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 0x7C | `refractLevel` | `float` | Refraction index. | 1 in all 509 values; no NaN or infinity |
 | 0x80 | `phongSize` | `float` | Highlight size setting. | 5 values: 0, 0.13594, 0.17476, 0.5, 0.6; no NaN or infinity |
 | 0x84 | `bitFlags` | `uint32_t` | Shader flags; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See GenericShader bits below. |
-| 0x88 | `cull` | `uint32_t` | Culling controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See GenericShader bits below. |
+| 0x88 | `cull` | `uint32_t` | Culling controls; see bit meanings below. Any nonzero value enables bounds culling. | Bit flags: each number is the sum of the masks of the bits that are on. See GenericShader bits below. |
 | 0x8C | `visible` | `uint32_t` | Nonzero draws this shader. | 1 = draw (509); 0 = hidden (0); other nonzero values also draw (0) |
 | 0x90 | `decal` | `uint32_t` | Depth-bias adjustment for drawing this shader; measured in integer bias steps. | 0 in all 509 values |
 | 0x94 | `clamp` | `uint32_t` | Texture addressing switch; 0 repeats both U and V, any nonzero value clamps both coordinates to the texture edge. | 0 = repeat (509); nonzero = clamp (0) |
@@ -590,7 +591,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 0x0C | `destroy` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 148 values |
 | 0x10 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 148 values |
 | 0x14 | `material` | `Material` | Embedded material settings. | 781 records across the three shader types |
-| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See SamplingShader bits below. |
+| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. Any nonzero value enables bounds culling. Setting both face-culling masks, 0x2 and 0x4, suppresses the draw. | Bit flags: each number is the sum of the masks of the bits that are on. See SamplingShader bits below. |
 | 0x50 | `colorTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 0: 78 records; 1: 1 records; 2: 4 records; 3: 64 records; 4: 1 records |
 | 0x54 | `phongTexture` | `uint32_t` | Zero-based index into this DMB's Texture array; `0xEFBEDDBA` means no texture. | 1: 46 records; 2: 98 records; 3: 1 records; 4: 3 records |
 | 0x58 | `backFactor` | `float` | Back lighting multiplier. | 0 in all 148 values; no NaN or infinity |
@@ -630,7 +631,7 @@ The DMB loader accepts only GenericShader, SamplingShader, and AnisotropicShader
 | 0x0C | `destroy` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 124 values |
 | 0x10 | `print` | `uint32_t` | Callback slot, saved as an unset marker. | `0xEFBEDDBA` in all 124 values |
 | 0x14 | `material` | `Material` | Embedded material settings. | 781 records across the three shader types |
-| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. | Bit flags: each number is the sum of the masks of the bits that are on. See AnisotropicShader bits below. |
+| 0x4C | `cull` | `uint32_t` | Culling controls; see bit meanings below. Any nonzero value enables bounds culling. Setting both face-culling masks, 0x2 and 0x4, suppresses the draw. | Bit flags: each number is the sum of the masks of the bits that are on. See AnisotropicShader bits below. |
 | 0x50 | `visible` | `uint32_t` | Nonzero draws this shader. | 1 = enabled (124); 0 = disabled (0); other nonzero values also enable it (0) |
 | 0x54 | `useAlphaTest` | `uint32_t` | Alpha-test control. | 1 = enabled (124); 0 = disabled (0); other nonzero values also enable it (0) |
 | 0x58 | `mode` | `uint32_t` | Tangent stream selection. | 0 = normals (0); 1 = U tangents (18); 2 = V tangents (106). Other values select no tangent stream during display-list preparation (0). |
