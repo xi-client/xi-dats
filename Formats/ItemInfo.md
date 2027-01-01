@@ -514,22 +514,22 @@ Counts are records with the bit set.
 | Bit | Mask | Meaning | General | Usable | Weapon | Armor | Puppet | Currency | Grid | Instinct | GridLegacy | ArmorLegacy | GeneralLegacy | UsableLegacy | WeaponLegacy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | `0x1` | Lets augmented items be sent to your own account when bit 4 is also set | 0 | 0 | 316 | 752 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 1 | `0x2` | Going by the values, internal or game-master items; the client stores it but nothing found reads it | 2,800 | 3,192 | 1,844 | 22 | 0 | 0 | 478 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 | `0x4` | Going by the values, ordinary goods of many kinds. The client stores it but nothing found reads it | 7,514 | 3,648 | 5,112 | 9,592 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 | `0x2` | Going by the values, internal or game-master items; the client stores it but does not appear to use it | 2,800 | 3,192 | 1,844 | 22 | 0 | 0 | 478 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 | `0x4` | Going by the values, ordinary goods of many kinds. The client stores it but does not appear to use it | 7,514 | 3,648 | 5,112 | 9,592 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 3 | `0x8` | May be used inside the Mog House | 0 | 3,578 | 102 | 440 | 0 | 0 | 0 | 0 | 0 | 248 | 0 | 1,972 | 48 |
 | 4 | `0x10` | Can use delivery to another character on the same account | 2,266 | 618 | 2,240 | 5,908 | 0 | 0 | 0 | 0 | 0 | 8,484 | 1,950 | 342 | 1,552 |
-| 5 | `0x20` | Going by the values, goods that can carry their maker's signature. The client stores it but nothing found reads it | 480 | 474 | 2,952 | 5,026 | 0 | 0 | 0 | 0 | 0 | 4,134 | 410 | 450 | 2,440 |
+| 5 | `0x20` | Going by the values, goods that can carry their maker's signature. The client stores it but does not appear to use it | 480 | 474 | 2,952 | 5,026 | 0 | 0 | 0 | 0 | 0 | 4,134 | 410 | 450 | 2,440 |
 | 6 | `0x40` | Cannot be sold at the auction house | 7,870 | 4,618 | 8,298 | 15,582 | 0 | 0 | 1,832 | 0 | 1,346 | 11,548 | 7,068 | 830 | 5,884 |
-| 7 | `0x80` | Going by the values, scrolls, Corsair dice and some other items such as fireflies. The client stores it but nothing found reads it | 0 | 1,110 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 1,056 | 0 |
-| 8 | `0x100` | Going by the values, linkshell, pearlsack or linkpearl. The client stores it but nothing found reads it; kind 6 chooses their behavior | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
-| 9 | `0x200` | Going by the values, items used from the item menu. The client stores it but nothing found reads it | 0 | 4,958 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 8,148 | 0 |
+| 7 | `0x80` | Going by the values, scrolls, Corsair dice and some other items such as fireflies. The client stores it but does not appear to use it | 0 | 1,110 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 1,056 | 0 |
+| 8 | `0x100` | Going by the values, linkshell, pearlsack or linkpearl. The client stores it but does not appear to use it; kind 6 chooses their behavior | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
+| 9 | `0x200` | Going by the values, items used from the item menu. The client stores it but does not appear to use it | 0 | 4,958 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 8,148 | 0 |
 | 10 | `0x400` | Usable from the item menu, except weapon and armor kinds | 142 | 4,936 | 322 | 812 | 0 | 0 | 1,152 | 0 | 1,152 | 630 | 142 | 8,150 | 246 |
 | 11 | `0x800` | Suppresses the account-delivery marker on augmented items unless bit 0 is set | 0 | 0 | 12,288 | 23,552 | 0 | 0 | 0 | 2,048 | 0 | 18,432 | 0 | 0 | 9,216 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 8,390 | 4,374 | 8,258 | 15,234 | 0 | 0 | 1,832 | 2,048 | 1,346 | 11,360 | 7,514 | 740 | 5,870 |
 | 13 | `0x2000` | Cannot be sent by normal delivery | 7,834 | 4,560 | 8,292 | 15,568 | 0 | 0 | 1,832 | 0 | 1,346 | 11,536 | 7,032 | 788 | 5,878 |
 | 14 | `0x4000` | Ex: cannot trade to another player or sell in a bazaar; shows the Ex mark and asks for confirmation before dropping | 7,314 | 4,350 | 8,238 | 15,526 | 0 | 0 | 1,830 | 0 | 1,344 | 11,494 | 6,518 | 596 | 5,832 |
 | 15 | `0x8000` | Rare: cannot obtain another copy while one is held; shows the Rare mark and asks for confirmation before dropping | 6,134 | 4,460 | 8,160 | 15,562 | 0 | 0 | 1,830 | 0 | 1,344 | 12,166 | 6,200 | 1,152 | 6,018 |
-| 16–31 | `0xFFFF0000` | Never set in these files; the client stores it but nothing found reads it | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 16–31 | `0xFFFF0000` | Never set in these files; the client stores it but does not appear to use it | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Same counts: `InstinctLegacy` = `Instinct`, `PuppetLegacy` = `Puppet`, `CurrencyLegacy` = `Currency`.
 
@@ -583,7 +583,7 @@ Stored combinations below use bit numbers joined by `+`; `none` means zero. The 
 
 ### slots bits
 
-Counts are records with the bit set. For Puppet records, the client stores it but nothing found reads it. Going by the values, 0 marks blank records, 1 heads, 2 frames and 3 attachments. These bits do not choose automaton slots.
+Counts are records with the bit set. For Puppet records, the client stores it but does not appear to use it. Going by the values, 0 marks blank records, 1 heads, 2 frames and 3 attachments. These bits do not choose automaton slots.
 
 | Bit | Mask | Meaning | Weapon | Armor | Puppet | Instinct | ArmorLegacy | WeaponLegacy | PuppetLegacy |
 |---|---|---|---|---|---|---|---|---|---|
@@ -788,7 +788,7 @@ These are weapon-family labels. Only 1, 4, 6, 7, 8, 10 and 12 prevent a sub-hand
 | 41 | String instruments; does not prevent a sub-hand weapon | 68 | 60 |
 | 42 | Wind instruments; does not prevent a sub-hand weapon | 138 | 116 |
 | 45 | Handbell; does not prevent a sub-hand weapon | 10 | 10 |
-| 48 | Fishing Tackle; does not prevent a sub-hand weapon | 118 | 112 |
+| 48 | Fishing Tackle; does not prevent a sub-hand weapon; hides level/job text | 118 | 112 |
 | 0 | No weapon-family label | 898 | 614 |
 | 255 | No weapon-family label; hides level/job text | 4 | 4 |
 | Other values | No weapon-family label; does not prevent a sub-hand weapon | 0 | 0 |
@@ -864,7 +864,7 @@ An equipped item can change the target-area preview for these spells or abilitie
 | 1 | Show a 10-unit area for Erase and matching White Magic status-removal spells. Going by the values, used by Yagrush. | 20 | 0 |
 | 2 | Show a 10-unit area for Liement while this item is equipped. Going by the values, used by Epeolatry. | 4 | 0 |
 | 3 | Show a 16-unit area for matching Corsair roll abilities. Going by the values, used by Luzaf's Ring. | 0 | 2 |
-| 4 | Scale song-area preview with singing skill, up to twice its base radius | 66 | 0 |
+| 4 | Scale song-area preview with String Instrument skill, up to twice its base radius | 66 | 0 |
 | 5 | Show a 10-unit area for Utsusemi: Ichi, Ni and San. Going by the values, used by Yagyu Darkblade. | 2 | 0 |
 | 6–255 | No equipment change to target-area preview | 0 | 0 |
 
@@ -874,12 +874,12 @@ The number is an animation offset added to base 224, 264 or 72, depending on the
 
 | Value | Meaning | Weapon | WeaponLegacy |
 |---|---|---|---|
-| 0 | Going by the values, motion offset 0; used by swords, daggers, clubs and several ranged/instrument items. Examples: Weapon: Rusty Dagger, Bronze Dagger. Families seen in the files: Sword, Dagger, Club, Great Katana, Archery, String instruments.  | 3,202 | 2,506 |
+| 0 | Going by the values, motion offset 0; used by swords, daggers, clubs and several ranged/instrument items. Examples: Weapon: Rusty Dagger, Bronze Dagger. Families seen in the files: Sword, Dagger, Club, Great Sword, Great Katana, Archery, String instruments, Wind instruments.  | 3,202 | 2,506 |
 | 1 | Going by the values, motion offset 1; used by axes and some clubs/marksmanship items. Examples: Weapon: Bronze Axe, Brass Axe. Families seen in the files: Marksmanship, Axe, Club.  | 1,358 | 1,060 |
 | 2 | Going by the values, motion offset 2; used by katanas and throwing items. Examples: Weapon: Kunai, Kageboshi. Families seen in the files: Katana, Throwing.  | 682 | 536 |
 | 3 | Going by the values, motion offset 3; used by hand-to-hand items. Examples: Weapon: Cesti, Lizard Cesti. Families seen in the files: Hand-to-Hand, No weapon skill.  | 692 | 562 |
 | 4 | Going by the values, motion offset 4; used by great swords. Examples: Weapon: Claymore, Mythril Claymore. Families seen in the files: Great Sword.  | 512 | 386 |
-| 5 | Going by the values, motion offset 5; used by great axes, scythes, polearms, great katanas and staves. Examples: Weapon: Butterfly Axe, Great Axe. Families seen in the files: Staff, Polearm, Great Axe, Scythe.  | 2,406 | 1,902 |
+| 5 | Going by the values, motion offset 5; used by great axes, scythes, polearms and staves. Examples: Weapon: Butterfly Axe, Great Axe. Families seen in the files: Staff, Polearm, Great Axe, Scythe.  | 2,406 | 1,902 |
 | 255 | No motion for item-driven class 0x7A. Examples: Weapon: Slice of Bluetail, Peeled Crayfish. | 4,460 | 3,288 |
 | 6–254 | Animation offset from the base for this animation class | 0 | 0 |
 
@@ -988,7 +988,7 @@ Same counts: `SpeciesLegacy` = `Species`.
 
 ### Species copiedWords[0]
 
-The client stores it but nothing found reads it. The files contain 0, 1 and 2.
+The client stores it but does not appear to use it. The files contain 0, 1 and 2.
 
 | Value | Meaning | Species |
 |---|---|---|
@@ -1000,7 +1000,7 @@ Same counts: `SpeciesLegacy` = `Species`.
 
 ### Species copiedWords[1]
 
-The client stores it but nothing found reads it. The files contain 0, 1 and 2.
+The client stores it but does not appear to use it. The files contain 0, 1 and 2.
 
 | Value | Meaning | Species |
 |---|---|---|
@@ -1138,7 +1138,7 @@ Maximum items in one stack. Zero shows no stack count and prevents quantity purc
 | 1 | One item per slot | 7,618 | 5,912 | 12,640 | 23,552 | 0 | 0 | 2,048 | 2,048 | 18,432 | 7,358 | 6,674 | 9,728 | 1,024 |
 | 12 | Maximum 12 per stack | 4,464 | 1,624 | 288 | 0 | 0 | 0 | 0 | 0 | 0 | 3,490 | 1,370 | 208 | 0 |
 | 99 | Maximum 99 per stack | 1,230 | 656 | 384 | 0 | 0 | 0 | 0 | 0 | 0 | 416 | 148 | 304 | 0 |
-| 57599 | Maximum 57,599 per stack; purpose of currency value Unknown | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 57599 | Unknown; stored in currency records | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Same counts: `GridLegacy` = `Grid`, `InstinctLegacy` = `Instinct`, `CurrencyLegacy` = `Currency`.
 
@@ -1294,7 +1294,7 @@ Same counts: `InstinctLegacy` = `Instinct`, `PuppetLegacy` = `Puppet`.
 
 ### learnLevel
 
-The client stores it but nothing found reads it. Going by the values, most named species use learning levels from 1 to 99; Sandworms use 231. Per language, 255 occurs in 865 ability entries: 856 on blank records and nine on Snapweed, Flan, Vermilion and Onyx Bee, and Zaffre Bee. This gives no client learning rule for 255. Counts below are ability entries.
+The client stores it but does not appear to use it. Going by the values, most named species use learning levels from 1 to 99; Sandworms use 231. Per language, 255 occurs in 865 ability entries: 856 on blank records and nine on Snapweed, Flan, Vermilion and Onyx Bee, and Zaffre Bee. This gives no client learning rule for 255. Counts below are ability entries.
 
 | Value | Meaning | Species |
 |---|---|---|
@@ -1318,7 +1318,7 @@ Same counts: `SpeciesLegacy` = `Species`.
 
 ### Objective attributes
 
-Going by the values, this is the date of the update that last changed the objective, as YYYYMMDD. Every live objective changed between the November and December 2026 files also received a new date. The client stores it but nothing found reads it. Values 0 and 1 do not look like dates.
+Going by the values, this is the date of the update that last changed the objective, as YYYYMMDD.  The client stores it but does not appear to use it. Values 0 and 1 do not look like dates.
 
 | Value | Meaning | Objective | ObjectiveLegacy |
 |---|---|---|---|
@@ -1651,7 +1651,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x1D | `padding1D` | `uint8_t[3]` | Padding | always 0 |
 | 0x20 | `damage` | `uint16_t` | Weapon damage. | 0 to 10,851. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
 | 0x22 | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
-| 0x24 | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. The client stores it but nothing found reads it. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x24 | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. The client stores it but does not appear to use it. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
 | 0x26 | `skill` | `uint16_t` | Weapon family. | See [skill](#skill). |
 | 0x28 | `motion` | `uint8_t` | Offset used to choose an animation. | See [motion](#motion). |
 | 0x29 | `padding29` | `uint8_t[3]` | Padding | always 0 |
@@ -2029,7 +2029,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `attributes` | `uint32_t` | Going by the values, date of the update that last changed the objective, as YYYYMMDD. The client stores it but nothing found reads it. | See [attributes](#objective-attributes). |
+| 0x04 | `attributes` | `uint32_t` | Going by the values, date of the update that last changed the objective, as YYYYMMDD. The client stores it but does not appear to use it. | See [attributes](#objective-attributes). |
 | 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | See [repeatable](#objective-repeatable). |
 | 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 500,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 2, 3, 4, 5, 9, 10, 12, 15, 20, 30, 50, 75, 80, 100, 150, 180, 200, 250, 300, 500, 600, 750, 1000, 1200, 1800, 2000, 2500, 2700, 3600, 5000, 5400, 7200, 10000, 20000, 30000, 100000, 200000, 300000, 500000. |
 | 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 9,999. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 300 (Deal 10-20 Damage), 500 (Weapon Skills I). All values: 0, 1, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 180, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 3000, 5000, 7388, 9999. |
@@ -2059,7 +2059,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 63,008 to 63,023. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `category` | `uint8_t` | The client stores it but nothing found reads it. Going by the values, records are grouped into categories. | 7 values: 0, 1, 2, 3, 4, 5, 6. See `category` values below. |
+| 0x04 | `category` | `uint8_t` | The client stores it but does not appear to use it. Going by the values, records are grouped into categories. | 7 values: 0, 1, 2, 3, 4, 5, 6. See `category` values below. |
 | 0x05 | `padding5` | `uint8_t[1]` | Padding | always 0 |
 | 0x06 | `characterCount` | `uint16_t` | Number of valid character IDs in characters. | 0, 4, 7, 11, 14, 56. Number of entries in the list; 0 = empty list. |
 | 0x08 | `characters` | `uint32_t[64]` | Guide-entry resource IDs; remaining entries are zero. | 0 to 63208; step 1; 104 distinct values. |
@@ -2235,7 +2235,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `attributes` | `uint32_t` | Going by the values, date of the update that last changed the objective, as YYYYMMDD. The client stores it but nothing found reads it. | See [attributes](#objective-attributes). |
+| 0x04 | `attributes` | `uint32_t` | Going by the values, date of the update that last changed the objective, as YYYYMMDD. The client stores it but does not appear to use it. | See [attributes](#objective-attributes). |
 | 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | See [repeatable](#objective-repeatable). |
 | 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 300,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 3, 5, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 500, 750, 1000, 2000, 5000, 10000, 20000, 30000, 100000, 200000, 300000. |
 | 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 5,000. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 250 (Subjugation: Jaggedy-Eared Jack), 500 (Weapon Skills I). All values: 0, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 200, 250, 300, 500, 1000, 2000, 3000, 5000. |
@@ -2293,7 +2293,7 @@ The following counts cover every placement byte, including records using other l
 | 0x14 | `jobs` | `uint32_t` | Allowed jobs. Bit number equals job number. | See [jobs](#jobs-bits). |
 | 0x18 | `damage` | `uint16_t` | Weapon damage. | 0 to 7,996. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
 | 0x1A | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
-| 0x1C | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. The client stores it but nothing found reads it. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x1C | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. The client stores it but does not appear to use it. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
 | 0x1E | `skill` | `uint16_t` | Weapon family. | See [skill](#skill). |
 | 0x20 | `motion` | `uint8_t` | Offset used to choose an animation. | See [motion](#motion). |
 | 0x21 | `padding21` | `uint8_t[3]` | Padding | always 0 |
@@ -2456,7 +2456,7 @@ Palette and direct-color bytes range from 0 to 255 in the files. Each palette en
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `selectionKey` | `uint16_t` | Resource record number returned by selection. | 0 to 62132; step 1; 1637 distinct values. |
-| 0x02 | `rowWord` | `uint16_t` | The client stores it but nothing found reads it. | Always 0. |
+| 0x02 | `rowWord` | `uint16_t` | The client stores it but does not appear to use it. | Always 0. |
 | 0x04 | `conditions` | `uint32_t[4]` | Four conditions; all must pass. High byte is operation; low 24 bits hold operands. | 0 to 117440523; step 1; 517 distinct values. |
 
 See [condition kinds](#condition-kinds).
