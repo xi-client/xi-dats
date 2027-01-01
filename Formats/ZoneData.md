@@ -33,13 +33,13 @@ The client finishes the resource tree at the first root group’s closing marker
 
 ## Fields
 
-The numbers cover all 531,342 chunks in 296 physical zone DATs, represented by 301 file IDs. All walks reach the exact file end. File-ID aliases of a physical path count once. File byte sizes: 1342112 to 15495456 bytes.
+The numbers cover all 532,374 chunks in 297 physical zone DATs, represented by 301 file IDs. All walks reach the exact file end. File-ID aliases of a physical path count once. File byte sizes: 1299696 to 15495456 bytes.
 
 ### ChunkHeader
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `name` | `char[4]` | Resource identifier; group names select directories and payload names identify resources. | ASCII; 56,525 distinct; byte range 0 to 127; 4 bytes; spaces and NUL bytes remain significant. |
+| 0x00 | `name` | `char[4]` | Resource identifier; group names select directories and payload names identify resources. | ASCII; 56,526 distinct; byte range 0 to 127; 4 bytes; spaces and NUL bytes remain significant. |
 | 0x04 | `typeLengthFlags` | `uint32_t` | Packed type, complete chunk length, and resource flags; bit layout below. The [shared type list](../Basics/ResourceContainer.md#chunk-type) also gives types accepted outside zone files. | 128 to 2147487109; decoded chunk byte lengths: 16 to 8269536; multiples of 16. |
 | 0x08 | `parentSlot` | `uint32_t` | Runtime parent-handle slot. | Always 0 on disk. |
 | 0x0C | `nextSlot` | `uint32_t` | Runtime registry-link slot. | Always 0 on disk. |
@@ -58,33 +58,33 @@ The numbers cover all 531,342 chunks in 296 physical zone DATs, represented by 3
 | 27 | 0x08000000 | Runtime registration latch. | 0 |
 | 31 | 0x80000000 | Disable ordinary generator attachment updates beneath this ancestor. | 183 |
 
-Bits 28..30 form a three-bit descriptor version, mask `0x70000000`. The files use 0 in 521,828 chunks and 1 in 9,514 chunks; bits 29..30 are never set. The version meanings are Unknown.
+Bits 28..30 form a three-bit descriptor version, mask `0x70000000`. The files use 0 in 522,834 chunks and 1 in 9,540 chunks; bits 29..30 are never set. The version meanings are Unknown.
 
 | Version | Meaning | Chunks |
 |---|---|---|
-| 0 | Unknown | 521,828 |
-| 1 | Unknown | 9,514 |
+| 0 | Unknown | 522,834 |
+| 1 | Unknown | 9,540 |
 | 2–7 | Unknown | 0 |
 
 For example, `0x80000101` means a type-1 group with 32 total bytes, version 0, and flag 31 set.
 
 | Type | Contents | Chunks | Files |
 |---|---|---|---|
-| 0x00 | [Group end](Chunk_00.md) | 14768 | 296 |
-| 0x01 | [Group](Chunk_01.md) | 14767 | 296 |
-| 0x05 | [Effect generators and particle operations](Chunk_05.md) | 128886 | 296 |
+| 0x00 | [Group end](Chunk_00.md) | 14790 | 297 |
+| 0x01 | [Group](Chunk_01.md) | 14789 | 297 |
+| 0x05 | [Effect generators and particle operations](Chunk_05.md) | 128985 | 297 |
 | 0x06 | [Camera keys and paths](Chunk_06.md) | 86 | 31 |
 | 0x07 | [Effect timelines and commands](Chunk_07.md) | 18622 | 243 |
-| 0x19 | [Scalar keyframe curves](Chunk_19.md) | 31704 | 295 |
-| 0x1C | [Zone layout and terrain collision](Chunk_1C.md) | 312 | 296 |
+| 0x19 | [Scalar keyframe curves](Chunk_19.md) | 31746 | 296 |
+| 0x1C | [Zone layout and terrain collision](Chunk_1C.md) | 313 | 297 |
 | 0x1F | [Effect geometry](Chunk_1F.md) | 2863 | 153 |
-| 0x20 | [Textures](Chunk_20.md) | 14359 | 296 |
-| 0x21 | [Textured effect animation](Chunk_21.md) | 2253 | 252 |
+| 0x20 | [Textures](Chunk_20.md) | 14376 | 297 |
+| 0x21 | [Textured effect animation](Chunk_21.md) | 2261 | 253 |
 | 0x25 | [Morph-target mesh](Chunk_25.md) | 334 | 107 |
-| 0x2E | [Zone models](Chunk_2E.md) | 55430 | 296 |
-| 0x2F | [Weather and lighting](Chunk_2F.md) | 9514 | 296 |
+| 0x2E | [Zone models](Chunk_2E.md) | 55445 | 297 |
+| 0x2F | [Weather and lighting](Chunk_2F.md) | 9540 | 297 |
 | 0x36 | [Interaction regions and box collision](Chunk_36.md) | 452 | 254 |
-| 0x3D | [Sound effect references](Chunk_3D.md) | 236319 | 295 |
+| 0x3D | [Sound effect references](Chunk_3D.md) | 237099 | 296 |
 | 0x3E | [Vector control points](Chunk_3E.md) | 431 | 75 |
 | 0x4A | [Ambient sound paths](Chunk_4A.md) | 242 | 123 |
 

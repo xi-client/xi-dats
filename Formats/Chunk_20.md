@@ -100,7 +100,7 @@ The client also reads `byteCount` as a nonzero availability flag.
 
 ## Fields
 
-Values cover **104,493 chunks in 36,681 physical DAT files**, including installed paths without a file-ID mapping.
+Values cover **118,852 chunks in 36,977 physical DAT files**, including installed paths without a file-ID mapping.
 File-ID aliases count once.
 
 ### TextureHeader
@@ -108,7 +108,7 @@ File-ID aliases count once.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `flags` | `uint8_t` | Variant and optional compressed-image selection. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below; bits 4..6 together form the variant selector. |
-| 0x01 | `key` | `char[16]` | Exact texture-registry key; first eight bytes are group, last eight are name. | 47,889 distinct values; fixed 16 bytes, space padding, no terminator; byte range 32 to 148; ASCII names and non-ASCII byte names occur. |
+| 0x01 | `key` | `char[16]` | Exact texture-registry key; first eight bytes are group, last eight are name. | 52,098 distinct values; fixed 16 bytes, space padding, no terminator; byte range 32 to 148; ASCII names and non-ASCII byte names occur. |
 | 0x11 | `headerSize` | `uint32_t` | Stored bitmap header size; reader advances a fixed 40 bytes. | 40 bytes in every chunk. |
 | 0x15 | `width` | `uint32_t` | Image width. | 2, 8, 16, 32, 64, 128, 256, 512, 1024 pixels; powers of two. |
 | 0x19 | `height` | `uint32_t` | Image height. | 1, 8, 16, 32, 64, 128, 256, 512, 1024, 2048 pixels; powers of two. |
@@ -123,19 +123,19 @@ File-ID aliases count once.
 
 | Value | Meaning | Records |
 |---|---|---|
-| 16 | 16-bit A1R5G5B5 pixels or palette entries; raw-image compression uses DXT1. | 380 |
+| 16 | 16-bit A1R5G5B5 pixels or palette entries; raw-image compression uses DXT1. | 381 |
 | 24 | 24-bit BGR pixels or three-byte palette spacing; upload uses 32-bit A8R8G8B8, and raw-image compression uses DXT3. | 0 |
-| 32 | 32-bit BGRA pixels or palette entries; raw-image compression uses DXT3. | 104,113 |
+| 32 | 32-bit BGRA pixels or palette entries; raw-image compression uses DXT3. | 118,471 |
 
 The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not used by the bitmap texture reader.
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | `0x01` | Stored, not used by the client. | 104,493 |
+| 0 | `0x01` | Stored, not used by the client. | 118,852 |
 | 2 | `0x04` | Stored, not used by the client. | 20 |
-| 4 | `0x10` | Adds 1 to the variant selector. | 5,469 |
-| 5 | `0x20` | Adds 2 to the variant selector. | 104,018 |
-| 7 | `0x80` | Enable optional compressed-image selection | 104,264 |
+| 4 | `0x10` | Adds 1 to the variant selector. | 7,578 |
+| 5 | `0x20` | Adds 2 to the variant selector. | 118,350 |
+| 7 | `0x80` | Enable optional compressed-image selection | 118,623 |
 | 6 | `0x40` | Adds 4 to the variant selector; never set in the files. | 0 |
 | 1, 3 | `0x0A` | Never set, not used by the client. | 0 |
 
@@ -144,10 +144,10 @@ For example, `161 = 0x01 + 0x20 + 0x80`: stored bit 0, variant 2, and compressed
 
 | Variant | Meaning | Records |
 |---|---|---|
-| 0 | Raw bitmap | 475 |
-| 2 | Explicit compressed stream | 98,549 |
-| 3 | Raw bitmap with compression policy | 5,469 |
-| 1 | Same raw layout as variant 0; accepted by client. | 0 |
+| 0 | Raw bitmap | 500 |
+| 2 | Explicit compressed stream | 110,774 |
+| 3 | Raw bitmap with compression policy | 7,576 |
+| 1 | Same raw layout as variant 0; accepted by client. | 2 |
 | 4 | No effect on image selection. | 0 |
 | 5 | No effect on image selection. | 0 |
 | 6 | No effect on image selection. | 0 |
@@ -155,25 +155,27 @@ For example, `161 = 0x01 + 0x20 + 0x80`: stored bit 0, variant 2, and compressed
 
 | bitsPerPixel | Raw layout | Records |
 |---|---|---|
-| 4 | Two palette indexes per byte, high nibble first. | 177 |
-| 8 | One palette index per byte. | 100,827 |
+| 4 | Two palette indexes per byte, high nibble first. | 191 |
+| 8 | One palette index per byte. | 115,166 |
 | 16 | Two-byte little-endian A1R5G5B5 pixel. | 128 |
-| 32 | Four bytes per pixel, B, G, R, A. | 3,361 |
+| 32 | Four bytes per pixel, B, G, R, A. | 3,367 |
 | 24 | Three bytes per pixel, B, G, R. | 0 |
 
 | Variant | bitsPerPixel | outputFormat | Chunks |
 |---|---|---|---|
 | 0 | 32 | 32 | 2 |
 | 0 | 8 | 16 | 6 |
-| 0 | 8 | 32 | 467 |
+| 0 | 8 | 32 | 492 |
+| 1 | 8 | 32 | 2 |
 | 2 | 16 | 16 | 128 |
-| 2 | 32 | 32 | 3,354 |
+| 2 | 32 | 32 | 3,360 |
 | 2 | 4 | 16 | 126 |
-| 2 | 4 | 32 | 51 |
-| 2 | 8 | 16 | 120 |
-| 2 | 8 | 32 | 94,770 |
+| 2 | 4 | 32 | 53 |
+| 2 | 8 | 16 | 121 |
+| 2 | 8 | 32 | 106,986 |
 | 3 | 32 | 32 | 5 |
-| 3 | 8 | 32 | 5,464 |
+| 3 | 4 | 32 | 12 |
+| 3 | 8 | 32 | 7,559 |
 
 ### Variant3Selector
 
@@ -184,8 +186,8 @@ For example, `161 = 0x01 + 0x20 + 0x80`: stored bit 0, variant 2, and compressed
 | Value | Meaning | Records |
 |---|---|---|
 | 0 | Compress raw image | 32 |
-| 1 | Use compression threshold | 5,033 |
-| 2 | Use compression threshold | 59 |
+| 1 | Use compression threshold | 6,183 |
+| 2 | Use compression threshold | 1,016 |
 | 3 | Use compression threshold | 3 |
 | 4 | Use compression threshold | 0 |
 | 5 | Use compression threshold | 0 |
@@ -211,14 +213,14 @@ The switch and threshold are runtime settings, not stored fields.
 
 | Marker bytes | Meaning | Records |
 |---|---|---|
-| `00 00 00 00` | No compressed image | 1 |
-| `1TXD` | DXT1: 4-by-4 blocks with color and optional one-bit transparency. | 374 |
-| `3TXD` | DXT3: 4-by-4 blocks with color and four-bit alpha per pixel. | 98,420 |
+| `00 00 00 00` | No compressed image | 3 |
+| `1TXD` | DXT1: 4-by-4 blocks with color and optional one-bit transparency. | 375 |
+| `3TXD` | DXT3: 4-by-4 blocks with color and four-bit alpha per pixel. | 110,669 |
 | `2TXD` | No effect on image selection. | 0 |
 | `4TXD` | No effect on image selection. | 0 |
 | `5TXD` | No effect on image selection. | 0 |
 
-5,469 raw variant-3 chunks have no complete marker after their pixels.
+7,576 raw variant-3 chunks have no complete marker after their pixels.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
@@ -292,8 +294,8 @@ The upload fills the other five faces with black and generates the selected face
 
 ### Stored remainder
 
-All 1,639,262,080 payload bytes divide into 1,638,036,501 header/image bytes and 1,225,579 remainder bytes.
-The remainder is 3 bytes (5,470 chunks), 7 (203), 11 (98,794), 519 (6), or 5,895 (20).
+All 2,197,379,872 payload bytes divide into 2,196,013,216 header/image bytes and 1,366,656 remainder bytes.
+The remainder is 3 bytes (7,579 chunks), 7 (203), 11 (111,044), 519 (6), or 5,895 (20).
 2,766 remainders contain nonzero bytes; their byte range is 0 to 255.
 The six 519-byte remainders are zero and follow raw 16-bit-palette images.
 The twenty 5,895-byte remainders follow raw variant-0 images in `ROM/0/110.DAT` and `ROM/0/111.DAT`.

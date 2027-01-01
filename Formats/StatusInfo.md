@@ -115,7 +115,7 @@ Other records store their own index as recordId.
 | 4 | `0x10` | Contributes 1 to the texture-path selector | 5,120 |
 | 5 | `0x20` | Contributes 2 to the texture-path selector | 0 |
 | 6 | `0x40` | Contributes 4 to the texture-path selector | 0 |
-| 7 | `0x80` | Enable compression-tag lookup; clear uses the raw pixels | 5,120 |
+| 7 | `0x80` | Enable compression-tag lookup; selector 2 requires this bit | 5,120 |
 | 1–3 | `0x0E` | Never set, not used by the client | 0 |
 
 For example, `145 = 0x01 + 0x10 + 0x80`: stored bit 0, selector 1, and compression-tag lookup enabled.
@@ -127,7 +127,7 @@ For example, `145 = 0x01 + 0x10 + 0x80`: stored bit 0, selector 1, and compressi
 | `0` | Bitmap pixels and optional palette | 0 |
 | `1` | Bitmap pixels and optional palette, same as selector 0 | 5,120 |
 | `2` | Explicit compression tag before the pixels | 0 |
-| `3` | Read an extra four-byte texture-kind word, then bitmap pixels and optional palette | 0 |
+| `3` | Read the low nibble of a four-byte prefix as the texture kind, then bitmap pixels and optional palette | 0 |
 | `4` | No effect after copying image metadata | 0 |
 | `5` | No effect after copying image metadata | 0 |
 | `6` | No effect after copying image metadata | 0 |

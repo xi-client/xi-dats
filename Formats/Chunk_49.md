@@ -140,7 +140,7 @@ the second covers all 768 short records. Array value counts count array elements
 
 ### fallbackIconId
 
-Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). The examples identify records that use each shape.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -325,13 +325,13 @@ category 7 for the separate area-radius display, and categories 1, 4, and 6 for 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x1` | Self | 512 |
-| 1 | `0x2` | Player | 8 |
+| 1 | `0x2` | Charmed entities | 8 |
 | 2 | `0x4` | Party member | 97 |
 | 3 | `0x8` | Alliance member | 36 |
-| 4 | `0x10` | NPC | 36 |
+| 4 | `0x10` | Player characters and other friendly, targetable entities | 36 |
 | 5 | `0x20` | Enemy | 520 |
-| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
-| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 6 |
+| 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
+| 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 6 |
 | 8–15 | `0xFF00` | Never set, not used by the client | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.
@@ -562,7 +562,7 @@ An older copy of the same table, with English names in it. Its fields mean the s
 
 **ShortSpellRecord.fallbackIconId**
 
-Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). The examples identify records that use each shape.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -657,13 +657,13 @@ Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x1` | Self | 295 |
-| 1 | `0x2` | Player | 7 |
+| 1 | `0x2` | Charmed entities | 7 |
 | 2 | `0x4` | Party member | 65 |
 | 3 | `0x8` | Alliance member | 30 |
-| 4 | `0x10` | NPC | 30 |
+| 4 | `0x10` | Player characters and other friendly, targetable entities | 30 |
 | 5 | `0x20` | Enemy | 480 |
-| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
-| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 5 |
+| 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
+| 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 5 |
 | 8–15 | `0xFF00` | Never set in this table; not used by the long-table target translator | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.

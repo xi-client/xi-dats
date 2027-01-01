@@ -451,7 +451,8 @@ Bits 20..23 select position scaling; bits 24..27 select transform scaling. The t
 | 25 | `0x2000000` | Transform inheritance scale mode, values 0..15 | 136 |
 | 26 | `0x4000000` | Transform inheritance scale mode, values 0..15 | 101,717 |
 | 27 | `0x8000000` | Transform inheritance scale mode, values 0..15 | 31,803 |
-| 17, 19, 28, 29, 30, 31 | `0xF00A0000` | Never set, not used by the client. | 0 |
+| 19 | `0x80000` | Copied from the source attachment when attachment attributes are inherited; further meaning Unknown. Never set in the files. | 0 |
+| 17, 28..31 | `0xF0020000` | Preserved from the destination when attachment attributes are inherited; further meaning Unknown. Never set in the files. | 0 |
 
 For example, `attachment = 0x11` contains masks `0x1 + 0x10`: placement mode 1, first actor point 1, second actor point 0 and unit scale modes.
 
@@ -983,7 +984,7 @@ For example, `flags = 2` contains `0x2`: enable depth-interval testing.
 | 0x22 | `life` | `int16_t` | Element duration; 0 selects a one-shot generator. | -32748 to 31767; 439 distinct frames at 60 fps. |
 | 0x24 | `lifeSpread` | `int16_t` | Random amount added to duration. | 0 to 6000; 114 distinct frames at 60 fps. |
 | 0x26 | `weight` | `int16_t` | Stored, not used by the client. | 0. |
-| 0x28 | `mapObject` | `uint8_t` | 0 resolves a resource handle cell; any nonzero byte resolves a zone-model node. See [zone geometry](Chunk_1C.md). | 0 (332,716); 1 (6); the client accepts 2..255 as the same zone-model choice (0 records). |
+| 0x28 | `mapObject` | `uint8_t` | Runtime cache-kind flag: 0 treats cachedResource as a resource handle cell; any nonzero byte treats it as a zone-model node. Name lookup sets this flag. See [zone geometry](Chunk_1C.md). | 0 (332,716); 1 (6); other nonzero bytes have the same cache interpretation (0 records). |
 | 0x29 | `stored29` | `uint8_t[7]` | Stored, not used by the client. | 0. |
 
 Element flags:
@@ -1157,9 +1158,9 @@ The low byte selects the blend factors below. A factor multiplies a color before
 | 0 | Replace the destination color (source * 1 + destination * 0). | 0 |
 | 3 | Alpha blend (source * alpha + destination * (1-alpha)). | 0 |
 | 64 | Keep the current blend factors; frame drawing also selects texture-factor alpha. | 15 |
-| 65 | Subtract source color from destination color. | 509 |
-| 66 | Subtract source color from destination color. | 1,705 |
-| 67 | Subtract source color from destination color. | 54 |
+| 65 | Subtract source * alpha from destination. | 509 |
+| 66 | Subtract source * alpha from destination. | 1,705 |
+| 67 | Subtract source * alpha from destination. | 54 |
 | 68 | Alpha blend (source * alpha + destination * (1-alpha)). | 69,477 |
 | 70 | Darken destination by 1-alpha; add no source color. | 106 |
 | 71 | Darken destination by 1-alpha; add no source color. | 12 |
@@ -1167,7 +1168,7 @@ The low byte selects the blend factors below. A factor multiplies a color before
 | 73 | Add source * alpha to destination; keep normal fog. | 60 |
 | 75 | No effect on source and destination blend factors. | 1 |
 | 76 | No effect on source and destination blend factors. | 12 |
-| 98 | Subtract source color from destination; high byte supplies alpha. | 1 |
+| 98 | Subtract source * alpha from destination; high byte supplies alpha. | 1 |
 | 100 | Alpha blend; twice the high byte supplies alpha, capped at 255. | 1,429 |
 | 104 | Add source * alpha to destination; twice the high byte supplies alpha, capped at 255. | 40 |
 | 108 | No effect on source and destination blend factors. | 2 |
@@ -1274,7 +1275,7 @@ Other element kinds ignore this parameter.
 | 0x04 | `radii` | `float[4]` | Four ring-band radii. | [0]: 0 to 80; 68 distinct position units. [1]: 0 to 95; 112 distinct position units. [2]: 0 to 100; 106 distinct position units. [3]: 54 values: 0; 0.2; 0.5; 0.82; 0.899999; 0.9; 1; 1.02; 1.05; 1.1; 1.2; 1.3; 1.5; 1.6; 1.9; 2; 2.1; 2.42; 2.45; 2.5; 2.6; 2.71; 2.9; 3; 3.1; 3.2; 3.3; 3.7; 4; 4.7; 5; 5.99999; 10; 11; 50; 90; 108; 120 (nearby binary32 values share a rounded label) position units. |
 | 0x14 | `colors` | `uint8_t[16]` | Four red, green, blue, alpha colors. | 0 to 255; 133 distinct channel levels. |
 | 0x24 | `angularDivisions` | `int8_t` | Number of angular divisions. | 21 values: 0; 3; 6; 8; 10; 12; 15; 16; 18; 20; 23; 24; 26; 28; 30; 32; 34; 36; 40; 48; 63 segments. |
-| 0x25 | `intermediateRadii` | `int8_t` | Number of intermediate radial layers: 0 uses two total layers, 1 uses three, 2 uses four; larger counts clamp to four total layers. | 3 values: 0; 1; 2 layers. |
+| 0x25 | `intermediateRadii` | `int8_t` | Number of intermediate radial layers: 0 uses two total layers, 1 uses three, and 2 uses four. Counts 3 to 125 also give four layers; 126 and 127 wrap to negative signed-byte totals after adding 2. | 3 values: 0; 1; 2 layers. |
 | 0x26 | `stored26` | `uint8_t[2]` | Stored, not used by the client. | 0. |
 
 ### ResourceOperation

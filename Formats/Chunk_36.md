@@ -153,7 +153,7 @@ For example, map cell ID 3 combines masks `0x00010000 + 0x00020000`; these are t
 | 16 | Zone-specific map grid. | 25 |
 | 11, 12, 13, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | Zone-specific map grid; unused cell IDs in the files. | 0 |
 
-Material occupies bits 4..7. The client sign-extends that four-bit field when storing the generated region’s material. The generated triangles retain its four low bits.
+Material occupies bits 4..7. The table below describes generated triangle hits, which use unsigned values 0 to 15. Lift surfaces use the signed region value instead: nibbles 8 to 15 become -8 to -1. Their footstep-key byte is signed material + 0x30, and those negative values do not enable footprint markers.
 
 | Stored material nibble | Meaning | Records |
 |---|---|---|

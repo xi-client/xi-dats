@@ -94,13 +94,13 @@ Ability values cover all 2,816 main-table records. Name values cover all 1,024 n
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x1` | Self | 884 |
-| 1 | `0x2` | Player | 134 |
-| 2 | `0x4` | Party member | 32 |
+| 1 | `0x2` | Charmed entities | 134 |
+| 2 | `0x4` | Party members; also alliance members while participating in Ballista | 32 |
 | 3 | `0x8` | Alliance member | 5 |
-| 4 | `0x10` | NPC | 5 |
+| 4 | `0x10` | Player characters and other friendly, targetable entities | 5 |
 | 5 | `0x20` | Enemy | 1,675 |
-| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
-| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 0 |
+| 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
+| 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 0 |
 | 8–15 | `0xFF00` | Never set, not used by the client | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.
@@ -138,7 +138,7 @@ The base period covers all charges before timer adjustments; divide the adjusted
 
 ### fallbackIconId
 
-Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). The examples identify records that use each shape.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -475,7 +475,7 @@ An older copy of the ability table, with English names in it. 469 of its records
 
 **AbilityNameRecord.fallbackIconId**
 
-Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+Indices select shapes in menu image set 5, described by [image sets](Chunk_31.md). The examples identify records that use each shape.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -511,13 +511,13 @@ Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x1` | Self | 375 |
-| 1 | `0x2` | Player | 0 |
+| 1 | `0x2` | Charmed entities | 0 |
 | 2 | `0x4` | Party member | 11 |
 | 3 | `0x8` | Alliance member | 0 |
-| 4 | `0x10` | NPC | 0 |
+| 4 | `0x10` | Player characters and other friendly, targetable entities | 0 |
 | 5 | `0x20` | Enemy | 518 |
-| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
-| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 0 |
+| 6 | `0x40` | Allow non-monster NPCs without excluding fellows or alter egos | 0 |
+| 7 | `0x80` | Allow non-monster NPCs except fellows and alter egos | 0 |
 | 8–15 | `0xFF00` | Never set in this table; not used by the main-table target translator | 0 |
 
 For example, `5 = 0x1 + 0x4`: self or party member.

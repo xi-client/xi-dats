@@ -738,8 +738,8 @@ Rows with zero records describe operations the client accepts but these paths do
 
 | Opcode | Selector at +1 | Cursor advance in bytes | Arguments | Meaning | Records |
 |---|---|---|---|---|---|
-| `0x1F` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
-| `0x31` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x1F` | Other selectors | 0 | No additional operands | Apply ordinary ground-height correction; hold the instruction cursor | 0 |
+| `0x31` | Other selectors | 0 | No additional operands | Apply ordinary ground-height correction; hold the instruction cursor | 0 |
 | `0x43` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x46` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
 | `0x47` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
@@ -753,7 +753,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0x75` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x79` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x7A` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
-| `0x7E` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x7E` | Other selectors | Unknown | `+2 A` actor | No defined mount action | 0 |
 | `0x87` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x88` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x8C` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
@@ -764,20 +764,20 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xAC` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xAE` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xAF` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
-| `0xB0` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB0` | Other selectors | 0 | No additional operands | Clear the event mouth-animation actor index; hold the instruction cursor | 0 |
 | `0xB1` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xB2` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xB3` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
 | `0xB4` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xB6` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xB7` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
-| `0xBF` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xBF` | Other selectors | 0 | `+2 W` read and discarded | Discard the resolved value; hold the instruction cursor | 0 |
 | `0xC2` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
 | `0xC4` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xCC` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xD3` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xD4` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
-| `0xD8` | Other selectors | 6 | No additional operands | No effect; advance 6 bytes | 0 |
+| `0xD8` | Other selectors | 6 | `+2 A` actor | No direction change; advance 6 bytes | 0 |
 
 For opcode `0x60`, other selectors have no effect and advance two bytes.
 For `0xB3`, other selectors have no effect and advance two bytes.
@@ -915,6 +915,8 @@ Opcode `0xB4/14` uses image pixels for its center, rather than world coordinates
 Its scale multiplies the map's default scale; its rate controls progress per frame at 60 fps.
 The transition mode's low seven bits select 0 to hold, 1 for constant progress, 2 to slow down, or 3 to speed up.
 Other low-seven-bit values hold progress. Bit 7 also starts a fade to zero alpha.
+
+Counts below cover 391 operands that directly read reference values. One further instruction reads work variable `0x0004`; its transition mode depends on the event.
 
 | Low-seven-bit mode | Meaning | Records |
 |---|---|---|

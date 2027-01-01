@@ -372,14 +372,14 @@ These values count decoded `B` operands; reference tags retain their slot number
 
 | Operand | Stored values and occurrences |
 |---|---|
-| DE noun form, tags 32/34 | `0` = singular × 127,154; `1` = plural × 7,769; `2` = selected noun text × 3,831 |
-| DE plural flag, tags 3A..3D | `0` = singular × 681; `1` = plural × 37; `2` = plural × 13 |
-| DE determiner number, tags 40..45 | `0` = singular × 26; `1` = plural × 3; `2` = noun-selected number × 2 |
-| DE DAT-row selector, tag 4A | `0` = singular × 9; `1` = plural × 1 |
-| FR item number, tag 22 | `0` = singular × 107,858; `1` = plural × 3,306 |
-| FR dictionary number, tag 24 | `0` = singular × 58; `1` = plural × 1,353; `2` = selected noun text × 15,693 |
-| FR ignored B, tag 27 | `2` = Stored, not used by the client × 876 |
-| FR DAT-row selector, tag 2D | `0` = singular × 8; `1` = plural × 1 |
+| DE noun form, tags 32/34 | `0` = singular × 127,154; `1` = plural × 7,769; `2` = selected noun text × 3,831. The client also accepts 3..255 as selected noun text; 0 literal occurrences. |
+| DE plural flag, tags 3A..3D | `0` = singular × 681; `1` = plural × 37; `2` = plural × 13. The client also accepts 3..255 as plural; 0 literal occurrences. |
+| DE determiner number, tags 40..45 | `0` = singular × 26; `1` = plural × 3; `2` = noun-selected number × 2. The client also accepts 3..255 as noun-selected number; 0 literal occurrences. |
+| DE DAT-row selector, tag 4A | `0` = singular × 9; `1` = plural × 1. The client also accepts 2..127 as plural and 128..255 as singular; 0 literal occurrences. |
+| FR item number, tag 22 | `0` = singular × 107,858; `1` = plural × 3,306. The client also accepts 2..255 as selected noun text; 0 literal occurrences. |
+| FR dictionary number, tag 24 | `0` = singular × 58; `1` = plural × 1,353; `2` = selected noun text × 15,693. The client also accepts 3..255 as selected noun text; 0 literal occurrences. |
+| FR ignored B, tag 27 | `2` = Stored, not used by the client × 876. Every byte value 0..255 is consumed without changing the choice; values other than 2 have 0 literal occurrences. |
+| FR DAT-row selector, tag 2D | `0` = singular × 8; `1` = plural × 1. The client also accepts 2..127 as plural and 128..255 as singular; 0 literal occurrences. |
 | Shared quest group, tag 81 | `6` × 4; `7` × 384 |
 | Shared mission group, tag 83 | `5` × 2,823; `7` × 64; `8` × 64 |
 

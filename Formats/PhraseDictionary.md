@@ -130,7 +130,7 @@ The client copies the name and reading only through their first NUL.
 | 0x02 | `groupId` | `uint8_t` | Category number from the parent group. | `1` (118); `2` (72); `3` (88); `4` (48); `5` (178); `6` (114); `7` (120); `8` (1,088); `9` (18); `10` (42); `11` (150); `12` (288); `13` (1,122); `14` (114); `15` (56); `16` (124); `17` (312); `18` (66); `19` (96); `20` (1,344); `21` (94); `22` (116); `23` (30); `24` (242); `25` (120); `26` (150); `27` (1,014); `28` (174); `29` (462); `30` (1,268); `31` (1,182); `32` (454); `33` (1,194); `34` (76); `35` (82); `36` (558); `37` (96); `38` (688); `39` (372); `40` (280); `41` (52); `42` (212). |
 | 0x03 | `wordId` | `uint8_t` | One-based phrase number within its category. | 1 to 244 ID units; multiples of 1. |
 
-For committed dictionary groups, category lookup matches `groupId`; it does not distinguish types 2 and 4.
+For categories loaded from dictionary files, category lookup matches `groupId`; it does not distinguish types 2 and 4.
 Type matching is used for extra categories built at runtime.
 The type byte is an enum, not a set of flags.
 
