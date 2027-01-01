@@ -273,7 +273,7 @@ struct ArmorLegacyHeader {
 
 struct SpeciesLegacyHeader {
     uint32_t itemId; // +0x00
-    uint16_t flags; // +0x04
+    uint16_t speciesNumber; // +0x04
     char displayName[32]; // +0x06
     uint16_t kind; // +0x26
     uint16_t levelIndex; // +0x28
@@ -516,7 +516,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 96. |
 | 0x10 | `element` | `uint16_t` | Element glyph; 65535 means no element. | 0, 1, 2, 3, 4, 5, 6, 7, 65535. |
 | 0x12 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 20, 28, 30, 35, 40, 45, 55, 65, 80 slots. |
-| 0x14 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
+| 0x14 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
 | 0x16 | `padding16` | `uint8_t[1]` | Padding | always 0 |
 | 0x17 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 3. |
 | 0x18 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 235; step 1; 118 distinct values. |
@@ -526,10 +526,10 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 2,800 |
+| 1 | `0x2` | Going by the values, internal items: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 2,800 |
 | 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 7,514 |
 | 4 | `0x10` | Requires account-item delivery permission | 2,266 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 480 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 480 |
 | 6 | `0x40` | Cannot be listed at auction | 7,870 |
 | 8 | `0x100` | Linkshell, pearlsack or linkpearl. | 12 |
 | 10 | `0x400` | Usable item | 142 |
@@ -552,13 +552,13 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 12 | Flowerpot | 20 |
 | 14 | Mannequin | 16 |
 | 15 | Battlefield codex | 4 |
-| 16 | Chocobo raising and racing papers, such as Chocobo Egg and VCS Reg. Card | 22 |
+| 16 | Chocobo raising and racing items, such as Chocobo Egg and VCS Reg. Card | 22 |
 | 17 | Chocobo racing ticket | 4 |
 | 18 | Soul plate | 6 |
 | 19 | Soul reflector | 4 |
 | 20 | Assault log | 10 |
 | 21 | Lottery ticket | 4 |
-| 26 | Augmented general item | 2 |
+| 26 | Evolith | 2 |
 | 28 | Legion Pass | 2 |
 | 29 | Grimoire, such as Diligence Grimoire | 10 |
 | 31 | Crafting set | 144 |
@@ -611,7 +611,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 200, 65000. |
 | 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 29, 32, 96. |
 | 0x10 | `castTime` | `uint16_t` | Time used by item casting. | 0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 28, 32, 40. 20 frames at 60 fps per unit (1/3 second). |
-| 0x12 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
 | 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
 | 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 1, 2. |
 | 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 879; step 1; 517 distinct values. |
@@ -624,14 +624,14 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 3,192 |
+| 1 | `0x2` | Going by the values, internal items: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 3,192 |
 | 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 3,648 |
 | 3 | `0x8` | Allows use in a special My Room | 3,578 |
 | 4 | `0x10` | Requires account-item delivery permission | 618 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 474 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 474 |
 | 6 | `0x40` | Cannot be listed at auction | 4,618 |
-| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,110 |
-| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 4,958 |
+| 7 | `0x80` | Going by the values, teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,110 |
+| 9 | `0x200` | Going by the values, can be used from the item menu. Not read by the client. | 4,958 |
 | 10 | `0x400` | Usable item | 4,936 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 4,374 |
 | 13 | `0x2000` | Cannot be delivered normally | 4,560 |
@@ -644,7 +644,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | Value | Meaning | Records |
 |---|---|---|
 | 1 | General item | 3,616 |
-| 2 | Quest item to trade or hand in: testimonies, orbs, chips, invitations | 4 |
+| 2 | Items traded or handed in, such as Tjn. Wildgrass and New Year's Pouch | 4 |
 | 3 | Fish | 176 |
 | 7 | Item used or traded: food, medicine, scrolls, keys, tools | 4,332 |
 | 8 | Synthesis crystal | 48 |
@@ -723,7 +723,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x1D | `padding1D` | `uint8_t[3]` | Padding | always 0 |
 | 0x20 | `damage` | `uint16_t` | Weapon damage. | 0 to 10851 damage units; step 1; 459 distinct values. |
 | 0x22 | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65506 1/60-second units; step 1; 362 distinct values. |
-| 0x24 | `damagePerSecond` | `uint16_t` | Damage per second times 100, as shown in the item window: `damage * 6000 / delay`, rounded to the nearest whole number. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1978 distinct values. |
+| 0x24 | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1978 distinct values. |
 | 0x26 | `skill` | `uint16_t` | Weapon skill family. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. |
 | 0x28 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0, 1, 2, 3, 4, 5, 255 indices. |
 | 0x29 | `padding29` | `uint8_t[3]` | Padding | always 0 |
@@ -731,7 +731,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x2D | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 4, 8, 12, 16, 24, 32, 40, 60. 20 frames at 60 fps per unit (1/3 second). |
 | 0x2E | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 3, 5, 10, 30 seconds. |
 | 0x30 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 72000, 86400, 216000, 259200, 432000, 604800 seconds. |
-| 0x34 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x34 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
 | 0x36 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 103, 105, 106, 107, 108, 109, 113, 115, 117, 118, 119 levels. |
 | 0x37 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0, 1. |
 | 0x38 | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 0, 1, 2, 4, 5. |
@@ -744,14 +744,14 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x1` | Allows delivery of an augmented account-sendable item | 316 |
-| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 1,844 |
+| 1 | `0x2` | Going by the values, internal items: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 1,844 |
 | 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 5,112 |
 | 3 | `0x8` | Allows use in a special My Room | 102 |
 | 4 | `0x10` | Requires account-item delivery permission | 2,240 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 2,952 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 2,952 |
 | 6 | `0x40` | Cannot be listed at auction | 8,298 |
 | 10 | `0x400` | Usable item | 322 |
-| 11 | `0x800` | Can be equipped. Not read by the client. | 12,288 |
+| 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 12,288 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 8,258 |
 | 13 | `0x2000` | Cannot be delivered normally | 8,292 |
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 8,238 |
@@ -914,12 +914,12 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 201 distinct values. |
 | 0x1C | `superior` | `uint8_t` | Required Superior equipment tier. | 0, 1, 2, 3, 4, 5 tiers. |
 | 0x1D | `padding1D` | `uint8_t[1]` | Padding | always 0 |
-| 0x1E | `shieldSize` | `uint16_t` | Shield size. Only shields have one; every other piece of armor stores 0. | 0 = not a shield; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain and Duban |
+| 0x1E | `shieldSize` | `uint16_t` | Going by the values, shield size. Only shields have one; every other piece of armor stores 0. | 0 = no shield size, also used by Skia Shield, Arctus Shield and Telognophos Sh.; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain and Duban |
 | 0x20 | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 15, 20, 24, 25, 30, 40, 50, 100, 180, 250 charges. |
 | 0x21 | `castTime` | `uint8_t` | Time used by item casting. | 0, 4, 8, 9, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64. 20 frames at 60 fps per unit (1/3 second). |
 | 0x22 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 5, 8, 10, 15, 30 seconds. |
 | 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 20, 30, 36, 40, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 21600, 28800, 43200, 57600, 72000, 86400, 216000, 604800 seconds. |
-| 0x28 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
+| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
 | 0x2A | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 105, 106, 107, 109, 110, 113, 114, 115, 117, 118, 119 levels. |
 | 0x2B | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0, 1. |
 | 0x2C | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 0, 3. |
@@ -932,14 +932,14 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x1` | Allows delivery of an augmented account-sendable item | 752 |
-| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 22 |
+| 1 | `0x2` | Going by the values, internal items: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 22 |
 | 2 | `0x4` | Not read by the client. Set on ordinary goods of every kind; FFXIDat calls it “in mystery box”. | 9,592 |
 | 3 | `0x8` | Allows use in a special My Room | 440 |
 | 4 | `0x10` | Requires account-item delivery permission | 5,908 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 5,026 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 5,026 |
 | 6 | `0x40` | Cannot be listed at auction | 15,582 |
 | 10 | `0x400` | Usable item | 812 |
-| 11 | `0x800` | Can be equipped. Not read by the client. | 23,552 |
+| 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 23,552 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 15,234 |
 | 13 | `0x2000` | Cannot be delivered normally | 15,568 |
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 15,526 |
@@ -1081,7 +1081,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 | 0x14 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | 0, 1, 2, 3, 4, 5, 16, 32, 48, 64, 80, 256, 512, 768, 1024, 1280, 4096, 8192, 12288, 16384, 20480, 65536, 131072, 196608, 262144, 327680, 1048576, 2097152, 2236962, 3145728, 4194304, 5242880, 16777216, 33554432, 33698307, 35783427, 50331648, 53486128, 67108864, 83886080, 268435456, 536870912, 540025392, 590562084, 590623779, 805306368, 808460848, 858993459, 1073741824, 1127428674, 1342177280. |
 | 0x18 | `level` | `uint16_t` | Required equipment level. | 0 levels. |
-| 0x1A | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x1A | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -1148,7 +1148,7 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 | 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. |
 | 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. |
 | 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x10 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
@@ -1206,17 +1206,17 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 | 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7000 to 64675; step 1; 786 distinct values. |
 | 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1. |
 | 0x10 | `castTime` | `uint16_t` | Time used by item casting. | 0, 4. 20 frames at 60 fps per unit (1/3 second). |
-| 0x12 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 | 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 28, 31, 32, 33, 34, 35, 58, 63, 66, 74, 96, 99, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
 
 `flags` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 1 | `0x2` | Internal item: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 478 |
+| 1 | `0x2` | Going by the values, internal items: game master gear such as Judge's Shield, test items and blank entries. Not read by the client. | 478 |
 | 6 | `0x40` | Cannot be listed at auction | 1,832 |
-| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,152 |
-| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 1,152 |
+| 7 | `0x80` | Going by the values, teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,152 |
+| 9 | `0x200` | Going by the values, can be used from the item menu. Not read by the client. | 1,152 |
 | 10 | `0x400` | Usable item | 1,152 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 1,832 |
 | 13 | `0x2000` | Cannot be delivered normally | 1,832 |
@@ -1521,14 +1521,14 @@ The following bit counts cover the whole placement field, including records that
 | 0x20 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0 seconds. |
 | 0x22 | `padding22` | `uint8_t[2]` | Padding | always 0 |
 | 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 seconds. |
-| 0x28 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 | 0x2A | `padding2A` | `uint8_t[2]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 11 | `0x800` | Can be equipped. Not read by the client. | 2,048 |
+| 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 2,048 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 2,048 |
 | 0–10, 13–31 | — | Never set in the files | 0 |
 
@@ -1704,7 +1704,7 @@ The following bit counts cover the whole placement field, including records that
 | 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7000 to 64671; step 1; 1024 distinct values. |
 | 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1. |
 | 0x0E | `castTime` | `uint16_t` | Time used by item casting. | 0, 4. 20 frames at 60 fps per unit (1/3 second). |
-| 0x10 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 | 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 24, 31, 32, 58, 63, 66, 74, 96, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
 
@@ -1713,8 +1713,8 @@ The following bit counts cover the whole placement field, including records that
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 6 | `0x40` | Cannot be listed at auction | 1,346 |
-| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,152 |
-| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 1,152 |
+| 7 | `0x80` | Going by the values, teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,152 |
+| 9 | `0x200` | Going by the values, can be used from the item menu. Not read by the client. | 1,152 |
 | 10 | `0x400` | Usable item | 1,152 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 1,346 |
 | 13 | `0x2000` | Cannot be delivered normally | 1,346 |
@@ -1964,13 +1964,13 @@ The following bit counts cover the whole placement field, including records that
 | 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 2, 16, 32, 64, 128, 256, 512, 1024, 6144, 24576, 32768. |
 | 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 2, 4, 6, 8, 16, 24, 32, 64, 96, 128, 212, 256, 298, 510. |
 | 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 2 to 8388606; step 2; 162 distinct values. |
-| 0x18 | `shieldSize` | `uint16_t` | Shield size. Only shields have one; every other piece of armor stores 0. | 0 = not a shield; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain and Duban |
+| 0x18 | `shieldSize` | `uint16_t` | Going by the values, shield size. Only shields have one; every other piece of armor stores 0. | 0 = not a shield; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain |
 | 0x1A | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 15, 20, 24, 25, 30, 40, 50, 100, 180 charges. |
 | 0x1B | `castTime` | `uint8_t` | Time used by item casting. | 0, 4, 8, 9, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64. 20 frames at 60 fps per unit (1/3 second). |
 | 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 5, 10, 15, 30 seconds. |
 | 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
 | 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 20, 30, 36, 40, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 21600, 43200, 57600, 72000, 86400, 129600, 604800 seconds. |
-| 0x24 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
+| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
 | 0x26 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 105, 106, 107, 109, 110, 113, 114, 115, 117, 118, 119 levels. |
 | 0x27 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. |
 
@@ -1980,10 +1980,10 @@ The following bit counts cover the whole placement field, including records that
 |---|---|---|---|
 | 3 | `0x8` | Allows use in a special My Room | 248 |
 | 4 | `0x10` | Requires account-item delivery permission | 8,484 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 4,134 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 4,134 |
 | 6 | `0x40` | Cannot be listed at auction | 11,548 |
 | 10 | `0x400` | Usable item | 630 |
-| 11 | `0x800` | Can be equipped. Not read by the client. | 18,432 |
+| 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 18,432 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 11,360 |
 | 13 | `0x2000` | Cannot be delivered normally | 11,536 |
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 11,494 |
@@ -2077,7 +2077,7 @@ The following bit counts cover the whole placement field, including records that
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61440 to 61951; step 1; 512 distinct values. |
-| 0x04 | `speciesNumber` | `uint32_t` | Species number: `itemId` - 61440. | 0 to 511; step 1. |
+| 0x04 | `speciesNumber` | `uint16_t` | Species number: `itemId` - 61440. | 0 to 511; step 1. |
 | 0x06 | `displayName` | `char[32]` | Fixed internal species label, NUL-terminated and zero-filled. | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 bytes before NUL. 127 distinct NUL-terminated byte strings; zero-filled. |
 | 0x26 | `kind` | `uint16_t` | Species category value copied into item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19. |
 | 0x28 | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
@@ -2138,14 +2138,14 @@ The following bit counts cover the whole placement field, including records that
 | 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 2, 20, 100, 7680, 10240, 25600 seconds. |
 | 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
 | 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 seconds. |
-| 0x24 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 | 0x26 | `padding26` | `uint8_t[2]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 11 | `0x800` | Can be equipped. Not read by the client. | 2,048 |
+| 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 2,048 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 2,048 |
 | 0–10, 13–15 | — | Never set in the files | 0 |
 
@@ -2199,7 +2199,7 @@ The following bit counts cover the whole placement field, including records that
 | 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 96. |
 | 0x0E | `element` | `uint16_t` | Element glyph; 65535 means no element. | 0, 1, 2, 3, 4, 5, 6, 7, 65535. |
 | 0x10 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 17, 20, 28, 65 slots. |
-| 0x12 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
 | 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
 | 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 3. |
 | 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 232; step 1; 65 distinct values. |
@@ -2209,7 +2209,7 @@ The following bit counts cover the whole placement field, including records that
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 4 | `0x10` | Requires account-item delivery permission | 1,950 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 410 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 410 |
 | 6 | `0x40` | Cannot be listed at auction | 7,068 |
 | 8 | `0x100` | Linkshell, pearlsack or linkpearl. | 12 |
 | 10 | `0x400` | Usable item | 142 |
@@ -2232,13 +2232,13 @@ The following bit counts cover the whole placement field, including records that
 | 12 | Flowerpot | 12 |
 | 14 | Mannequin | 16 |
 | 15 | Battlefield codex | 4 |
-| 16 | Chocobo raising and racing papers, such as Chocobo Egg and VCS Reg. Card | 22 |
+| 16 | Chocobo raising and racing items, such as Chocobo Egg and VCS Reg. Card | 22 |
 | 17 | Chocobo racing ticket | 4 |
 | 18 | Soul plate | 6 |
 | 19 | Soul reflector | 4 |
 | 20 | Assault log | 10 |
 | 21 | Lottery ticket | 2 |
-| 26 | Augmented general item | 2 |
+| 26 | Evolith | 2 |
 | 28 | Legion Pass | 2 |
 | 29 | Grimoire, such as Diligence Grimoire | 10 |
 
@@ -2332,7 +2332,7 @@ The following bit counts cover the whole placement field, including records that
 | 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 200, 65000. |
 | 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 29, 32, 96. |
 | 0x0E | `castTime` | `uint16_t` | Time used by item casting. | 0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 28, 32, 40. 20 frames at 60 fps per unit (1/3 second). |
-| 0x10 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
 | 0x12 | `padding12` | `uint8_t[1]` | Padding | always 0 |
 | 0x13 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 1, 2. |
 | 0x14 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 840; step 1; 486 distinct values. |
@@ -2345,10 +2345,10 @@ The following bit counts cover the whole placement field, including records that
 |---|---|---|---|
 | 3 | `0x8` | Allows use in a special My Room | 1,972 |
 | 4 | `0x10` | Requires account-item delivery permission | 342 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 450 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 450 |
 | 6 | `0x40` | Cannot be listed at auction | 830 |
-| 7 | `0x80` | Teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,056 |
-| 9 | `0x200` | Can be used from the item menu. Not read by the client. | 8,148 |
+| 7 | `0x80` | Going by the values, teaches something when used: spell scrolls and Corsair dice. A few other items have it too, such as fireflies. Not read by the client. | 1,056 |
+| 9 | `0x200` | Going by the values, can be used from the item menu. Not read by the client. | 8,148 |
 | 10 | `0x400` | Usable item | 8,150 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 740 |
 | 13 | `0x2000` | Cannot be delivered normally | 788 |
@@ -2361,7 +2361,7 @@ The following bit counts cover the whole placement field, including records that
 | Value | Meaning | Records |
 |---|---|---|
 | 1 | General item | 4,218 |
-| 2 | Quest item to trade or hand in: testimonies, orbs, chips, invitations | 2 |
+| 2 | Items traded or handed in, such as Tjn. Wildgrass | 2 |
 | 3 | Fish | 156 |
 | 7 | Item used or traded: food, medicine, scrolls, keys, tools | 3,768 |
 | 8 | Synthesis crystal | 32 |
@@ -2424,7 +2424,7 @@ The following bit counts cover the whole placement field, including records that
 | 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 161 distinct values. |
 | 0x18 | `damage` | `uint16_t` | Weapon damage. | 0 to 7996 damage units; step 1; 317 distinct values. |
 | 0x1A | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65506 1/60-second units; step 1; 310 distinct values. |
-| 0x1C | `damagePerSecond` | `uint16_t` | Damage per second times 100, as shown in the item window: `damage * 6000 / delay`, rounded to the nearest whole number. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1545 distinct values. |
+| 0x1C | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1545 distinct values. |
 | 0x1E | `skill` | `uint16_t` | Weapon skill family. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. |
 | 0x20 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0, 1, 2, 3, 4, 5, 255 indices. |
 | 0x21 | `padding21` | `uint8_t[3]` | Padding | always 0 |
@@ -2432,7 +2432,7 @@ The following bit counts cover the whole placement field, including records that
 | 0x25 | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 4, 8, 12, 16, 24, 32, 40, 60. 20 frames at 60 fps per unit (1/3 second). |
 | 0x26 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 10, 30 seconds. |
 | 0x28 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 72000, 86400, 259200, 432000, 604800 seconds. |
-| 0x2C | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0 or an item number |
+| 0x2C | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
 | 0x2E | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 103, 105, 106, 107, 108, 109, 113, 115, 117, 118, 119 levels. |
 | 0x2F | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. |
 
@@ -2442,10 +2442,10 @@ The following bit counts cover the whole placement field, including records that
 |---|---|---|---|
 | 3 | `0x8` | Allows use in a special My Room | 48 |
 | 4 | `0x10` | Requires account-item delivery permission | 1,552 |
-| 5 | `0x20` | Crafted item that can carry its maker's signature. Not read by the client; name from FFXIDat. | 2,440 |
+| 5 | `0x20` | Going by the values, crafted items that can carry their maker's signature. Not read by the client; name from FFXIDat. | 2,440 |
 | 6 | `0x40` | Cannot be listed at auction | 5,884 |
 | 10 | `0x400` | Usable item | 246 |
-| 11 | `0x800` | Can be equipped. Not read by the client. | 9,216 |
+| 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 9,216 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 5,870 |
 | 13 | `0x2000` | Cannot be delivered normally | 5,878 |
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 5,832 |
@@ -2569,7 +2569,7 @@ The following bit counts cover the whole placement field, including records that
 | 0x0E | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0, 1, 2, 3. |
 | 0x10 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | 0, 1, 2, 3, 16, 32, 48, 256, 512, 768, 4096, 8192, 12288, 65536, 131072, 196608, 1048576, 2097152, 2236962, 3145728, 16777216, 33554432, 33698307, 35783427, 50331648, 53486128, 268435456, 536870912, 540025392, 590562084, 590623779, 805306368, 808460848, 858993459, 1127428674. |
 | 0x14 | `level` | `uint16_t` | Required equipment level. | 0 levels. |
-| 0x16 | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x16 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -2636,7 +2636,7 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 | 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. |
 | 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. |
 | 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x0E | `firstVersionId` | `uint16_t` | Item number of the first version of this item. Versions that share a name, such as every stage of Excalibur, point to the same one. 0 = no versions. The client copies it into the item history. | 0. |
+| 0x0E | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -2822,7 +2822,7 @@ availabilityIndex selects the visited/unlocked bit for kinds 0, 1, 2, 3, 9 and 1
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `abilityId` | `uint16_t` | 0 means no ability; nonzero values become command ID abilityId + 0x600. | 0 to 3717; step 1; 1234 distinct values. |
-| 0x02 | `learnLevel` | `uint8_t` | Level at which the species learns the ability, going by its values. The client stores it with the ability list and does not test it. | 0, 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 231, 255. |
+| 0x02 | `learnLevel` | `uint8_t` | Level at which the species learns the ability, going by the values. The client stores it with the ability list and does not test it. | 0, 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 231, 255. |
 | 0x03 | `modeMask` | `uint8_t` | Bit n allows use while actor model type is n. | 0, 1, 2, 32, 255. |
 
 `learnLevel` values:
@@ -2843,7 +2843,7 @@ availabilityIndex selects the visited/unlocked bit for kinds 0, 1, 2, 3, 9 and 1
 | 95 | Level 95 | 8 |
 | 99 | Level 99 | 8 |
 | 231 | Unknown; used by the Sandworm family only | 24 |
-| 255 | Not learned at a level | 3,460 |
+| 255 | Unknown | 3,460 |
 
 Read each abilities word as SpeciesAbility. Values count ability entries, rather than species records.
 
@@ -2981,6 +2981,8 @@ if __name__ == '__main__':
 
 ## Not known yet
 
+- Where is `damagePerSecond` displayed?
+- What does `learnLevel` 255 mean?
 - The `stack` word of the currency record (57,599).
 - Meaning of the objective date tag beyond its YYYYMMDD representation.
 - What the client does with the map tail words, and the effect of the special itemMode values.

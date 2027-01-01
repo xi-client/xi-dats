@@ -1,22 +1,5 @@
 # Resource containers
 
-<!-- xidats:generated:begin info -->
-Most DATs are a chain of chunks that covers the file exactly. Each chunk starts with a 16-byte header:
-
-| Offset | Size | Field |
-|---|---|---|
-| 0 | 4 | `name[4]` |
-| 4 | 4 | `v` (u32 little endian) |
-| 8 | 8 | chunk-specific |
-
-- type = `v & 0x7F`
-- length = `((v >> 7) & 0x7FFFF) * 16` bytes, including the 16-byte header
-
-82489 files in the catalogue parse as such a chain.
-
-Chunk types `0x00`, `0x01` occur in every one of these 82489 files (measured; meaning not yet confirmed).
-<!-- xidats:generated:end info -->
-
 ## What it is
 
 A resource container puts models, textures, motions, effects, and other resources in one DAT file.
@@ -200,9 +183,3 @@ while offset < len(data):
 | `0x10073B50` | Selects resource types for each preparation pass. |
 | `0x10047CE0` | Tests ancestor tags and bit 31 when setting up effect attachment behavior. |
 | `0x100537C0` | Marks copied effect generators with bit 26. |
-
-## Files
-
-<!-- xidats:generated:begin files -->
-Generated content goes here.
-<!-- xidats:generated:end files -->

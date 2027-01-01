@@ -500,15 +500,15 @@ These text labels do not imply that every skill value occurs in weapon records.
 - `item_type`: [kind](../Formats/ItemInfo.md); 0x8 → 0x0A (same old offset in 0xC00 records). The 0x1400 layout has 32-bit flags; the 0xC00 layout has 16-bit flags.
 - `resource_id`: [sortKey](../Formats/ItemInfo.md); 0x0A → 0x0C (0x0A in 0xC00 records). This is an ordering/category key, not a file resource ID; General values are 100, 200, 65000.
 - `valid_targets`: [targets](../Formats/ItemInfo.md); 0xC → 0x0E (same old offset in 0xC00 records). The 0x1400 layout has 32-bit flags; the 0xC00 layout has 16-bit flags.
-- `is_wall_decoration` to `is_equipment`: [flags bits 0 to 11](../Formats/ItemInfo.md). Our page gives the same bits by what the items in them have in common. Two of them are wider than the FFXIDat name: bit 7 (`is_scroll`) is also set on Corsair dice and a few other items, and bit 0 (`is_wall_decoration`) lets an augmented copy be sent to your other characters. The client does not read bits 2 (`is_in_mystery_box`) and 5 (`is_inscribable`); those names come from FFXIDat.
+- `is_wall_decoration` to `is_equipment`: [flags bits 0 to 11](../Formats/ItemInfo.md). Our page describes bits without a client test going by the values. Two names do not cover the stored items or client use: bit 7 (`is_scroll`) is also set on Corsair dice and a few other items, and bit 0 (`is_wall_decoration`) lets an augmented copy be sent to your other characters. The client does not read bits 2 (`is_in_mystery_box`) and 5 (`is_inscribable`); those names come from FFXIDat.
 
 ### ItemArmourSpec
 
 - `slvl`: [Armor.superior (one byte)](../Formats/ItemInfo.md); 0xC → record +0x1C. Armor records place superior (one byte) at record +0x1C; spec-relative offsets cannot be used as record offsets.
-- `shield_size`: [Armor.shieldSize](../Formats/ItemInfo.md); 0xE → record +0x1E. Same meaning. 0 is used for everything that is not a shield; sizes are 1 to 6.
+- `shield_size`: [Armor.shieldSize](../Formats/ItemInfo.md); 0xE → record +0x1E. Going by the values, shield size. 0 covers non-shields and three shields; nonzero sizes are 1 to 6.
 - `reuse_time`: [Armor.reuseInterval (32 bits)](../Formats/ItemInfo.md); 0x14 → record +0x24. Reuse interval needs 32 bits: values reach 604800 seconds, exceeding 65535.
 - `ukn1`: [Armor.reuseInterval high half](../Formats/ItemInfo.md); 0x16 → record +0x26. Armor records place reuseInterval high half at record +0x26; spec-relative offsets cannot be used as record offsets.
-- `related_item_id`: [Armor.firstVersionId](../Formats/ItemInfo.md); 0x18 → record +0x28. Item number of the first version of the same item, or 0.
+- `related_item_id`: [Armor.firstVersionId](../Formats/ItemInfo.md); 0x18 → record +0x28. Going by the values, item number of the first version of the same item; 0 = no link.
 - `ilvl`: [Armor.itemLevel and descriptionMode (one byte each)](../Formats/ItemInfo.md); 0x1A → record +0x2A. Armor records place itemLevel and descriptionMode (one byte each) at record +0x2A; spec-relative offsets cannot be used as record offsets.
 - `ukn3`: [Armor.itemMode and targetRange](../Formats/ItemInfo.md); 0x1C → record +0x2C. Armor records place itemMode and targetRange at record +0x2C; spec-relative offsets cannot be used as record offsets.
 - `ukn4`: [Armor.targetMode and actionType](../Formats/ItemInfo.md); 0x1E → record +0x2E. Armor records place targetMode and actionType at record +0x2E; spec-relative offsets cannot be used as record offsets.
@@ -532,7 +532,7 @@ These text labels do not imply that every skill value occurs in weapon records.
 
 ### ItemNormalSpec
 
-- `related_item_id`: [General.firstVersionId](../Formats/ItemInfo.md); 0x4 → record +0x14. Item number of the first version of the same item, or 0.
+- `related_item_id`: [General.firstVersionId](../Formats/ItemInfo.md); 0x4 → record +0x14. Going by the values, item number of the first version of the same item; 0 = no link.
 - `ukn4`: [General.padding and learnedKind](../Formats/ItemInfo.md); 0x6 → record +0x16. General records place padding and learnedKind at record +0x16; spec-relative offsets cannot be used as record offsets.
 - `ukn5`: [General.learnedId](../Formats/ItemInfo.md); 0x8 → record +0x18. General records place learnedId at record +0x18; spec-relative offsets cannot be used as record offsets.
 
@@ -551,14 +551,14 @@ These text labels do not imply that every skill value occurs in weapon records.
 
 - `slvl`: [Weapon.superior (one byte)](../Formats/ItemInfo.md); 0xC → record +0x1C. Weapon records place superior (one byte) at record +0x1C; spec-relative offsets cannot be used as record offsets.
 - `ukn2`: [Weapon.padding](../Formats/ItemInfo.md); 0xE → record +0x1E. Weapon records place padding at record +0x1E; spec-relative offsets cannot be used as record offsets.
-- `dps`: [Weapon.damagePerSecond](../Formats/ItemInfo.md); 0x14 → record +0x24. Same meaning, in hundredths: damage × 6000 / delay, rounded.
+- `dps`: [Weapon.damagePerSecond](../Formats/ItemInfo.md); 0x14 → record +0x24. Going by the values, damage per second in hundredths: damage × 6000 / delay, rounded to nearest; ties round to even.
 - `skill`: [Weapon.skill (16 bits)](../Formats/ItemInfo.md); 0x16 → record +0x26. Weapon records place skill (16 bits) at record +0x26; spec-relative offsets cannot be used as record offsets.
 - `ukn12`: [Weapon.skill high byte](../Formats/ItemInfo.md); 0x17 → record +0x27. Weapon records place skill high byte at record +0x27; spec-relative offsets cannot be used as record offsets.
 - `ukn7`: [Weapon.motion and padding](../Formats/ItemInfo.md); 0x18 → record +0x28. Weapon records place motion and padding at record +0x28; spec-relative offsets cannot be used as record offsets.
 - `ukn9`: [Weapon.padding](../Formats/ItemInfo.md); 0x1A → record +0x2A. Weapon records place padding at record +0x2A; spec-relative offsets cannot be used as record offsets.
 - `reuse_time`: [Weapon.reuseInterval (32 bits)](../Formats/ItemInfo.md); 0x20 → record +0x30. Reuse interval needs 32 bits: values reach 604800 seconds, exceeding 65535.
 - `ukn20`: [Weapon.reuseInterval high half](../Formats/ItemInfo.md); 0x22 → record +0x32. Weapon records place reuseInterval high half at record +0x32; spec-relative offsets cannot be used as record offsets.
-- `related_item_id`: [Weapon.firstVersionId](../Formats/ItemInfo.md); 0x24 → record +0x34. Item number of the first version of the same item, or 0.
+- `related_item_id`: [Weapon.firstVersionId](../Formats/ItemInfo.md); 0x24 → record +0x34. Going by the values, item number of the first version of the same item; 0 = no link.
 - `ilvl`: [Weapon.itemLevel and descriptionMode (one byte each)](../Formats/ItemInfo.md); 0x26 → record +0x36. Weapon records place itemLevel and descriptionMode (one byte each) at record +0x36; spec-relative offsets cannot be used as record offsets.
 - `ukn22`: [Weapon.itemMode and targetRange](../Formats/ItemInfo.md); 0x28 → record +0x38. Weapon records place itemMode and targetRange at record +0x38; spec-relative offsets cannot be used as record offsets.
 - `ukn23`: [Weapon.targetMode and actionType](../Formats/ItemInfo.md); 0x2A → record +0x3A. Weapon records place targetMode and actionType at record +0x3A; spec-relative offsets cannot be used as record offsets.

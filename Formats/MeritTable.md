@@ -39,9 +39,9 @@ Values cover every record in both files. The two tables have separate values bel
 | 0x02 | `category` | `uint8_t` | Category number stored with the merit. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54. |
 | 0x03 | `entryIndex` | `int8_t` | Signed category-entry number; category-table searches compare this byte. | -128 to 127; step 1; 256 distinct values. |
 | 0x04 | `rankLimit` | `uint8_t` | Individual rank cap in file 88; total category rank cap in file 89. 0 marks an inactive record. | 0, 5, 8, 15, 45 ranks. |
-| 0x05 | `stored5` | `uint8_t` | Same number for every merit of a kind. Not read by the client. | 0, 1, 3. |
-| 0x06 | `stored6` | `uint8_t` | Same number for every merit of a kind. Not read by the client. | 0, 1, 3. |
-| 0x07 | `stored7` | `uint8_t` | Same number for every merit of a kind. Not read by the client. | 0, 3, 5, 9. |
+| 0x05 | `stored5` | `uint8_t` | Stored value. Not used by the client. | 0, 1, 3. |
+| 0x06 | `stored6` | `uint8_t` | Stored value. Not used by the client. | 0, 1, 3. |
+| 0x07 | `stored7` | `uint8_t` | Stored value. Not used by the client. | 0, 3, 5, 9. |
 | 0x08 | `jobs` | `uint32_t` | Eligible jobs; bit number equals job number. | 0, 2, 4, 8, 16, 32, 64, 128, 256, 512, 746, 770, 786, 1024, 2048, 4096, 6144, 8192, 12288, 14434, 16384, 20482, 20610, 32768, 65536, 131072, 133184, 141634, 262144, 262148, 524288, 667234, 794694, 1048576, 1048744, 1981566, 2097152, 3146032, 3146040, 3196062, 3244190, 4128754, 4194304, 4194562, 4194690, 4197122, 4395426, 4947938, 5243048, 5243064, 7733246, 8353766, 8388606. |
 
 category values:
