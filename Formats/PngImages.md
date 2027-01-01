@@ -197,12 +197,6 @@ RGBA pixels store red, green, blue, then alpha; 0 alpha is transparent and 255 i
 Indexed pixels select their palette color.
 
 ### Portrait file selection
- Race numbers follow that group order, starting at one.
-
-### Portrait file selection
- Race numbers follow that group order, starting at one.
-
-### Portrait file selection
 
 The file number is 5542 + 8 × (race number − 1) + face number, with face numbers 0–7.
 The eight groups are Hume male, Hume female, Elvaan male, Elvaan female, Tarutaru male, Tarutaru female, Mithra and Galka. All 64 files belong to this formula. Race numbers follow that group order, starting at one.

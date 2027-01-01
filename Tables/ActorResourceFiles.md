@@ -23,7 +23,8 @@ Appearance model numbers are separate from inventory item IDs.
 | 7 | Mithra |
 | 8 | Galka |
 | 9..28 | No equipment table; the skeleton table contains the race-1 file ID |
-| 29..36 | Additional actor bodies; names Unknown |
+| 29..31 | Additional actor bodies; names Unknown |
+| 32..36 | Chocobo bodies |
 
 The motion tables below use race indexes 0..8.
 The battle and emote readers replace race indexes of 9 or more with 1.
@@ -396,5 +397,5 @@ assert equipment_file(256, runs) == 63323
 
 ## Not known yet
 
-- Names of the additional actor bodies at race indexes 29..36.
-- Complete meanings and usable ranges of every motion index within each kind.
+- Exact identities of the additional bodies at race indexes 29..31 and the chocobo variants at 32..36.
+- Complete names and valid index ranges for motions chosen by server updates or event scripts.

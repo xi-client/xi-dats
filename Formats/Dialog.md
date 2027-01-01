@@ -956,7 +956,7 @@ The tag byte has two independent high bits and a six-bit selector:
 |---|---|---|---|
 | 0 to 5 | `0x3F` | Reference-slot index when bit 6 is set; otherwise inline form 1 for B or 2 for W. | Not independent flags |
 | 6 | `0x40` | Read a referenced parameter instead of an inline literal. | 889,502 |
-| 7 | `0x80` | Excluded from operand decoding: the byte decoder masks with 0x7F, and the word decoder masks each payload byte likewise. | 2,357,236 |
+| 7 | `0x80` | Ignored by both operand decoders. Bit 6 chooses a reference; bits 0–5 choose its slot or the inline form. | 2,357,236 |
 
 For example, stored tag `C1` is `0x80 + 0x40 + 1`: ignored high bit, parameter-reference bit, and slot 1 (E[1]).
 Inline tag `81` is `0x80 + 1`: inline byte form, followed by its two payload groups.

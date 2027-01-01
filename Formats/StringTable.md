@@ -4,7 +4,7 @@
 
 These tables pair title numbers with short text labels.
 File 22 contains Japanese labels. File 84 contains English labels.
-The text occupies a fixed-size slot, unlike the directory-based [DMsg](DMsg.md) format. The current title-text loader selects localized DMsg resource 62.
+The text occupies a fixed-size slot, unlike the directory-based [DMsg](DMsg.md) format. The client now takes title text from a DMsg file instead, so these two look like leftovers.
 
 ## Layout
 
@@ -60,10 +60,6 @@ if __name__ == '__main__':
     for key, text in read_strings(sys.argv[1]):
         print(key, text)
 ```
-
-## Not known yet
-
-- Does the current client load either of these two fixed-size title files?
 
 ## Sources
 

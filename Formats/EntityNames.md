@@ -58,7 +58,7 @@ The first record of every regular table is `none`, with entity number 0 (327 rec
 Zero is the placeholder ID for that name; lookup compares it by the same rules as other IDs.
 For example, one `Moogle` row has full ID `0x0110A19D` and target index `0x19D` (413).
 Keep the full ID when changing a name: other zones can reuse that short target index.
-The first match in file order wins in both lookup forms. The client also uses this table when a server ID has no live actor name.
+The first match in file order wins in both lookup forms. The client also uses this table when no live actor has the requested server ID.
 
 ### EmptyNameTable
 

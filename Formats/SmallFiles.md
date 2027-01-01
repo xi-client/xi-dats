@@ -524,7 +524,7 @@ These records hold status icons and text. See [Status icons](StatusInfo.md) for 
 | 100498 | Staff credits | 15369 | 1754 | 1003 | 32 | CRLF |
 File 2686 is ASCII: three semicolon comment lines, then three pairs of tab-separated `#resourcefile` and `#file` directives.
 Each resource directive names type `Rmp` and a resource name. Each file directive gives a project path.
-File 5812 has 14 active lines, each an IPv4 address followed by a host name. `#` begins comments.
+File 5812 has 14 active lines, each an IPv4 address followed by a host name. `#` begins comments. The PlayStation 2 client reads files 5812 and 5815 as host lists during network initialization. It reads file 5814 as network configuration.
 File 5814 has five active `key : value` lines: `Interface : ETHER`, `UseDHCP : ON`, `UseHostsFile : ON`, `Hosts_common : /image/ffxi/net/hosts_common`, and `Hosts_local : /image/ffxi/local/hosts_local`.
 Files 5812 and 5814 are ASCII. File 5815 uses CP932, the Windows Shift-JIS encoding. Its six high-bit comment bytes spell 田中晋一; the rest is ASCII. These bytes belong to a comment, not a host entry.
 Staff credits use printable ASCII and CRLF, plus one `0xA9` byte at file offset 15305. There is no NUL terminator.
@@ -540,8 +540,8 @@ Event 9 in event file 85026, ROM/342/79.DAT, requests script 6 on actor 0x011232
 Files 33183, 33184, and 33186 contain the `MobileWnn` signature and an OMRON copyright notice.
 File 33183 places the signature at byte 32; files 33184 and 33186 place it at byte 28.
 
-Files 10 and 85 each contain 1024 records of 1024 bytes. Localized resource 56 selects these files for the ability menu’s record cache.
-Files 33183, 33184 and 33186 hold MobileWnn auxiliary or independent-word dictionaries.
+Files 10 and 85 each contain 1024 records of 1024 bytes. Localized resource 56 selects these files for the ability menu’s record cache. Record i starts at byte 1024 × i. The cache applies the [ability-record byte rotation](Chunk_53.md) to the first 508 bytes of each row and leaves the rest unchanged.
+Files 33183, 33184 and 33186 hold MobileWnn auxiliary or independent-word dictionaries. Going by the values, file 33187 contains test command-help data. Its first 768 bytes are 128 six-byte little-endian index slots: command ID, file-relative text offset, and byte length including NUL. The first two slots are `(1, 768, 34)` and `(190, 802, 321)`; the other 126 are zero. The first text says “Help message test for /say” in Japanese. The second is repeated Japanese test text and full-width digits. Both texts end in NUL.
 
 ## Reading it
 
@@ -567,11 +567,9 @@ for key, label, help_id, parent, command, arguments in struct.iter_unpack("<4H16
 
 ## Not known yet
 
-- How are the records in files 10 and 85 laid out?
-- How are the dictionary entries in files 33183, 33184 and 33186 laid out?
-- What does file 33187 contain?
-- When does the game use the title names in files 22 and 84?
-- When does the game use the host/configuration text and resource path directives?
+- What do the fields inside the 1,024-byte ability records in files 10 and 85 mean?
+- How are entries inside the MobileWnn dictionary sections encoded?
+- What reads the resource path directives in file 2686?
 
 ## Files
 

@@ -82,7 +82,7 @@ A zero-block file is four zero bytes.
 ## Fields
 
 The values cover all 334 files: 23,317 blocks, 217,419 event entries, and 1,378,260 reference values.
-Three files have no blocks; the other 331 contain event data.
+Files 5820, 5869 and 6019 have no blocks; each contains four zero bytes. The other 331 files contain event data.
 The 49,861,948 bytes split into 94,604 file-header/directory bytes, 1,242,748 block-header/event-array bytes, 5,513,040 reference bytes, 42,976,298 bytecode/data bytes, and 35,258 alignment bytes.
 The block-header total includes both count headers and the bytecode-size word.
 
@@ -611,7 +611,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xB1` | `0x03` | 0 advance; 2-byte prefix | None | No effect; cursor unchanged | 0 |
 | `0xB1` | `0x04` | 0 advance; 2-byte prefix | None | No effect; cursor unchanged | 96 |
 | `0xB2` | Mode byte | By selector | Packed fields in the selector rows | Wait for delivery | 0 |
-| `0xB2` | `0x00` | 4 | `+1 W` delay operand overlaps selector: no occurrences<br>`+3 U` unused: no occurrences | Opcode 0xB2/00 reads its work reference at +1, overlapping the selector. Byte +3 is skipped. | 0 |
+| `0xB2` | `0x00` | 4 | `+1 W` delay operand overlaps selector: no occurrences<br>`+3 U` unused: no occurrences | Wait for the duration read from the work reference at +1, which overlaps the selector. Yield while waiting, then advance four bytes. Byte +3 is skipped. | 0 |
 | `0xB2` | `0x01` | 2 | None | Wait for delivery transition | 0 |
 | `0xB3` | Mode byte | By selector | Packed fields in the selector rows | Ranking board | 75 |
 | `0xB3` | `0x00` | 4 | `+2 W` ranking selector; low byte used: `0x7` (2), `0x1C` (4), `0x32` (1), `0x8000` (1), `0x800F` (1) | Request ranking board | 9 |
@@ -642,7 +642,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xB4` | `0x0E` | 2 | None | Enable zone path playback | 2 |
 | `0xB4` | `0x0F` | 6 | `+2 W` race index: `0x1009` (25)<br>`+4 W` betting time in seconds: `0x1007` (25) | Open chocobo betting menu | 25 |
 | `0xB4` | `0x10` | 6 | `+2 Y` unused: `00800080` (25), `03800380` (2) | Opcode 0xB4/10 closes the betting menu, then advances six bytes. The four bytes at +2 are skipped. | 27 |
-| `0xB4` | `0x11` | 6 | `+2 W` race index: `0x1009` (25)<br>`+4 W` read value; race-card window does not use it: `0x1007` (25) | Opcode 0xB4/11 reads both work references. The race-card window uses the first and discards the second argument. | 25 |
+| `0xB4` | `0x11` | 6 | `+2 W` race index: `0x1009` (25)<br>`+4 W` read value; race-card window does not use it: `0x1007` (25) | Open the race-card window for the race index at +2. Read the work reference at +4; the window does not use its value. | 25 |
 | `0xB4` | `0x12` | 6 | `+2 Y` unused: `00800080` (25), `03800380` (2) | Opcode 0xB4/12 closes the race-card menu, then advances six bytes. The four bytes at +2 are skipped. | 27 |
 | `0xB4` | `0x13` | 20 | `+2 S` destination: `0x0` (214), `0x2` (9), `0x3` (2), `0x4` (3), `0x6` (5), `0x7` (2), `0x8` (1), `0x12` (1)<br>`+4 L` text: 88 distinct byte strings | Copy literal to work string, replacing @ with spaces | 237 |
 | `0xB4` | `0x14` | 12 | `+2 W` map x in thousandths of an image pixel: `0x0..0x853B` (147 distinct)<br>`+4 W` map y in thousandths of an image pixel: `0x1..0x853B` (179 distinct)<br>`+6 W` map scale in thousandths of the default scale: `0x2..0x8582` (171 distinct)<br>`+8 W` transition rate in thousandths; progress step is value / 200000 per frame: `0x3` (1), `0x8000` (26), `0x8001` (111), `0x8002` (13), `0x8003` (12), `0x8004` (31), `0x8005` (4), `0x8007` (21), `0x8008` (5), `0x800D` (1), `0x800E` (1), `0x8012` (1), `0x801C` (17), `0x801E` (4), `0x8021` (1), `0x8022` (1), `0x8023` (4), `0x8024` (9), `0x802C` (1), `0x802D` (11), `0x8030` (1), `0x8036` (1), `0x8037` (1), `0x8039` (3), `0x803C` (3), `0x803F` (2), `0x805B` (10), `0x805C` (18), `0x8061` (2), `0x8067` (1), `0x806A` (1), `0x8075` (4), `0x8077` (2), `0x8083` (2), `0x808C` (1), `0x8091` (1), `0x8092` (5), `0x8095` (2), `0x80A0` (3), `0x80A6` (18), `0x80DD` (1), `0x80DE` (1), `0x80F2` (2), `0x80F4` (1), `0x80F7` (2), `0x80F9` (4), `0x80FC` (3), `0x8104` (1), `0x810F` (1), `0x8113` (1), `0x8124` (1), `0x813A` (1), `0x8153` (1), `0x815C` (1), `0x8196` (1), `0x81B5` (1), `0x81BB` (4), `0x81DE` (1), `0x820C` (1), `0x82A8` (4), `0x82EF` (1), `0x82FD` (1), `0x8302` (1)<br>`+10 W` transition mode; bit 7 fades out; low 7 bits choose interpolation: `0x4` (1), `0x8000` (12), `0x8002` (7), `0x8003` (123), `0x8004` (46), `0x8005` (40), `0x8007` (37), `0x800A` (6), `0x800E` (44), `0x8011` (8), `0x8014` (1), `0x801C` (1), `0x8021` (1), `0x8023` (1), `0x802D` (4), `0x802E` (5), `0x8037` (33), `0x803D` (3), `0x804A` (6), `0x80FA` (1), `0x8189` (1), `0x8217` (4), `0x82FF` (1), `0x8312` (1), `0x8324` (4), `0x8451` (1) | Set map position, scale and transition | 392 |
@@ -687,10 +687,10 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xBD` | — | 15 | `+1 W` resource number: `0x8042` (1)<br>`+3 A` caster: `0x108F1BF` (1)<br>`+7 A` target: `0x108F1BF` (1)<br>`+11 D` action tag: `0x6E69616D` (1) | Stop event scheduler from third bank | 1 |
 | `0xBE` | — | 3 | `+1 V` destination: no occurrences | Store current request sender server id | 0 |
 | `0xBF` | Mode byte | By selector | Packed fields in the selector rows | Store chocobo race value | 133 |
-| `0xBF` | `0x00` | 8 | `+2 W` unused value: `0x8000` (2), `0x8002` (1)<br>`+4 W` parameter: `0x8000` (2), `0x8002` (1)<br>`+6 V` destination: `0x7` (1), `0x8` (2) | Opcode 0xBF/00 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 3 |
-| `0xBF` | `0x20` | 10 | `+2 W` unused value: `0x8000` (26), `0x8001` (6), `0x8002` (6)<br>`+4 W` record: `0x8000` (8), `0x8001` (18), `0x8009` (2), `0x800A` (2), `0x800B` (2), `0x800E` (2), `0x8014` (2), `0x801C` (2)<br>`+6 W` parameter: `0x8000..0x8015` (14 distinct)<br>`+8 V` destination: `0x0` (38) | Opcode 0xBF/20 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 38 |
-| `0xBF` | `0x40` | 10 | `+2 W` unused value: `0x8000` (34), `0x8001` (16), `0x8002` (13), `0x8003` (4)<br>`+4 W` record: `0x0` (9), `0xB` (10), `0xC` (2), `0xF` (5), `0x10` (18), `0x11` (16), `0x31` (1), `0x8028` (1), `0x802B` (1), `0x802C` (2), `0x802F` (1), `0x8030` (1)<br>`+6 W` parameter: `0x8000..0x8034` (15 distinct)<br>`+8 V` destination: `0x0..0x1700` (13 distinct) | Opcode 0xBF/40 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 67 |
-| `0xBF` | `0x60` | 8 | `+2 W` unused value: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+4 W` parameter: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+6 V` destination: `0xD` (12), `0xF` (2), `0x11` (4), `0x12` (4), `0x1002` (3) | Opcode 0xBF/60 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 25 |
+| `0xBF` | `0x00` | 8 | `+2 W` unused value: `0x8000` (2), `0x8002` (1)<br>`+4 W` parameter: `0x8000` (2), `0x8002` (1)<br>`+6 V` destination: `0x7` (1), `0x8` (2) | Store the race parameter selected by +4 in destination +6. Resolve +2 and discard its value. | 3 |
+| `0xBF` | `0x20` | 10 | `+2 W` unused value: `0x8000` (26), `0x8001` (6), `0x8002` (6)<br>`+4 W` record: `0x8000` (8), `0x8001` (18), `0x8009` (2), `0x800A` (2), `0x800B` (2), `0x800E` (2), `0x8014` (2), `0x801C` (2)<br>`+6 W` parameter: `0x8000..0x8015` (14 distinct)<br>`+8 V` destination: `0x0` (38) | Store parameter +6 of chocobo record +4 in destination +8. Resolve +2 and discard its value. | 38 |
+| `0xBF` | `0x40` | 10 | `+2 W` unused value: `0x8000` (34), `0x8001` (16), `0x8002` (13), `0x8003` (4)<br>`+4 W` record: `0x0` (9), `0xB` (10), `0xC` (2), `0xF` (5), `0x10` (18), `0x11` (16), `0x31` (1), `0x8028` (1), `0x802B` (1), `0x802C` (2), `0x802F` (1), `0x8030` (1)<br>`+6 W` parameter: `0x8000..0x8034` (15 distinct)<br>`+8 V` destination: `0x0..0x1700` (13 distinct) | Store parameter +6 of section record +4 in destination +8. Resolve +2 and discard its value. | 67 |
+| `0xBF` | `0x60` | 8 | `+2 W` unused value: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+4 W` parameter: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+6 V` destination: `0xD` (12), `0xF` (2), `0x11` (4), `0x12` (4), `0x1002` (3) | Store the result parameter selected by +4 in destination +6. Resolve +2 and discard its value. | 25 |
 | `0xC0` | — | 3 | `+1 W` suppression: `0x8000..0x80A7` (45 distinct) | Set own simple-shadow suppression flag | 1,080 |
 | `0xC1` | — | 5 | `+1 A` actor or tag: `0x103215C` (1), `0x1032160` (1), `0x10321AC` (1), `0x103222B` (1), `0x103222C` (1), `0x103222D` (1), `0x103222E` (1), `0x103222F` (1), `0x1032230` (1), `0x1032231` (1), `0x1032234` (1), `0x10F5121` (1) | Wait for entity resources | 12 |
 | `0xC2` | Mode byte | By selector | Packed fields in the selector rows | Store mog house party member data | 46 |
@@ -806,15 +806,11 @@ Opcode `0xB2/00` reads its variable word at +1, overlapping the selector; byte +
 
 ### Tabula placement: `0x71/20`
 
-Tabula entries describe pieces on a 5×5 grid. The first word packs a seven-bit voucher index and a 25-bit blocked-cell mask. Twelve nine-bit piece IDs follow. Twelve two-bit values choose each piece’s quarter-turn rotation. Seven bits count remaining uses; the final 21 bits are carried without a placement rule. Opcode `0x71/21` sends changed placement when required, then closes the tabula menu.
-
-### Item extra data: `0xCC` and `0xD4/04`
+Tabula entries describe pieces on a 5×5 grid. The first word packs a seven-bit voucher index and a 25-bit mask marking each placed piece’s starting cell. Mask bit b selects cell 24 − b, counted across each row. Twelve nine-bit piece indexes follow, then twelve two-bit quarter-turn rotations. Seven bits hold the use count shown for item kind 23; the final 21 bits are carried without a placement rule. Opcode `0x71/21` sends changed placement when required, then closes the tabula menu.
 
 ### Item extra data: `0xCC` and `0xD4/04`
 
 Item extra data has no single word layout. Item kind chooses fish measurements, charge/augment data, linkshell data, a book, betting slip, soul plate/reflector, Assault log, lottery ticket, tabula or crafting-quality data. Special reservation items use their own time layouts.
-
-### Ranking timestamp: `0xB3/05`
 
 ### Ranking timestamp: `0xB3/05`
 
@@ -1719,7 +1715,7 @@ sealed class Vm
         if (Log.Requested) return;   // ReqSet returns 0 for a tag that is already queued; the opcode advances
         if (!first) throw new VmFailure($"opcode 0x29 before the request was queued ({c.B.Where(pc)})");
         if (tag >= Companion.EventOffsets.Length) throw new VmFailure($"tag {tag} past the companion's {Companion.EventOffsets.Length} event offsets");
-        var cc = new Ctx(Companion, Companion.EventOffsets[tag], companion: true);   // stackExecPointer = EventOffsets[tag]
+        var cc = new Ctx(Companion, Companion.EventOffsets[tag], companion: true);   // start at the requested companion event entry
         string halt = Log.Halt;
         Run(cc);
         if (Log.Halt != "end") throw new VmFailure($"companion request stopped: {Log.Halt}");

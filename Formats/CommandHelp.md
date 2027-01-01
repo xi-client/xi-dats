@@ -11,7 +11,7 @@
 
 These paired files hold command identifiers and their help text.
 The descriptions explain chat commands and show usage lines.
-The client reads command-help text from [DMsg tables](DMsg.md).
+The client now reads command-help text from [DMsg tables](DMsg.md), so these four files look like leftovers.
 
 ## Layout
 
@@ -110,10 +110,6 @@ if __name__ == '__main__':
     for row in read_help(sys.argv[1], sys.argv[2]):
         print(row)
 ```
-
-## Not known yet
-
-- Does the current client load files 33188–33191?
 
 ## Files
 

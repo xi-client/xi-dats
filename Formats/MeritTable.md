@@ -156,7 +156,7 @@ stored7 values:
 | 21 | `0x200000` | Geomancer | 36 |
 | 22 | `0x400000` | Rune Fencer | 37 |
 | 23 | `0x800000` | Monstrosity job; permits the job-mask test when selected as main job | 0 |
-| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. Only the defined job bits participate in merit eligibility. | 0 |
+| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. These bits do not affect eligibility for the defined jobs. | 0 |
 
 ### Category limits (file 89)
 
@@ -204,7 +204,7 @@ category values:
 | 21 | `0x200000` | Geomancer | 8 |
 | 22 | `0x400000` | Rune Fencer | 8 |
 | 23 | `0x800000` | Monstrosity job; permits the job-mask test when selected as main job | 0 |
-| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. Only the defined job bits participate in merit eligibility. | 0 |
+| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. These bits do not affect eligibility for the defined jobs. | 0 |
 
 A merit number belongs to category id // 32; the menu scans 32 possible merits per category.
 The localized name is row 2 × id; its description is row 2 × id + 1.

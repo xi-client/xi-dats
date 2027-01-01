@@ -62,8 +62,8 @@ Bits 28–30 form a separate three-bit value. Going by its original name (`ver_n
 
 | Version | Meaning | Chunks |
 |---|---|---|
-| 0 | Non-weather chunk; use its resource type to choose the payload layout. | 522,834 |
-| 1 | Weather chunk; use the weather payload layout. | 9,540 |
+| 0 | Version 0. In these files, all non-weather chunks use it. | 522,834 |
+| 1 | Version 1. In these files, all weather chunks use it; it does not select a different weather layout. | 9,540 |
 | 2–7 | Unknown; absent from zone files. | 0 |
 
 For example, `0x80000101` means a type-1 group with 32 total bytes, version 0, and flag 31 set.

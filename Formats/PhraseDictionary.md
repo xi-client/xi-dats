@@ -10,7 +10,7 @@
 ## What it is
 
 These dictionaries hold categories and phrases for chat completion and auto-translate text.
-The client loads the localized dictionary when it initializes text input and reloads it when completion language changes.
+The client loads the localized dictionary when it initializes text input and reloads it when completion language changes. That loader selects file 55545 for Japanese, 55665 for English, 55785 for German, or 56205 for French. The English-text override selects the English file for German and French. File 33185 is never selected here, so it looks like a leftover.
 Some phrases refer to spell, job, or ability names in [DMsg tables](DMsg.md).
 
 ## Layout
@@ -247,10 +247,6 @@ if __name__ == '__main__':
     for row in read_phrases(sys.argv[1]):
         print(row)
 ```
-
-## Not known yet
-
-- Does the current client load file 33185?
 
 ## Files
 

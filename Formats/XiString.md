@@ -280,10 +280,6 @@ if __name__ == '__main__':
         print(text, attributes)
 ```
 
-## Not known yet
-
-- How is a nonzero `time` value encoded?
-
 ## Files
 
 | File ID | DAT path | Contents | Language |

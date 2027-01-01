@@ -448,7 +448,7 @@ struct MapEntry {
     uint8_t availabilityIndex;  // +0x07
     int32_t worldX;            // +0x08
     int32_t worldZ;            // +0x0C
-    int32_t tail;               // +0x10, stored marker metadata; not used to place or draw the marker
+    int32_t tail;               // +0x10, marker height, not used by the client
 };
 struct SpeciesAbility {
     uint16_t abilityId; // +0x00
@@ -709,7 +709,7 @@ Stored combinations below use bit numbers joined by `+`; `none` means zero. The 
 
 ### kind
 
-The client uses item kind with weapon damage and delay, or armor defense, when showing type-2 and type-3 augment properties.
+The client uses item kind with weapon damage and delay, or armor defense, when showing added item properties. This applies to augmentation records whose type field is 2 or 3.
 
 Kinds choose item-specific details and menu actions. Other values have no kind-specific detail or signature behavior.
 
@@ -963,7 +963,7 @@ The check shows whether the character has learned a spell or command, or owns an
 
 ### Species families
 
-Species text provides full and short Monstrosity names for the player, party and alliance. Species ability IDs, extra bytes and form masks are copied into player state.
+Species text provides full and short Monstrosity names for the player, party and alliance. Species ability IDs, learnLevel bytes and modeMask form masks are copied into player state.
 
 This `kind` is a monster family, separate from ordinary item kinds. Families still have names when their species records have blank names.
 
@@ -994,7 +994,7 @@ Same counts: `SpeciesLegacy` = `Species`.
 
 ### Species copiedWords[0]
 
-Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2.
+Stored species metadata; the client never reads it after copying it into cached item data. Values are 0, 1 and 2.
 
 | Value | Meaning | Species |
 |---|---|---|
@@ -1006,7 +1006,7 @@ Same counts: `SpeciesLegacy` = `Species`.
 
 ### Species copiedWords[1]
 
-Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2.
+Stored species metadata; the client never reads it after copying it into cached item data. Values are 0, 1 and 2.
 
 | Value | Meaning | Species |
 |---|---|---|
@@ -1326,7 +1326,7 @@ Same counts: `SpeciesLegacy` = `Species`.
 
 ### Objective attributes
 
-Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into item history without using it to choose text, rewards or availability.
+Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into cached item data without using it to choose text, rewards or availability.
 
 | Value | Meaning | Objective | ObjectiveLegacy |
 |---|---|---|---|
@@ -1518,7 +1518,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x0E | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x10 | `element` | `uint16_t` | Element glyph. | See [element](#element). |
 | 0x12 | `storage` | `uint16_t` | Storage spaces added by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. See `storage` values below. |
-| 0x14 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (7 different items). See `firstVersionId` values below. |
+| 0x14 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (7 different items). See `firstVersionId` values below. |
 | 0x16 | `padding16` | `uint8_t[1]` | Padding | always 0 |
 | 0x17 | `learnedKind` | `uint8_t` | Learned spell, command or owned attachment check. | See [learnedKind](#learnedkind). |
 | 0x18 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 235. 0 with learnedKind 1 finds the spell by item name; otherwise the ID selects the spell, command or attachment. With `learnedKind` 3 it is an automaton attachment number. |
@@ -1585,7 +1585,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 values: 0, 1, 200, 65000. See `sortKey` values below. |
 | 0x0E | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x10 | `castTime` | `uint16_t` | Time used by item casting. | See [castTime](#casttime). |
-| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (32 different items). See `firstVersionId` values below. |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (32 different items). See `firstVersionId` values below. |
 | 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
 | 0x15 | `learnedKind` | `uint8_t` | Learned spell, command or owned attachment check. | See [learnedKind](#learnedkind). |
 | 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 879. 0 with learnedKind 1 finds the spell by item name; otherwise the ID selects the spell, command or attachment. With `learnedKind` 1 it is a spell number; with 2 an ability number; with 3 an automaton attachment number. |
@@ -1659,7 +1659,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x1D | `padding1D` | `uint8_t[3]` | Padding | always 0 |
 | 0x20 | `damage` | `uint16_t` | Weapon damage. | 0 to 10,851. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
 | 0x22 | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
-| 0x24 | `damagePerSecond` | `uint16_t` | Stored damage-rate metadata; the client never displays or tests it after the item-history copy. The item window displays damage and delay separately. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x24 | `damagePerSecond` | `uint16_t` | Stored damage-rate metadata; the client never displays or tests it after copying it into cached item data. The item window displays damage and delay separately. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
 | 0x26 | `skill` | `uint16_t` | Weapon family. | See [skill](#skill). |
 | 0x28 | `motion` | `uint8_t` | Offset used to choose an animation. | See [motion](#motion). |
 | 0x29 | `padding29` | `uint8_t[3]` | Padding | always 0 |
@@ -1667,7 +1667,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x2D | `castTime` | `uint8_t` | Time used by item casting. | See [castTime](#casttime). |
 | 0x2E | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | See [reuseDelay](#reusedelay). |
 | 0x30 | `reuseInterval` | `uint32_t` | Interval between item uses. | See [reuseInterval](#reuseinterval). |
-| 0x34 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (56 different items). See `firstVersionId` values below. |
+| 0x34 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (56 different items). See `firstVersionId` values below. |
 | 0x36 | `itemLevel` | `uint8_t` | Displayed item level. | See [itemLevel](#itemlevel). |
 | 0x37 | `descriptionMode` | `uint8_t` | Japanese augmentation-text layout. | See [descriptionMode](#descriptionmode). |
 | 0x38 | `itemMode` | `uint8_t` | Equipment change to a target-area preview. | See [itemMode](#itemmode). |
@@ -1784,7 +1784,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x21 | `castTime` | `uint8_t` | Time used by item casting. | See [castTime](#casttime). |
 | 0x22 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | See [reuseDelay](#reusedelay). |
 | 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | See [reuseInterval](#reuseinterval). |
-| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (15 different items). See `firstVersionId` values below. |
+| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (15 different items). See `firstVersionId` values below. |
 | 0x2A | `itemLevel` | `uint8_t` | Displayed item level. | See [itemLevel](#itemlevel). |
 | 0x2B | `descriptionMode` | `uint8_t` | Japanese augmentation-text layout. | See [descriptionMode](#descriptionmode). |
 | 0x2C | `itemMode` | `uint8_t` | Equipment change to a target-area preview. | See [itemMode](#itemmode). |
@@ -1842,7 +1842,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 | 0x14 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | Eight numbers of 0 to 5 packed together, 4 bits each. See the element order below. Example: 0x30 = 3 Ice; 0x500 = 5 Wind. |
 | 0x18 | `level` | `uint16_t` | Required equipment level. | See [level](#level). |
-| 0x1A | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x1A | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 
 `sortKey` values:
 
@@ -1884,7 +1884,7 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 | 0x0A | `kind` | `uint16_t` | Item kind. | See [kind](#kind). |
 | 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. See `sortKey` values below. |
 | 0x0E | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
-| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 
 `sortKey` values:
@@ -1918,7 +1918,7 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 | 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7,000 to 64,675. Lower numbers come first when the client sorts items. Each kind of item has its own range; see `sortKey` ranges below. |
 | 0x0E | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x10 | `castTime` | `uint16_t` | Time used by item casting. | See [castTime](#casttime). |
-| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 | 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 28, 31, 32, 33, 34, 35, 58, 63, 66, 74, 96, 99, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
 
 For tabulas (kinds 22 and 23), cells 0–7 draw Fire, Ice, Wind, Earth, Lightning, Water, Light and Darkness glyphs. Signed −1 is an empty usable cell. Values −128 to −2 block placement. Values 8–127 are usable with no glyph.
@@ -2004,7 +2004,7 @@ The following counts cover every placement byte, including records using other l
 | 0x28 | `kind` | `uint16_t` | Species family. | See [kind](#species-families). |
 | 0x2A | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
 | 0x2C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190. Lower numbers come first in the species list; related species are next to each other. 0 = Belladonna, Yztarg and blank records. |
-| 0x2E | `copiedWords` | `uint16_t[2]` | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
+| 0x2E | `copiedWords` | `uint16_t[2]` | Stored species metadata; the client never reads it after copying it into cached item data. Values are 0, 1 and 2. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
 | 0x32 | `padding32` | `uint8_t[2]` | Padding | always 0 |
 | 0x34 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1147 distinct values. |
 
@@ -2029,7 +2029,7 @@ The following counts cover every placement byte, including records using other l
 | 0x20 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | See [reuseDelay](#reusedelay). |
 | 0x22 | `padding22` | `uint8_t[2]` | Padding | always 0 |
 | 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | See [reuseInterval](#reuseinterval). |
-| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 | 0x2A | `padding2A` | `uint8_t[2]` | Padding | always 0 |
 
 ### Objective
@@ -2039,7 +2039,7 @@ The objective menu compares current progress with requiredCount to color rows an
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `attributes` | `uint32_t` | Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into item history without using it to choose text, rewards or availability. | See [attributes](#objective-attributes). |
+| 0x04 | `attributes` | `uint32_t` | Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into cached item data without using it to choose text, rewards or availability. | See [attributes](#objective-attributes). |
 | 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | See [repeatable](#objective-repeatable). |
 | 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 500,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 2, 3, 4, 5, 9, 10, 12, 15, 20, 30, 50, 75, 80, 100, 150, 180, 200, 250, 300, 500, 600, 750, 1000, 1200, 1800, 2000, 2500, 2700, 3600, 5000, 5400, 7200, 10000, 20000, 30000, 100000, 200000, 300000, 500000. |
 | 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 9,999. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 300 (Deal 10-20 Damage), 500 (Weapon Skills I). All values: 0, 1, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 180, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 3000, 5000, 7388, 9999. |
@@ -2069,7 +2069,7 @@ The objective menu compares current progress with requiredCount to color rows an
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 63,008 to 63,023. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `category` | `uint8_t` | Stored guide-category byte; the client never reads it after copying the item history. Values run from 0 through 6. | 7 values: 0, 1, 2, 3, 4, 5, 6. See `category` values below. |
+| 0x04 | `category` | `uint8_t` | Stored guide-category byte; the client never reads it after copying it into cached item data. Values run from 0 through 6. | 7 values: 0, 1, 2, 3, 4, 5, 6. See `category` values below. |
 | 0x05 | `padding5` | `uint8_t[1]` | Padding | always 0 |
 | 0x06 | `characterCount` | `uint16_t` | Number of valid character IDs in characters. | 0, 4, 7, 11, 14, 56. Number of entries in the list; 0 = empty list. |
 | 0x08 | `characters` | `uint32_t[64]` | Guide-entry resource IDs; remaining entries are zero. | 0 to 63208; step 1; 104 distinct values. |
@@ -2097,7 +2097,7 @@ The objective menu compares current progress with requiredCount to color rows an
 | 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7,000 to 64,671. Lower numbers come first when the client sorts items. Each kind of item has its own range; see [Grid](#grid). |
 | 0x0C | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x0E | `castTime` | `uint16_t` | Time used by item casting. | See [castTime](#casttime). |
-| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 | 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 24, 31, 32, 58, 63, 66, 74, 96, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
 
@@ -2175,7 +2175,7 @@ The following counts cover every placement byte, including records using other l
 | 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | See [reuseDelay](#reusedelay). |
 | 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
 | 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | See [reuseInterval](#reuseinterval). |
-| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (15 different items). Read it as in [Armor](#armor). |
+| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (15 different items). Read it as in [Armor](#armor). |
 | 0x26 | `itemLevel` | `uint8_t` | Displayed item level. | See [itemLevel](#itemlevel). |
 | 0x27 | `descriptionMode` | `uint8_t` | Japanese augmentation-text layout. | See [descriptionMode](#descriptionmode). |
 
@@ -2189,7 +2189,7 @@ The following counts cover every placement byte, including records using other l
 | 0x26 | `kind` | `uint16_t` | Species family. | See [kind](#species-families). |
 | 0x28 | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
 | 0x2A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190. Lower numbers come first in the species list; related species are next to each other. 0 = Belladonna, Yztarg and blank records. |
-| 0x2C | `copiedWords` | `uint16_t[2]` | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
+| 0x2C | `copiedWords` | `uint16_t[2]` | Stored species metadata; the client never reads it after copying it into cached item data. Values are 0, 1 and 2. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
 | 0x30 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1162 distinct values. |
 
 ### InstinctLegacy
@@ -2212,7 +2212,7 @@ The following counts cover every placement byte, including records using other l
 | 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | See [reuseDelay](#reusedelay). |
 | 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
 | 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | See [reuseInterval](#reuseinterval). |
-| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 | 0x26 | `padding26` | `uint8_t[2]` | Padding | always 0 |
 
 ### GeneralLegacy
@@ -2227,7 +2227,7 @@ The following counts cover every placement byte, including records using other l
 | 0x0C | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x0E | `element` | `uint16_t` | Element glyph. | See [element](#element). |
 | 0x10 | `storage` | `uint16_t` | Storage spaces added by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. Read it as in [General](#general). |
-| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (7 different items). Read it as in [General](#general). |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (7 different items). Read it as in [General](#general). |
 | 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
 | 0x15 | `learnedKind` | `uint8_t` | Learned spell, command or owned attachment check. | See [learnedKind](#learnedkind). |
 | 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 232. 0 with learnedKind 1 finds the spell by item name; otherwise the ID selects the spell, command or attachment. With `learnedKind` 3 it is an automaton attachment number. |
@@ -2245,7 +2245,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `attributes` | `uint32_t` | Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into item history without using it to choose text, rewards or availability. | See [attributes](#objective-attributes). |
+| 0x04 | `attributes` | `uint32_t` | Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into cached item data without using it to choose text, rewards or availability. | See [attributes](#objective-attributes). |
 | 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | See [repeatable](#objective-repeatable). |
 | 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 300,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 3, 5, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 500, 750, 1000, 2000, 5000, 10000, 20000, 30000, 100000, 200000, 300000. |
 | 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 5,000. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 250 (Subjugation: Jaggedy-Eared Jack), 500 (Weapon Skills I). All values: 0, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 200, 250, 300, 500, 1000, 2000, 3000, 5000. |
@@ -2271,7 +2271,7 @@ The following counts cover every placement byte, including records using other l
 | 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 values: 0, 1, 200, 65000. See `sortKey` values below. |
 | 0x0C | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x0E | `castTime` | `uint16_t` | Time used by item casting. | See [castTime](#casttime). |
-| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (32 different items). Read it as in [Usable](#usable). |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (32 different items). Read it as in [Usable](#usable). |
 | 0x12 | `padding12` | `uint8_t[1]` | Padding | always 0 |
 | 0x13 | `learnedKind` | `uint8_t` | Learned spell, command or owned attachment check. | See [learnedKind](#learnedkind). |
 | 0x14 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 840. 0 with learnedKind 1 finds the spell by item name; otherwise the ID selects the spell, command or attachment. With `learnedKind` 1 it is a spell number; with 2 an ability number; with 3 an automaton attachment number. |
@@ -2303,7 +2303,7 @@ The following counts cover every placement byte, including records using other l
 | 0x14 | `jobs` | `uint32_t` | Allowed jobs. Bit number equals job number. | See [jobs](#jobs-bits). |
 | 0x18 | `damage` | `uint16_t` | Weapon damage. | 0 to 7,996. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
 | 0x1A | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
-| 0x1C | `damagePerSecond` | `uint16_t` | Stored damage-rate metadata; the client never displays or tests it after the item-history copy. The item window displays damage and delay separately. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x1C | `damagePerSecond` | `uint16_t` | Stored damage-rate metadata; the client never displays or tests it after copying it into cached item data. The item window displays damage and delay separately. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
 | 0x1E | `skill` | `uint16_t` | Weapon family. | See [skill](#skill). |
 | 0x20 | `motion` | `uint8_t` | Offset used to choose an animation. | See [motion](#motion). |
 | 0x21 | `padding21` | `uint8_t[3]` | Padding | always 0 |
@@ -2311,7 +2311,7 @@ The following counts cover every placement byte, including records using other l
 | 0x25 | `castTime` | `uint8_t` | Time used by item casting. | See [castTime](#casttime). |
 | 0x26 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | See [reuseDelay](#reusedelay). |
 | 0x28 | `reuseInterval` | `uint32_t` | Interval between item uses. | See [reuseInterval](#reuseinterval). |
-| 0x2C | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (50 different items). Read it as in [Weapon](#weapon). |
+| 0x2C | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link; otherwise an item number (50 different items). Read it as in [Weapon](#weapon). |
 | 0x2E | `itemLevel` | `uint8_t` | Displayed item level. | See [itemLevel](#itemlevel). |
 | 0x2F | `descriptionMode` | `uint8_t` | Japanese augmentation-text layout. | See [descriptionMode](#descriptionmode). |
 
@@ -2328,7 +2328,7 @@ The following counts cover every placement byte, including records using other l
 | 0x0E | `slots` | `uint16_t` | Going by the values, automaton part category. | See [slots](#slots-bits). |
 | 0x10 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | Eight numbers of 0 to 5 packed together, 4 bits each. See the element order below. Example: 0x30 = 3 Ice; 0x500 = 5 Wind. |
 | 0x14 | `level` | `uint16_t` | Required equipment level. | See [level](#level). |
-| 0x16 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x16 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 
 `sortKey` values:
 
@@ -2370,7 +2370,7 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 | 0x08 | `kind` | `uint16_t` | Item kind. | See [kind](#kind). |
 | 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. See `sortKey` values below. |
 | 0x0C | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
-| 0x0E | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
+| 0x0E | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into cached item data. | 0 = no link, in every record. |
 
 `sortKey` values:
 
@@ -2491,7 +2491,7 @@ The client accepts all nine condition kinds above; four have no occurrences in t
 | 0x07 | `availabilityIndex` | `uint8_t` | Index used by marker availability rules. | 0 to 121; step 1; 122 distinct values. |
 | 0x08 | `worldX` | `int32_t` | World X coordinate in 1/1000 world units. | -984000 to 1060000; step 1; 442 distinct values. |
 | 0x0C | `worldZ` | `int32_t` | World Z coordinate in 1/1000 world units. | -866000 to 827000; step 1; 411 distinct values. |
-| 0x10 | `tail` | `int32_t` | Stored marker metadata; the client swaps and copies this word but never uses it to place or draw the marker. Values range from -513000 to 120000. | −513,000 to 120,000; 267 distinct values. |
+| 0x10 | `tail` | `int32_t` | Going by the values, the marker's height in 1/1000 world units; smaller is higher. The client copies it but never uses it to place or draw the marker. | −513,000 to 120,000; 267 distinct values. |
 
 availabilityIndex selects the visited/unlocked bit for kinds 0, 1, 2, 3, 9 and 10. Other kinds display as available.
 
@@ -2612,12 +2612,6 @@ if __name__ == '__main__':
     for item_id, row in read_items(args.file, args.stride):
         print(item_id, len(row))
 ```
-
-## Not known yet
-
-- What do the unused item-property bits describe?
-- What does species `copiedWords[0]` describe?
-- What does the currency stack word 57,599 represent?
 
 ## Sources
 

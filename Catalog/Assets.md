@@ -12220,4 +12220,3 @@ The filename number is separate from the signed track ID at header offset `0x14`
 | `ToolsUS/FINAL FANTASY XI Config.exe.manifest` | 559 | manifest |
 | `ToolsUS/polboot.exe` | 49152 | exe |
 | `ToolsUS/xinputdll.dll` | 6656 | dll |
-
