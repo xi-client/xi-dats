@@ -1,267 +1,161 @@
-# `ZoneData`
+# Zone resource files
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `301` files, ids `100..83936` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 299 / never-used 0 / unknown 2 / seen-unexplained 0` |
-| **Readers** | `0x1017A4B0`<br>`0x100730C0`<br>`0x10073520`<br>`0x10071360`<br>`0x10072120` |
+| **Files** | 297 files under 301 file IDs, from 100 to 83936 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 1299696 to 15495456 bytes |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-These files are resource containers used by the zone map. During zone-map setup,
-`0x1017A4B0` requests a resource using the zone ID: it uses `zoneId + 100` below
-600, and `zoneId + 0x144F7` from 600 onward. The resulting DAT resource is
-looked up or loaded by `0x100730C0`; its file bytes are passed to
-`0x10073520`, which walks the descriptors and sends each descriptor to
-`0x10071360` for type dispatch.
-
-Each descriptor begins with a 16-byte header. Its packed word at offset `4`
-holds the low-seven-bit resource type and a length in 16-byte units. The length
-counts the complete chunk, including its header. Payload structure depends on
-the type; see [ResourceContainer](../Basics/ResourceContainer.md) for the
-chunk-page index and the individual pages for payload details. The catalogue
-marks none of these files as seen loaded; that does not show they are never
-loaded.
-
-ffximain's zone and environment notes add what the client does with a zone
-file once it is loaded:
-
-- The zone-map task has a fixed common resource, file `7052`
-  (`ROM/27/81.DAT`, file ID `0x1B8C`). The zone load stores it in the task,
-  and the zone reset releases it, so it is loaded with every zone.
-- After the zone file is parsed, the client rebuilds the zone's animated path
-  from the chunk tagged `c000`. Layers of type 3 ride that path; see
-  [Chunk_1C](Chunk_1C.md#layertypeminusone).
-- The first type-`0x2F` child of the zone's room is the zone's default
-  environment record; a `weat` group holds one child per weather key with its
-  own time-of-day keyframes. See [Chunk_2F](Chunk_2F.md#description).
-
-Across all 301 files in this group, a walk from offset zero using the packed
-length reaches the end of each file. The following counts are files containing
-each type; a file may contain several types.
-
-| Type | Files | Payload page |
-|---|---:|---|
-| `0x00` | 301 | [Chunk_00](Chunk_00.md) |
-| `0x01` | 301 | [Chunk_01](Chunk_01.md) |
-| `0x05` | 301 | [Chunk_05](Chunk_05.md) |
-| `0x06` | 31 | [Chunk_06](Chunk_06.md) |
-| `0x07` | 246 | [Chunk_07](Chunk_07.md) |
-| `0x19` | 300 | [Chunk_19](Chunk_19.md) |
-| `0x1C` | 301 | [Chunk_1C](Chunk_1C.md) |
-| `0x1F` | 156 | [Chunk_1F](Chunk_1F.md) |
-| `0x20` | 301 | [Chunk_20](Chunk_20.md) |
-| `0x21` | 255 | [Chunk_21](Chunk_21.md) |
-| `0x25` | 107 | [Chunk_25](Chunk_25.md) |
-| `0x2E` | 301 | [Chunk_2E](Chunk_2E.md) |
-| `0x2F` | 301 | [Chunk_2F](Chunk_2F.md) |
-| `0x36` | 257 | [Chunk_36](Chunk_36.md) |
-| `0x3D` | 300 | [Chunk_3D](Chunk_3D.md) |
-| `0x3E` | 75 | [Chunk_3E](Chunk_3E.md) |
-| `0x4A` | 123 | [Chunk_4A](Chunk_4A.md) |
+A zone resource file supplies scenery models, their placements, terrain collision, textures, weather, and interaction regions. The zone map loads it when selecting a zone. It uses the ordinary [resource-container format](../Basics/ResourceContainer.md): a stream of typed chunks arranged into groups. The chunk header gives the size of one chunk, not the total size of its group’s descendants.
 
 ## Layout
 
-All header integers are little endian. The structure below is the first chunk
-header in a file; subsequent chunk headers occur after the preceding chunk's
-encoded length.
-
-| Layout parameter | Bytes / field |
-|---|---|
-| **header-size** | `16` |
+Integers are little-endian; `float` means IEEE 754 binary32.
 
 ```cpp
+#include <stdint.h>
 #pragma pack(push, 1)
-struct ZoneDataChunkHeader {
-    char tag[4];                   // +0x00 four bytes carried with the chunk
-    uint32_t typeAndLength;        // +0x04 type bits and complete chunk length
-    uint8_t headerExtension[8];   // +0x08 bytes passed with the descriptor
+struct ChunkHeader { // 16 bytes
+    char name[4]; // +0x00
+    uint32_t typeLengthFlags; // +0x04
+    uint32_t parentSlot; // +0x08
+    uint32_t nextSlot; // +0x0C
 };
 #pragma pack(pop)
 ```
 
+Start at file offset zero. Each chunk has `ChunkHeader` followed by its type-specific payload. Advance by `((typeLengthFlags >> 7) & 0x7FFFF) * 16` bytes, including the header. Type 0x01 opens a group; type 0x00 closes a group. Type 0x00 chunks have no payload in these files. Type 0x01 chunks have a 16-byte payload; its definition is on the [group page](Chunk_01.md).
+
+The client finishes the resource tree at the first root group’s closing marker. A byte-level walk can continue through the remaining chunks to the file end.
+
 ## Fields
 
-### tag
+The numbers cover all 531,342 chunks in 296 physical zone DATs, represented by 301 file IDs. All walks reach the exact file end. File-ID aliases of a physical path count once. File byte sizes: 1342112 to 15495456 bytes.
 
-Four bytes at the start of each chunk. The container path in `0x10073520` and
-`0x10071360` selects the handler from `typeAndLength`, not these bytes. The tag
-is carried as part of the descriptor passed to that handler; any type-specific
-interpretation depends on the chunk type and is unverified here. In the
-first header of the 301 files, the census finds 127 distinct tags; the most
-common are `d_at` (10), `d_ct` (9) and `d_zv` (9). The type dispatch at
-`0x10071360` branches on `typeAndLength`, not on `tag`.
+### ChunkHeader
 
-### typeAndLength
-
-A little-endian 32-bit word at chunk offset `0x04`. `0x10073520` advances from
-one descriptor to the next using `((word >> 7) & 0x7FFFF) * 16` bytes, and
-`0x10071360` selects the resource handler using `word & 0x7F`. The length is
-the whole chunk, including this 16-byte header; the payload therefore has
-`chunkBytes - 16` bytes. `0x10072120` also checks bit 27 in a resource node's
-word before registering it and sets that bit after registration. The role of
-the other high bits in this file header is unverified. In the first header of
-each of the 301 files, the word is `0x101`: type `1`, two length units, or 32
-bytes for the complete chunk and 16 bytes for its payload.
-
-### headerExtension
-
-The eight bytes at offsets `0x08..0x0F`. `0x10071360` passes the descriptor to
-the selected type handler, but a type-independent meaning for these bytes is
-unverified. `0x10073520` has reads at displacement `+0x08` after it has
-created the root resource object; those accesses are to that object, not to the
-on-disk header. In the first header of all 301 files, these eight bytes are
-zero.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`301` of `301` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `ZoneDataChunkHeader` | once at file offset 0 | 301 | 301 |
-
-| Field | Type | Offset | Class | Values |
+| Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `tag` | `char[4]` | +0x00 | widely variable | 127 distinct; element values 95 (0x5F) .. 122 (0x7A); most common `"d_at"` ×10, `"d_ct"` ×9, `"d_zv"` ×9 |
-| `typeAndLength` | `uint32_t` | +0x04 | constant | `257 (0x101)` |
-| `headerExtension` | `uint8_t[8]` | +0x08 | always zero | all 8 bytes are 0 |
+| 0x00 | `name` | `char[4]` | Resource identifier; group names select directories and payload names identify resources. | ASCII; 56,525 distinct; byte range 0 to 127; 4 bytes; spaces and NUL bytes remain significant. |
+| 0x04 | `typeLengthFlags` | `uint32_t` | Packed type, complete chunk length, and resource flags; bit layout below. | 128 to 2147487109; decoded chunk byte lengths: 16 to 8269536; multiples of 16. |
+| 0x08 | `parentSlot` | `uint32_t` | Runtime parent-handle slot. | Always 0 on disk. |
+| 0x0C | `nextSlot` | `uint32_t` | Runtime registry-link slot. | Always 0 on disk. |
 
-Relations: none found (no field equals another field, a size or a record index in every record, and none is fixed per folder).
+### typeLengthFlags
 
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
+| Bits | Mask | Meaning | Values |
+|---|---|---|---|
+| 0..6 | 0x0000007F | Resource type. | Types and counts below. |
+| 7..25 | 0x03FFFF80 | Whole-chunk length in 16-byte units. | Multiply by 16; includes the 16-byte header. |
+| 26..31 | 0xFC000000 | Resource flags. | Per-bit counts below. |
 
-| Field | Struct | Reads at this displacement |
-|---|---|---|
-| `tag` | `ZoneDataChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `ZoneDataChunkHeader` | `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
-| `headerExtension` | `ZoneDataChunkHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
+| Bit | Mask | Meaning | Chunks set |
+|---|---|---|---|
+| 26 | 0x04000000 | Runtime generator-clone marker. | 0 |
+| 27 | 0x08000000 | Runtime registration latch. | 0 |
+| 31 | 0x80000000 | Disable ordinary generator attachment updates beneath this ancestor. | 183 |
 
-Readers decoded: `0x10071360`, `0x10072120`, `0x100730C0`, `0x10073520`, `0x1017A4B0`. No listed reader contains a block copy.
-<!-- xidats:generated:end census -->
+Bits 28..30 form a three-bit descriptor version, mask `0x70000000`. The files use 0 in 521,828 chunks and 1 in 9,514 chunks; bits 29..30 are never set.
 
-## Reading / Unpacking
+| Type | Contents | Chunks | Files |
+|---|---|---|---|
+| 0x00 | [Group end](Chunk_00.md) | 14768 | 296 |
+| 0x01 | [Group](Chunk_01.md) | 14767 | 296 |
+| 0x05 | [Type 0x05](Chunk_05.md) | 128886 | 296 |
+| 0x06 | [Type 0x06](Chunk_06.md) | 86 | 31 |
+| 0x07 | [Type 0x07](Chunk_07.md) | 18622 | 243 |
+| 0x19 | [Type 0x19](Chunk_19.md) | 31704 | 295 |
+| 0x1C | [Zone layout and terrain collision](Chunk_1C.md) | 312 | 296 |
+| 0x1F | [Type 0x1F](Chunk_1F.md) | 2863 | 153 |
+| 0x20 | [Type 0x20](Chunk_20.md) | 14359 | 296 |
+| 0x21 | [Type 0x21](Chunk_21.md) | 2253 | 252 |
+| 0x25 | [Type 0x25](Chunk_25.md) | 334 | 107 |
+| 0x2E | [Zone models](Chunk_2E.md) | 55430 | 296 |
+| 0x2F | [Weather and lighting](Chunk_2F.md) | 9514 | 296 |
+| 0x36 | [Interaction regions and box collision](Chunk_36.md) | 452 | 254 |
+| 0x3D | [Type 0x3D](Chunk_3D.md) | 236319 | 295 |
+| 0x3E | [Type 0x3E](Chunk_3E.md) | 431 | 75 |
+| 0x4A | [Type 0x4A](Chunk_4A.md) | 242 | 123 |
 
-There is no additional file-level prefix to remove. Starting at offset zero,
-read the 16-byte header, derive the complete chunk length from its packed word,
-and advance by that many bytes. Dispatch the payload by the low seven type bits;
-type-specific decoding is covered by the corresponding chunk page. The retail
-dispatcher uses the same type and length fields. This C routine shows the
-container walk for a byte buffer read from one of these DAT files. It checks
-the buffer's bounds, and its arithmetic and dispatch fields follow the client's
-reader.
+### Zone selection
 
-```c
-#include <stddef.h>
-#include <stdint.h>
+For a zone ID below 600, the requested DAT file ID is `zoneId + 100`. For a zone ID at least 600, it is `zoneId + 0x144F7`. The zone task also loads shadow textures from file ID 7052. With zone shaders enabled, it loads an additional resource: `zoneId + 39831` below 600, or `zoneId + 83991` from 600 onward. The four-byte group name `weat` identifies weather directories. A room’s first type-0x2F child is its default environment. A type-0x1C chunk named `fune` skips ordinary layout preparation.
 
-static uint32_t readU32LE(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
-           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
+## Reading it
 
-static int walkZoneData(const uint8_t *data, size_t size) {
-    size_t offset = 0;
-    while (offset < size) {
-        if (size - offset < 16) return 0;
-        uint32_t packed = readU32LE(data + offset + 4);
-        size_t chunkBytes = (size_t)((packed >> 7) & 0x7FFFF) * 16;
-        if (chunkBytes < 16 || chunkBytes > size - offset) return 0;
+1. Read a complete DAT as a byte buffer; there is no extra zone-file prefix.
 
-        uint8_t type = (uint8_t)(packed & 0x7F);
-        const uint8_t *payload = data + offset + 16;
-        size_t payloadBytes = chunkBytes - 16;
-        /* Decode payload using the format selected by type. */
-        (void)type;
-        (void)payload;
-        (void)payloadBytes;
-        offset += chunkBytes;
-    }
-    return offset == size;
-}
+2. Maintain group nesting with types 0x01 and 0x00. The sample stops at the first root group’s end, as the client does.
+
+3. Parse each payload with its type page.
+
+Save the sample as `reader.py` and run `python reader.py path/to/file.DAT`.
+
+```python
+import pathlib
+import struct
+import sys
+
+def chunks(data):
+    at = 0
+    while at < len(data):
+        if at + 16 > len(data):
+            raise ValueError("short header")
+        word = struct.unpack_from("<I", data, at + 4)[0]
+        size = ((word >> 7) & 0x7FFFF) * 16
+        if size < 16 or at + size > len(data):
+            raise ValueError("bad chunk size")
+        yield data[at:at+4], word & 127, memoryview(data)[at+16:at+size]
+        at += size
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+depth = 0
+for name, kind, payload in chunks(data):
+    if kind == 0:
+        depth -= 1
+        if depth < 0:
+            raise ValueError("group nesting")
+    print(depth, name, hex(kind), len(payload))
+    if kind == 1:
+        depth += 1
+    if depth == 0 and kind == 0:
+        break
+if depth:
+    raise ValueError("unclosed group")
 ```
-## Readers
 
-<!-- xidats:generated:begin readers -->
-- `0x1017A4B0`
-- `0x100730C0`
-- `0x10073520`
-- `0x10071360`
-- `0x10072120`
-<!-- xidats:generated:end readers -->
-- `0x1017A4B0` requests the zone resource ID derived from the zone ID.
-- `0x100730C0` reuses a cached DAT resource or reads its file and passes the
-  data buffer to `0x10073520`.
-- `0x10073520` builds the resource tree by stepping through descriptor lengths
-  and dispatching each descriptor.
-- `0x10071360` decodes type and length from the packed word and invokes the
-  handler selected for that resource type.
-- `0x10072120` checks and sets bit 27 in the resource node's type-and-length
-  word to track registry insertion.
+## Not known yet
 
-## Sources
+- None for the shared chunk-header layout; payload-specific gaps are listed on their individual pages.
 
-- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (the common resource and the `c000` path) and `docs/systems/environment.md` (the default environment record and the `weat` group).
+## Client functions
+
+| Address | What it does with this data |
+|---|---|
+| `0x1017A4B0` | Selects the zone DAT ID and requests its resource tree. |
+| `0x100730C0` | Reuses a cached tree or requests the DAT file. |
+| `0x100732A0` | Reads the requested DAT and passes its bytes to the stream reader. |
+| `0x10073520` | Walks chunk lengths and builds the group hierarchy. |
+| `0x10071360` | Dispatches each chunk by its seven-bit type. |
+| `0x10071EF0` | Copies serialized descriptors into resource storage. |
+| `0x10072120` | Registers a runtime resource and sets its registration latch. |
+| `0x10047CE0` | Stops ordinary generator attachment updates under an ancestor with header bit 31 set. |
+| `0x100537C0` | Marks cloned generators with header bit 26. |
+| `0x10178670` | Prepares zone scenery placements and terrain collision. |
+| `0x10178590` | Prepares a zone model. |
+| `0x101786F0` | Prepares interaction regions and box collision. |
+| `0x1018CD60` | Selects the room’s default weather record. |
+| `0x1018BE60` | Selects the named weather directory and its effects. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 100 | `ROM/0/28.DAT` | 9789456 | mapped |
-| 101 | `ROM3/0/0.DAT` | 6384496 | mapped |
-| 102 | `ROM3/0/1.DAT` | 11350576 | mapped |
-| 103 | `ROM3/0/2.DAT` | 8606624 | mapped |
-| 104 | `ROM3/0/3.DAT` | 11620496 | mapped |
-| 105 | `ROM3/0/4.DAT` | 12421904 | mapped |
-| 106 | `ROM3/0/5.DAT` | 7482976 | mapped |
-| 107 | `ROM3/0/6.DAT` | 14650688 | mapped |
-| 108 | `ROM3/0/7.DAT` | 8681120 | mapped |
-| 109 | `ROM3/0/8.DAT` | 8620784 | mapped |
-| 110 | `ROM3/0/9.DAT` | 4369456 | mapped |
-| 111 | `ROM3/0/10.DAT` | 10980896 | mapped |
-| 112 | `ROM3/0/11.DAT` | 11400768 | mapped |
-| 113 | `ROM3/0/12.DAT` | 5489424 | mapped |
-| 114 | `ROM3/0/13.DAT` | 3643104 | mapped |
-| 115 | `ROM/240/106.DAT` | 11248032 | mapped |
-| 116 | `ROM3/0/15.DAT` | 10567280 | mapped |
-| 117 | `ROM3/0/16.DAT` | 4804512 | mapped |
-| 118 | `ROM3/0/17.DAT` | 10787632 | mapped |
-| 119 | `ROM3/0/18.DAT` | 4812352 | mapped |
-| 120 | `ROM3/0/19.DAT` | 10262368 | mapped |
-| 121 | `ROM3/0/20.DAT` | 4812960 | mapped |
-| 122 | `ROM3/0/21.DAT` | 10447824 | mapped |
-| 123 | `ROM3/0/22.DAT` | 4974928 | mapped |
-| 124 | `ROM3/0/23.DAT` | 12561088 | mapped |
-| 125 | `ROM3/0/24.DAT` | 13564048 | mapped |
-| 126 | `ROM3/0/25.DAT` | 6785072 | mapped |
-| 127 | `ROM3/0/26.DAT` | 7500608 | mapped |
-| 128 | `ROM3/0/27.DAT` | 7619872 | mapped |
-| 129 | `ROM3/0/28.DAT` | 12924064 | mapped |
-| 130 | `ROM3/0/29.DAT` | 13765248 | mapped |
-| 131 | `ROM3/0/30.DAT` | 7358208 | mapped |
-| 132 | `ROM3/0/31.DAT` | 10898864 | mapped |
-| 133 | `ROM3/0/32.DAT` | 11566528 | mapped |
-| 134 | `ROM3/0/33.DAT` | 8537664 | mapped |
-| 135 | `ROM3/0/34.DAT` | 11392896 | mapped |
-| 136 | `ROM3/0/35.DAT` | 5577936 | mapped |
-| 137 | `ROM3/3/82.DAT` | 6646656 | mapped |
-| 138 | `ROM3/5/1.DAT` | 14180448 | mapped |
-| 139 | `ROM3/5/2.DAT` | 10311280 | mapped |
-| 140 | `ROM3/5/3.DAT` | 10347104 | mapped |
-| 141 | `ROM3/5/4.DAT` | 11162240 | mapped |
-| 142 | `ROM3/5/5.DAT` | 5613248 | mapped |
-| 143 | `ROM3/5/6.DAT` | 10248176 | mapped |
-| 144 | `ROM3/5/7.DAT` | 7624048 | mapped |
-| 145 | `ROM/240/107.DAT` | 7901584 | mapped |
-| 146 | `ROM4/0/0.DAT` | 7400752 | mapped |
-| 147 | `ROM4/0/1.DAT` | 7350544 | mapped |
-| 148 | `ROM4/0/2.DAT` | 10603376 | mapped |
-| 149 | `ROM/0/40.DAT` | 1299696 | mapped |
-
-251 more files; the full list is in the [catalogue](../Catalog/ROM.md).
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 100–355 (256 files) | `ROM/0/28.DAT` to `ROM/258/113.DAT` | 1299696 to 15495456 |
+| 83891–83920 (30 files) | `ROM9/0/3.DAT` to `ROM/306/54.DAT` | 1676656 to 13424032 |
+| 83922–83936 (15 files) | `ROM/362/18.DAT` to `ROM5/0/30.DAT` | 1695792 to 13027936 |
 <!-- xidats:generated:end files -->

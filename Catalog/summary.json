@@ -1,13 +1,28 @@
 {
   "pages": [
     {
+      "name": "AvatarModel",
+      "files": 160,
+      "loaded": 0
+    },
+    {
+      "name": "AvatarMotion",
+      "files": 536,
+      "loaded": 0
+    },
+    {
+      "name": "AvatarTriggers",
+      "files": 8,
+      "loaded": 0
+    },
+    {
       "name": "Chunk_00",
-      "files": 82518,
+      "files": 82790,
       "loaded": 0
     },
     {
       "name": "Chunk_01",
-      "files": 82518,
+      "files": 82790,
       "loaded": 0
     },
     {
@@ -17,22 +32,22 @@
     },
     {
       "name": "Chunk_05",
-      "files": 12032,
+      "files": 12333,
       "loaded": 0
     },
     {
       "name": "Chunk_06",
-      "files": 1357,
+      "files": 1391,
       "loaded": 0
     },
     {
       "name": "Chunk_07",
-      "files": 36428,
+      "files": 36678,
       "loaded": 0
     },
     {
       "name": "Chunk_19",
-      "files": 10755,
+      "files": 11055,
       "loaded": 0
     },
     {
@@ -42,27 +57,27 @@
     },
     {
       "name": "Chunk_1C",
-      "files": 355,
+      "files": 656,
       "loaded": 0
     },
     {
       "name": "Chunk_1F",
-      "files": 10047,
+      "files": 10203,
       "loaded": 0
     },
     {
       "name": "Chunk_20",
-      "files": 49131,
+      "files": 49407,
       "loaded": 0
     },
     {
       "name": "Chunk_21",
-      "files": 4425,
+      "files": 4680,
       "loaded": 0
     },
     {
       "name": "Chunk_25",
-      "files": 302,
+      "files": 409,
       "loaded": 0
     },
     {
@@ -72,7 +87,7 @@
     },
     {
       "name": "Chunk_2A",
-      "files": 49779,
+      "files": 49702,
       "loaded": 0
     },
     {
@@ -82,12 +97,12 @@
     },
     {
       "name": "Chunk_2E",
-      "files": 1032,
+      "files": 1336,
       "loaded": 0
     },
     {
       "name": "Chunk_2F",
-      "files": 298,
+      "files": 599,
       "loaded": 0
     },
     {
@@ -102,22 +117,22 @@
     },
     {
       "name": "Chunk_36",
-      "files": 22,
+      "files": 279,
       "loaded": 0
     },
     {
       "name": "Chunk_3D",
-      "files": 37224,
+      "files": 37518,
       "loaded": 0
     },
     {
       "name": "Chunk_3E",
-      "files": 270,
+      "files": 345,
       "loaded": 0
     },
     {
       "name": "Chunk_45",
-      "files": 33959,
+      "files": 33938,
       "loaded": 0
     },
     {
@@ -127,7 +142,7 @@
     },
     {
       "name": "Chunk_4A",
-      "files": 4,
+      "files": 127,
       "loaded": 0
     },
     {
@@ -176,488 +191,53 @@
       "loaded": 0
     },
     {
+      "name": "CommandHelp",
+      "files": 4,
+      "loaded": 0
+    },
+    {
       "name": "DMsg",
       "files": 311,
       "loaded": 0
     },
     {
       "name": "Dialog",
-      "files": 299,
+      "files": 1293,
       "loaded": 0
     },
     {
       "name": "EntityNames",
-      "files": 299,
+      "files": 332,
+      "loaded": 0
+    },
+    {
+      "name": "HelpDesk",
+      "files": 1,
       "loaded": 0
     },
     {
       "name": "ItemInfo",
-      "files": 11,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_00",
-      "files": 73,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_01",
-      "files": 7,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_02",
-      "files": 8,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_03",
-      "files": 4,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_04",
-      "files": 15,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_06",
-      "files": 4,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_07",
-      "files": 2,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_08",
-      "files": 17,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_09",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_0A",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_0B",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_0C",
-      "files": 28,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_0D",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_10",
-      "files": 19,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_12",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_14",
-      "files": 23,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_15",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_18",
-      "files": 15,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_19",
-      "files": 3,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_1C",
-      "files": 12,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_1F",
-      "files": 4,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_20",
-      "files": 20,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_23",
-      "files": 3,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_24",
-      "files": 18,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_28",
-      "files": 12,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_2C",
-      "files": 22,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_30",
-      "files": 16,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_34",
-      "files": 10,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_38",
-      "files": 17,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_3B",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_3C",
-      "files": 9,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_40",
-      "files": 13,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_44",
-      "files": 9,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_48",
-      "files": 16,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_49",
-      "files": 2,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_4C",
-      "files": 34,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_4F",
-      "files": 8,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_50",
-      "files": 12,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_53",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_54",
-      "files": 19,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_58",
-      "files": 15,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_5C",
-      "files": 7,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_60",
-      "files": 19,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_61",
-      "files": 8,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_64",
-      "files": 26,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_68",
-      "files": 12,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_6C",
-      "files": 10,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_70",
-      "files": 14,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_74",
-      "files": 13,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_78",
-      "files": 18,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_7C",
-      "files": 11,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_80",
-      "files": 15,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_84",
-      "files": 22,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_88",
-      "files": 13,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_8A",
-      "files": 2,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_8C",
-      "files": 10,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_90",
-      "files": 21,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_94",
-      "files": 15,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_98",
-      "files": 10,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_9C",
-      "files": 21,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_A0",
-      "files": 16,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_A4",
-      "files": 11,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_A8",
-      "files": 16,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_AC",
-      "files": 16,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_B0",
-      "files": 13,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_B1",
-      "files": 1,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_B4",
-      "files": 9,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_B8",
-      "files": 22,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_BC",
-      "files": 11,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_C0",
-      "files": 18,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_C4",
-      "files": 20,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_C8",
-      "files": 18,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_CC",
-      "files": 15,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_D0",
-      "files": 16,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_D4",
-      "files": 12,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_D8",
-      "files": 20,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_DC",
-      "files": 9,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_E0",
-      "files": 15,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_E4",
-      "files": 14,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_E8",
-      "files": 10,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_EC",
-      "files": 10,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_F0",
-      "files": 20,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_F4",
-      "files": 17,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_F8",
-      "files": 18,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_FC",
-      "files": 24,
-      "loaded": 0
-    },
-    {
-      "name": "Misc_FF",
-      "files": 3,
-      "loaded": 0
-    },
-    {
-      "name": "Unclassified_00000000",
       "files": 66,
       "loaded": 0
     },
     {
-      "name": "Unclassified_04000000",
-      "files": 82,
+      "name": "PhraseDictionary",
+      "files": 5,
       "loaded": 0
     },
     {
-      "name": "Unclassified_05000500",
-      "files": 23,
-      "loaded": 0
-    },
-    {
-      "name": "Unclassified_444D4200",
-      "files": 80,
-      "loaded": 0
-    },
-    {
-      "name": "Unclassified_53514C45",
-      "files": 536,
-      "loaded": 0
-    },
-    {
-      "name": "Unclassified_6E6F6E65",
-      "files": 33,
-      "loaded": 0
-    },
-    {
-      "name": "Unclassified_89504E47",
+      "name": "PngImages",
       "files": 66,
+      "loaded": 0
+    },
+    {
+      "name": "RandomNames",
+      "files": 8,
+      "loaded": 0
+    },
+    {
+      "name": "SmallFiles",
+      "files": 119,
       "loaded": 0
     },
     {
@@ -672,37 +252,37 @@
     },
     {
       "name": "ZoneEvents",
-      "files": 299,
+      "files": 334,
       "loaded": 0
     }
   ],
   "chunkTypes": {
-    "00": 82518,
-    "01": 82518,
+    "00": 82790,
+    "01": 82790,
     "04": 1,
-    "05": 12032,
-    "06": 1357,
-    "07": 36428,
-    "19": 10755,
+    "05": 12333,
+    "06": 1391,
+    "07": 36678,
+    "19": 11055,
     "1B": 4,
-    "1C": 355,
-    "1F": 10047,
-    "20": 49131,
-    "21": 4425,
-    "25": 302,
+    "1C": 656,
+    "1F": 10203,
+    "20": 49407,
+    "21": 4680,
+    "25": 409,
     "29": 3139,
-    "2A": 49779,
+    "2A": 49702,
     "2B": 25476,
-    "2E": 1032,
-    "2F": 298,
+    "2E": 1336,
+    "2F": 599,
     "30": 20,
     "31": 2159,
-    "36": 22,
-    "3D": 37224,
-    "3E": 270,
-    "45": 33959,
+    "36": 279,
+    "3D": 37518,
+    "3E": 345,
+    "45": 33938,
     "49": 2,
-    "4A": 4,
+    "4A": 127,
     "4D": 2,
     "4F": 2,
     "51": 2,

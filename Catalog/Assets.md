@@ -1,6 +1,6 @@
 # Other assets
 
-Files not addressed by the DAT index.
+Files in the client's other data folders. The client opens them by name, not by file ID.
 
 ## mov
 
@@ -12153,9 +12153,9 @@ Files not addressed by the DAT index.
 | `SYS/err002.bin` | 72 | bin |
 | `SYS/err003.bin` | 72 | bin |
 | `SYS/err004.bin` | 72 | bin |
-| `SYS/err005.bin` | 0 | bin |
+| `SYS/err005.bin` | 72 | bin |
 | `SYS/err006.bin` | 144 | bin |
-| `SYS/err007.bin` | 72 | bin |
+| `SYS/err007.bin` | 0 | bin |
 | `SYS/ffxiusr.sys` | 8 | sys |
 | `SYS/info00.bin` | 3 | bin |
 | `SYS/info02.bin` | 5 | bin |
@@ -12165,5 +12165,47 @@ Files not addressed by the DAT index.
 | `SYS/lb003.bin` | 232 | bin |
 | `SYS/lb004.bin` | 232 | bin |
 | `SYS/lb005.bin` | 232 | bin |
-| `SYS/lb006.bin` | 232 | bin |
-| `SYS/lb007.bin` | 232 | bin |
+
+## Tools
+
+| Path | Size | Extension |
+|---|---|---|
+| `Tools/FFXiPadConfig.chm` | 23888 | chm |
+| `Tools/FFXiPadConfig.exe` | 3488528 | exe |
+| `Tools/FFXiPadConfig.exe.manifest` | 417 | manifest |
+| `Tools/FINAL FANTASY XI Config.chm` | 189885 | chm |
+| `Tools/FINAL FANTASY XI Config.exe` | 3679128 | exe |
+| `Tools/FINAL FANTASY XI Config.exe.manifest` | 559 | manifest |
+| `Tools/polboot.exe` | 49152 | exe |
+| `Tools/xinputdll.dll` | 6656 | dll |
+
+## ToolsEU
+
+| Path | Size | Extension |
+|---|---|---|
+| `ToolsEU/FFXiPadConfig.chm` | 21301 | chm |
+| `ToolsEU/FFXiPadConfig.exe` | 3488528 | exe |
+| `ToolsEU/FFXiPadConfig.exe.manifest` | 417 | manifest |
+| `ToolsEU/FFXiPadConfig_DE.chm` | 22796 | chm |
+| `ToolsEU/FFXiPadConfig_FR.chm` | 22766 | chm |
+| `ToolsEU/FINAL FANTASY XI Config.chm` | 172834 | chm |
+| `ToolsEU/FINAL FANTASY XI Config.exe` | 3679128 | exe |
+| `ToolsEU/FINAL FANTASY XI Config.exe.manifest` | 559 | manifest |
+| `ToolsEU/FINAL FANTASY XI Config_DE.chm` | 175133 | chm |
+| `ToolsEU/FINAL FANTASY XI Config_FR.chm` | 172937 | chm |
+| `ToolsEU/polboot.exe` | 49152 | exe |
+| `ToolsEU/xinputdll.dll` | 6656 | dll |
+
+## ToolsUS
+
+| Path | Size | Extension |
+|---|---|---|
+| `ToolsUS/FFXiPadConfig.chm` | 21301 | chm |
+| `ToolsUS/FFXiPadConfig.exe` | 3488528 | exe |
+| `ToolsUS/FFXiPadConfig.exe.manifest` | 417 | manifest |
+| `ToolsUS/FINAL FANTASY XI Config.chm` | 172834 | chm |
+| `ToolsUS/FINAL FANTASY XI Config.exe` | 3679128 | exe |
+| `ToolsUS/FINAL FANTASY XI Config.exe.manifest` | 559 | manifest |
+| `ToolsUS/polboot.exe` | 49152 | exe |
+| `ToolsUS/xinputdll.dll` | 6656 | dll |
+
