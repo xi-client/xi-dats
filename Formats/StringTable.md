@@ -4,7 +4,7 @@
 
 These tables pair title numbers with short text labels.
 File 22 contains Japanese labels. File 84 contains English labels.
-The text occupies a fixed-size slot, unlike the directory-based [DMsg](DMsg.md) format.
+The text occupies a fixed-size slot, unlike the directory-based [DMsg](DMsg.md) format. The current title-text loader selects localized DMsg resource 62.
 
 ## Layout
 
@@ -63,12 +63,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Which current client load path, if any, selects these two files.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
+- Does the current client load either of these two fixed-size title files?
 
 ## Sources
 

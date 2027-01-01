@@ -56,6 +56,7 @@ Going by the values, ID 1 describes `/say`, ID 138 describes `/?`, and ID 293 de
 These are command identifiers rather than text-record indices: the first record has ID 138.
 A zero offset means the start of the text file; zero length occurs only in unused index slots.
 Identifiers 61, 80, 100, 102, and 119 each occur twice in each index.
+Duplicate IDs pair command aliases: `/supportdesk` and `/helpdesk`; `/mailbox` and `/deliverybox`; `/nod` and `/yes`; `/farewell` and `/goodbye`; `/disgusted` and `/upset`.
 Each first offset is zero; later offsets equal the previous offset plus length.
 The final populated entry ends exactly at the paired text file’s end.
 
@@ -67,7 +68,7 @@ The final populated entry ends exactly at the paired text file’s end.
 | variable | `terminator` | `uint8_t` | End of this help record. | 0 in all 266 records. |
 
 Every record starts with byte `0x07`, and each additional line starts with another `0x07`.
-This byte is a line-break control, not a file header.
+This byte is a line-break control, not a file header. Text uses one-byte characters and two-byte character pairs.
 14 values: 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 lines per record; multiples of 1.
 The records contain command usage and explanations for commands such as `/?`, `/servmes`, and `/ver`.
 
@@ -112,21 +113,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Client loader, load timing, and direct consumers of files 33188–33191.
-Duplicate IDs are command aliases: /supportdesk and /helpdesk; /mailbox and /deliverybox; /nod and /yes; /farewell and /goodbye; /disgusted and /upset.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x1011E730` | Interprets byte 0x07 as the line-break glyph in encoded text. |
-| `0x1011E400` | Decodes one-byte and two-byte text characters. |
-| `0x1025D550` | Recognizes line-break controls. |
-| `0x100A3330` | Splits chat text at line-break controls. |
-| `0x10080090` | Handles chat help requests using the DMsg path. |
-| `0x10080300` | Reads command-help rows from localized DMsg selector 36. |
+- Does the current client load files 33188–33191?
 
 ## Files
 

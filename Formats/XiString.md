@@ -11,7 +11,7 @@
 
 These files hold names, menu text, connection messages, and message templates.
 A template is text with places where numbers, names, or choices are inserted.
-Startup loads the message and time-unit files into numbered slots; menu lookups fall back to those slots when their [DMsg](DMsg.md) reader is not ready.
+Startup loads message and time-unit files into numbered slots, including Japanese files 45, 30, and 32 or English files 63, 48, and 50. Language selection and the English-text override choose the startup files. Menu lookups fall back to those slots when their [DMsg](DMsg.md) reader is not ready.
 
 ## Layout
 
@@ -92,14 +92,16 @@ File-ID aliases count separately throughout this page.
 | 0x00 | `signature` | `char[10]` | File identifier. | ASCII `XISTRING` and two zero bytes; one distinct value; 91 headers. |
 | 0x0A | `majorVersion` | `int16_t` | Selects the twelve-byte entry layout for versions 2 or greater. | `2` = twelve-byte entries (91 files); values 3 to 32767 use the same layout (0 files). Values -32768 to 1 use four-byte legacy entries (0 files). |
 | 0x0C | `minorVersion` | `int16_t` | Stored minor-version value; the client never reads it. Always 0 in these files. | `0` (91). |
-| 0x0E | `characterCode` | `char[16]` | The PS2 tagStrFileHeaderType calls this CharacterCode: a 16-byte encoding-name slot. All installed files leave it empty; it does not select a different font decoder. | ASCII; 0 bytes; 1 distinct value. NUL-terminated and zero-padded to 16 bytes. `""` (91). |
+| 0x0E | `characterCode` | `char[16]` | Going by its original name (`CharacterCode`), this is an encoding-name slot. All installed files leave it empty. Text uses the ordinary game-text decoder. | ASCII; 0 bytes; 1 distinct value. NUL-terminated and zero-padded to 16 bytes. `""` (91). |
 | 0x1E | `padding` | `uint8_t[2]` | Padding. | Always 0. |
 | 0x20 | `fileSize` | `int32_t` | Complete file length. | 50 values: 74, 75, 176, 213, 229, 275, 290, 312, 372, 380, 465, 568, 591, 624, 644, 700, 736, 818, 867, 870, 920, 1236, 1920, 2012, 3425, 3481, 3672, 4097, 5279, 5342, 5383, 5582, 6043, 6146, 6214, 6271, 6402, 6873, 8582, 9390, 10958, 11349, 11607, 11671, 13909, 14244, 14588, 14782, 31777, 33414 bytes; multiples of 1. |
 | 0x24 | `entryCount` | `int32_t` | Number of entries. | 25 values: 1, 7, 8, 9, 10, 12, 13, 14, 16, 32, 34, 40, 81, 82, 115, 124, 143, 170, 184, 230, 231, 251, 256, 271, 653 entries; multiples of 1. |
 | 0x28 | `metadataBytes` | `int32_t` | Metadata length; equals `entryCount * 12`. | 25 values: 12, 84, 96, 108, 120, 144, 156, 168, 192, 384, 408, 480, 972, 984, 1380, 1488, 1716, 2040, 2208, 2760, 2772, 3012, 3072, 3252, 7836 bytes; multiples of 12. |
 | 0x2C | `dataBytes` | `int32_t` | String area length. | 51 values: 6, 7, 24, 63, 64, 73, 77, 90, 111, 124, 128, 180, 184, 200, 204, 325, 334, 403, 415, 456, 524, 594, 892, 984, 1012, 1653, 1709, 2214, 2632, 3057, 3143, 3274, 3287, 3486, 3735, 3745, 4602, 4607, 4778, 5766, 6574, 8521, 8694, 8843, 9343, 10601, 10936, 11520, 11714, 23885, 25522 bytes; multiples of 1. |
-| 0x30 | `time` | `int32_t` | The PS2 tagStrFileHeaderType calls this Time. Every installed file stores 0, so these files do not establish a calendar encoding for this word. | `0` (91). |
+| 0x30 | `time` | `int32_t` | Going by its original name (`Time`), this is a time value. The client does not use it. | `0` (91). |
 | 0x34 | `dateStamp` | `int32_t` | Stored stamp compared by the slot-date query. | `302181700` (60); `302181740` (2); `302201600` (6); `303251630` (4); `303271600` (1); `304091210` (10); `304231515` (6); `307021408` (2). |
+
+Going by the values, `dateStamp` uses `YYMMDDhhmm`: `302181700` means 2003-02-18 17:00. The client compares the stored integer directly; it does not decode a calendar date.
 
 Every stored file has `fileSize == 56 + metadataBytes + dataBytes`.
 The client’s text lookup computes the string base from `56 + 12 * entryCount`.
@@ -109,9 +111,9 @@ The client’s text lookup computes the string base from `56 + 12 * entryCount`.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `offset` | `uint32_t` | String start relative to the string area. | 0 to 25489 bytes; multiples of 1. |
-| 0x04 | `length` | `uint16_t` | The PS2 tagStrInfoType calls this signed 16-bit field Size. Going by the values, it counts stored string bytes including the NUL. Text lookup uses the offset, not this length. | 1 to 583 bytes; multiples of 1. |
+| 0x04 | `length` | `uint16_t` | Going by the values, this counts stored string bytes including the NUL. Its original definition is signed 16-bit `Size`. Text lookup uses the offset, not this length. | 1 to 583 bytes; multiples of 1. |
 | 0x06 | `parameterCount` | `int16_t` | Number of integer arguments consumed by this message template. | 5 values: 0, 1, 2, 3, 4 arguments; multiples of 1. |
-| 0x08 | `storedTail` | `uint32_t` | The PS2 tagStrInfoType splits this word into signed 16-bit MaxSize at +8 and Pad at +10. The installed MaxSize halves are all 0; the varying upper halves occupy Pad. Text lookup does not use either half. | 0 to 3868065792 raw integer units; multiples of 65536. |
+| 0x08 | `storedTail` | `uint32_t` | Two signed 16-bit halves, originally named `MaxSize` at +8 and `Pad` at +10. Going by its original name (`MaxSize`), the lower half is a maximum size; it is always 0 in the files. The varying upper half is padding. The client does not use either half for text lookup. | 0 to 3868065792 raw integer units; multiples of 65536. |
 
 Offsets advance in metadata order with no gaps or overlaps.
 The first offset is zero; the final offset plus length equals `dataBytes`.
@@ -122,7 +124,7 @@ The formatter reads `parameterCount` integer arguments after the caller’s repl
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `offset` | `int16_t` | String start relative to the end of the four-byte entry array. | Client path for major versions below 2; no installed instances. |
-| 0x02 | `storedTail` | `uint16_t` | The PS2 tagStrInfoTypeVer1_1 calls this signed 16-bit field Size. Legacy text lookup skips it. The unversioned parameter-count reader can overlap another legacy row, so this byte range is not universally unread. | No installed instances. |
+| 0x02 | `storedTail` | `uint16_t` | Going by its original name (`Size`), this is a size, originally defined as signed 16-bit. Legacy text lookup skips it. The parameter-count reader always uses twelve-byte entries, even for legacy files, so it can read this word in another legacy row. | No installed instances. |
 
 ### String bytes
 
@@ -224,12 +226,12 @@ The selector is zero-based. A selector below zero or at least `choiceCount` skip
 | 3 | English singular: omit article. German: accusative case. | 1 |
 
 Item IDs refer to [item information](ItemInfo.md); for example, ID 4096 is Fire Crystal.
-Replacement-string index 0 selects the first string supplied by the caller; index 1 selects the second.
+Replacement-string index 0 selects the first string passed by the caller; index 1 selects the second.
 Integer parameter references instead start at 1, as described above.
 
 English uses singular text for quantity 1, otherwise plural text.
 For an English singular, grammar 0 adds `a` or `an`; any nonzero grammar value omits that article.
-German uses singular text for quantity 1, otherwise plural text.
+German uses singular text for quantity 1, otherwise plural text. Articles depend on case, number, and gender; noun endings depend on case and number.
 Case chooses word endings for a noun’s role in a sentence.
 French uses plural text for quantities above 1, otherwise singular text.
 Japanese uses the item name without quantity-dependent changes.
@@ -280,40 +282,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Calendar encoding of `time` and `dateStamp`.
-The PS2 tagStrInfoType splits this word into signed 16-bit MaxSize at +8 and Pad at +10. The installed MaxSize halves are all 0; the varying upper halves occupy Pad. Text lookup does not use either half.
-The PS2 tagStrFileHeaderType names the field CharacterCode. It reserves space for an encoding name, but all installed files leave it blank. The text still reaches the ordinary game-text decoder.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x101551B0` | Loads Japanese startup slots, including files 45, 30, and 32. |
-| `0x101551F0` | Loads English startup slots, including files 63, 48, and 50. |
-| `0x101552D0` | Selects startup files by language and English override. |
-| `0x101546B0` | Loads a whole XiString image into a numbered slot. |
-| `0x10154710` | Assigns an image to a slot. |
-| `0x10154730` | Compares the stored date stamp with a requested value. |
-| `0x10154750` | Reads text through the four-byte legacy entry layout. |
-| `0x10154780` | Uses major version, entry count, and twelve-byte offsets to find text. |
-| `0x101547C0` | Reads an entry’s signed integer-parameter count. |
-| `0x101545E0` | Uses a DMsg reader when ready, otherwise a loaded XiString slot. |
-| `0x101545B0` | Returns text selected by table number and entry index. |
-| `0x10154810` | Formats a message with integer arguments. |
-| `0x10154840` | Formats a message with replacement strings and integer arguments. |
-| `0x10155100` | Reads parameterCount and collects caller arguments. |
-| `0x101549D0` | Expands literals, nested templates, alternatives, comparisons, and substitutions. |
-| `0x101547F0` | Recognizes a formatting-control prefix. |
-| `0x10154870` | Decodes the two-byte seven-bit-group integer. |
-| `0x10154890` | Decodes parameter references and integer literals. |
-| `0x101548F0` | Writes a substituted decimal integer. |
-| `0x101549B0` | Tests whether the next two bytes form a text pair. |
-| `0x10154970` | Checks the lead and trail ranges of a text pair. |
-| `0x1025AB90` | Queues the German item name with its case and singular/plural choice. |
-| `0x1025A430` | Selects German article text by case, number, and gender. |
-| `0x10259770` | Selects a German noun ending from the case and number. |
+- How is a nonzero `time` value encoded?
 
 ## Files
 

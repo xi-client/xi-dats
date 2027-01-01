@@ -131,7 +131,7 @@ The client copies the name and reading only through their first NUL.
 | 0x03 | `wordId` | `uint8_t` | One-based phrase number within its category. | 1 to 244 ID units; multiples of 1. |
 
 For categories loaded from dictionary files, category lookup matches `groupId`; it does not distinguish types 2 and 4.
-Type matching is used for extra categories built at runtime.
+Type matching is used for extra categories built while the game runs. Types 2 and 4 are separate completion-category keys, but both retrieve stored phrase text in the same way.
 The type byte is an enum, not a set of flags.
 
 | Value | Meaning | Group headers | Phrase records |
@@ -250,29 +250,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-Types 2 and 4 are separate completion-category keys. Both retrieve their stored phrase text in the same way.
-- A client load route for file 33185.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x1025CC20` | Selects the language resource-ID table. |
-| `0x1025CC90` | Returns selector 24’s localized file ID. |
-| `0x101BCE60` | Loads and walks every group, retains matching languages, and builds categories. |
-| `0x101BC710` | Reloads categories after a completion-language change. |
-| `0x101BBE00` | Counts French text variants. |
-| `0x101BC180` | Builds category and phrase entries and their sorted pointers. |
-| `0x101BBEF0` | Reads Japanese/French primary and secondary fields. |
-| `0x101BC090` | Reads single-field phrase records. |
-| `0x101BBC90` | Resolves inline @ references to display text. |
-| `0x101BC500` | Selects a word variant by its packed identifier. |
-| `0x101BD150` | Uses category identifiers and readings to select completion results. |
-| `0x101BD7C0` | Resolves phrase identifiers to category text, item names, or localized dictionary text. |
-| `0x101BC730` | Matches committed category IDs, then runtime category types. |
-| `0x101ADCA0` | Expands chat phrase markers; type 6 copies inline text. |
+- Does the current client load file 33185?
 
 ## Files
 

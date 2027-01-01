@@ -12,7 +12,7 @@
 These files contain ordinary PNG images, with no DAT-specific header.
 Two images, files `39543` and `39544`, hold high-resolution font atlases: grids containing many character glyphs.
 The text renderer loads one when the high-resolution font option is enabled and the font texture is first bound.
-Files `5542` through `5605` contain 48-by-48 indexed images.
+Files `5542` through `5605` contain 48-by-48 indexed images. Search-result messages use them for the sender’s face portrait.
 
 ## Layout
 
@@ -101,7 +101,7 @@ Values cover all 66 files, 978 PNG chunks, and 9216 image rows.
 | `IDAT` | Part of the compressed image stream. | 652 |
 | `tEXt` | Software text. | 64 |
 | `IEND` | End of image; zero data bytes. | 66 |
-| `tRNS` | Palette-entry alpha bytes in the memory reader; 0 is transparent and 255 opaque. | 0 |
+| `tRNS` | Palette-entry alpha bytes in the memory reader; 0 is transparent and 255 fully visible. | 0 |
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
@@ -137,7 +137,7 @@ It expands two-bit values to four-bit storage and reduces sixteen-bit samples to
 
 Valid PNG depth/type pairs are: grayscale 1, 2, 4, 8, or 16 bits; palette 1, 2, 4, or 8;
 RGB, grayscale-alpha and RGBA 8 or 16. Each component is a sample, so RGBA has four samples per pixel.
-The tables describe the general PNG readers; the font-atlas path uses Direct3D’s decoder.
+The general PNG readers use libpng and accept either a named file or bytes in memory. The client builds an image texture from decoded pixels and palette colors, then draws rectangles from it. The font-atlas path uses Direct3D’s decoder and selects file 39543 or 39544 for its texture.
 
 `interlaceMethod` values:
 
@@ -193,8 +193,19 @@ Indexed images have three-byte `SignificantBitsRGB` data; RGBA images have four-
 | 4 | Paeth: choose left, above, or upper-left closest to `left + above - upperLeft`; ties prefer left, then above. | 4003 |
 
 Unavailable neighbors are zero. Reconstruct rows from top to bottom, and each row from left to right.
-RGBA pixels store red, green, blue, then alpha; 0 alpha is transparent and 255 is opaque.
+RGBA pixels store red, green, blue, then alpha; 0 alpha is transparent and 255 is fully visible.
 Indexed pixels select their palette color.
+
+### Portrait file selection
+ Race numbers follow that group order, starting at one.
+
+### Portrait file selection
+ Race numbers follow that group order, starting at one.
+
+### Portrait file selection
+
+The file number is 5542 + 8 × (race number − 1) + face number, with face numbers 0–7.
+The eight groups are Hume male, Hume female, Elvaan male, Elvaan female, Tarutaru male, Tarutaru female, Mithra and Galka. All 64 files belong to this formula. Race numbers follow that group order, starting at one.
 
 ## Reading it
 
@@ -235,30 +246,6 @@ assert len(rows) == h * (row_bytes + 1)
 assert all(rows[y * (row_bytes + 1)] <= 4 for y in range(h))
 print(w, h, color, len(rows))
 ```
-
-## Not known yet
-
-Search-result messages attach the sender’s face portrait. The file number is 5542 + 8 × (race number − 1) + face number, with face numbers 0–7. The eight groups are Hume male, Hume female, Elvaan male, Elvaan female, Tarutaru male, Tarutaru female, Mithra and Galka. All 64 files belong to this formula.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x1011D060` | Binds the selected font atlas for text drawing and loads it on first use. |
-| `0x1011DCA0` | Selects font file 39543 or 39544, creates the matching texture, and requests the upload. |
-| `0x1011DBF0` | Reads the selected font DAT and passes its bytes to Direct3D's in-memory image loader. |
-| `0x102555A0` | Builds the runtime texture payload from decoded pixels and palette colors. |
-| `0x10255080` | Loads the image and creates its icon object. |
-| `0x10255690` | Draws a rectangle from the decoded icon. |
-| `0x10255150` | Loads a PNG from a supplied buffer or named file. |
-| `0x102551F0` | Reads PNG header, palette, and image rows from a file through libpng. |
-| `0x102557D0` | Reads PNG header, palette, transparency, and image rows from memory through libpng. |
-| `0x102554B0` | Reads the PNG signature. |
-| `0x102557A0` | Copies bytes from memory and advances the input cursor. |
-| `0x10254F60` | Forwards a PNG read to the configured input callback. |
-
-The font-file route uses Direct3D's decoder.
-The general PNG readers use libpng and can load both named files and supplied memory.
 
 ## Files
 

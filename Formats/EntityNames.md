@@ -48,15 +48,17 @@ Those bytes total 4,264,204: `133252 * 32 + 5 * 28`.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `+0x00` | `name` | `char[24]` | Display name; stop at the first zero or after 24 bytes. | ASCII in the files; 0 to 24 text bytes, zero-padded to 24; 14,934 distinct names. Nonzero bytes range from `0x20` to `0x7A`. There are 138 full-length names. |
+| `+0x00` | `name` | `char[24]` | Display name in the client’s Shift-JIS based game-text encoding; stop at the first zero or after 24 bytes. | ASCII in the files; 0 to 24 text bytes, zero-padded to 24; 14,934 distinct names. Nonzero bytes range from `0x20` to `0x7A`. There are 138 full-length names. |
 | `+0x18` | `nameTerminator` | `uint32_t` | Zero terminator for a full-length name; the loader also writes zero here. | Always 0 (133,252 records). |
 | `+0x1C` | `entityNumber` | `uint32_t` | Full server ID. Exact lookup compares all bits; target-index lookup compares `entityNumber & 0x3FF`. | `0x0` to `0x1408376`; 132,799 distinct values; integer IDs, no byte alignment. Zero occurs 328 times. |
+
+The target window uses the same glyph decoder as other game text; all names in these files are ASCII.
 
 The first record of every regular table is `none`, with entity number 0 (327 records).
 Zero is the placeholder ID for that name; lookup compares it by the same rules as other IDs.
 For example, one `Moogle` row has full ID `0x0110A19D` and target index `0x19D` (413).
 Keep the full ID when changing a name: other zones can reuse that short target index.
-The first match in file order wins in both lookup forms.
+The first match in file order wins in both lookup forms. The client also uses this table when a server ID has no live actor name.
 
 ### EmptyNameTable
 
@@ -106,25 +108,6 @@ if __name__ == "__main__":
         print(f"{entity_id:08X}\t{name}")
     print(f"{len(rows)} records; {len(tail)} trailing bytes", file=sys.stderr)
 ```
-
-## Not known yet
-
-Names use the client’s Shift-JIS based game text encoding. The target window passes the stored name to the same glyph decoder used for other game text. These installed names contain only ASCII.
-
-## Client functions
-
-Addresses belong to unpacked image SHA-256 `34a639904248b761aaaaba62ce480c7817ab81e53499a79f555018b1a4aee145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10095470` | Selects and loads the zone table, counts complete rows, and writes each name terminator. |
-| `0x1008A9D0` | Returns the first name whose entity number has the requested low ten bits. |
-| `0x1008AA20` | Returns the first name with the requested complete entity number. |
-| `0x1009B640` | Looks up an NPC's name when processing its server update and copies it into the entity. |
-| `0x100A1E40` | Falls back to this table when a server ID has no live entity name. |
-| `0x100770E0` | Expands tracked and target actor names into event text. |
-| `0x101FCBC0` | Uses name lookup when filling tracking-menu entries. |
-| `0x10221AC0` | Uses name lookup for tracked and nearest-entity compass labels. |
 
 ## Files
 

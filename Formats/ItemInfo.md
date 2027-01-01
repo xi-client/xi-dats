@@ -20,7 +20,7 @@ Files have no file header. Rotate every stored byte left by three bits before re
 Japanese and English records occupy 0x1400 bytes. German and French item records occupy 0xC00 bytes.
 Guide files shared by English, German and French use the 0x1400-byte layout.
 The client item-cache reader uses a 0x1400-byte stride. The shorter stored variants need their own layout.
-Client addresses below describe the 0x1400-byte reader. The legacy layouts describe bytes stored in the German and French files.
+The legacy layouts describe bytes stored in the German and French files.
 An icon is a small bitmap-style image. It has a texture key and a pixel header, rather than a BMP file header.
 
 ```cpp
@@ -448,7 +448,7 @@ struct MapEntry {
     uint8_t availabilityIndex;  // +0x07
     int32_t worldX;            // +0x08
     int32_t worldZ;            // +0x0C
-    int32_t tail;               // +0x10, marker height, 1/1000 world unit; smaller is higher
+    int32_t tail;               // +0x10, stored marker metadata; not used to place or draw the marker
 };
 struct SpeciesAbility {
     uint16_t abilityId; // +0x00
@@ -507,6 +507,8 @@ Augmentation means extra properties added to one copy of an item.
 
 For bit flags, each number is the sum of the masks of the bits that are on. Bit numbers start at zero.
 
+Item menus use these fields to choose actions and symbols, color eligible items, and compare equipment candidates. Equipment checks use level, race, job, slot and Superior requirements; mannequin checks also use the race mask.
+
 ### flags bits
 
 Counts are records with the bit set.
@@ -514,15 +516,15 @@ Counts are records with the bit set.
 | Bit | Mask | Meaning | General | Usable | Weapon | Armor | Puppet | Currency | Grid | Instinct | GridLegacy | ArmorLegacy | GeneralLegacy | UsableLegacy | WeaponLegacy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | `0x1` | Lets augmented items be sent to your own account when bit 4 is also set | 0 | 0 | 316 | 752 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 1 | `0x2` | Stored flag bit 1; the client never tests it. Set and clear counts are listed here. | 2,800 | 3,192 | 1,844 | 22 | 0 | 0 | 478 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 | `0x4` | Stored flag bit 2; the client never tests it. Set and clear counts are listed here. | 7,514 | 3,648 | 5,112 | 9,592 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 | `0x2` | Stored flag bit 1; the client never tests it. | 2,800 | 3,192 | 1,844 | 22 | 0 | 0 | 478 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 | `0x4` | Stored flag bit 2; the client never tests it. | 7,514 | 3,648 | 5,112 | 9,592 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 3 | `0x8` | May be used inside the Mog House | 0 | 3,578 | 102 | 440 | 0 | 0 | 0 | 0 | 0 | 248 | 0 | 1,972 | 48 |
 | 4 | `0x10` | Can use delivery to another character on the same account | 2,266 | 618 | 2,240 | 5,908 | 0 | 0 | 0 | 0 | 0 | 8,484 | 1,950 | 342 | 1,552 |
-| 5 | `0x20` | Stored flag bit 5; the client never tests it. Set and clear counts are listed here. | 480 | 474 | 2,952 | 5,026 | 0 | 0 | 0 | 0 | 0 | 4,134 | 410 | 450 | 2,440 |
+| 5 | `0x20` | Stored flag bit 5; the client never tests it. | 480 | 474 | 2,952 | 5,026 | 0 | 0 | 0 | 0 | 0 | 4,134 | 410 | 450 | 2,440 |
 | 6 | `0x40` | Cannot be sold at the auction house | 7,870 | 4,618 | 8,298 | 15,582 | 0 | 0 | 1,832 | 0 | 1,346 | 11,548 | 7,068 | 830 | 5,884 |
-| 7 | `0x80` | Stored flag bit 7; the client never tests it. Set and clear counts are listed here. | 0 | 1,110 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 1,056 | 0 |
-| 8 | `0x100` | Stored flag bit 8; the client never tests it. Set and clear counts are listed here. | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
-| 9 | `0x200` | Stored flag bit 9; the client never tests it. Set and clear counts are listed here. | 0 | 4,958 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 8,148 | 0 |
+| 7 | `0x80` | Stored flag bit 7; the client never tests it. | 0 | 1,110 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 1,056 | 0 |
+| 8 | `0x100` | Stored flag bit 8; the client never tests it. | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
+| 9 | `0x200` | Stored flag bit 9; the client never tests it. | 0 | 4,958 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 8,148 | 0 |
 | 10 | `0x400` | Usable from the item menu, except weapon and armor kinds | 142 | 4,936 | 322 | 812 | 0 | 0 | 1,152 | 0 | 1,152 | 630 | 142 | 8,150 | 246 |
 | 11 | `0x800` | Suppresses the account-delivery marker on augmented items unless bit 0 is set | 0 | 0 | 12,288 | 23,552 | 0 | 0 | 0 | 2,048 | 0 | 18,432 | 0 | 0 | 9,216 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 8,390 | 4,374 | 8,258 | 15,234 | 0 | 0 | 1,832 | 2,048 | 1,346 | 11,360 | 7,514 | 740 | 5,870 |
@@ -707,6 +709,8 @@ Stored combinations below use bit numbers joined by `+`; `none` means zero. The 
 
 ### kind
 
+The client uses item kind with weapon damage and delay, or armor defense, when showing type-2 and type-3 augment properties.
+
 Kinds choose item-specific details and menu actions. Other values have no kind-specific detail or signature behavior.
 
 | Value | Meaning | General | Usable | Weapon | Armor | Puppet | Currency | Grid | Instinct | GridLegacy | ArmorLegacy | GeneralLegacy | UsableLegacy | WeaponLegacy |
@@ -724,7 +728,7 @@ Kinds choose item-specific details and menu actions. Other values have no kind-s
 | 10 | Mog House furnishing | 964 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 768 | 0 | 0 |
 | 11 | Gardening seed | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
 | 12 | Flowerpot | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
-| 13 | Unassigned item-kind value in these files; no record uses it. | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 13 | No kind-specific effect; no record uses it. | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 14 | Mannequin | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
 | 15 | Battlefield or Ballista book | 4 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 16 | 0 |
 | 16 | Going by the values, chocobo raising or registration item | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 22 | 0 | 0 |
@@ -795,7 +799,7 @@ These are weapon-family labels. Only 1, 4, 6, 7, 8, 10 and 12 prevent a sub-hand
 
 ### actionType
 
-This chooses the target and the actors highlighted around it. The highlighting rules define 0–17. Bit 7 (`0x80`) is ignored by those rules but still affects target selection because the selection rules see the whole byte. Indices 18–127 have no identified meaning.
+This chooses the target and the actors highlighted around it. The highlighting rules define 0–17. Bit 7 (`0x80`) is ignored by those rules but still affects target selection because the selection rules see the whole byte. Indices 18–127 do not select a defined highlighting rule.
 
 | Value | Meaning | Usable | Weapon | Armor |
 |---|---|---|---|---|
@@ -959,6 +963,8 @@ The check shows whether the character has learned a spell or command, or owns an
 
 ### Species families
 
+Species text provides full and short Monstrosity names for the player, party and alliance. Species ability IDs, extra bytes and form masks are copied into player state.
+
 This `kind` is a monster family, separate from ordinary item kinds. Families still have names when their species records have blank names.
 
 | Value | Meaning | Species |
@@ -992,9 +998,9 @@ Stored species metadata; the client never reads it after copying the item histor
 
 | Value | Meaning | Species |
 |---|---|---|
-| 0 | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | 1,014 |
-| 1 | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | 4 |
-| 2 | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | 6 |
+| 0 | Stored, not used by the client | 1,014 |
+| 1 | Stored, not used by the client | 4 |
+| 2 | Stored, not used by the client | 6 |
 
 Same counts: `SpeciesLegacy` = `Species`.
 
@@ -1130,7 +1136,9 @@ Same counts: `GridLegacy` = `Grid`, `SpeciesLegacy` = `Species`, `InstinctLegacy
 
 ### stack
 
-Maximum items in one stack. Zero shows no stack count and prevents quantity purchases in ordinary and guild shops. One means one item per slot. Every larger number is the maximum stack size. The currency word is stored as 57,599; its purpose is unknown.
+Stack limits also control quantity choices and labels in inventory, equipment, trade, sorting, bazaar, shop, guild-shop and synthesis menus. Auction quantities use both stack and charge limits.
+
+Maximum items in one stack. Zero shows no stack count and prevents quantity purchases in ordinary and guild shops. One means one item per slot. Every larger number is the maximum stack size. The currency word is stored as 57,599. The client hides the stack count for currency.
 
 | Value | Meaning | General | Usable | Weapon | Armor | Puppet | Currency | Grid | Instinct | ArmorLegacy | GeneralLegacy | UsableLegacy | WeaponLegacy | PuppetLegacy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1138,7 +1146,7 @@ Maximum items in one stack. Zero shows no stack count and prevents quantity purc
 | 1 | One item per slot | 7,618 | 5,912 | 12,640 | 23,552 | 0 | 0 | 2,048 | 2,048 | 18,432 | 7,358 | 6,674 | 9,728 | 1,024 |
 | 12 | Maximum 12 per stack | 4,464 | 1,624 | 288 | 0 | 0 | 0 | 0 | 0 | 0 | 3,490 | 1,370 | 208 | 0 |
 | 99 | Maximum 99 per stack | 1,230 | 656 | 384 | 0 | 0 | 0 | 0 | 0 | 0 | 416 | 148 | 304 | 0 |
-| 57599 | Unknown; stored in currency records | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 57599 | Stored currency word; no stack count is displayed | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Same counts: `GridLegacy` = `Grid`, `InstinctLegacy` = `Instinct`, `CurrencyLegacy` = `Currency`.
 
@@ -1311,8 +1319,8 @@ Stored species ability byte; the client never tests it after copying it. Values 
 | 90 | Going by the values, learning level 90 | 20 |
 | 95 | Going by the values, learning level 95 | 4 |
 | 99 | Going by the values, learning level 99 | 4 |
-| 231 | Stored species ability byte; the client never tests it after copying it. Values 231 and 255 impose no client learning-level rule. Ability availability uses the separate actor-form mask. | 12 |
-| 255 | Stored species ability byte; the client never tests it after copying it. Values 231 and 255 impose no client learning-level rule. Ability availability uses the separate actor-form mask. | 1,730 |
+| 231 | No effect on ability availability | 12 |
+| 255 | No effect on ability availability | 1,730 |
 
 Same counts: `SpeciesLegacy` = `Species`.
 
@@ -1385,7 +1393,7 @@ Going by the values, this is date-like update metadata, not an objective deadlin
 
 ### Objective repeatable
 
-Zero means a one-time objective. Every nonzero value means repeatable.
+Zero means a one-time objective. Every nonzero value means repeatable. The menu checks completion before offering a one-time objective again.
 
 | Value | Meaning | Objective | ObjectiveLegacy |
 |---|---|---|---|
@@ -1509,7 +1517,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 3 values: 100, 200, 65000. See `sortKey` values below. |
 | 0x0E | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x10 | `element` | `uint16_t` | Element glyph. | See [element](#element). |
-| 0x12 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. See `storage` values below. |
+| 0x12 | `storage` | `uint16_t` | Storage spaces added by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. See `storage` values below. |
 | 0x14 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (7 different items). See `firstVersionId` values below. |
 | 0x16 | `padding16` | `uint8_t[1]` | Padding | always 0 |
 | 0x17 | `learnedKind` | `uint8_t` | Learned spell, command or owned attachment check. | See [learnedKind](#learnedkind). |
@@ -2026,6 +2034,8 @@ The following counts cover every placement byte, including records using other l
 
 ### Objective
 
+The objective menu compares current progress with requiredCount to color rows and draw progress bars, then displays the stored rewards.
+
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
@@ -2042,7 +2052,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 61,952 to 62,975. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0 to 27 rows. 0 = empty list. Rows after this count are unused. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header; the resource menu also displays this count in brackets. | 0 to 27 rows. 0 = empty list. Rows after this count are unused. |
 | 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
 
 ### GuideEntry
@@ -2216,7 +2226,7 @@ The following counts cover every placement byte, including records using other l
 | 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 3 values: 100, 200, 65000. See `sortKey` values below. |
 | 0x0C | `targets` | `uint16_t` | Allowed targets. | See [targets](#targets-bits). |
 | 0x0E | `element` | `uint16_t` | Element glyph. | See [element](#element). |
-| 0x10 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. Read it as in [General](#general). |
+| 0x10 | `storage` | `uint16_t` | Storage spaces added by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. Read it as in [General](#general). |
 | 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (7 different items). Read it as in [General](#general). |
 | 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
 | 0x15 | `learnedKind` | `uint8_t` | Learned spell, command or owned attachment check. | See [learnedKind](#learnedkind). |
@@ -2247,7 +2257,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 61,952 to 62,975. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0 to 27 rows. 0 = empty list. Rows after this count are unused. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header; the resource menu also displays this count in brackets. | 0 to 27 rows. 0 = empty list. Rows after this count are unused. |
 | 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
 
 ### UsableLegacy
@@ -2605,156 +2615,9 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-Stored damage-rate metadata; the client never displays or tests it after the item-history copy. The item window displays damage and delay separately.
-- What do the unread item-property bits and species `copiedWords[0]` describe?
-Stored species ability byte; the client never tests it after copying it. Values 231 and 255 impose no client learning-level rule. Ability availability uses the separate actor-form mask.
-- Why does the currency record store a stack limit of 57,599?
-The legacy German and French copies of objective 470, Conflict: Manaclipper, store 1. Current Japanese and English copies store 0. This word does not change the objective’s display or rewards.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x1008E960` | Formats an actor's full and short Monstrosity names from species text. |
-| `0x10099820` | Formats Monstrosity names for party and alliance members. |
-| `0x100998A0` | Copies species ability IDs, extra bytes and mode masks into player state. |
-| `0x100A0E90` | Adds the weapon motion offset when resolving an actor's motion. |
-| `0x10118290` | Compares the main job level with placement byte 0. |
-| `0x101182C0` | Tests the equipment category bit in placement byte 1. |
-| `0x1012F690` | Applies delivery restrictions from item and augment flags. |
-| `0x101319C0` | Copies itemMode into pending equipment records. |
-| `0x10131A30` | Applies equipment level and race restrictions when coloring inventory rows. |
-| `0x10132220` | Compares equipment slots, required level and race masks between candidate items. |
-| `0x10132B90` | Chooses an equipment-menu slot from the slots mask. |
-| `0x10133540` | Tests level, race, job, slot and Superior requirements before equipping. |
-| `0x10133630` | Tests a mannequin's race against the item's races mask. |
-| `0x10133670` | Tests whether the slots mask permits a selected equipment slot. |
-| `0x10133CC0` | Uses item kind, skill and slots to request an equipment change. |
-| `0x10134450` | Uses stack limits while drawing equipped items. |
-| `0x10136610` | Colors equipment-set candidates using level and race requirements. |
-
-| `0x1013B0C0` | Uses stack limits when drawing offered trade items. |
-| `0x1013C5B0` | Supplies the item kind and its weapon damage and delay, or armor defense, for showing type-3 augments. |
-| `0x1013C660` | Supplies the item kind and its weapon damage and delay, or armor defense, for showing type-2 augments. |
-| `0x1013D0E0` | Formats charges and reuse timers in the item detail window. |
-| `0x1013D780` | Uses descriptionMode to choose inline or separate augmentation text. |
-| `0x1013D9F0` | Chooses detail rows using item kind, skill, slots and property flags. |
-| `0x1013E140` | Uses item properties and kind when drawing item-status symbols. |
-| `0x1013E3B0` | Draws item details using equipment restrictions, kind and stack limit. |
-| `0x1013EC50` | Starts detail actions when a ready record has an item-kind field. |
-| `0x1013EC80` | Formats kind-specific details, equipment requirements, element and storage capacity. |
-| `0x10140300` | Uses stack limits while drawing item-list labels. |
-| `0x10140950` | Tests item flags before requesting a treasure lot or pass. |
-| `0x10143380` | Retrieves the active Monstrosity record's display text. |
-| `0x101433C0` | Reads the selected instinct's point cost. |
-| `0x10143C60` | Retrieves the species level-table index. |
-| `0x10144370` | Builds the instinct menu from the stored entry count and list. |
-| `0x1014DD50` | Tests the no-delivery bit for incoming-delivery row colors. |
-| `0x10152520` | Tests trade restrictions when coloring offered inventory items. |
-| `0x10152A90` | Uses stack limits when drawing quantities in the trade window. |
-| `0x1015B6B0` | Copies available record fields into the item-history cache. |
-| `0x1015BD40` | Recreates an item view from cached history fields. |
-| `0x1015D760` | Binds the General header, packed text and icon. |
-| `0x1015D8D0` | Binds the Usable header, packed text and icon. |
-| `0x1015DA40` | Binds Puppet fields, including packed elemental loads, text and icon. |
-| `0x1015DBA0` | Binds Armor fields, equipment requirements, text and icon. |
-| `0x1015DD50` | Binds Weapon fields, motion, charges, timers, text and icon. |
-| `0x1015DF20` | Binds Grid fields and the 64 placement bytes, text and icon. |
-| `0x1015E090` | Binds Instinct fields, cost, text and icon. |
-| `0x1015E220` | Binds Objective progress and rewards, then initializes two text spans. |
-| `0x1015E380` | Binds InstinctList item number, entry count and entries. |
-| `0x1015E470` | Binds Species label, level index, ability entries, packed text and icon. |
-| `0x1015E5E0` | Binds ResourceMenu entry count, entry table and packed text. |
-| `0x1015E740` | Binds MapGroup item number, 32 map entries and end marker. |
-| `0x1015E880` | Binds GuideEntry code, page count and packed text. |
-| `0x1015E9D0` | Binds GuideList category, character IDs, count and packed text. |
-| `0x1015EB20` | Binds Currency item fields, packed text and icon. |
-| `0x101CD020` | Passes the item's kind to type-2 augment flag decoding. |
-| `0x101CD0E0` | Passes the item's kind to type-3 augment flag decoding. |
-| `0x101CEA70` | Uses item kind and storage capacity while creating room furnishings. |
-| `0x101DAD50` | Tests auction restrictions when coloring auction-sale candidates. |
-| `0x101DAF10` | Uses stack and charge limits when choosing auction-sale quantities. |
-| `0x101DC8E0` | Uses equipment restrictions and kind when coloring transfer candidates. |
-| `0x101DD470` | Uses item kind to choose sorting-row colors. |
-| `0x101DD590` | Uses stack limits when selecting quantities for sorting. |
-| `0x101DD930` | Uses stack limits when rebuilding sorting rows. |
-| `0x101DF7E0` | Tests equipment level when coloring bazaar purchases. |
-| `0x101DFE50` | Tests item properties when coloring bazaar-sale candidates. |
-| `0x101DFF20` | Uses stack limits when rebuilding bazaar-sale rows. |
-| `0x101E29A0` | Uses stack limits while drawing synthesis ingredient quantities. |
-| `0x101E4110` | Highlights synthesis crystals identified by kind 8. |
-| `0x101E4130` | Tests kind 8 before starting crystal synthesis selection. |
-| `0x101EDED0` | Tests equipment level and learned-resource fields when coloring shop rows. |
-| `0x101EE270` | Uses stack limits when choosing a guild-purchase quantity. |
-| `0x101EE760` | Tests item properties when validating guild-shop rows. |
-| `0x101F1930` | Uses cast time, charges and the My Room flag during item use. |
-| `0x101F1DB0` | Colors inventory entries according to item kind. |
-| `0x101F1EE0` | Tests usable-item flags and charges when coloring the item-use list. |
-| `0x101F20E0` | Dispatches inventory actions using kind and property flags. |
-| `0x101F2200` | Uses stack limits during inventory sorting. |
-| `0x101F2500` | Uses stack limits while building an inventory row. |
-| `0x101F2900` | Uses stack limits while rebuilding inventory lists. |
-| `0x101F44B0` | Tests kind, usable-item flags and equipment charges before enabling Use. |
-| `0x101F4590` | Updates item actions when the selected item's kind changes. |
-| `0x101F4790` | Uses item flags when confirming an item drop. |
-| `0x101F4970` | Passes the targets mask to the item-use target selector. |
-| `0x101F4A70` | Uses kind and property flags when executing Use or Drop. |
-| `0x101F4C70` | Passes targetRange, targetMode and actionType to target-display resolution. |
-| `0x101F5940` | Uses item kind when coloring furnishing candidates. |
-| `0x101F6280` | Draws item labels using equipment, learned-resource and species fields. |
-| `0x101FAB30` | Copies MapGroup records into the map menu's navigation groups. |
-| `0x101FF090` | Builds the dungeon placement grid and blocked-cell mask. |
-| `0x101FF6F0` | Loads placement bytes and applies pending grid placements. |
-| `0x101FF7C0` | Draws and animates the placement grid. |
-| `0x101FFBE0` | Tests placement bit itemId minus 28800 to accept a rune. |
-| `0x10208840` | Accepts gardening seeds identified by kind 11. |
-| `0x10208BF0` | Accepts placed flowerpots identified by kind 12. |
-| `0x10209DE0` | Uses the item category to build the automaton head list. |
-| `0x10209ED0` | Uses the item category to build the automaton frame list. |
-| `0x10209FC0` | Uses item category and packed elemental loads to list automaton attachments. |
-| `0x1020A4A0` | Draws automaton help text and elemental load symbols. |
-| `0x1020A710` | Uses the cached item category when selecting automaton equipment. |
-| `0x10210E50` | Tests equipment and learned-resource requirements when coloring shop rows. |
-| `0x10211390` | Uses stack limits to choose shop-purchase quantities. |
-| `0x10211650` | Tests item properties to permit an NPC-shop sale. |
-| `0x1021DCC0` | Uses the cached item category to sort an inventory entry. |
-| `0x1021E9E0` | Copies kind, properties, slots and charge count into a sorted inventory record. |
-| `0x10231CF0` | Searches the counted ResourceMenu entries for a selection key. |
-| `0x10232040` | Compares current objective progress with requiredCount. |
-| `0x102320E0` | Tests whether a nonrepeatable objective is already complete. |
-| `0x10232790` | Filters the counted ResourceMenu entries before display. |
-| `0x10232850` | Uses requiredCount and completion state to color objective rows. |
-| `0x10232A70` | Draws an objective progress bar against requiredCount. |
-| `0x10232BB0` | Draws the stored ResourceMenu entry count in brackets. |
-| `0x102337A0` | Draws objective progress, repeatability and all four reward types. |
-| `0x102352B0` | Opens the guide menu using the zone's character count. |
-| `0x10235720` | Counts guide rows using stored character counts. |
-| `0x102359D0` | Selects a child guide entry using character IDs, entry code and page count. |
-| `0x10235BE0` | Looks up a guide marker's character name. |
-| `0x10235C50` | Builds guide rows from stored character IDs and count. |
-| `0x10026890` | Creates an icon texture from the embedded image. |
-| `0x1001D940` | Reads texture dimensions, source depth, output format and palette/pixel addresses. |
-| `0x10258C20` | Resolves a packed-row text field. |
-| `0x10258F30` | Resolves a packed-row integer field. |
-| `0x1015EEB0` | Rotates all bytes in a 0x1400-byte item record left by three bits. |
-| `0x1015D0A0` | Queues the selected record read using item-number range and localized file ID. |
-| `0x1015ECB0` | Builds the English name from packed fields 1–3. |
-| `0x1015ECF0` | Builds the German noun from packed fields 1–7. |
-| `0x1015EDC0` | Builds the French noun from packed fields 1–4. |
-| `0x10224900` | Tests a species ability mode bit against actor model type. |
-| `0x10232670` | Tests all four conditions of a resource-menu entry. |
-| `0x10232630` | Tests condition 8 against all 22 job levels. |
-| `0x1009AFB0` | Converts the target display index to a radius in world units. |
-| `0x1022E9A0` | Converts stored target mode and radius index into display outputs. |
-| `0x1022EA80` | Chooses the target actor from action type and target mode. |
-| `0x101D41D0` | Places furnishings, flowerpots and mannequins from item kinds 10, 12 and 14. |
-| `0x1008F450` | Highlights eligible actors within the radius when targetMode enables area highlighting. |
-| `0x1015C170` | Maps weapon skill numbers to localized weapon-family labels. |
-| `0x10157D20` | Sets the English a/an hint and detects pair/suit names. |
-| `0x10157E20` | Adds pair of or suit of to an English singular name. |
-| `0x10259770` | Chooses German noun endings for categories 0–7. |
-| `0x10259880` | Chooses German adjective endings from case, gender and determiner. |
-| `0x1025C060` | Applies French article elision, including initial h and y. |
+- What do the unused item-property bits describe?
+- What does species `copiedWords[0]` describe?
+- What does the currency stack word 57,599 represent?
 
 ## Sources
 

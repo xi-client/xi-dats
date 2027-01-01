@@ -16,7 +16,7 @@ A placeholder is a file containing a fixed marker or zeros instead of a normal p
 
 ## Layout
 
-Choose the layout by file ID; there is no shared header. All multi-byte integers below are little-endian.
+Choose the layout by file ID; there is no shared header. All multi-byte integers in the defined structs below are little-endian. The MobileWnn dictionary headers are big-endian.
 Offsets in each struct start at its first byte. Arrays extend only as described in the table below.
 
 ```cpp
@@ -83,7 +83,7 @@ struct TinyDialog {
     uint8_t text[32];                                         // +0x08
 };
 struct TextByte { uint8_t value; };                            // current file offset
-struct OpaqueFile { uint8_t bytes[N]; };                       // +0x00, N = file size
+struct RawFile { uint8_t bytes[N]; };                          // +0x00, N = file size
 #pragma pack(pop)
 ```
 
@@ -106,7 +106,7 @@ struct OpaqueFile { uint8_t bytes[N]; };                       // +0x00, N = fil
 | 12, 87, 39556–39559, 55823, 56243 | 640 `StatusRecord` entries per file; each record is 6,144 bytes. |
 | 6334, 6339 | One `TinyDialog` each; offset table and text are plain bytes. |
 | 2686, 5812, 5814, 5815, 100498 | `TextByte` entries from start to EOF; line formats appear below. |
-| 10, 85, 33183, 33184, 33186, 33187 | One `OpaqueFile` each; retain every byte. |
+| 10, 85, 33183, 33184, 33186, 33187 | One `RawFile` each; retain every byte. |
 
 ## Fields
 
@@ -128,9 +128,11 @@ Numbers cover all 119 file IDs and 112 distinct paths. Counts include each ID, i
 | 4 | name | char[59] | Name text | CP932, NUL terminated and zero padded; ID 22: 495 distinct names, 1 to 36 bytes; ID 84: 495 distinct names, 1 to 42 bytes. |
 | 63 | endMarker | uint8_t | End marker | 255 in all 1,024 records. |
 
+Files 22 and 84 contain title names. Current title lookup uses a localized [DMsg](DMsg.md) table selected by resource 62.
+
 ### MeritRecord
 
-Files 88 and 89 hold merit definitions and category limits. [Merit definitions and category limits](MeritTable.md) describes every field.
+Files 88 and 89 hold merit definitions and category limits. The client loads 96 category rows together and reads each individual record at byte offset 12 × entry ID; a nonzero rank limit makes a row available. The name is at row twice the merit ID; help is at the next row. [Merit definitions and category limits](MeritTable.md) describes every field.
 
 ### BlueMagicRecord
 
@@ -138,7 +140,7 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 |---|---|---|---|---|
 | 0 | entryId | uint8_t | Blue Magic spell index: add 512 for its [spell-table ID](Chunk_49.md). | 0 to 255, each once; equals record index; index 1 selects spell 513 (Venom Shell). |
 | 1 | pointCost | uint8_t | Points used by the equipped spell; 0 excludes the row from the equipment list. | 0 (18), 1 (17), 2 (41), 3 (60), 4 (46), 5 (26), 6 (14), 7 (4), 8 (8), 255 (22) points. 255 is also an ordinary point cost. |
-| 2 | helpTextIndex | uint8_t | One-based index into the Blue Magic help text; the client subtracts one. | 0 to 255, each once; 0 requests index -1 and supplies no help text. |
+| 2 | helpTextIndex | uint8_t | One-based index into the Blue Magic help text; the client subtracts one. | 0 to 255, each once; 0 requests index -1 and gives no help text. |
 | 3 | spellFilterId | uint8_t | Spell filter category; label is menu text table 12, row 0x3E + spellFilterId. | 18 values, 1 to 19. |
 | 4 | unused | uint8_t | Going by the values, this is a copied Blue Mage learning level. It matches the spell table in 255 of 256 rows, using 255 for unavailable spells. Row 179 still stores 94 although its spell is now unavailable. | 67 distinct values, 1 to 255. |
 | 5 | secondaryLabelIndex | uint8_t | Spell damage category, read from [DMsg](DMsg.md) menu table 12 at row 0x52 + index | 0 = Magical (193); 1 = Physical (63) |
@@ -463,7 +465,7 @@ Going by the values, schedule 0 starts with Sunshine/Clouds/none in file 7033 an
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0 | value | uint8_t[3] | Three [weather numbers](Chunk_2F.md#weather-numbers), copied to event work. Going by the values, they are the usual, the less common and the rare weather of one day: the third is only ever a strong form, such as Thunderstorms | Values and counts below; 194,400 slots across both files. |
+| 0 | value | uint8_t[3] | Three [weather numbers](Chunk_2F.md#weather-numbers) for forecast messages: main weather, then two possible additional forecasts. Going by the values, the third is only ever a strong form, such as Thunderstorms | Values and counts below; 194,400 slots across both files. |
 
 | Value | Meaning | Byte 0 records | Byte 1 records | Byte 2 records |
 |---|---|---|---|---|
@@ -486,6 +488,8 @@ Going by the values, schedule 0 starts with Sunshine/Clouds/none in file 7033 an
 | 18 | Gloom | 8214 | 4798 | 0 |
 | 19 | Darkness | 0 | 0 | 4454 |
 | 255 | No weather given | 0 | 91316 | 157565 |
+
+Weather-forecast event scripts read the three values. The first names the main forecast; the next two name possible additional weather. A value of 255 means that additional forecast is absent. The script chooses one of four forecast sentences and inserts the weather names into its message. This does not change the zone’s actual weather.
 
 ### StatusRecord
 
@@ -522,11 +526,12 @@ File 2686 is ASCII: three semicolon comment lines, then three pairs of tab-separ
 Each resource directive names type `Rmp` and a resource name. Each file directive gives a project path.
 File 5812 has 14 active lines, each an IPv4 address followed by a host name. `#` begins comments.
 File 5814 has five active `key : value` lines: `Interface : ETHER`, `UseDHCP : ON`, `UseHostsFile : ON`, `Hosts_common : /image/ffxi/net/hosts_common`, and `Hosts_local : /image/ffxi/local/hosts_local`.
-Files 5812 and 5814 are ASCII. File 5815 has six high-bit bytes in one comment; the remaining bytes are ASCII.
+Files 5812 and 5814 are ASCII. File 5815 uses CP932, the Windows Shift-JIS encoding. Its six high-bit comment bytes spell 田中晋一; the rest is ASCII. These bytes belong to a comment, not a host entry.
 Staff credits use printable ASCII and CRLF, plus one `0xA9` byte at file offset 15305. There is no NUL terminator.
-Event text number 0 loads file 100498. The text reader accepts CRLF, CR, and LF as line endings.
+Event text number 0 loads file 100498 and starts the scrolling credits. The text reader accepts CRLF, CR, and LF as line endings.
+Event 9 in event file 85026, ROM/342/79.DAT, requests script 6 on actor 0x011232FF. That script opens staff-credits text 0. Its caller waits for the credits and then requests script 7 to close them.
 
-### OpaqueFile
+### RawFile
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
@@ -534,6 +539,9 @@ Event text number 0 loads file 100498. The text reader accepts CRLF, CR, and LF 
 
 Files 33183, 33184, and 33186 contain the `MobileWnn` signature and an OMRON copyright notice.
 File 33183 places the signature at byte 32; files 33184 and 33186 place it at byte 28.
+
+Files 10 and 85 each contain 1024 records of 1024 bytes. Localized resource 56 selects these files for the ability menu’s record cache.
+Files 33183, 33184 and 33186 hold MobileWnn auxiliary or independent-word dictionaries.
 
 ## Reading it
 
@@ -559,50 +567,11 @@ for key, label, help_id, parent, command, arguments in struct.iter_unpack("<4H16
 
 ## Not known yet
 
-- What are the layouts and client readers of files 10, 85, 33183, 33184, 33186, and 33187?
-- Which client path reads the names in files 22 and 84?
-Weather-forecast event scripts read the three values. The first names the main forecast; the next two name possible additional weather. A value of 255 means that additional forecast is absent. The script chooses one of four forecast sentences and supplies the weather names to its message. This does not change the zone’s actual weather.
-- Which client paths use the host/configuration text and resource path directives?
-File 5815 uses CP932, the Windows Shift-JIS encoding. Its six high-bit comment bytes spell 田中晋一; the rest is ASCII. These bytes belong to a comment, not a host entry.
-Event 9 in event file 85026, ROM/342/79.DAT, requests script 6 on actor 0x011232FF. That script opens staff-credits text 0. Its caller waits for the credits and then requests script 7 to close them.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10095520` | Loads weather lookups 7032 and 7036 during zone entry. |
-| `0x100B85A0` | Loads 7033 or 7037, selects a weather pattern and copies one three-byte slot. |
-| `0x10162360` | Reads 96 resident merit rows from 89 and selects 88 for cached merit records. |
-| `0x10162490` | Computes merit record byte offset as 12 × entry ID. |
-| `0x10162420` | Uses merit rankLimit to decide whether a loaded row is available. |
-| `0x101625F0` | Finds resident merit rows by entryId and nonzero rankLimit. |
-| `0x10162730` | Uses twice the merit ID for localized name lookup. |
-| `0x10162780` | Uses twice the merit ID plus one for localized help lookup. |
-| `0x101E0B60` | Selects Blue Magic DAT 90. |
-| `0x101E0B70` | Selects a 96-byte group using entry ID divided by 16. |
-| `0x101D8430` | Searches sixteen six-byte Blue Magic rows for an entry ID. |
-| `0x101E0860` | Uses the Blue Magic point cost. |
-| `0x101E1870` | Uses the Blue Magic help index minus one. |
-| `0x101E14F0` | Tests the Blue Magic spell filter. |
-| `0x101E1340` | Uses the Blue Magic secondary label index plus 0x52. |
-| `0x10162820` | Reads the 32 job-point groups from 94. |
-| `0x10162860` | Selects job-point record DAT 93. |
-| `0x1014BC60` | Reads the group job ID for a visible job-point category. |
-| `0x1014C630` | Reads the group upgrade IDs. |
-| `0x10162A90` | Loads 256 point requirements from DAT 100407 plus selected job ID. |
-| `0x10162C00` | Returns the required spent points for an entry. |
-| `0x10227070` | Reads the emote count and table from DAT 96. |
-| `0x10226DD0` | Tests emote key and parent group when listing a group. |
-| `0x102272A0` | Builds and submits an emote slash command from both text fields. |
-| `0x10162CF0` | Reads eight Alter Ego category groups from DAT 98. |
-| `0x10162D30` | Selects Alter Ego record DAT 97. |
-| `0x1014D500` | Reads Alter Ego child IDs and maximum ranks. |
-| `0x102288E0` | Selects the localized status record resource. |
-| `0x102289C0` | Reads a 6144-byte status record at 6144 × selection ID. |
-| `0x10228850` | Passes the status icon length and image bytes to the icon constructor. |
-| `0x101647F0` | Loads event text resource 100498 plus message number. |
-| `0x101A0000` | Reads the complete event text DAT and initializes scrolling. |
-| `0x101A0430` | Finds the next event text line using CRLF, CR, or LF. |
+- How are the records in files 10 and 85 laid out?
+- How are the dictionary entries in files 33183, 33184 and 33186 laid out?
+- What does file 33187 contain?
+- When does the game use the title names in files 22 and 84?
+- When does the game use the host/configuration text and resource path directives?
 
 ## Files
 

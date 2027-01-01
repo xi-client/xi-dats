@@ -1,8 +1,8 @@
 # Files no ID points to
 
-These files are in the client's `ROM` folders, but no entry in the index tables leads to them, so the client cannot open them by file ID. There are 1363, 397553640 bytes in all.
+These files are in the client's `ROM` folders, but no entry in the index tables leads to them, so the client cannot open them by file ID. There are 1363 files, totaling 397553640 bytes. The [file index](Basics/FileSystem.md) explains how file IDs select paths.
 
-Chunks lists the chunk types inside a [resource container](Basics/ResourceContainer.md).
+The Chunks column lists the chunk types inside a [resource container](Basics/ResourceContainer.md).
 
 | Path | Bytes | Format | Chunks |
 |---|---|---|---|

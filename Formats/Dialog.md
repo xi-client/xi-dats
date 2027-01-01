@@ -80,8 +80,8 @@ There are 11,518,467 indexed messages in 1,284 files, totalling 1,300,408,604 fi
 
 The length is `b[0] | (b[1] << 8) | (b[2] << 16)`.
 This is a byte length; its low byte is not a format tag.
-The client uses the supplied file byte length for the XOR loop at `0x1008A980`.
-A marker other than `0x10` leaves the supplied buffer unchanged.
+The client uses the actual file byte length for the XOR loop.
+A marker other than `0x10` leaves the buffer unchanged.
 
 ### DialogOffset
 
@@ -91,7 +91,7 @@ A marker other than `0x10` leaves the supplied buffer unchanged.
 
 The first entry is `4 × N`, so its value is 384 to 77,652 bytes in the files.
 Files contain 96 to 19,413 entries.
-The greatest valid message index is `N − 1`; `0x10096340` returns that index, not the entry count.
+The greatest valid message index is `N − 1`; the client’s index-limit query returns that index, not the entry count.
 The greatest valid indices in these files range from 95 to 19,412.
 Message numbers are zero-based table indices, separate from the event-message **file** numbers below.
 
@@ -108,6 +108,7 @@ Message starts and message lengths have no four-byte alignment requirement.
 A `00` inside a counted operand is an argument, not a terminator.
 A high-bit text byte and its following byte stay together, even when that following byte resembles a control.
 Most terminated messages have a stored `07` before the next start; 11,498,283 indexed spans have exactly that suffix.
+A message ends at its NUL byte. A `07` after that NUL is outside the message and does not add a newline. Unreferenced suffix bytes are not part of any displayed message.
 Other suffixes include spaces, extra text and final zero padding.
 Preserve those bytes when editing an existing file.
 
@@ -116,7 +117,7 @@ Preserve those bytes when editing an existing file.
 Text uses the client's Shift-JIS-based byte encoding, with ASCII and two-byte Japanese glyphs.
 It also has extra glyphs and a custom `85 xx` character map for European letters and punctuation.
 For example, `85 C3` represents `ä` and `85 DB` represents `ü`.
-`0x1011F460` applies that map after code-page-932 conversion.
+The client applies that map after code-page-932 conversion.
 A plain UTF-8 decoder is unsuitable; plain CP932 also misses those custom characters.
 The records contain 3,178 distinct high-bit byte pairs, occurring 140,046,002 times as text units.
 
@@ -177,7 +178,7 @@ Japanese and French choose it when the value exceeds 1.
 Bracket choices use `[first/second/…]`; selection copies one option and consumes the whole list.
 The counted bytes of a tagged control end before its following bracket list.
 
-Counts below include every indexed message and every stored branch, even a branch that a runtime choice skips.
+Counts below include every indexed message and every stored branch, even a branch that a choice made during play skips.
 They exclude table bytes, operand bytes, high-bit character trails and bytes after the message terminator.
 Repeated references count once per table entry; counts describe stored messages, not executions.
 
@@ -368,7 +369,7 @@ Text expansion can emit `1E` colour pairs around item, dictionary and objective 
 
 #### Tagged byte-operand values
 
-These values count decoded `B` operands; reference tags retain their slot numbers instead of a runtime value.
+These values count decoded `B` operands; reference tags retain their slot numbers instead of the value selected during play.
 
 | Operand | Stored values and occurrences |
 |---|---|
@@ -457,16 +458,16 @@ A game day lasts 3,456 real seconds; server-clock zero gives game year 886, mont
 | `7F 38` | 4 | little-endian uint16 ticks | Wait exact tick count, then advance | 168 |
 | `7F 80` | 3 | byte mode | Set case conversion: 0 unchanged, 1 capitalize first character, 2 upper, 3 lower, 4 alternating | 80,756 |
 | `7F 81` | 3 | byte p | Insert decoded linkshell name from item record E[p] | 555 |
-| `7F 82` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 441 |
-| `7F 83` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 68 |
+| `7F 82` | 3 | byte; no defined replacement | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 441 |
+| `7F 83` | 3 | byte; no defined replacement | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 68 |
 | `7F 84` | 3 | byte group | Insert category-3 record for each set bit of M[4], starting at group × 32 | 474 |
 | `7F 85` | 2 | following [choice0/choice1/…] | Select option by local player gender; male selects option 1 | 1,106,673 |
 | `7F 86` | 3 | byte p, then bracketed choices | Select plural form from M[p] | 354 |
 | `7F 87` | 3 | byte actor: 0 source, nonzero target; then choices | Select option by entity-name plural flag | 1,638 |
 | `7F 88` | 3 | byte actor: 0 source, nonzero target; then choices | Select option by entity-name proper-noun flag; player-entity exception below | 864 |
-| `7F 8C` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 0 |
-| `7F 8D` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 54 |
-| `7F 8E` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 18 |
+| `7F 8C` | 3 | byte; no defined replacement | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 0 |
+| `7F 8D` | 3 | byte; no defined replacement | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 54 |
+| `7F 8E` | 3 | byte; no defined replacement | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 18 |
 | `7F 8F` | 3 | byte p | Insert phrase-dictionary ability/command name at M[p] + 512 | 446 |
 | `7F 90` | 2 | following bracketed choices | Select option by source gender; male selects option 1 | 52 |
 | `7F 91` | 2 | following bracketed choices | Select option by target gender; male selects option 1 | 3 |
@@ -495,7 +496,7 @@ A game day lasts 3,456 real seconds; server-clock zero gives game year 886, mont
 | `7F AC` | 3 | byte p | Print game date and time from E[p] in server-clock seconds | 511 |
 | `7F B0` | 3 | byte p | Insert merit name M[p] | 8 |
 | `7F B1` | 3 | byte p | Insert job-point category M[p] | 36 |
-| `7F B2` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 33 |
+| `7F B2` | 3 | byte; no defined replacement | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 33 |
 | `7F B4` | 3 | byte p | Print localized money template for M[p] | 66 |
 | `7F B5` | 3 | byte p | Insert feral-skill text E[p] | 76 |
 | `7F B7` | 3 | byte p | Insert localized resource 32 text at record 2 × low16(M[p]) | 2 |
@@ -810,7 +811,7 @@ Message kinds absent from the table also use grey `#808080`; none occur in `1F` 
 
 For byte selectors naming a parameter, `00` means the first parameter, `01` the second, and so on.
 These are array indexes, not the value that will be printed or the spell/item ID.
-For instance, `11 01` inserts the spell whose ID is in E[1]; see [event scripts](ZoneEvents.md) for those supplied parameters.
+For instance, `11 01` inserts the spell whose ID is in E[1]; see [event scripts](ZoneEvents.md) for those parameters.
 For simple `18`, nonzero values match the party member number; for simple `19`, values 0 to 19 select stored party slots.
 Simple `19` values 20 to 255 insert no name (5 controls in the files: 20 once and 39 four times).
 
@@ -998,7 +999,7 @@ The current selector's actual base values are:
 | 109 | 68211 | 68511 | 85891 | 86191 |
 | 110 | 85291 | 85591 | 0 | 0 |
 
-For an event-message file number `f`, `0x100AE2D0` uses:
+For an event-message file number `f`, the event loader uses:
 
 | File number f | DAT id |
 |---|---|
@@ -1103,65 +1104,6 @@ if __name__ == "__main__":
 
 The sample accepts all 1,284 table-bearing files and returns 11,518,467 entries.
 The control walk reaches a standalone terminator for every entry without crossing its physical extraction bound.
-
-## Not known yet
-
-A message ends at its NUL byte. A 07 after that NUL is outside the message and does not add a newline. Unreferenced suffix bytes are not part of any displayed message.
-Japanese and English use selector 107 for the zone-message base. German and French use selector 106.
-Files 5820, 5869 and 6019 contain four zero bytes and no messages.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x1008A8C0` | Selects and loads the zone or override message file; saves its decoded buffer id |
-| `0x1008A980` | Decodes the marked body and clears the marker |
-| `0x10095520` | Loads shared localized message tables during zone entry |
-| `0x10095620` | Reads one shared table and applies its requested decoding |
-| `0x10096310` | Resolves a signed message index to its record pointer |
-| `0x10096340` | Returns the greatest valid index from the first offset |
-| `0x10096500` | Looks up a record in the localized zone-message buffer |
-| `0x100AE2D0` | Maps an event-message file number and reuses or requests its buffer |
-| `0x100AE3C0` | Copies the completed event-message read into its retained buffer |
-| `0x100B26E0` | Builds query-menu headers and choices from 07 and 0B separators |
-| `0x100BDD40` | Expands shared tagged controls 81..8A |
-| `0x100BDC70` | Decodes a tagged byte operand or parameter reference |
-| `0x100BDCD0` | Decodes a tagged word operand or parameter reference |
-| `0x100BE150` | Expands Japanese tagged controls |
-| `0x100BE850` | Expands English tagged controls and noun grammar |
-| `0x100BF4D0` | Expands German tagged controls and noun grammar |
-| `0x100C05F0` | Expands French tagged controls and noun grammar |
-| `0x100C1740` | Walks message bytes and expands names, values and control sequences |
-| `0x100C2DF0` | Copies text while retaining multibyte units and counted extended controls |
-| `0x1011F460` | Converts CP932 text and remaps custom European glyphs |
-| `0x101281E0` | Handles display segments, confirmation waits and timed controls 31..38 |
-| `0x10127E20` | Counts down event wait ticks and advances dialogue |
-| `0x10129A70` | Converts colour controls to glyph-stream instructions and handles FB/FC raw-byte mode |
-| `0x10163800` | Applies inline and line-colour selectors while drawing glyphs |
-| `0x1025CC20` | Selects the language-specific DAT-id table |
-| `0x1025CC90` | Looks up a localized resource id and applies the English-text override |
-| `0x1025CDF0` | Wraps text and uses 15 as a soft hyphen |
-| `0x1025CD10` | Removes unused soft-hyphen markers from displayed text |
-| `0x100BDA50` | Resolves the phrase-dictionary ability/command name for 7F 8F |
-| `0x100BDB80` | Decodes the linkshell item name selected by 7F 81 |
-| `0x100BDBC0` | Copies one slash-separated bracket choice and consumes the rest |
-| `0x100C1280` | Assigns event, message and gender reference slots before expansion |
-| `0x100C2CE0` | Applies case conversion while copying inserted text |
-| `0x100C2F10` | Copies event parameters into the pending message and maps their slot numbers |
-| `0x10137D60` | Converts signed event-window coordinates from pixels or percentages |
-| `0x101619B0` | Adds the menu anchor to event-window pixel coordinates |
-| `0x10162DE0` | Selects the even text row for localized resource 32 |
-| `0x10163690` | Resolves fixed inline colours or configured chat-colour numbers |
-| `0x101CA690` | Formats a Unix timestamp as configured local date and time |
-| `0x101CA970` | Converts server-clock seconds to the game calendar |
-| `0x10230320` | Selects a mission label and skips leading underscores |
-| `0x10230A40` | Selects a quest label and skips one leading plus sign |
-| `0x1025AF70` | Formats explicit German indefinite articles, kein- forms and welch- forms |
-| `0x1025B0C0` | Renders queued German articles, quantifiers and noun forms |
-| `0x1012B250` | Maps message kinds to their configured line colours. |
-| `0x1012B280` | Resolves configured colour numbers, with a grey fallback. |
-| `0x1022EEB0` | Loads mission-label tables and associates their category names. |
-| `0x10230AE0` | Loads all eleven quest-label tables. |
 
 ## Files
 

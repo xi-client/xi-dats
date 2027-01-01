@@ -9,7 +9,7 @@
 
 ## What it is
 
-A zone resource file supplies scenery models, their placements, terrain collision, textures, weather, and interaction regions. The zone map loads it when selecting a zone. It uses the ordinary [resource-container format](../Basics/ResourceContainer.md): a stream of typed chunks arranged into groups. The chunk header gives the size of one chunk, not the total size of its group’s descendants.
+A zone resource file contains scenery models, their placements, terrain collision, textures, weather, and interaction regions. The zone map loads it when selecting a zone. It uses the ordinary [resource-container format](../Basics/ResourceContainer.md): a stream of typed chunks arranged into groups. The chunk header gives the size of one chunk, not the total size of its group’s descendants.
 
 ## Layout
 
@@ -41,8 +41,8 @@ The numbers cover all 532,374 chunks in 297 physical zone DATs, represented by 3
 |---|---|---|---|---|
 | 0x00 | `name` | `char[4]` | Resource identifier; group names select directories and payload names identify resources. | ASCII; 56,526 distinct; byte range 0 to 127; 4 bytes; spaces and NUL bytes remain significant. |
 | 0x04 | `typeLengthFlags` | `uint32_t` | Packed type, complete chunk length, and resource flags; bit layout below. The [shared type list](../Basics/ResourceContainer.md#chunk-type) also gives types accepted outside zone files. | 128 to 2147487109; decoded chunk byte lengths: 16 to 8269536; multiples of 16. |
-| 0x08 | `parentSlot` | `uint32_t` | Runtime parent-handle slot. | Always 0 on disk. |
-| 0x0C | `nextSlot` | `uint32_t` | Runtime registry-link slot. | Always 0 on disk. |
+| 0x08 | `parentSlot` | `uint32_t` | Parent-resource handle filled while the game runs. | Always 0 on disk. |
+| 0x0C | `nextSlot` | `uint32_t` | Link to another registered resource, filled while the game runs. | Always 0 on disk. |
 
 ### typeLengthFlags
 
@@ -50,21 +50,21 @@ The numbers cover all 532,374 chunks in 297 physical zone DATs, represented by 3
 |---|---|---|---|
 | 0..6 | 0x0000007F | Resource type. | Types and counts below. |
 | 7..25 | 0x03FFFF80 | Whole-chunk length in 16-byte units. | Multiply by 16; includes the 16-byte header. |
-| 26..31 | 0xFC000000 | Resource flags. | Bit flags: each number is the sum of the masks of the bits that are on. See resource flag bits below. |
+| 26..31 | 0xFC000000 | Resource flags and version. | Flag bits are added together; bits 28–30 store the version separately. See the bit and version tables below. |
 
 | Bit | Mask | Meaning | Chunks set |
 |---|---|---|---|
-| 26 | 0x04000000 | Runtime generator-clone marker. | 0 |
-| 27 | 0x08000000 | Runtime registration latch. | 0 |
+| 26 | 0x04000000 | Marks a copy of an effect generator made while the game runs. | 0 |
+| 27 | 0x08000000 | Marks a resource that the client has registered for use. | 0 |
 | 31 | 0x80000000 | Disable ordinary generator attachment updates beneath this ancestor. | 183 |
 
-The PS2 YmResourceHeader names bits 28–30 ver_num, a resource descriptor version. Across all zone files, version 1 occurs only on weather chunks; every other chunk uses 0. The weather preparation function does not branch on this version. Values 2–7 do not occur here.
+Bits 28–30 form a separate three-bit value. Going by its original name (`ver_num`), this is the version number. Version 1 occurs only on weather chunks; every other zone chunk uses 0. Weather loading uses the same payload layout regardless of this value. Values 2–7 do not occur here.
 
 | Version | Meaning | Chunks |
 |---|---|---|
-| 0 | The PS2 YmResourceHeader calls this ver_num. Version 0 occurs on every non-weather zone chunk; it does not name one shared payload layout. | 522,834 |
-| 1 | The PS2 YmResourceHeader calls this ver_num. Version 1 marks all installed weather descriptors; weather loading uses the weather payload without a version-dependent branch. | 9,540 |
-| 2–7 | The PS2 YmResourceHeader calls this ver_num. Versions 2–7 do not occur in zone files; these files define no payload layout for them. | 0 |
+| 0 | Non-weather chunk; use its resource type to choose the payload layout. | 522,834 |
+| 1 | Weather chunk; use the weather payload layout. | 9,540 |
+| 2–7 | Unknown; absent from zone files. | 0 |
 
 For example, `0x80000101` means a type-1 group with 32 total bytes, version 0, and flag 31 set.
 
@@ -134,29 +134,6 @@ for name, kind, payload in chunks(data):
 if depth:
     raise ValueError("unclosed group")
 ```
-
-## Not known yet
-
-The PS2 YmResourceHeader names bits 28–30 ver_num, a resource descriptor version. Across all zone files, version 1 occurs only on weather chunks; every other chunk uses 0. The weather preparation function does not branch on this version. Values 2–7 do not occur here.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x1017A4B0` | Selects the zone DAT ID and requests its resource tree. |
-| `0x100730C0` | Reuses a cached tree or requests the DAT file. |
-| `0x100732A0` | Reads the requested DAT and passes its bytes to the stream reader. |
-| `0x10073520` | Walks chunk lengths and builds the group hierarchy. |
-| `0x10071360` | Dispatches each chunk by its seven-bit type. |
-| `0x10071EF0` | Copies serialized descriptors into resource storage. |
-| `0x10072120` | Registers a runtime resource and sets its registration latch. |
-| `0x10047CE0` | Stops ordinary generator attachment updates under an ancestor with header bit 31 set. |
-| `0x100537C0` | Marks cloned generators with header bit 26. |
-| `0x10178670` | Prepares zone scenery placements and terrain collision. |
-| `0x10178590` | Prepares a zone model. |
-| `0x101786F0` | Prepares interaction regions and box collision. |
-| `0x1018CD60` | Selects the room’s default weather record. |
-| `0x1018BE60` | Selects the named weather directory and its effects. |
 
 ## Files
 

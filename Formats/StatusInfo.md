@@ -4,7 +4,7 @@
 
 Status records supply the help text and icons for beneficial and harmful effects.
 The status menu requests individual records by effect number as it draws the player or party status list.
-Each language has a normal icon file and a compact icon file.
+Each language has a normal icon file and a compact icon file. The target status display can use either size; localized resource 58 selects the normal records.
 Descriptions use a single [DMsg](DMsg.md) row embedded beside the icon.
 
 ## Layout
@@ -89,7 +89,9 @@ expiryMarker values:
 | 255 | Hide countdown and expiry highlight | 2,828 |
 
 In every file, indices 233 and 234 store IDs 248 and 249. Japanese and English files also store ID 614 at index 613.
-Other records store their own index as recordId.
+Other records store their own index as recordId. These differences do not change the lookup: the selected position still provides its icon and text.
+
+Expiry markers 0 and 1 have the same timer rule. Marker 1 occurs only on Stoneskin in the German/French files.
 
 ### IconHeader
 
@@ -203,32 +205,6 @@ if __name__ == '__main__':
     for status_id, cancel, expiry, text, image in read_status(sys.argv[1]):
         print(status_id, cancel, expiry, text.decode('cp932', errors='replace'), len(image))
 ```
-
-## Not known yet
-
-The status number selects its record by position; the stored ID is not a lookup key. Every language stores 248/249 at positions 233/234. Japanese/English also store 614 at position 613. The client still displays the icon and text belonging to the selected position.
-Expiry markers 0 and 1 behave the same. Only 255 disables the countdown. Marker 1 occurs only on Stoneskin in the German/French copies; it does not give Stoneskin a different timer rule.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x102288E0` | Selects localized resource 58 for normal status records. |
-| `0x10228990` | Selects the localized status file for the requested resource group. |
-| `0x1022A020` | Selects normal or compact status resources for target status display. |
-| `0x10229650` | Selects the status-resource group for the player status menu. |
-| `0x102289C0` | Reads 0x1800 bytes at recordIndex × 0x1800 and starts icon setup. |
-| `0x10228850` | Decodes 508 bytes, publishes the text row and creates the icon. |
-| `0x1021FF80` | Applies the selector-controlled byte rotation. |
-| `0x10228800` | Returns the canCancel byte. |
-| `0x10228810` | Returns the expiry marker. |
-| `0x10228830` | Returns field 0 of the embedded text row. |
-| `0x10258C20` | Reads the field count, directory entry and text-payload kind. |
-| `0x10229680` | Copies cancellation state and draws the status icon with expiry highlighting. |
-| `0x102295C0` | Tests cancellation state before requesting status cancellation. |
-| `0x10229790` | Uses expiryMarker to control countdown display. |
-| `0x10026890` | Creates the image texture. |
-| `0x1001D940` | Reads bitmap dimensions, source depth, output format and pixel/palette addresses. |
 
 ## Sources
 
