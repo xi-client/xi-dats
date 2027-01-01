@@ -23,20 +23,23 @@ Never use leaked source code, internal documents or unreleased builds, even to c
 
 ## Page format
 
-Each format has one page in [Formats](Formats). See [Formats/Dialog.md](Formats/Dialog.md) for a sample. A page has:
+Each format has one page in [Formats](Formats/README.md). See [Skinned mesh](Formats/Chunk_2A.md) for a sample. A page has, in this order:
 
-  * a generated information table, census, readers list and file list between `xidats:generated` markers. Tools rewrite these blocks; do not edit between the markers;
-  * Description: what the format is and when the client loads it;
-  * Layout: the full structure in a `cpp` block, every field named, PS2 names in comments where known;
-  * Fields: one `###` heading per field, with the value ranges found across all of the format's files;
-  * Reading / Unpacking: steps and a code sample.
+  * a title in plain words, and a short generated information table;
+  * What it is: what the data is for, in a few plain sentences;
+  * Layout: the full structure in a `cpp` block, with every field named;
+  * Fields: a table per structure with the offset, field, type, meaning and values of every field. List all values when there are up to 64, with what each one means; otherwise give the range and the unit. Measure values over every file, never a sample;
+  * Reading it: steps and a code sample that runs;
+  * Not known yet: open questions, one line each;
+  * Client functions: the functions that read the data, and what each does with it;
+  * the generated file list.
 
-Every reader function you cite must be a real function of the current retail client. State the client build the page is current for.
+Tools rewrite the blocks between `xidats:generated` markers, so do not edit between them.
+
+Write for someone who has never seen the file before: short sentences, everyday words, and no doubt-words scattered through the text. Put open questions under Not known yet.
+
+Every client function you cite must be a real function of the current retail client. State the client build the page is current for.
 
 If you change a page that ends with an `xidats:checked` line, remove that line. It records an automated check of the old text.
 
 Describe formats in your own words; do not paste client code. If a page uses someone else's names, tables or layout, name the project and its license on the page. Fields, sizes and meanings are facts and may be stated freely. Disassembly listings and decompiler output are not.
-
-## Pages migrated from earlier notes
-
-Pages marked "Migrated from the 2026-05 working notes; to be re-verified against the client" have not yet been checked. Treat them as leads, not facts.

@@ -1,384 +1,400 @@
-# `Chunk_2E`
+# Zone scenery models (chunk type 0x2E)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `1032` files, ids `356..87298` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 1032 / seen-unexplained 0` |
-| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10178540`<br>`0x10071EF0`<br>`0x10072120`<br>`0x10073B50`<br>`0x10178590`<br>`0x1017A9B0`<br>`0x10171390`<br>`0x10172540` |
+| **Files** | 1223 files under 1336 file IDs, from 100 to 87298 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 4752 to 15495456 bytes |
+| **Chunks** | 67953 |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-Type `0x2E` stores a zone model: a named mesh asset with a bounding box, a mesh record and submeshes carrying vertices and triangle indices. A resource request that is not already cached enters at `0x100732A0`, which reads its DAT file and passes the bytes to `0x10073520`; that function walks the chunk chain and calls `0x10071360` for each chunk. When the low seven bits of the word at offset 4 equal `0x2E`, the dispatcher initializes a type-specific resource object with `0x10178540`, whose build slot `0x10178590` derives the content length and forwards through `0x1017A9B0` to `0x10171390`. That last one descrambles the payload (version 5), conditionally permutes 8-byte blocks via `0x10172540`, and constructs the runtime mesh node, consuming the name at `+0x10`, the record count at `+0x20`, the bounds at `+0x24`, the record slots at `+0x3C` and the geometry. `0x10071EF0` copies the complete chunk, including the header, as raw bytes.
-
-On disk the catalogue shows three generations: version 5 (13,004 of 13,697 chunks) stores scrambled content behind an 8-byte transport prefix; versions 4 down to 1 (693 chunks) store the content unscrambled, with the ASCII characters `MMB` in place of the length. The catalogue contains 1,032 files with at least one type-`0x2E` chunk. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. Which game feature requests them and when remains unverified.
+This chunk holds a named scenery model: bounds, texture names, vertices, and triangle indices. [Zone layout placements](Chunk_1C.md) refer to its 16-byte name. The client prepares the model when its resource group is processed. A triangle strip reuses two previous vertices for each new triangle; the mesh kind chooses strips or separate triangle lists.
 
 ## Layout
 
-All integers are little endian; floats are IEEE 754 binary32. Structures are packed without implicit alignment. Offsets in the first structure are relative to the chunk start; offsets in the second are relative to the payload, 16 bytes after the enclosing chunk header.
+Integers are little-endian; `float` means IEEE 754 binary32.
 
-| Layout parameter | Bytes / field |
-|---|---:|
-| **chunk-header-size** | `16` |
-| **header-size** | `60` |
+Offsets start at the payload, after the shared 16-byte [resource header](../Basics/ResourceContainer.md).
 
 ```cpp
+#include <stdint.h>
 #pragma pack(push, 1)
-struct ResourceChunkHeader {
-    char header_tag[4];            // +0x00
-    uint32_t type_and_length;      // +0x04
-    uint8_t header_extension[8];   // +0x08
+struct ModelHeader { // 60 bytes
+    uint8_t storedPrefix[3]; // +0x00
+    uint8_t version; // +0x03
+    uint8_t kind; // +0x04
+    uint8_t scrambleKey; // +0x05
+    uint16_t swapMarker; // +0x06
+    char storedTag[8]; // +0x08
+    char name[16]; // +0x10
+    uint32_t groupCount; // +0x20
+    float bounds[6]; // +0x24
 };
-struct Chunk2EPayloadHeader {
-    uint8_t payload_length[3];     // +0x00
-    uint8_t version;               // +0x03
-    uint8_t variant;               // +0x04
-    uint8_t key;                   // +0x05
-    uint8_t scramble_check[2];     // +0x06
-    char author_tag[8];            // +0x08
-    char name[16];                 // +0x10
-    uint32_t record_count;         // +0x20
-    float bounds[6];               // +0x24
+struct GroupSlot { // 4 bytes
+    uint32_t offset; // +0x00
+};
+struct ModelGroup { // 32 bytes
+    int32_t partCount; // +0x00
+    float bounds[6]; // +0x04
+    uint32_t storedLast; // +0x1C
+};
+struct ModelPart { // 20 bytes
+    char textureName[16]; // +0x00
+    uint32_t vertexCountFlags; // +0x10
+};
+struct StaticVertex { // 36 bytes
+    float position[3]; // +0x00
+    float normal[3]; // +0x0C
+    uint8_t color[4]; // +0x18
+    float uv[2]; // +0x1C
+};
+struct MorphVertex { // 48 bytes
+    float position[3]; // +0x00
+    float positionDelta[3]; // +0x0C
+    float normal[3]; // +0x18
+    uint8_t color[4]; // +0x24
+    float uv[2]; // +0x28
+};
+struct IndexHeader { // 4 bytes
+    uint32_t indexCount; // +0x00
+};
+struct VertexIndex { // 2 bytes
+    uint16_t index; // +0x00
 };
 #pragma pack(pop)
 ```
 
-The fixed 60-byte prefix is followed by `record_count` little-endian 32-bit record slots (nine when `version < 2`), each holding an offset measured from the start of the payload, and then by the records; both are variable-size and are described under Reading / Unpacking. `record_count` is `0` in 415 payloads (400 version 5 with a 60-byte content, plus 15 version 4) and `1` in the other 13,282. Every single-record payload of versions 2 to 5 stores the offset `0x40` in its only slot; the single version-1 payload uses the nine slots `0x10171390` reads when `version < 2`, keeps its record in the fifth slot at `0x60`, and leaves the other eight slots `0`. A slot whose offset is `0` is empty and no record is read from it.
-
-The enclosing header uses `type = wordAt4 & 0x7F` and `chunkBytes = ((wordAt4 >> 7) & 0x7FFFF) * 16`, including its 16 bytes. Walk those lengths from the beginning of the file and select type `0x2E`; the file itself need not start with that type. Reject zero lengths, incomplete headers and chunks extending past EOF.
+The fixed header is followed by `groupCount` slots, or nine slots when version is below 2. Each nonzero slot names a `ModelGroup`, followed by its `partCount` parts. Each part is `ModelPart`, its vertex array, `IndexHeader`, its index array, then a zero 16-bit pad when index count is odd. Kind 2 uses `MorphVertex`; the other stored kinds use `StaticVertex`. The next part starts after that optional index pad. Bytes up to the chunk’s 16-byte boundary follow the last group; preserve them, including nonzero values. In version 5 everything after the first 8 bytes is scrambled; see [Unscrambling](#unscrambling). The structures describe the plain data.
 
 ## Fields
 
-Ranges below come from every chunk on this page: all 1,032 catalogue files were decoded, covering 13,697 type-`0x2E` chunks. Version-5 values are after descrambling, reproduced by the program in Reading / Unpacking; read raw, version-5 payload bytes are scrambled and show arbitrary values. The generated census below instead reports raw on-disk bytes, including scrambled version-5 content. These decoded observations are not limits imposed by the encoding. Payloads occupy 64..741,056 bytes.
+The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,959 parts, 27,429,698 vertices and 53,742,056 indices. Every model was read to its last byte.
 
-### header_tag
+### ModelHeader
 
-Four ASCII bytes at chunk offset `0`. 4,030 distinct tags were observed; the most common are `ent0` (150 chunks), `col_` (103) and `moon` (77). The dispatcher and the load path select chunks by their type alone; `0x10071EF0` copies it with the complete chunk; a further role of the tag is **unverified**.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `storedPrefix` | `uint8_t[3]` | Versions 0..4: signature. Version 5: unsigned 24-bit little-endian payload length in bytes, excluding final alignment. | Versions 0..4: ASCII `MMB`; version 5: 60 to 728684 bytes, followed by 0 to 12 alignment bytes in multiples of 4. |
+| 0x03 | `version` | `uint8_t` | Model storage version. | Version counts below. |
+| 0x04 | `kind` | `uint8_t` | Vertex layout and primitive path; kinds below. | 0 (623); 1 (70,781); 2 (966) |
+| 0x05 | `scrambleKey` | `uint8_t` | Version 5: key that undoes the scrambling; see [Unscrambling](#unscrambling). Older versions: not used. | 0 to 255 |
+| 0x06 | `swapMarker` | `uint16_t` | Version 5: `0xFFFF` means 8-byte blocks were also swapped. Older versions: not used. | 0 to 65535; only `0xFFFF` has an effect |
+| 0x08 | `storedTag` | `char[8]` | Stored text tag; no separate use in the model readers. | Short ASCII tag, zero padded; 44 different tags, or empty |
+| 0x10 | `name` | `char[16]` | Model resource name used by placements. | 35,742 different names; ASCII, padded with spaces to 16 bytes |
+| 0x20 | `groupCount` | `uint32_t` | Declared number of group-offset slots; versions below 2 use nine slots regardless of this value. | 0 to 38. Version 5: always 0 (4,144) or 1 (63,492) |
+| 0x24 | `bounds` | `float[6]` | Axis-aligned bounds: xmin, xmax, ymin, ymax, zmin, zmax; in model units. | Lowest and highest corner lie within -456.394 to 439.137 on every axis, except in 4 empty models (below) |
 
-### type_and_length
+### GroupSlot
 
-Little-endian 32-bit word at chunk offset `4`. The low seven bits select the chunk type (`0x2E` observed). Bits `7..25` encode the complete chunk length in 16-byte units, including this 16-byte header: `((word >> 7) & 0x7FFFF) * 16`. Bits `26..31` are `0` in every observed chunk. `0x10072120` tests bit 27, and when it is set skips registering the chunk before setting the bit in its own in-memory copy of the word; that latch state never appears on disk.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `offset` | `uint32_t` | Group offset in bytes from payload start; 0 means empty. | 0 to 296296 bytes, multiples of 4. Version 5: always 64 |
 
-### header_extension
+### ModelGroup
 
-Eight bytes at chunk offset `8`. All eight bytes are `0` in every observed chunk. `0x10071EF0` copies these bytes with the complete chunk; no separate interpretation was established in the listed readers. Their meaning is **unverified**.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `partCount` | `int32_t` | Number of sequential parts. | 1 to 35 parts |
+| 0x04 | `bounds` | `float[6]` | Bounding box of this group, in the same order as the model's own `bounds`. The client copies it but does not use it. | Same as the model box in 63,563 of 73,961 groups |
+| 0x1C | `storedLast` | `uint32_t` | Unknown. The client copies it but does not use it. | 0 to 15531 |
 
-### payload_length
+### ModelPart
 
-24-bit little-endian length at payload `+0x00`, meaningful for version 5. It counts from the start of the payload and includes the 8-byte transport prefix (`version`, `variant`, `key`, `scramble_check`). Observed `60..728,684`. For every one of the 12,604 single-record version-5 payloads the record walk ends exactly at this length; the payload may extend 0, 4, 8 or 12 bytes further, always zero. `0x10178590` derives the payload byte count from the chunk's packed length word, and `0x10172540` receives this 24-bit value as its length argument. In versions 1 to 4 the same three bytes are the ASCII characters `M`, `M` and `B` (693 payloads) and mark unscrambled storage.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `textureName` | `char[16]` | Texture resource name. | 6,548 different names; ASCII, 16 bytes, space padded |
+| 0x10 | `vertexCountFlags` | `uint32_t` | Low 28 bits count vertices; high four bits control drawing. | Vertices: 1 to 13641. High four bits: see [vertexCountFlags](#vertexcountflags) |
+
+### StaticVertex
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `position` | `float[3]` | XYZ position, in model units. | x: -257.704 to 260<br>y: -363.7 to 126.811<br>z: -456.394 to 439.137 |
+| 0x0C | `normal` | `float[3]` | XYZ surface normal, dimensionless. | Normally -1 to 1 per axis. Not always length 1, and a few stored normals are damaged (up to 1.4e34) |
+| 0x18 | `color` | `uint8_t[4]` | Diffuse color in BGRA byte order. | 0 to 255 per channel; 128 is neutral |
+| 0x1C | `uv` | `float[2]` | Texture coordinates U and V, dimensionless; outside 0..1 permits repeating. | U: -15.5797 to 46<br>V: from -41; normal values stay below 50, with a few damaged ones (up to 9e33) |
+
+### MorphVertex
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `position` | `float[3]` | Base XYZ position, in model units. | x: -49.1505 to 32.3389<br>y: -113.458 to 54.6402<br>z: -32.3702 to 29.4016 |
+| 0x0C | `positionDelta` | `float[3]` | XYZ displacement multiplied by the morph fraction and added to position. | x: -0.738787 to 1.24837<br>y: -2.24076 to 0.781828<br>z: -1.08643 to 1.02595 |
+| 0x18 | `normal` | `float[3]` | XYZ surface normal, dimensionless. | -1 to 1 per axis; length 0.22998 to 1 |
+| 0x24 | `color` | `uint8_t[4]` | Diffuse BGRA color. | B 0 to 240; G, R and A 0 to 255 |
+| 0x28 | `uv` | `float[2]` | U and V texture coordinates, dimensionless. | U: -0.0012393 to 2.92969<br>V: -0.00123906 to 3.99219 |
+
+### IndexHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `indexCount` | `uint32_t` | Number of following 16-bit vertex indices. | 3 to 21279 indices |
+
+### VertexIndex
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `index` | `uint16_t` | Zero-based index into the part’s vertices; always less than vertex count. | 0 to one less than the vertex count, in every part |
 
 ### version
 
-Format version at payload `+0x03`. Observed: `5` (13,004 chunks), `4` (677), `3` (13), `2` (2) and `1` (1). Version 5 payloads are scrambled and carry the 8-byte transport prefix; versions 1 to 4 are stored unscrambled, begin with `MMB` and have a zero `key`. `0x10171390` tests only `version >= 5` for descrambling, and versions below 2 make it force the record count to 9 regardless of the stored value. The single version-1 payload stores `1`; the forced count of `9` makes `0x10171390` read nine slots there, of which only the fifth is non-zero (offset `0x60`, with the other eight `0`), and the record behind it parses to the exact end of that payload.
-
-### variant
-
-Vertex-layout selector at payload `+0x04`. Observed: `1` (13,657 chunks), `2` (39) and `0` (1). Value `2` selects 48-byte vertices with a second three-float vector used by the client's blend setup; every other observed value selects 36-byte vertices. A parser should treat any value other than `2` as the 36-byte layout. `0x10171390` also branches on this value when it derives each submesh's triangle count: values `1` and `3` are treated as triangle strips (`indexCount - 2` triangles) and every other value as a triangle list (`indexCount / 3`).
-
-ffximain's zone notes call this byte the mesh type: 0 and 1 are static meshes (1 drawn as a strip), 2 is vertex-animated and 3 is static with a shader variant. A type-1 mesh can be promoted to type 3 at load when shaders are available and the layer has a shader-variant resource.
-
-**Open question: is a stored variant 3 a strip or a list?** The two readings disagree:
-
-- This page, from the triangle count in `0x10171390`: variants `1` and `3` are counted as strips (`indexCount - 2` triangles).
-- ffximain's zone notes, from the primitive type the mesh builder sets: strips (Direct3D primitive type 5) for type 1 and for a type-1 mesh promoted to type 3, but lists (type 4) for types 0 and 2 and for a type 3 stored in the file.
-
-They agree for variants 0, 1 and 2. They differ only for a variant `3` stored on disk, which no catalogued chunk has, so the census cannot settle it. Until the draw path for such a mesh is traced, both readings stand.
-
-### key
-
-Descrambling seed selector at payload `+0x05`; meaningful for version 5 and zero in versions 1 to 4. `0x10171390` descrambles with the 256-byte table at `0x10377B88`, indexed by `key ^ 0xF0`; all 256 indices occur in the catalogue. `0x10172540` indexes the block-permutation table at `0x10377EB0` with the same value.
-
-### scramble_check
-
-Two bytes at payload `+0x06`; the XOR step starts at `+0x08`, so they survive it unchanged. In version 5 the first byte equals `key ^ 0xF0` in all 9,153 unpermuted payloads; the pair `0xFF, 0xFF` instead marks the 3,851 payloads whose content is block-permuted. Nothing observed constrains the second byte of unpermuted payloads. In versions 1 to 4 both bytes are `0`. `0x10171390` passes the word containing these bytes to `0x10172540`, which compares the pair with `0xFFFF` and performs the block permutation when it matches.
-
-### author_tag
-
-Eight ASCII bytes at payload `+0x08`, most likely an authoring tag. 28 distinct values; the values are not listed here because they look like staff user names. Three chunks carry an empty tag; padding is NUL, or the field is exactly full. `0x10171390` includes these bytes in the version-5 XOR and, when selected, the block permutation; a separate use of the decoded tag in the listed readers is **unverified**.
-
-### name
-
-Sixteen ASCII bytes at payload `+0x10`, a space-padded model name: in 13,648 chunks a space follows the text, 49 chunks fill all 16 bytes, and no observed chunk pads with NUL. 7,031 distinct names, all lowercase letters, digits and underscores; examples are `m_jun01_t`, `sunsphere`, `test_chair` and `j02atari`. `0x10171390` stores the field as the runtime node's name.
-
-### record_count
-
-Little-endian 32-bit count at payload `+0x20`. Observed `0` (415 chunks) or `1` (13,282 chunks); version 1 and lower makes `0x10171390` use `9` instead of the stored value. The record slots are read from payload `+0x3C`; with no record the slot table is absent, and a slot holding `0` is empty and skipped.
-
-### bounds
-
-Six little-endian binary32 values at payload `+0x24` forming the model bounding box as `(xmin, xmax, ymin, ymax, zmin, zmax)`. Every observed pair is ordered (`min <= max`; none violated across 82,182 values). Observed values span approximately `-120.426..120.698`. `0x10171390` copies the six values and builds the eight box corners from them.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`1,032` of `1,032` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `ResourceChunkHeader` | once per type-0x2E chunk header | 13,697 | 1,032 |
-| `Chunk2EPayloadHeader` | once per type-0x2E chunk payload | 13,697 | 1,032 |
-
-| Field | Type | Offset | Class | Values |
-|---|---|---|---|---|
-| `header_tag` | `char[4]` | +0x00 | widely variable | 4,030 distinct; element values 32 (0x20) .. 122 (0x7A); most common `"ent0"` ×150, `"col_"` ×103, `"moon"` ×77 |
-| `type_and_length` | `uint32_t` | +0x04 | bounded range | 686 (0x2AE) .. 5928622 (0x5A76AE), 2,087 distinct; every value a multiple of 2; most common `686 (0x2AE)` ×415, `8622 (0x21AE)` ×322, `2350 (0x92E)` ×317, `7342 (0x1CAE)` ×209, `27438 (0x6B2E)` ×144 |
-| `header_extension` | `uint8_t[8]` | +0x08 | always zero | all 8 bytes are 0 |
-| `payload_length` | `uint8_t[3]` | +0x00 | widely variable | 3,873 distinct; element values 0 .. 255 (0xFF); most common `4D4D42` ×693, `3C0000` ×400, `1C0400` ×311 |
-| `version` | `uint8_t` | +0x03 | small set (5 values) | `1` ×1, `2` ×2, `3` ×13, `4` ×677, `5` ×13,004 |
-| `variant` | `uint8_t` | +0x04 | small set (3 values) | `0` ×1, `1` ×13,657, `2` ×39 |
-| `key` | `uint8_t` | +0x05 | contiguous range | 0 .. 255 (0xFF), 256 distinct; most common `0` ×767, `7` ×194, `77 (0x4D)` ×182, `202 (0xCA)` ×143, `51 (0x33)` ×136 |
-| `scramble_check` | `uint8_t[2]` | +0x06 | widely variable | 257 distinct; element values 0 .. 255 (0xFF); most common `FFFF` ×3,851, `0000` ×796, `F7CF` ×184 |
-| `author_tag` | `char[8]` | +0x08 | widely variable | 2,479 distinct; element values 0 .. 255 (0xFF); most common `"nako" (NUL-padded)` ×370, `036F16102D47455D` ×176, `366B7B99D9671B56` ×172 |
-| `name` | `char[16]` | +0x10 | widely variable | 7,835 distinct; element values 0 .. 255 (0xFF); most common `E664941E32101607D226574164E89B90` ×140, `0107AF00F42DD94D66988357D4325E01` ×136, `20E235116F64AB892C501E3F0CB626E6` ×69 |
-| `record_count` | `uint32_t` | +0x20 | widely variable | 0 .. 4283051352 (0xFF4A2D58), 1,607 distinct; most common `1` ×678, `1441995732 (0x55F31BD4)` ×208, `3171065158 (0xBD029D46)` ×208, `3060467817 (0xB66B0869)` ×184, `2579886370 (0x99C5F122)` ×181 |
-| `bounds` | `float[6]` | +0x24 | widely variable | 9,109 distinct; element values -337965791225648000000000000000000000000 .. 336776045360707000000000000000000000000; most common `461903F339BA4508D0A58CF68EC93B7CE3AA55B39D09BF70` ×71, `3C1940E0402B5261919C813BB92A69BC8119C715AAD24DDC` ×69, `D14772305417DA3DCB98CD0E32A55E239BECF7243C6382FC` ×69 |
-
-Relations found in every record:
-
-- `type_and_length` = 8 × the chunk length in bytes (header included) + 46 in every record.
-- `type_and_length` = 8 × the chunk payload length in bytes + 174 in every record.
-
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
-
-| Field | Struct | Reads at this displacement |
+| Value | Meaning | Records |
 |---|---|---|
-| `header_tag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `type_and_length` | `ResourceChunkHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10171390` (+0x4 at 0x1017143D, 0x1017145B, 0x10171516, 0x10171525 and 13 more); `0x10172540` (+0x4 at 0x101725A1, 0x101725A6); `0x10178590` (+0x4 at 0x101785E2) |
-| `header_extension` | `ResourceChunkHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF); `0x10171390` (+0x8 at 0x10171446, 0x1017153B, 0x1017157A, 0x1017158C and 8 more) |
-| `payload_length` | `Chunk2EPayloadHeader` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE); `0x10171390` (+0x10 from the chunk start at 0x101715B0, 0x101715CA, 0x1017161A, 0x10171634 and 11 more) |
-| `version` | `Chunk2EPayloadHeader` | none |
-| `variant` | `Chunk2EPayloadHeader` | `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x10072120` (+0x14 from the chunk start at 0x1007216F, 0x10072181); `0x100732A0` (+0x14 from the chunk start at 0x100732C1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10073520` (+0x14 from the chunk start at 0x100735F8, 0x100736F6); `0x10171390` (+0x4 at 0x1017143D, 0x1017145B, 0x10171516, 0x10171525 and 13 more); `0x10171390` (+0x14 from the chunk start at 0x10171580, 0x10171595, 0x101715E4, 0x101715FF and 6 more); `0x10172540` (+0x4 at 0x101725A1, 0x101725A6); `0x10178590` (+0x4 at 0x101785E2) |
-| `key` | `Chunk2EPayloadHeader` | `0x10071360` (+0x15 from the chunk start at 0x100719AB); `0x100732A0` (+0x15 from the chunk start at 0x1007337C); `0x10171390` (+0x5 at 0x10171509) |
-| `scramble_check` | `Chunk2EPayloadHeader` | `0x10071360` (+0x16 from the chunk start at 0x10071993, 0x100719FB) |
-| `author_tag` | `Chunk2EPayloadHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF); `0x10171390` (+0x8 at 0x10171446, 0x1017153B, 0x1017157A, 0x1017158C and 8 more); `0x10171390` (+0x18 from the chunk start at 0x10171DDA, 0x10171EA5, 0x10171F4E, 0x10171FDE and 1 more) |
-| `name` | `Chunk2EPayloadHeader` | `0x100732A0` (+0x10 at 0x100732DE); `0x10073520` (+0x20 from the chunk start at 0x1007367E); `0x10073B50` (+0x20 from the chunk start at 0x10073B8D, 0x10073C00); `0x10171390` (+0x10 at 0x101715B0, 0x101715CA, 0x1017161A, 0x10171634 and 11 more); `0x10171390` (+0x20 from the chunk start at 0x10171BDC, 0x10171DF8, 0x10171EC3, 0x10171F68 and 2 more); `0x10178590` (+0x20 from the chunk start at 0x101785C2) |
-| `record_count` | `Chunk2EPayloadHeader` | `0x10073520` (+0x20 at 0x1007367E); `0x10073B50` (+0x20 at 0x10073B8D, 0x10073C00); `0x10171390` (+0x20 at 0x10171BDC, 0x10171DF8, 0x10171EC3, 0x10171F68 and 2 more); `0x10171390` (+0x30 from the chunk start at 0x10171A46, 0x10171B22, 0x10171BBB, 0x10171C5E and 2 more); `0x10178590` (+0x20 at 0x101785C2) |
-| `bounds` | `Chunk2EPayloadHeader` | `0x10071360` (+0x24 at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x10072120` (+0x24 at 0x10072124, 0x1007213F, 0x10072189); `0x100732A0` (+0x34 from the chunk start at 0x100732D5); `0x10073520` (+0x24 at 0x100735E9, 0x10073663, 0x100736D9); `0x10073B50` (+0x24 at 0x10073B5C); `0x10171390` (+0x24 at 0x10171BEC, 0x10171BFF, 0x10172118, 0x1017212B); `0x10178590` (+0x24 at 0x101785F6) |
+| 0 | Plain body; nine group slots. | 634 |
+| 1 | Plain body; nine group slots. | 1829 |
+| 2 | Plain body; declared group count. | 545 |
+| 3 | Plain body; declared group count. | 481 |
+| 4 | Plain body; declared group count. | 1245 |
+| 5 | Scrambled body; zero or one group, always at offset 64. | 67636 |
 
-Readers decoded: `0x10071360`, `0x10071EF0`, `0x10072120`, `0x100732A0`, `0x10073520`, `0x10073B50`, `0x10171390`, `0x10172540`, `0x10178540`, `0x10178590`, `0x1017A9B0`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16, `0x10171390` at 0x1017155E, 0x101717DD, 0x10171BA9, 0x10171BB0.
-<!-- xidats:generated:end census -->
+Four empty models store `(2000000, -2000000)` for all three bounds pairs and have no nonzero group slot.
 
-## Reading / Unpacking
+### kind
 
-Read the enclosing chunk first: the word at offset `4` gives the type (low seven bits) and the total chunk size (`((word >> 7) & 0x7FFFF) * 16`, including the 16-byte header). The payload starts 16 bytes later and begins with the 60-byte `Chunk2EPayloadHeader`.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Static vertex layout; triangle list. | 623 |
+| 1 | Static vertex layout; triangle strip. | 70781 |
+| 2 | Morph vertex layout; triangle list. | 966 |
 
-For version 5 the payload is scrambled and `0x10171390` xor-descrambles each byte from payload `+0x08` up to `payload_length - 1` (the transport prefix and any trailing padding are not touched) before `0x10172540` permutes 8-byte blocks when `scramble_check` is `0xFF, 0xFF`:
+The client also handles kind 3. Its primitive-count arithmetic uses `indexCount - 2`, while its initial primitive-type selection uses a triangle list. No stored kind 3 occurs in the files. A kind-1 model can be promoted to kind 3 when the shader path is available.
 
-- Descrambling (`0x10171390`): with `s` the 256-byte table at `0x10377B88`, `state = s[key ^ 0xF0]` and `step = 0`; for every byte at offset `8..payload_length - 1`: take `b = state & 0xFF`; `step += 1; state += step`; xor the byte with `(((b << 8) | b) >> (state & 7)) & 0xFF`; `step += 1; state += step`. `state` and `step` are 32-bit and wrap; both orderings of the two increments per iteration matter and are reproduced in the program below.
-- Block permutation (`0x10172540`, called with the 32-bit word at payload `+0x04`, `payload_length`, `key ^ 0xF0` and the payload pointer): `eax = ((payload_length - 8) & ~0xFF) | ((payload_length - 8) & 0xF0)`; only the low byte is rounded to a multiple of 16. `eax` is then halved with truncation toward zero, and nothing happens when it is `0` or negative. With `ebx = key ^ 0xF0` and `edi` the 256-byte table at `0x10377EB0` indexed by the same value: for `o = 0, 8, 16, ... < eax`, test `edi & 1`, then `ebx += 9`, then `edi += ebx`; when the test was odd, exchange the 8-byte block at `payload + 8 + o` with the 8-byte block at `payload + 8 + o + eax`.
+### vertexCountFlags
 
-Versions 1 to 4 skip both steps: storage is plain and the length field carries `MMB`.
+| Bit | Mask | Meaning | Parts with it set |
+|---|---|---|---|
+| 28 | 0x10000000 | Enable zone lighting. | 138 |
+| 29 | 0x20000000 | Disable face culling: both sides are drawn. | 15,301 |
+| 30 | 0x40000000 | Stored, not used by the client after copying. | 21 |
+| 31 | 0x80000000 | Enable alpha blending. | 41,992 |
 
-All value ranges in Fields are after these two steps. Then parse, relative to the payload start:
+Index padding is always two zero bytes when present. The final alignment tail has 4 values: 0; 4; 8; 12 bytes. Tail byte values range from 0 to 255.
 
-- Read the effective record count at `+0x20` (or `9` when `version < 2`) and that many 32-bit little-endian slots at `+0x3C`; a slot holding `0` is empty, any other value is a record offset measured from the payload start (versions 2 to 5 store `0x40` in their single slot, the version-1 payload stores `0x60` in its fifth), and validate an offset against the payload before reading the record behind it;
-- Each record begins with a 32-bit submesh count, then its own 24-byte box (six binary32 in the same pair order as `bounds`; it equals the payload box in 13,080 of 13,282 records), then a 32-bit value at `+0x1C` (observed `0..15,531`; the client copies it into its runtime record; its meaning is **unverified**), then the submeshes packed from `+0x20`;
-- Each submesh begins with a 16-byte ASCII name (`model` 23,118, `effect` 265, `star` 146, an empty name 668, and other tool names; a type word plus a model name such as `model   tur_w2` is common), then a 32-bit word at `+0x10` whose low 28 bits are the vertex count and whose top four bits were observed only as `0`, `2`, `8` or `10` (the client stores those bits into separate runtime flags; their meaning is **unverified**). The vertex array follows, then a 32-bit index count and that many 16-bit indices; the client derives the triangle count from that index count, treating `variant` `1` and `3` as triangle strips (`indexCount - 2` triangles) and every other variant as a triangle list (`indexCount / 3`). The next submesh begins `20 + vertexCount * stride + 4 + 2 * ((indexCount + 1) & ~1)` bytes after this one — the formula reproduces every observed submesh chain, and for version 5 the walk of every single-record payload ends exactly at `payload_length`, as does the chain of the single version-1 payload, whose one record sits in the fifth of its nine read slots.
+## Reading it
 
-Vertex stride is 36 bytes, or 48 when `variant == 2`:
+1. Walk the container and take each chunk of type 0x2E.
+2. Undo the scrambling if the version is 5.
+3. Read the group slots. Skip the empty ones.
+4. In each group, walk the parts: header, vertices, index count, indices.
 
-- 36 bytes: position `x, y, z` (three binary32), normal `nx, ny, nz` (not unit length; observed length `0..7.45`), a 32-bit color whose common values are the grays `0x80808080` (1,177,377 vertices), `0xFF808080` (430,714) and `0x80666666` (143,275), and texture `u, v` (observed `-3.036..46`);
-- 48 bytes: position, then a second three-float vector (observed length `0..0.446`), then normal `nx, ny, nz` (unit length, observed `0.23..1.000001`), then the color and `u, v` as above.
+### Unscrambling
 
-ffximain's zone notes describe how the client uses variant 2, the vertex-animated mesh. The mesh builder reads a position `P` and a vector `D` from each source vertex (on this layout, the position and the second three-float vector) and builds one position buffer per animation frame: frame `j` of `n` is at `P + (j / (n - 1)) × D`, so `D` is the full displacement from the first frame to the last. The frame count is a client setting, not a value in the file: 1, 16 or 32 frames (the retail default of that setting is not established). The same notes say the client finds each submesh's texture by the submesh name, so the 16-byte names are texture keys. Among the fields of a runtime part (one per submesh), the notes list a flag word taken from bit 30 of a file word, which the draw path does not read; that is probably bit 30 of the vertex-count word above. They also list a blend-class word and a cull-override word, but do not say which file bits fill them.
+Version 5 stores everything from offset 8 up to the length in `storedPrefix` scrambled. Versions 0 to 4 are plain. Two steps undo it; both use fixed 256-byte tables from the client.
 
-The walk covers 25,736 submeshes, 3,682,923 vertices and 6,892,281 indices. Version-4 record payloads end at the last index plus 0, 4, 8 or 12 bytes (207, 186, 133 and 136 of the 662), and those bytes are not always zero (32 payloads); a parser should stop at the end of the last submesh rather than read to the chunk end.
+1. **XOR.** Start with the table byte for `scrambleKey ^ 0xF0`. Each data byte is XORed with a rotated copy of the running value, which grows by 1, 2, 3 ... as it goes.
+2. **Swap.** Only if `swapMarker` is `0xFFFF`: the data is treated as two halves, and some 8-byte blocks trade places with the block at the same position in the other half. A second table decides which.
 
 The decoding tables and steps were checked against the retail client and files. [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0) has the same table values and a similar decoder; we have not established whether this sample used it.
 
-The following C# console program decodes every type `0x2E` occurrence in resource DAT files supplied as arguments (for example `ROM/2/14.DAT`) and prints the counts and offsets above. The two 256-byte tables are the client's, at image VAs `0x10377B88` and `0x10377EB0`.
+Save the sample as `reader.py` and run `python reader.py path/to/file.DAT`. It lists every model with its parts. Pure Python takes a while on a large zone file.
 
-```csharp
-using System;
-using System.Buffers.Binary;
-using System.IO;
+```python
+import pathlib
+import struct
+import sys
 
-byte[] seedTable = Convert.FromHexString("e2e506a9ed26f44215f4817fde9aded01a982091394948a40a9f4069ecbd81818dad10b8c188150511b1aaf00f1e34e681aacdac0284330a19389ee6734a115dbf857708cdd9960d7978cc35068ef9fe66b9210320291e27ca8682e64507dda9b6d5a203ecad62452dce79bd8f2d1018e60a6faa6f4684329f292cc2f0eb186ff23adcea7b0c812dcceba151772cfb49e890f790ce5c01f35cf441ab04e716cc3a055455dceda4d6bf3f9e0893b5633890f75af0a25f56c80870cb2416ddd274953a1a2a74c49debaf69aa51396594a24b1f1a605239e823ee5839063d226a2dd29125a52e7162a50bc1e56e43497c5846199f4549c64009a2995b7b987fa0d0");
-byte[] orderTable = Convert.FromHexString("b8c5f784e45a237bc8901df65d0951c10724ef5b1d739008a5701c225f6bebb006c72a3ad26681db4162f29717fe05efa3dc22b345703e182db4ba0a651d87c312ce8f9df70d50243af3ca706b679cb2c24d6a0ca8fa81a679ebbefe89b7ac7f6543ec565b35da813cab6d28602c5f31ebdf8e0f4ffaa3da127ef1a5d222a00c868c0a0c06c76518cef2a368fe359695a6fa58634159eadd7fd31ba84844ab91fd13b16801ac3a11783033d84e6a89057b068eb086fd9fd7485404aef3061736533fa81153caa195c2cde61f57b47faaf36bf9a027d009eff6687360dc502a250f77b9b0040be1cc353184e622f9c2ab959161d92bb9724e107631660a0b2e83");
+def chunks(data):
+    at = 0
+    while at < len(data):
+        word = struct.unpack_from("<I", data, at + 4)[0]
+        size = ((word >> 7) & 0x7FFFF) * 16
+        if size < 16 or at + size > len(data):
+            raise ValueError("bad chunk size")
+        yield data[at:at+4], word & 127, data[at+16:at+size]
+        at += size
 
-foreach (var path in args) Process(path);
+KEYS = bytes.fromhex("""
+    e2e506a9ed26f44215f4817fde9aded01a982091394948a40a9f4069ecbd8181
+    8dad10b8c188150511b1aaf00f1e34e681aacdac0284330a19389ee6734a115d
+    bf857708cdd9960d7978cc35068ef9fe66b9210320291e27ca8682e64507dda9
+    b6d5a203ecad62452dce79bd8f2d1018e60a6faa6f4684329f292cc2f0eb186f
+    f23adcea7b0c812dcceba151772cfb49e890f790ce5c01f35cf441ab04e716cc
+    3a055455dceda4d6bf3f9e0893b5633890f75af0a25f56c80870cb2416ddd274
+    953a1a2a74c49debaf69aa51396594a24b1f1a605239e823ee5839063d226a2d
+    d29125a52e7162a50bc1e56e43497c5846199f4549c64009a2995b7b987fa0d0
+""")
+SWAPS = bytes.fromhex("""
+    b8c5f784e45a237bc8901df65d0951c10724ef5b1d739008a5701c225f6bebb0
+    06c72a3ad26681db4162f29717fe05efa3dc22b345703e182db4ba0a651d87c3
+    12ce8f9df70d50243af3ca706b679cb2c24d6a0ca8fa81a679ebbefe89b7ac7f
+    6543ec565b35da813cab6d28602c5f31ebdf8e0f4ffaa3da127ef1a5d222a00c
+    868c0a0c06c76518cef2a368fe359695a6fa58634159eadd7fd31ba84844ab91
+    fd13b16801ac3a11783033d84e6a89057b068eb086fd9fd7485404aef3061736
+    533fa81153caa195c2cde61f57b47faaf36bf9a027d009eff6687360dc502a25
+    0f77b9b0040be1cc353184e622f9c2ab959161d92bb9724e107631660a0b2e83
+""")
 
-void Process(string path)
-{
-    byte[] file = File.ReadAllBytes(path);
-    for (int at = 0; at < file.Length;)
-    {
-        if (at + 16 > file.Length) { Console.WriteLine($"{path}: incomplete header at {at}"); return; }
-        uint word = BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(at + 4, 4));
-        int length = checked((int)(((word >> 7) & 0x7FFFF) * 16));
-        if (length < 16 || at + length > file.Length) { Console.WriteLine($"{path}: bad chunk length at {at}"); return; }
-        if ((word & 0x7F) == 0x2E) Dump(path, at, file.AsSpan(at + 16, length - 16));
-        at += length;
-    }
-}
+def unscramble(payload):
+    p = bytearray(payload)
+    if p[3] < 5:
+        return p
+    end = int.from_bytes(p[0:3], "little")
+    key = p[5] ^ 0xF0
+    state, step = KEYS[key], 0
+    for i in range(8, end):
+        low = state & 0xFF
+        step += 1
+        state += step
+        p[i] ^= ((low << 8 | low) >> (state & 7)) & 0xFF
+        step += 1
+        state += step
+    if p[6] == 0xFF and p[7] == 0xFF:
+        size = end - 8
+        half = (size & ~0xFF | size & 0xF0) // 2
+        swap = SWAPS[key]
+        for at in range(8, 8 + half, 8):
+            if swap & 1:
+                p[at:at+8], p[at+half:at+half+8] = p[at+half:at+half+8], p[at:at+8]
+            key += 9
+            swap += key
+    return p
 
-void Dump(string path, int fileOffset, ReadOnlySpan<byte> span)
-{
-    byte[] p = span.ToArray();
-    int version = p[3], variant = p[4];
-    int content = version >= 5 ? p[0] | (p[1] << 8) | (p[2] << 16) : p.Length;
-    if (version >= 5)
-    {
-        uint state = seedTable[p[5] ^ 0xF0], step = 0;
-        for (int i = 8; i < content && i < p.Length; i++)
-        {
-            uint b = state & 0xFF;
-            state += ++step;
-            p[i] ^= (byte)(((b << 8) | b) >> (int)(state & 7));
-            state += ++step;
-        }
-    }
-    if (p[6] == 0xFF && p[7] == 0xFF)
-    {
-        int x = content - 8;
-        int half = ((x & ~0xFF) | (x & 0xF0)) >> 1;
-        int ebx = p[5] ^ 0xF0, edi = orderTable[p[5] ^ 0xF0];
-        for (int o = 0; o < half; o += 8)
-        {
-            bool swap = (edi & 1) != 0;
-            ebx = unchecked(ebx + 9);
-            edi = unchecked(edi + ebx);
-            if (swap)
-                for (int k = 0; k < 8; k++)
-                    (p[8 + o + k], p[8 + o + half + k]) = (p[8 + o + half + k], p[8 + o + k]);
-        }
-    }
-    try
-    {
-        Console.WriteLine($"2E @{fileOffset}: ver {version}, variant {variant}, " +
-            $"tag '{Ascii(p, 8, 8)}', name '{Ascii(p, 0x10)}', content {content}, payload {p.Length}");
-        int count = (int)U32(p, 0x20);
-        if (version < 2) count = 9;
-        if (0x3C + 4 * count > p.Length)
-            throw new InvalidDataException("record slot table runs past the payload");
-        for (int r = 0; r < count; r++)
-        {
-            int ro = (int)U32(p, 0x3C + 4 * r);
-            if (ro == 0) continue;
-            if (ro < 0x3C + 4 * count || ro + 0x20 > p.Length)
-                throw new InvalidDataException($"record {r} offset {ro} outside the record area");
-            int subs = (int)U32(p, ro);
-            Console.WriteLine($"  record {r} @{ro}: {subs} submeshes, value {U32(p, ro + 0x1C)}");
-            int so = ro + 0x20;
-            for (int s = 0; s < subs; s++)
-            {
-                uint w16 = U32(p, so + 16);
-                int vlen = (int)(w16 & 0x0FFFFFFF);
-                int stride = variant == 2 ? 48 : 36;
-                int ioff = so + 20 + stride * vlen;
-                int icnt = (int)U32(p, ioff);
-                int tri = variant == 1 || variant == 3 ? icnt - 2 : icnt / 3;
-                Console.WriteLine($"    sub '{Ascii(p, so)}': {vlen} vertices, " +
-                    $"{icnt} indices, {tri} triangles, flags 0x{w16 >> 28:X}");
-                so = ioff + 4 + 2 * ((icnt + 1) & ~1);
-                if (so > p.Length) throw new InvalidDataException("submesh chain runs past the payload");
-            }
-        }
-    }
-    catch (Exception e) { Console.WriteLine($"  ({path} @{fileOffset} stopped: {e.Message})"); }
-}
-
-string Ascii(byte[] p, int at, int len = 16)
-{
-    int end = at;
-    while (end < at + len && p[end] != 0) end++;
-    return System.Text.Encoding.ASCII.GetString(p, at, end - at).TrimEnd(' ');
-}
-
-uint U32(byte[] p, int at) => BinaryPrimitives.ReadUInt32LittleEndian(p.AsSpan(at, 4));
+for tag, kind, payload in chunks(pathlib.Path(sys.argv[1]).read_bytes()):
+    if kind != 0x2E:
+        continue
+    p = unscramble(payload)
+    slot_count = struct.unpack_from("<I", p, 32)[0] if p[3] >= 2 else 9
+    stride = 48 if p[4] == 2 else 36
+    print(bytes(p[16:32]).decode("ascii", "replace"), "version", p[3], "kind", p[4])
+    for offset in struct.unpack_from(f"<{slot_count}I", p, 60):
+        if offset == 0:
+            continue
+        parts, = struct.unpack_from("<i", p, offset)
+        at = offset + 32
+        for _ in range(parts):
+            texture, packed = struct.unpack_from("<16sI", p, at)
+            vertices = packed & 0x0FFFFFFF
+            at += 20 + vertices * stride
+            index_count, = struct.unpack_from("<I", p, at)
+            indices = struct.unpack_from(f"<{index_count}H", p, at + 4)
+            assert all(i < vertices for i in indices)
+            at += 4 + 2 * ((index_count + 1) & ~1)
+            print("   ", texture.decode("ascii", "replace"), vertices, "vertices", index_count, "indices")
 ```
 
-On `ROM/1/20.DAT` the first selected chunk starts at file offset `0x95B70` — the version-5, key `0xDD` example whose first masked byte changes `0x48` to `0x74` (`t`) — and decodes to the model `m_jun01_t` with 5 submeshes; the same file also carries version-4 payloads such as `dn00`. `ROM2/0/28.DAT` contains the block-permuted example `ka_r_rom1` at `0x5BA50` (the permutation decoded it there; its stored bytes are not ASCII) and the variant-0 model `e_irori`. `ROM/0/97.DAT` carries the single version-1 payload `test_chair`, whose nine read slots hold one record offset (`0x60`, in the fifth slot) and whose walk also ends exactly at the payload end.
+## Not known yet
 
-## Readers
+- What the last word of a group (`storedLast`) was meant for.
 
-- `0x100732A0` looks up a requested resource, reads its DAT on a cache miss, and passes the bytes to the chunk walker.
-- `0x10073520` walks the chunk chain and sends each chunk to the type dispatcher.
-- `0x10071360` dispatches on the low seven bits; type `0x2E` selects this resource object.
-- `0x10178540` initializes the type-`0x2E` resource object and installs its build table.
-- `0x10071EF0` copies the complete chunk, using the length encoded at offset `4`.
-- `0x10072120` tests bit 27 of the packed length word and skips registering the chunk when it is set, then sets it in its own copy.
-- `0x10073B50` runs the load pass and selects build slot `0x10178590` for type-`0x2E` chunks.
-- `0x10178590` derives the payload byte count from the chunk's packed word and forwards to `0x1017A9B0`.
-- `0x1017A9B0` resolves the scene target for the chunk and calls `0x10171390`.
-- `0x10171390` descrambles version-5 content, walks the records and constructs the runtime mesh node.
-- `0x10172540` permutes 8-byte blocks of version-5 content when the transport bytes indicate it.
+- Result of the two differing primitive rules for a stored kind-3 model.
 
-<!-- xidats:generated:begin readers -->
-- `0x100732A0`
-- `0x10073520`
-- `0x10071360`
-- `0x10178540`
-- `0x10071EF0`
-- `0x10072120`
-- `0x10073B50`
-- `0x10178590`
-- `0x1017A9B0`
-- `0x10171390`
-- `0x10172540`
-<!-- xidats:generated:end readers -->
+## Client functions
 
-## Sources
-
-- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (mesh types, primitive types and the vertex-animated mesh).
+| Address | What it does with this data |
+|---|---|
+| `0x10071360` | Creates the dedicated zone-model resource. |
+| `0x10071EF0` | Copies the descriptor and payload. |
+| `0x10178540` | Constructs the model reference. |
+| `0x10178590` | Prepares its model node and supplies the resource/texture owner. |
+| `0x1017A9B0` | Loads the mesh into the active layer’s named-model list. |
+| `0x10171390` | Builds bounds, groups, texture references, vertex streams, and index buffers. |
+| `0x1017C6A0` | Matches a placement name and its near/medium/far variants. |
+| `0x1017BDD0` | Transforms model bounds for a placed scenery node. |
+| `0x1017E080` | Draws model parts, including vertex morph frames. |
+| `0x1017F4E0` | Projects and lights model vertices on the CPU. |
+| `0x10184B50` | Draws a model using an explicit transform. |
+| `0x10184E20` | Draws a model as an effect at an explicit transform. |
+| `0x10185460` | Draws a model in a post-pass group. |
+| `0x1016DC90` | Tests a segment against model triangles. |
+| `0x101721F0` | Builds triangle-derived tangent data for the shader path. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 356 | `ROM/1/20.DAT` | 1115344 | unknown |
-| 357 | `ROM/1/21.DAT` | 1163296 | unknown |
-| 358 | `ROM/1/22.DAT` | 1051696 | unknown |
-| 359 | `ROM/1/48.DAT` | 829456 | unknown |
-| 360 | `ROM/1/49.DAT` | 739072 | unknown |
-| 361 | `ROM/1/50.DAT` | 933280 | unknown |
-| 362 | `ROM/1/51.DAT` | 1402336 | unknown |
-| 363 | `ROM/1/52.DAT` | 730304 | unknown |
-| 364 | `ROM/1/53.DAT` | 1390288 | unknown |
-| 365 | `ROM/1/54.DAT` | 1384576 | unknown |
-| 366 | `ROM/1/55.DAT` | 1375664 | unknown |
-| 367 | `ROM/1/56.DAT` | 908432 | unknown |
-| 368 | `ROM/1/57.DAT` | 1140640 | unknown |
-| 369 | `ROM/1/58.DAT` | 1097312 | unknown |
-| 370 | `ROM/1/59.DAT` | 994416 | unknown |
-| 371 | `ROM/1/60.DAT` | 883072 | unknown |
-| 372 | `ROM/0/40.DAT` | 1299696 | unknown |
-| 373 | `ROM/0/40.DAT` | 1299696 | unknown |
-| 374 | `ROM/1/61.DAT` | 1561040 | unknown |
-| 375 | `ROM/1/62.DAT` | 1417504 | unknown |
-| 376 | `ROM/1/63.DAT` | 1347328 | unknown |
-| 377 | `ROM/1/64.DAT` | 1398800 | unknown |
-| 378 | `ROM/1/65.DAT` | 1319632 | unknown |
-| 379 | `ROM/1/66.DAT` | 1298640 | unknown |
-| 380 | `ROM/1/67.DAT` | 1313712 | unknown |
-| 381 | `ROM/1/68.DAT` | 1450608 | unknown |
-| 382 | `ROM/1/69.DAT` | 1451728 | unknown |
-| 383 | `ROM/1/70.DAT` | 1506016 | unknown |
-| 384 | `ROM/1/71.DAT` | 1386160 | unknown |
-| 385 | `ROM/1/72.DAT` | 1239360 | unknown |
-| 386 | `ROM/1/73.DAT` | 1290592 | unknown |
-| 387 | `ROM/1/74.DAT` | 1256944 | unknown |
-| 388 | `ROM/1/23.DAT` | 1002272 | unknown |
-| 389 | `ROM/1/45.DAT` | 696896 | unknown |
-| 390 | `ROM/1/46.DAT` | 793072 | unknown |
-| 391 | `ROM/1/47.DAT` | 745872 | unknown |
-| 392 | `ROM9/0/2.DAT` | 2091648 | unknown |
-| 393 | `ROM/1/75.DAT` | 1073024 | unknown |
-| 394 | `ROM/1/76.DAT` | 1400928 | unknown |
-| 395 | `ROM/1/77.DAT` | 1242144 | unknown |
-| 396 | `ROM/1/78.DAT` | 796880 | unknown |
-| 397 | `ROM/1/79.DAT` | 803696 | unknown |
-| 398 | `ROM/1/80.DAT` | 796608 | unknown |
-| 399 | `ROM/1/81.DAT` | 1142944 | unknown |
-| 400 | `ROM/1/82.DAT` | 1263024 | unknown |
-| 401 | `ROM/1/83.DAT` | 1395712 | unknown |
-| 402 | `ROM/1/84.DAT` | 1133792 | unknown |
-| 403 | `ROM/1/85.DAT` | 649328 | unknown |
-| 404 | `ROM/1/86.DAT` | 703296 | unknown |
-| 405 | `ROM/1/87.DAT` | 648112 | unknown |
+<details><summary>Files</summary>
 
-982 more files; the full list is in the [catalogue](../Catalog/ROM.md).
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 100–536 (437 files) | `ROM/0/28.DAT` to `ROM/2/70.DAT` | 151488 to 15495456 |
+| 538–582 (45 files) | `ROM/2/72.DAT` to `ROM/2/111.DAT` | 341184 to 1506608 |
+| 584–591 (8 files) | `ROM/2/113.DAT` to `ROM/2/119.DAT` | 653904 to 1350496 |
+| 593–599 (7 files) | `ROM/2/121.DAT` to `ROM/0/40.DAT` | 654352 to 1299696 |
+| 604–619 (16 files) | `ROM/0/40.DAT` to `ROM2/16/2.DAT` | 369152 to 7184656 |
+| 622–646 (25 files) | `ROM2/21/115.DAT` to `ROM3/3/83.DAT` | 428384 to 10780304 |
+| 651–654 (4 files) | `ROM3/7/49.DAT` to `ROM3/7/52.DAT` | 1662512 to 2263968 |
+| 659–671 (13 files) | `ROM4/5/7.DAT` to `ROM4/0/50.DAT` | 652592 to 5253200 |
+| 674–690 (17 files) | `ROM4/4/123.DAT` to `ROM9/3/85.DAT` | 1008960 to 6255408 |
+| 693 | `ROM9/6/116.DAT` | 1801616 |
+| 700 | `ROM/0/40.DAT` | 1299696 |
+| 2021 | `ROM/146/71.DAT` | 67040 |
+| 2344 | `ROM3/7/93.DAT` | 47968 |
+| 2568 | `ROM/156/33.DAT` | 262656 |
+| 2571 | `ROM/156/34.DAT` | 171040 |
+| 2573–2575 (3 files) | `ROM/156/35.DAT` to `ROM/156/37.DAT` | 127568 to 175888 |
+| 2583 | `ROM/156/38.DAT` | 127552 |
+| 2585–2587 (3 files) | `ROM/156/39.DAT` to `ROM/156/51.DAT` | 143664 to 221808 |
+| 2593–2595 (3 files) | `ROM/156/52.DAT` to `ROM/156/84.DAT` | 180400 to 198304 |
+| 2600 | `ROM/156/85.DAT` | 180400 |
+| 2602 | `ROM/156/86.DAT` | 180272 |
+| 3713 | `ROM/308/122.DAT` | 79472 |
+| 4966 | `ROM/128/97.DAT` | 102896 |
+| 5158–5173 (16 files) | `ROM3/8/30.DAT` to `ROM3/10/111.DAT` | 540064 to 1072048 |
+| 31004–31025 (22 files) | `ROM/62/113.DAT` to `ROM4/4/107.DAT` | 93824 to 1294400 |
+| 32927–32935 (9 files) | `ROM/0/97.DAT` to `ROM/74/29.DAT` | 27904 to 107408 |
+| 32937 | `ROM/364/69.DAT` | 10736 |
+| 32939–32942 (4 files) | `ROM/369/8.DAT` to `ROM/375/108.DAT` | 10528 to 19328 |
+| 32948–32951 (4 files) | `ROM/74/42.DAT` to `ROM/74/45.DAT` | 17856 to 39152 |
+| 32953 | `ROM/74/47.DAT` | 28304 |
+| 32955–32957 (3 files) | `ROM/74/49.DAT` to `ROM/74/51.DAT` | 39424 to 55872 |
+| 32959–32960 (2 files) | `ROM/74/53.DAT` to `ROM/74/54.DAT` | 50752 to 52576 |
+| 32970 | `ROM/74/64.DAT` | 9248 |
+| 32973 | `ROM/74/67.DAT` | 19936 |
+| 32976 | `ROM/74/70.DAT` | 41648 |
+| 32978 | `ROM/74/72.DAT` | 21904 |
+| 32981–32984 (4 files) | `ROM/74/75.DAT` to `ROM/74/78.DAT` | 25840 to 111792 |
+| 32986 | `ROM/74/80.DAT` | 42720 |
+| 32988 | `ROM/74/82.DAT` | 27552 |
+| 33003–33004 (2 files) | `ROM/74/97.DAT` to `ROM/74/98.DAT` | 38896 to 67840 |
+| 33013–33027 (15 files) | `ROM/74/107.DAT` to `ROM/74/121.DAT` | 5984 to 166816 |
+| 33029–33182 (154 files) | `ROM/74/123.DAT` to `ROM/76/20.DAT` | 4752 to 182768 |
+| 51251–51252 (2 files) | `ROM3/7/48.DAT` to `ROM3/9/4.DAT` | 42544 to 601136 |
+| 51439–51446 (8 files) | `ROM/74/22.DAT` to `ROM/74/29.DAT` | 48192 to 107408 |
+| 51486–51488 (3 files) | `ROM/171/40.DAT` to `ROM/171/42.DAT` | 48128 to 48128 |
+| 51490–51694 (205 files) | `ROM/171/44.DAT` to `ROM/76/20.DAT` | 8432 to 177968 |
+| 52613–52614 (2 files) | `ROM5/8/89.DAT` to `ROM5/8/90.DAT` | 118128 to 118288 |
+| 52653 | `ROM/224/95.DAT` | 221824 |
+| 53072 | `ROM9/2/49.DAT` | 170432 |
+| 53075–53077 (3 files) | `ROM9/2/52.DAT` to `ROM9/2/54.DAT` | 116656 to 191728 |
+| 56599 | `ROM/307/113.DAT` | 60064 |
+| 56601 | `ROM/309/19.DAT` | 145168 |
+| 56779 | `ROM/186/94.DAT` | 312432 |
+| 62811–62825 (15 files) | `ROM/239/66.DAT` to `ROM/267/27.DAT` | 9520 to 197808 |
+| 62827 | `ROM/350/65.DAT` | 22608 |
+| 62835–62841 (7 files) | `ROM/350/66.DAT` to `ROM/239/61.DAT` | 15568 to 49680 |
+| 62846–62959 (114 files) | `ROM/267/80.DAT` to `ROM/361/93.DAT` | 12624 to 344064 |
+| 62962–62983 (22 files) | `ROM/353/116.DAT` to `ROM/384/117.DAT` | 11952 to 318192 |
+| 62985 | `ROM/387/22.DAT` | 108240 |
+| 62988–62989 (2 files) | `ROM/387/95.DAT` to `ROM/387/87.DAT` | 20336 to 41008 |
+| 70608 | `ROM/308/94.DAT` | 21696 |
+| 70631–70632 (2 files) | `ROM/311/105.DAT` to `ROM/311/106.DAT` | 581072 to 704304 |
+| 70642 | `ROM/316/63.DAT` | 260720 |
+| 70644 | `ROM/316/72.DAT` | 165744 |
+| 70673 | `ROM/320/61.DAT` | 190704 |
+| 70678 | `ROM/320/66.DAT` | 22832 |
+| 70732–70733 (2 files) | `ROM/323/8.DAT` to `ROM/323/9.DAT` | 223936 to 235456 |
+| 70735 | `ROM/323/11.DAT` | 62384 |
+| 70858 | `ROM/342/36.DAT` | 115904 |
+| 70861 | `ROM/348/120.DAT` | 711520 |
+| 70866–70867 (2 files) | `ROM/348/125.DAT` to `ROM/348/126.DAT` | 64336 to 162640 |
+| 70873 | `ROM/349/9.DAT` | 736432 |
+| 70886–70887 (2 files) | `ROM/349/84.DAT` to `ROM/349/85.DAT` | 47072 to 85040 |
+| 70933 | `ROM/350/42.DAT` | 369120 |
+| 83791–83792 (2 files) | `ROM/309/10.DAT` to `ROM/306/62.DAT` | 95520 to 7957280 |
+| 83806–83809 (4 files) | `ROM/332/96.DAT` to `ROM/351/57.DAT` | 254544 to 1208992 |
+| 83816–83831 (16 files) | `ROM/337/43.DAT` to `ROM/337/58.DAT` | 1291024 to 1966224 |
+| 83891–83920 (30 files) | `ROM9/0/3.DAT` to `ROM/306/54.DAT` | 1676656 to 13424032 |
+| 83922–83936 (15 files) | `ROM/362/18.DAT` to `ROM5/0/30.DAT` | 1695792 to 13027936 |
+| 84616–84631 (16 files) | `ROM/337/43.DAT` to `ROM/337/58.DAT` | 1291024 to 1966224 |
+| 86897–86898 (2 files) | `ROM9/3/97.DAT` to `ROM9/7/82.DAT` | 20224 to 177632 |
+| 86980 | `ROM/302/122.DAT` | 49296 |
+| 87007 | `ROM/306/86.DAT` | 471264 |
+| 87054–87055 (2 files) | `ROM/315/11.DAT` to `ROM/313/63.DAT` | 372640 to 448912 |
+| 87086 | `ROM/318/114.DAT` | 109568 |
+| 87107 | `ROM/320/115.DAT` | 180336 |
+| 87160 | `ROM/324/7.DAT` | 303984 |
+| 87298 | `ROM/345/118.DAT` | 156608 |
+
+</details>
 <!-- xidats:generated:end files -->

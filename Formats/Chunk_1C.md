@@ -1,751 +1,537 @@
-# `Chunk_1C`
+# Zone layout and terrain collision (chunk type 0x1C)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `355` files, ids `356..84631` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 355 / seen-unexplained 0` |
-| **Readers** | `0x10071360`<br>`0x10071EF0`<br>`0x10178620`<br>`0x10178670`<br>`0x1017AAF0`<br>`0x1017C640`<br>`0x1017C6A0`<br>`0x1017BD90`<br>`0x1017DEE0`<br>`0x10169610`<br>`0x10169060`<br>`0x10179DE0` |
+| **Files** | 602 files under 656 file IDs, from 100 to 84631 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 151488 to 15495456 bytes |
+| **Chunks** | 618 |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-Type `0x1C` contains a zone scenery layer: named mesh placements, transforms,
-render controls, and offsets to additional spatial and registry data. The 355
-catalogue rows contain 355 selected chunks and 70,830 placements. Catalogue rows
-can refer to the same physical DAT; the census counts each listed row.
-
-Walk the ordinary resource chunk chain: each header is 16 bytes,
-`type = wordAt4 & 0x7F`, and
-`chunkBytes = ((wordAt4 >> 7) & 0x7FFFF) * 16`, including the header.
-Select type `0x1C`. The resource-loading path is described in
-[ResourceContainer](../Basics/ResourceContainer.md). `0x10071360` selects the
-implementation, `0x10178620` constructs it, and `0x10071EF0` copies the chunk,
-including its header. Payload offset `p` then lies at resource offset `0x30 + p`.
-The post-load hook `0x10178670` invokes `0x1017AAF0`, except for a chunk named
-`fune`. The catalogue marks none of these files as seen loaded;
-that does not show they are never loaded.
-
-Version `0x1B` and later use two obfuscation passes: a keyed inversion of payload
-spans, followed by XOR `0x55` on each placement name. Version `0x1A` skips both.
-All values below describe bytes after those passes, except the clear first eight
-payload bytes. See [Reading / Unpacking](#reading--unpacking).
+This chunk places [scenery models](Chunk_2E.md) and supplies the terrain collision used for movement and ground tests. It also groups visible objects and assigns their [lighting environments](Chunk_2F.md). The client prepares it with its [zone resource](ZoneData.md). A quadtree divides space into four children per node, allowing whole groups of scenery to be skipped outside the view.
 
 ## Layout
 
-Integers are little endian and floats are IEEE 754 binary32. Offsets start at the
-payload, immediately after the enclosing 16-byte chunk header. The first eight
-bytes are clear. Decode before interpreting subsequent bytes.
+Integers are little-endian; `float` means IEEE 754 binary32.
 
-| Layout parameter | Bytes / field |
-|---|---|
-| **header-size** | `32` |
-| **record-size** | `100` |
-| **record-count-field** | `placementCount` |
+Offsets start at the payload, after the shared 16-byte [resource header](../Basics/ResourceContainer.md).
 
 ```cpp
-struct ZoneModelHeader {
-    uint8_t encodedEnd[3];          // +0x00, little-endian 24-bit value
-    uint8_t version;                // +0x03
-    uint8_t placementCount[3];      // +0x04, little-endian 24-bit value
-    uint8_t keySelector;            // +0x07
-    uint32_t auxiliaryDataOffset;   // +0x08
-    uint8_t xExtentFactor1;         // +0x0C
-    uint8_t zExtentFactor1;         // +0x0D
-    uint8_t xExtentFactor2;         // +0x0E
-    uint8_t zExtentFactor2;         // +0x0F
-    uint32_t treeOffset;            // +0x10
-    uint32_t groupOffset;           // +0x14
-    uint32_t registryTableOffset;   // +0x18
-    uint8_t layerTypeMinusOne;      // +0x1C
-    uint8_t auxiliaryFlags;         // +0x1D
-    uint8_t unusedHeaderTail[2];    // +0x1E
+#include <stdint.h>
+#pragma pack(push, 1)
+struct LayoutHeader { // 32 bytes
+    uint8_t storagePrefix[3]; // +0x00
+    uint8_t version; // +0x03
+    uint8_t placementCount[3]; // +0x04
+    uint8_t scrambleKey; // +0x07
+    uint32_t collisionOffset; // +0x08
+    uint8_t gridFactors[4]; // +0x0C
+    uint32_t elementLayout; // +0x10
+    uint32_t groupsOffset; // +0x14
+    uint32_t lightsOffset; // +0x18
+    uint8_t layerCode; // +0x1C
+    uint8_t searchFlags; // +0x1D
+    uint8_t padding[2]; // +0x1E
 };
-struct ZoneModelPlacement {
-    char resourceName[16];          // +0x00
-    float position[3];             // +0x10
-    float rotation[3];             // +0x1C
-    float scale[3];                // +0x28
-    uint32_t copiedValueC0;         // +0x34, copied without interpretation
-    float rangeToSquare;           // +0x38
-    float rangeToMaximize;          // +0x3C
-    float secondRangeToSquare;     // +0x40
-    uint8_t copiedFlag09;           // +0x44
-    uint8_t copiedFlag0a;           // +0x45
-    uint8_t placementFlags;         // +0x46
-    uint8_t copiedFlag0d;           // +0x47
-    uint32_t dataOffset;            // +0x48
-    uint32_t copiedValueDc;         // +0x4C
-    uint32_t copiedValueC4;         // +0x50
-    uint32_t copiedValueE4;         // +0x54
-    uint32_t copiedValueE8;         // +0x58
-    uint32_t copiedValueEc;         // +0x5C
-    uint32_t copiedValueF0;         // +0x60
+struct Placement { // 100 bytes
+    char name[16]; // +0x00
+    float position[3]; // +0x10
+    float rotation[3]; // +0x1C
+    float scale[3]; // +0x28
+    char groupKey[4]; // +0x34
+    float innerLod; // +0x38
+    float outerLod; // +0x3C
+    float cull; // +0x40
+    uint8_t storedHead; // +0x44
+    uint8_t storedMiddle; // +0x45
+    uint8_t flags; // +0x46
+    uint8_t storedTail; // +0x47
+    uint32_t entries; // +0x48
+    char areaKey[4]; // +0x4C
+    uint32_t recordKey; // +0x50
+    uint32_t lightIndices[4]; // +0x54
 };
+struct GroupTableHeader { // 4 bytes
+    int32_t groupCount; // +0x00
+};
+struct GroupHeader { // 4 bytes
+    int32_t count; // +0x00
+};
+struct PlacementIndex { // 4 bytes
+    uint32_t index; // +0x00
+};
+struct TreeNode { // 120 bytes
+    float corners[24]; // +0x00
+    uint32_t listOffset; // +0x60
+    int32_t count; // +0x64
+    uint32_t children[4]; // +0x68
+};
+struct RenderEntryList { // 4 bytes
+    int32_t count; // +0x00
+};
+struct LightEntry { // 76 bytes
+    char key[4]; // +0x00
+    uint32_t runtimeSlot; // +0x04
+    uint8_t carried[68]; // +0x08
+};
+struct CollisionSection { // 28 bytes
+    int32_t meshCount; // +0x00
+    uint32_t meshesOffset; // +0x04
+    int32_t cellNodeCount; // +0x08
+    uint32_t cellNodesOffset; // +0x0C
+    uint32_t cellHeadsOffset; // +0x10
+    uint32_t instancesOffset; // +0x14
+    int32_t instanceCount; // +0x18
+};
+struct CollisionMesh { // 16 bytes
+    uint32_t verticesOffset; // +0x00
+    uint32_t normalsOffset; // +0x04
+    uint32_t trianglesOffset; // +0x08
+    int16_t triangleCount; // +0x0C
+    uint16_t metadataMode; // +0x0E
+};
+struct CollisionVector { // 12 bytes
+    float xyz[3]; // +0x00
+};
+struct CollisionTriangle { // 8 bytes
+    uint16_t vertex0Material; // +0x00
+    uint16_t vertex1Flags; // +0x02
+    uint16_t vertex2Flags; // +0x04
+    uint16_t normalMaterial; // +0x06
+};
+struct CollisionInstance { // 192 bytes
+    float transform[16]; // +0x00
+    float inverse[16]; // +0x40
+    float normalMatrix[9]; // +0x80
+    uint32_t flags; // +0xA4
+    uint32_t entries; // +0xA8
+    uint8_t lights[4]; // +0xAC
+    char areaKey[4]; // +0xB0
+    float minY; // +0xB4
+    float maxY; // +0xB8
+    char filterKey[4]; // +0xBC
+};
+struct CollisionCell { // 4 bytes
+    uint32_t header; // +0x00
+};
+struct CollisionPair { // 8 bytes
+    uint32_t instanceOffset; // +0x00
+    uint32_t meshOffset; // +0x04
+};
+struct CollisionLink { // 4 bytes
+    uint32_t offset; // +0x00
+};
+#pragma pack(pop)
 ```
 
-These declarations have no implicit gaps: the header is `0x20` bytes and a
-placement is `0x64` bytes. Exactly `placementCount` records begin at payload
-`+0x20`. Assemble all three count bytes; for example `F5 02 00` means 757.
-The census proves `groupOffset = 32 + 100 * placementCount` in every chunk.
-The placement array is followed by variable data, so its count cannot be inferred
-by dividing the entire remaining payload by 100.
+The header is followed by `placementCount` placements. A placement is 84 bytes up to version 8 (no light indices), 92 bytes in version 9 and 100 bytes from version 14 on. The groups start right after the last placement. From version 21 onward, the group stream starts with a signed group count, then that many `GroupHeader` and `PlacementIndex` runs. Earlier versions take the group count from `elementLayout`, without the leading count word. Tree children and leaf lists use payload-relative byte offsets. Leaf indices select placements, not models. The light table has 256 entries when present. All offsets below are relative to the same payload base.
 
-For version `0x15` and later, `0x1017AAF0` reads a group count at
-`payload + groupOffset`, stores it at context `+0x2C`, and points context `+0x30`
-at the following bytes. It passes `payload + treeOffset` to `0x1017DEE0`, which
-rebases the tree's indices and offsets. The branch below version `0x15` uses a
-direct-pointer representation. Detailed nested group/tree layouts and earlier
-placement layouts remain **unverified**; the declared layout covers both versions
-present in the census (`0x1A` and `0x1B`).
+In version 27 everything after the first 8 bytes is scrambled; see [Unscrambling](#unscrambling). The structures describe the plain data.
+
+Each collision mesh stores its header, vertices, normals, then triangles. Vertex count is `(normalsOffset - verticesOffset) / 12`; normal count is `(trianglesOffset - normalsOffset) / 12`. The next mesh begins at `trianglesOffset + 8 * triangleCount`. The instance array has 192-byte records from version 26 onward; versions 23 and 24 store 112-byte records. A cell is its four-byte header, `header & 0x7FF` pairs, then a four-byte trailing link. The next cell begins after that link. The cell-head table has `(X1 * X2 / 4) * (Z1 * Z2 / 4)` four-byte entries, indexed as `z * (X1 * X2 / 4) + x`. Each head is zero or a payload-relative cell offset; stored trailing links are zero.
 
 ## Fields
 
-The generated Census gives the complete distributions over 355 headers and 70,830
-placements. Its ranges describe this install and do not impose encoding limits.
-Names beginning with `copied` describe the verified transfer into a runtime
-record; their later gameplay meaning is **unverified**.
+The numbers cover all 667 layouts in 647 DAT files, after unscrambling: 1,128,251 placements, 495,497 tree nodes, 1,247,477 collision meshes, 17,340,197 triangles, 5,707,006 collision cells. Values for collision instances cover the 1,079,584 records of versions 26 and 27. One very old test layout (version 9, `ROM/0/116.DAT`, which no file ID points to) has a damaged group list.
 
-### encodedEnd
+### LayoutHeader
 
-Three clear bytes interpreted as a 24-bit little-endian end offset by
-`0x1017AAF0` at `0x1017AB1D..0x1017AB36`. For version `0x1B` and later it bounds
-the keyed pass starting at byte 8. There are 279 distinct stored triples; the most
-common is `A8 B1 04` (33 headers). All 14 version-`0x1A` headers store
-`4D 5A 42`; that version skips decoding, so those bytes are not an end offset.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `storagePrefix` | `uint8_t[3]` | Up to version 26: signature. Version 27: where the scrambled data ends, as a 24-bit little-endian byte offset. | Up to version 26: ASCII `MZB`; version 27: 65792 to 8269520 bytes, followed by 0 to 12 alignment bytes in multiples of 4. |
+| 0x03 | `version` | `uint8_t` | Storage and layout version. | Version counts below. |
+| 0x04 | `placementCount` | `uint8_t[3]` | Unsigned 24-bit little-endian placement count. | 1 to 15556 placements |
+| 0x07 | `scrambleKey` | `uint8_t` | Version 27: key that undoes the scrambling; see [Unscrambling](#unscrambling). Older versions: not used. | 0 to 254 |
+| 0x08 | `collisionOffset` | `uint32_t` | Payload-relative byte offset of CollisionSection; 0 means absent. | 0 to 2147024 bytes, multiples of 4 |
+| 0x0C | `gridFactors` | `uint8_t[4]` | X1, Z1, X2, Z2; world extents are X1×X2 and Z1×Z2. | X1: 2, 4, 5, 6, 8, 10, 12, 14, 15, 16, 18, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 32, 34, 35, 36, 37, 38, 40, 42, 44, 45, 46, 48, 50, 52, 58, 60, 65, 70, 80, 100<br>Z1: 2, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 21, 22, 23, 24, 25, 26, 28, 30, 31, 32, 34, 35, 36, 38, 40, 42, 44, 45, 46, 47, 48, 49, 50, 52, 60, 65, 76, 80, 100<br>X2: 20, 40, 80, 160<br>Z2: 20, 40, 80, 160 |
+| 0x10 | `elementLayout` | `uint32_t` | Version at least 21: root TreeNode offset in payload bytes; earlier: number of groups. | Version 21 and up: 148 to 1691196 bytes, multiples of 4. Older versions: 0, 1, 2 or 67 groups |
+| 0x14 | `groupsOffset` | `uint32_t` | Payload-relative group stream offset, immediately after placements. | 116 to 1555632 bytes, multiples of 4 |
+| 0x18 | `lightsOffset` | `uint32_t` | Payload-relative offset of 256 LightEntry records; 0 means absent. | 920 to 2127568 bytes, multiples of 4 |
+| 0x1C | `layerCode` | `uint8_t` | Runtime layer type minus one; 0 builds the collision grid; 2 selects an animated-path layer. | 0 (650)<br>2 (17) |
+| 0x1D | `searchFlags` | `uint8_t` | Collision search options; bits below. | 0 (661)<br>1 (3)<br>5 (1)<br>12 (2) |
+| 0x1E | `padding` | `uint8_t[2]` | Padding. | Always 0 |
+
+### Placement
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `name` | `char[16]` | 16-byte model name; selects near/medium/far resources. | 29,489 different names; ASCII, 16 bytes, space padded |
+| 0x10 | `position` | `float[3]` | XYZ world translation, in scene units. | X: -6000 to 5840<br>Y: -1033.07 to 521<br>Z: -9932912 to 3240<br>One placement sits at Z -9.93 million; all others are within 6,000 |
+| 0x1C | `rotation` | `float[3]` | Euler X, Y, Z rotation angles in radians, applied in that order. | 0 to 6.28319 (0 to 360 degrees) on each axis. Two old files go further: Y up to 6.28319, Z up to 6.28319 |
+| 0x28 | `scale` | `float[3]` | Dimensionless XYZ scale factors; negative X×Z reverses triangle winding. | X: -6.36497 to 40<br>Y: -1.1 to 40<br>Z: -23.1125 to 100 |
+| 0x34 | `groupKey` | `char[4]` | Four-letter key. Placements with the same key are drawn and switched as a group, such as the parts of a door. | 4,245 different keys; four zero bytes = none |
+| 0x38 | `innerLod` | `float` | Inner level-of-detail distance, in scene units; squared at load. | 0 to 1210 scene units; 10 is the most common |
+| 0x3C | `outerLod` | `float` | Outer level-of-detail distance candidate, in scene units; max(innerLod, outerLod) is squared at load. | 0 to 1200 scene units |
+| 0x40 | `cull` | `float` | Cull distance in scene units before zone scaling; squared at load and used when placement flag bit 0 is set. | 0 to 1120 scene units |
+| 0x44 | `storedHead` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 to 255; 0 in 1,045,804 |
+| 0x45 | `storedMiddle` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
+| 0x46 | `flags` | `uint8_t` | Placement draw options; bits below. | 0 to 7; bits below |
+| 0x47 | `storedTail` | `uint8_t` | Stored, not used by the client after copying to the placement node. | 0 (193,671)<br>1 (934,581) |
+| 0x48 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
+| 0x4C | `areaKey` | `char[4]` | Four-letter key of the [lighting and weather area](Chunk_2F.md) that lights this object; none = the zone's normal one. | none (928,884), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
+| 0x50 | `recordKey` | `uint32_t` | Placement key compared with the current submap and used by keyed lookup. | 0 to 999; 0 = none |
+| 0x54 | `lightIndices` | `uint32_t[4]` | Four 1-based indices into the layout’s LightEntry array; 0 means no light. | Light 1: 0 to 251<br>Light 2: 0 to 8738<br>Light 3: 0 to 8738<br>Light 4: 0 to 8738<br>Version 14 files hold unused filler here |
+
+### GroupTableHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `groupCount` | `int32_t` | Number of following group-count/index runs; version 21 onward. | 0 to 213 groups |
+
+### GroupHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `count` | `int32_t` | Number of following placement indices. | 1 to 8996 placements |
+
+### PlacementIndex
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `index` | `uint32_t` | Zero-based index into the placement array. | 0 to one less than `placementCount` |
+
+### TreeNode
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `corners` | `float[24]` | Eight world-space XYZ corners for visibility testing. | X: -6080 to 5920<br>Y: -1072.72 to 581<br>Z: -9932924 to 3360 |
+| 0x60 | `listOffset` | `uint32_t` | Payload-relative offset of a leaf’s placement-index array; 0 selects an interior node. | 0 to 2127564 bytes, multiples of 4; 279,930 leaves and 215,567 inner nodes |
+| 0x64 | `count` | `int32_t` | Number of placement indices for a leaf. | 0 to 328 placements |
+| 0x68 | `children` | `uint32_t[4]` | Four payload-relative child offsets for an interior node; 0 means no child. | 0 to 2065216 bytes, multiples of 4; trees are up to 7 levels deep |
+
+### RenderEntryList
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `count` | `int32_t` | Number of following PlacementIndex records. | 0 to 1065353216 placements |
+
+### LightEntry
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `key` | `char[4]` | Four-letter name of a light in the zone; zero = empty slot. | 7,742 different keys; four zero bytes = none |
+| 0x04 | `runtimeSlot` | `uint32_t` | Replaced by the claimed light-pool entry pointer during loading. | Always 0 in the files |
+| 0x08 | `carried` | `uint8_t[68]` | Stored, not used by the client’s light claim, release, or draw paths. | Always 0 |
+
+### CollisionSection
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `meshCount` | `int32_t` | Number of variable collision mesh blocks. | 7 to 25068 meshes |
+| 0x04 | `meshesOffset` | `uint32_t` | Payload-relative byte offset of the first CollisionMesh. | 20408 to 2147056 bytes, multiples of 8 |
+| 0x08 | `cellNodeCount` | `int32_t` | Number of sequential variable-length collision cell nodes. | 0 to 124103 cells |
+| 0x0C | `cellNodesOffset` | `uint32_t` | Payload-relative byte offset of the first CollisionCell. | 21472 to 6849448 bytes, multiples of 4 |
+| 0x10 | `cellHeadsOffset` | `uint32_t` | Payload-relative byte offset of the grid’s uint32_t cell-head table. | 21512 to 7631112 bytes, multiples of 4 |
+| 0x14 | `instancesOffset` | `uint32_t` | Payload-relative byte offset of CollisionInstance records. | 21280 to 5921716 bytes, multiples of 4 |
+| 0x18 | `instanceCount` | `int32_t` | Number of collision instances. | 1 to 15556 instances |
+
+### CollisionMesh
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `verticesOffset` | `uint32_t` | Payload-relative byte offset of XYZ vertex triples. | Always 16 bytes after the start of this record |
+| 0x04 | `normalsOffset` | `uint32_t` | Payload-relative byte offset of XYZ normal triples. | `verticesOffset` + 12 per vertex; 3 to 2462 vertices |
+| 0x08 | `trianglesOffset` | `uint32_t` | Payload-relative byte offset of CollisionTriangle records. | `normalsOffset` + 12 per normal; 1 to 4157 normals |
+| 0x0C | `triangleCount` | `int16_t` | Number of 8-byte triangle records. | 1 to 4659 triangles |
+| 0x0E | `metadataMode` | `uint16_t` | 0 ignores per-triangle filter metadata; nonzero enables that filtering. | 0 (1,090,136)<br>1 (157,341) |
+
+### CollisionVector
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `xyz` | `float[3]` | XYZ vertex position in model units, or a dimensionless normal. | Vertices: X -114 to 121.04, Y -129.182 to 120, Z -124 to 112.8<br>Normals: -1 to 1 per axis; 3 normals in one old file are not a number |
+
+### CollisionTriangle
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `vertex0Material` | `uint16_t` | Low 15 bits: vertex 0 index. Bit 15: material bit 0. | Index: 0 to one less than the vertex count |
+| 0x02 | `vertex1Flags` | `uint16_t` | Low 14 bits: vertex 1 index. Bit 14: zero-length edge. Bit 15: material bit 1. | Index: 0 to one less than the vertex count; bit 14 never set |
+| 0x04 | `vertex2Flags` | `uint16_t` | Low 14 bits: vertex 2 index. Bit 14: exclude from filtered world trace. Bit 15: material bit 2. | Index: 0 to one less than the vertex count; bit 14 set in 245,198 |
+| 0x06 | `normalMaterial` | `uint16_t` | Low 15 bits: normal index. Bit 15: material bit 3. | Index: 0 to one less than the normal count |
+
+### CollisionInstance
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `transform` | `float[16]` | Row-major 4×4 model-to-world matrix; translation uses scene units, other entries are dimensionless. | Translation: X -1200 to 1340, Y -1033.07 to 521, Z -9932912 to 1202.11<br>The last column is always 0, 0, 0, 1 |
+| 0x40 | `inverse` | `float[16]` | Row-major 4×4 world-to-model matrix; translation uses model units, other entries are dimensionless. | The inverse of `transform`; always finite |
+| 0x80 | `normalMatrix` | `float[9]` | Row-major 3×3 dimensionless matrix for transforming collision normals. | Always finite |
+| 0xA4 | `flags` | `uint32_t` | Packed winding, box, indoor, map cell ID, water-height, and remap fields; bit layout below. | See the bit table below |
+| 0xA8 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
+| 0xAC | `lights` | `uint8_t[4]` | Four 1-based light-table indices; 0 means no light; remapped to pool indices at load. | Light 1: 0 to 251<br>Light 2: 0 to 251<br>Light 3: 0 to 221<br>Light 4: 0 to 211 |
+| 0xB0 | `areaKey` | `char[4]` | Four-byte lighting/fog area key. | none (880,217), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
+| 0xB4 | `minY` | `float` | Lower world-space Y bound, in scene units. | -1072.72 to 501 |
+| 0xB8 | `maxY` | `float` | Upper world-space Y bound, in scene units. | -1023.75 to 581 |
+| 0xBC | `filterKey` | `char[4]` | A query with this exclusion key skips the instance. | 262 different keys; four zero bytes = none |
+
+### CollisionCell
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `header` | `uint32_t` | Packed pair count, grid coordinates, and link flags; bit layout below. | See the bit table below |
+
+### CollisionPair
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `instanceOffset` | `uint32_t` | Payload-relative byte offset of a CollisionInstance. | Always the start of an instance record |
+| 0x04 | `meshOffset` | `uint32_t` | Payload-relative byte offset of a CollisionMesh. | Always the start of a mesh record |
+
+### CollisionLink
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `offset` | `uint32_t` | Cell-head offset into the payload; the trailing cell link becomes a runtime chain pointer. | 0 after every cell. In the grid, 0 = empty, otherwise the start of a cell |
 
 ### version
 
-`0x1017AAF0` reads this byte at `0x1017AB05` and branches on `0x1B` for decoding,
-`0x12` for registry/versioned placement fields, and `0x15` for the tree/group
-representation. Values are `0x1A` in 14 headers and `0x1B` in 341 headers.
-Earlier formats are **unverified** beyond the documented branches.
-
-### placementCount
-
-The full unsigned 24-bit number of placements, read by `0x1017AAF0` at
-`0x1017ABF2` with mask `0xFFFFFF`. It sizes the runtime placement allocation and
-bounds the placement loop. There are 152 distinct count triples. The proven
-`groupOffset` relation gives counts from 1 through 5,936, totaling 70,830.
-Check `32 + 100 * count <= payloadBytes` before accessing records.
-
-### keySelector
-
-Clear byte used by `0x1017AAF0` at `0x1017AB27..0x1017AB3F` to load the initial
-key from executable address `0x103780B7 - keySelector`. It is used only on the
-version-`0x1B` decoding path. Values span 0 through 245, with 133 distinct values;
-126 is the most common (38 headers). The complete table appears below.
-
-### auxiliaryDataOffset
-
-Payload-relative offset, ranging from 20,376 through 945,584, always divisible
-by 8. `0x1017AAF0` adds the payload base to a nonzero offset at
-`0x1017B9C4..0x1017B9D9`, stores the resulting pointer at context `+0x0C`, and
-passes that context to `0x10169610`. That reader relocates the referenced spatial
-data. Its complete nested encoding is **unverified** here.
-
-ffximain's zone notes describe this section as the collision grid, as the client
-sees it after relocation (offsets turned into pointers):
-
-- The grid is made of 4-unit cells and is centred on world (0, 0) in X and Z;
-  the extent factors give its size.
-- Each cell node starts with a header word: bits 0–10 are the number of pairs,
-  `0x1000` marks a tail node, `0x2000` tells the client to skip the node's
-  pairs, bits 14–22 are the cell's X and bits 23–31 its Z. Pairs of (object,
-  triangle block) follow, then the link to the next node.
-- An object holds a 4×4 matrix at `+0x00`, used as its world matrix, flags at
-  `+0xA4` whose bit 0 flips the winding, and at `+0xBC` a sub-area tag compared
-  with the current sub-area ID.
-- A triangle block holds a vertex array at `+0x00`, a normal array at `+0x04`
-  and a triangle array at `+0x08`, a signed 16-bit count at `+0x0C` and a signed
-  16-bit skip flag at `+0x0E`.
-- A triangle is 8 bytes: three vertex indexes and a normal index, masked with
-  `0x7FFF`, `0x3FFF`, `0x3FFF` and `0x7FFF`.
-
-How these structures are stored before relocation has not been measured.
-
-### xExtentFactor1
-
-First X extent factor. `0x1017AAF0` zero-extends it into context `+0x10` at
-`0x1017ABD6`. `0x10169610` multiplies it by `xExtentFactor2` to derive the X
-extent and a grid dimension; `0x10169060` uses the same product for grid indexing.
-Values range from 2 through 50, with 19 distinct values. The client does not
-separately identify which factor represents a count versus spacing.
-
-### zExtentFactor1
-
-First Z extent factor, zero-extended to context `+0x14` by `0x1017AAF0` at
-`0x1017ABDE`. `0x10169610` multiplies it by `zExtentFactor2` to derive the other
-extent and grid dimension; `0x10169060` uses the product when forming grid
-indices. Values range from 2 through 50, with 18 distinct values.
-
-### xExtentFactor2
-
-Second X extent factor. `0x1017AAF0` copies it to context `+0x18` at
-`0x1017ABE4`; `0x10169610` multiplies it by the factor at context `+0x10`.
-It is 40 in 354 headers and 80 in one header. It equals `zExtentFactor2` in
-every header.
-
-### zExtentFactor2
-
-Second Z extent factor. `0x1017AAF0` copies it to context `+0x1C` at
-`0x1017ABEC`; `0x10169610` multiplies it by the factor at context `+0x14`.
-It is 40 in 354 headers and 80 in one header.
-
-### treeOffset
-
-Payload-relative tree offset, ranging from 148 through 593,648, always divisible
-by 4. For version `0x15` and later, `0x1017AAF0` adds the payload base at
-`0x1017B963`, stores the tree root in context `+0x38`, and passes it to
-`0x1017DEE0` for relocation. The older branch sets the runtime tree pointer to
-zero. The internal tree encoding is **unverified** here.
-
-ffximain's zone notes give the node layout after relocation: 96 bytes holding
-eight world-space corners (three floats each), then at `+0x60` a pointer to an
-array of element pointers (nonzero only on a leaf), at `+0x64` the element
-count, and at `+0x68` through `+0x74` four child pointers. In the file the
-pointers are stored as element indexes and offsets, which `0x1017DEE0` turns
-into pointers.
-
-### groupOffset
-
-Payload-relative offset immediately following the placements: the census proves
-`groupOffset = 100 * placementCount + 32`. Values range from 132 through 593,632.
-`0x1017AAF0` reads it at `0x1017B949` and, for version `0x15` and later, reads a
-32-bit group count there, uses the following bytes as group records, and records
-whether the count is nonzero. The nested records are **unverified** here.
-
-### registryTableOffset
-
-Payload-relative offset to 256 entries of 76 bytes, ranging from 920 through
-926,128 and always divisible by 8. For version `0x12` and later, `0x1017AAF0`
-adds the base to a nonzero offset at `0x1017AC01..0x1017AC17` and calls
-`0x1017BD90`. That reader skips zero first words, passes nonzero 32-bit keys to
-`0x10179DE0`, stores the returned registry pointer at entry `+4`, and copies its
-slot byte into a parallel array. `0x10179DE0` finds an equal or empty slot among
-256 registry entries, increments its reference count and records the key. These
-readers do not read the final 68 bytes of an entry; their meaning is **unverified**.
-
-### layerTypeMinusOne
-
-`0x1017AAF0` reads this byte at `0x1017ABA8`, adds one, and stores the resulting
-layer type at context `+0x00`. It is zero in all 355 headers, producing type 1.
-`0x10169610` compares that type with 1 before selecting a spatial table pointer.
-
-ffximain's zone notes give two uses of the layer type. A layer of type 3 (a
-stored byte of 2) rides the zone's animated path, built from the chunk tagged
-`c000`: the draw folds the inverse of the path matrix into that layer's culling
-matrix. The collision grid is filled only for a layer of type 1 (a stored byte
-of 0); for any other type the grid reports no cells.
-
-### auxiliaryFlags
-
-Passed by `0x1017AAF0` at `0x1017B9DC` to `0x10169610`. That reader extracts
-bits 0, 2, 3 and 4 into four separate runtime controls. The byte is zero in all
-355 headers. The later effects of those controls are **unverified**.
-
-### unusedHeaderTail
-
-Both bytes are zero in all 355 headers. The client never reads them in the
-payload/placement readers checked here: `0x1017AAF0`, `0x1017C640`,
-`0x1017C6A0`, `0x1017BD90`, `0x1017DEE0` and `0x10169610`. The enclosing chunk
-copy `0x10071EF0` preserves them along with the rest of the payload.
-
-### resourceName
-
-Sixteen bytes naming the placement's mesh resource. `0x1017AAF0` XORs each byte
-with `0x55` at version `0x1B` and later, then passes the name to `0x1017C640`.
-`0x1017C6A0` copies all 16 bytes, trims trailing bytes no greater than space when
-finding the name suffix, and resolves low/medium/high variants. It also checks
-the first character: `_` selects name flag 1 and `#` selects flag 2.
-The census has 5,882 distinct names, all bytes in the printable range 32..122.
-Names are space-padded and need not have a terminating zero; read exactly 16 bytes.
-
-ffximain's zone notes describe the variant lookup. The client first looks the
-name up as written, and a match fills all three level-of-detail slots (near,
-medium and far). If the last non-blank character is `h`, `m` or `l`, it then
-retries with that character replaced: by `m` (a match fills all three slots),
-then by `h` (a match sets the near slot and fills any slot still empty), then by
-`l` (a match sets the far slot and fills any slot still empty). The first
-character also sets the alpha class: a name starting with `_` turns alpha
-testing on, a name starting with `#` turns it off and uses clamp texture
-addressing, and any other name has alpha testing off with wrap addressing.
-
-### position
-
-Three world-position floats. `0x1017AAF0` copies the triple from placement
-`+0x10` into runtime record `+0x1C`, uses it to build the translation transform,
-and compares coordinates for a zone-specific branch. The census has 41,237
-distinct triples with component values from -788.987 through 900. A precise
-physical unit is **unverified**.
-
-### rotation
-
-Three rotation angles in radians. `0x1017AAF0` copies them from placement `+0x1C`
-to runtime `+0x28` and applies sine/cosine while composing rotation matrices.
-There are 24,017 distinct triples, with component values from 0 through 6.283192;
-10,780 triples are all zero.
-
-### scale
-
-Three dimensionless scale factors. `0x1017AAF0` copies them from placement `+0x28`
-to runtime `+0x34` and composes the scale matrix with the rotation and translation
-matrices. There are 12,179 distinct triples, with component values from -1.8
-through 7; `(1, 1, 1)` occurs 36,034 times. Negative components are retained.
-
-When `scale.x × scale.z` is negative, the client flips the triangle winding for
-this placement (ffximain zone notes).
-
-### copiedValueC0
-
-Four bytes copied unchanged by `0x1017AAF0` at `0x1017B7EF` to runtime `+0xC0`.
-The census below treats them as unsigned bits because this read performs no
-floating-point operation or numeric conversion. There are 349 distinct values
-from 0 through 2,036,676,217; zero occurs 70,397 times. The later interpretation
-is **unverified**.
-
-ffximain's zone notes call this word a group key. Placements whose key has `_`
-or `@` as its low byte are gathered into post-pass groups of identical keys,
-drawn in the layer's post-pass; a group stores at most four members, and
-further members are taken but not drawn by that path. A placement whose key is
-nonzero and not `_` has its environment key (`copiedValueDc`) cleared.
-
-### rangeToSquare
-
-Float squared by `0x1017AAF0` at `0x1017B7F8..0x1017B7FF` into runtime `+0xC8`.
-There are 16 distinct values, from 0 through 1,210; 10 occurs 61,518 times.
-The runtime distance-test interpretation and physical unit are **unverified**.
-
-ffximain's zone notes describe runtime `+0xC8` and `+0xCC` as the squared
-distance thresholds the draw uses to pick a level of detail.
-
-### rangeToMaximize
-
-Float compared with `rangeToSquare` by `0x1017AAF0` at `0x1017B807..0x1017B822`;
-the greater value is squared into runtime `+0xCC`. There are 13 distinct values,
-from 0 through 240; 100 occurs 64,794 times. The later use is **unverified**.
-
-It is the second of the two squared level-of-detail thresholds (ffximain zone
-notes; see `rangeToSquare`).
-
-### secondRangeToSquare
-
-Float squared by `0x1017AAF0` at `0x1017B82A..0x1017B831` into runtime `+0xD0`.
-There are 41 distinct values from 0 through 1,000. The most common is 1,000
-(16,088 records); zero occurs 6,765 times. The later use is **unverified**.
-
-ffximain's zone notes call it the placement's far limit, kept squared. When bit
-0 of `placementFlags` is set, the draw multiplies it by the zone's draw-distance
-scale.
-
-### copiedFlag09
-
-Byte copied by `0x1017AAF0` at `0x1017B837` into runtime `+0x09`.
-Values are 0 (67,475 records), 1 (3,320 records), and 101 (35 records).
-The later interpretation is **unverified**; it is not restricted to Boolean data.
-
-### copiedFlag0a
-
-Byte copied by `0x1017AAF0` at `0x1017B83D` into runtime `+0x0A`.
-Values are 0 (22,842 records), 1 (2,836 records), and 2 (45,152 records).
-The later interpretation is **unverified**.
-
-### placementFlags
-
-`0x1017AAF0` reads this byte twice at `0x1017B84B` and `0x1017B854`. It copies
-bit 0 to runtime `+0x0B` and bit 2 to runtime `+0x0F`; the other bits are ignored
-on this path. Values are 0 (7,683 records), 1 (45,309 records), 2 (14,037 records),
-3 (3,754 records), 5 (8 records), and 6 (39 records). In particular, input 2
-clears both destinations, while input 6 sets only the bit-2 destination.
-
-ffximain's zone notes give the meanings: bit 0 makes the far limit
-(`secondRangeToSquare`) scale with the draw distance, and bit 2 defers the
-placement, which is queued and drawn after the layer's main loop.
-
-### copiedFlag0d
-
-Byte copied by `0x1017AAF0` at `0x1017B7E9` into runtime `+0x0D`.
-It is 0 in 4,354 records and 1 in 66,476 records. The later interpretation is
-**unverified**; there is no universal equality with `placementFlags`.
-
-### dataOffset
-
-Payload-relative offset. `0x1017AAF0` reads it at `0x1017B87C`, stores zero at
-runtime `+0xD8` if it is zero, and otherwise stores `payload + dataOffset` there.
-There are 22 distinct values from 0 through 77,648, all divisible by 4; zero
-occurs 69,043 times. The pointed-to encoding is **unverified** here.
-
-### copiedValueDc
-
-Four bytes copied unchanged by `0x1017AAF0` at `0x1017B89A` to runtime `+0xDC`.
-Values are 0 (53,007 records), 808,547,941 (17,395 records), 825,259,621
-(387 records), and 1,818,391,923 (41 records). The later interpretation is
-**unverified**.
-
-ffximain's zone notes call it an environment key: four ASCII characters, so
-`0x30317665` (808,547,941) is `ev10`. The other two values read `ev01` and
-`subl`. The client creates one environment node per distinct nonzero key and
-points each placement at the node with its key, or at the zone's root
-environment when none matches; see [Chunk_2F](Chunk_2F.md#description).
-
-### copiedValueC4
-
-32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8EA` to runtime `+0xC4`.
-It is 0 in 70,827 records and 999 in three records. The later interpretation is
-**unverified**.
-
-ffximain's zone notes call it a sub-area tag, compared with the ID of the
-sub-area the player is in. A later layer's collision is attached through the
-placement whose tag matches the sub-area being loaded.
-
-### copiedValueE4
-
-32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8AC` to runtime `+0xE4`
-when `version >= 0x12`; the older branch writes zero. There are 35 distinct
-values from 0 through 35; zero occurs 57,188 times. The later interpretation
-is **unverified**.
-
-ffximain's zone notes describe `copiedValueE4` through `copiedValueF0` as the
-placement's four light IDs, with 0 meaning none. Each ID indexes the layer's
-light table at `registryTableOffset` (256 entries of 76 bytes).
-
-### copiedValueE8
-
-32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8B5` to runtime `+0xE8`
-when `version >= 0x12`; the older branch writes zero. There are 30 distinct
-values from 0 through 34; zero occurs 63,306 times. The later interpretation
-is **unverified**.
-
-### copiedValueEc
-
-32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8BE` to runtime `+0xEC`
-when `version >= 0x12`; the older branch writes zero. Values cover all integers
-from 0 through 8; zero occurs 70,511 times. The later interpretation is
-**unverified**.
-
-### copiedValueF0
-
-32-bit value copied unchanged by `0x1017AAF0` at `0x1017B8C7` to runtime `+0xF0`
-when `version >= 0x12`; the older branch writes zero. It is 0 in 70,673 records,
-2 in one record, and 4 in 156 records. The later interpretation is
-**unverified**.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`355` of `355` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `ZoneModelHeader` | once per type-0x1C chunk payload | 355 | 355 |
-| `ZoneModelPlacement` | repeated after the 32-byte payload prefix (`placementCount` records) | 70,830 | 355 |
-
-| Field | Type | Offset | Class | Values |
-|---|---|---|---|---|
-| `encodedEnd` | `uint8_t[3]` | +0x00 | widely variable | 279 distinct; element values 0 .. 255 (0xFF); most common `A8B104` ×33, `4D5A42` ×14, `0CC40F` ×3 |
-| `version` | `uint8_t` | +0x03 | small set (2 values) | `26 (0x1A)` ×14, `27 (0x1B)` ×341; bits set: 0, 1, 3, 4 (always set: 1, 3, 4) |
-| `placementCount` | `uint8_t[3]` | +0x04 | widely variable | 152 distinct; element values 0 .. 254 (0xFE); most common `640000` ×35, `130000` ×9, `1E0000` ×9 |
-| `keySelector` | `uint8_t` | +0x07 | widely variable | 0 .. 245 (0xF5), 133 distinct; most common `126 (0x7E)` ×38, `0` ×16, `4` ×6, `70 (0x46)` ×6, `88 (0x58)` ×6 |
-| `auxiliaryDataOffset` | `uint32_t` | +0x08 | bounded range | 20376 (0x4F98) .. 945584 (0xE6DB0), 271 distinct; every value a multiple of 8; most common `79184 (0x13550)` ×33, `37856 (0x93E0)` ×4, `23144 (0x5A68)` ×3, `24928 (0x6160)` ×3, `31080 (0x7968)` ×3 |
-| `xExtentFactor1` | `uint8_t` | +0x0C | widely variable | 2 .. 50 (0x32), 19 distinct; most common `40 (0x28)` ×137, `20 (0x14)` ×63, `42 (0x2A)` ×50, `10 (0xA)` ×41, `2` ×11 |
-| `zExtentFactor1` | `uint8_t` | +0x0D | widely variable | 2 .. 50 (0x32), 18 distinct; most common `40 (0x28)` ×138, `20 (0x14)` ×66, `42 (0x2A)` ×50, `10 (0xA)` ×41, `2` ×11 |
-| `xExtentFactor2` | `uint8_t` | +0x0E | small set (2 values) | `40 (0x28)` ×354, `80 (0x50)` ×1; every value a multiple of 40; bits set: 3, 4, 5, 6 |
-| `zExtentFactor2` | `uint8_t` | +0x0F | small set (2 values) | `40 (0x28)` ×354, `80 (0x50)` ×1; every value a multiple of 40; bits set: 3, 4, 5, 6 |
-| `treeOffset` | `uint32_t` | +0x10 | bounded range | 148 (0x94) .. 593648 (0x90EF0), 162 distinct; every value a multiple of 4; most common `10048 (0x2740)` ×35, `1948 (0x79C)` ×9, `3048 (0xBE8)` ×9, `6648 (0x19F8)` ×6, `7148 (0x1BEC)` ×6 |
-| `groupOffset` | `uint32_t` | +0x14 | bounded range | 132 (0x84) .. 593632 (0x90EE0), 152 distinct; every value a multiple of 4; most common `10032 (0x2730)` ×35, `1932 (0x78C)` ×9, `3032 (0xBD8)` ×9, `6432 (0x1920)` ×6, `6632 (0x19E8)` ×6 |
-| `registryTableOffset` | `uint32_t` | +0x18 | bounded range | 920 (0x398) .. 926128 (0xE21B0), 271 distinct; every value a multiple of 8; most common `59728 (0xE950)` ×33, `18400 (0x47E0)` ×4, `3688 (0xE68)` ×3, `5472 (0x1560)` ×3, `11624 (0x2D68)` ×3 |
-| `layerTypeMinusOne` | `uint8_t` | +0x1C | always zero | `0` |
-| `auxiliaryFlags` | `uint8_t` | +0x1D | always zero | `0` |
-| `unusedHeaderTail` | `uint8_t[2]` | +0x1E | always zero | all 2 bytes are 0 |
-| `resourceName` | `char[16]` | +0x00 | widely variable | 5,882 distinct; element values 32 (0x20) .. 122 (0x7A); most common `"_tu_w07_h       "` ×6,051, `"flat            "` ×3,300, `"_tu_w12_h       "` ×3,246 |
-| `position` | `float[3]` | +0x10 | widely variable | 41,237 distinct; element values -788.987 .. 900; most common `000000000000000000000000` ×76, `0100FA42AE47A1BE1AEE8042` ×51, `0000A041000000000000A0C1` ×45 |
-| `rotation` | `float[3]` | +0x1C | widely variable | 24,017 distinct; element values 0 .. 6.283192; most common `000000000000000000000000` ×10,780, `00000000EB0FC93F00000000` ×2,378, `00000000F1CB964000000000` ×2,093 |
-| `scale` | `float[3]` | +0x28 | widely variable | 12,179 distinct; element values -1.8 .. 7; most common `0000803F0000803F0000803F` ×36,034, `000080BF0000803F0000803F` ×1,768, `0000803F0000803F000080BF` ×369 |
-| `copiedValueC0` | `uint32_t` | +0x34 | widely variable | 0 .. 2036676217 (0x79653679), 349 distinct; most common `0` ×70,397, `808597343 (0x3032375F)` ×24, `808543839 (0x3031665F)` ×4, `825321055 (0x3131665F)` ×4, `842098271 (0x3231665F)` ×4 |
-| `rangeToSquare` | `float` | +0x38 | small set (16 values) | `0` ×113, `10` ×61,518, `12` ×10, `20` ×1,438, `24` ×204, `25` ×48, `30` ×4,736, `40` ×1,140, `50` ×141, `60` ×1,085, `80` ×219, `100` ×6, `120` ×116, `160` ×41, `1120` ×3, `1210` ×12 |
-| `rangeToMaximize` | `float` | +0x3C | small set (13 values) | `0` ×46, `10` ×55, `30` ×187, `40` ×1,514, `50` ×2,515, `60` ×714, `70` ×1, `80` ×617, `84` ×1, `100` ×64,794, `120` ×94, `160` ×3, `240` ×289 |
-| `secondRangeToSquare` | `float` | +0x40 | widely variable | 0 .. 1000, 41 distinct; most common `1000` ×16,088, `30` ×8,047, `0` ×6,765, `100` ×6,486, `48` ×6,390 |
-| `copiedFlag09` | `uint8_t` | +0x44 | small set (3 values) | `0` ×67,475, `1` ×3,320, `101 (0x65)` ×35; bits set: 0, 2, 5, 6 |
-| `copiedFlag0a` | `uint8_t` | +0x45 | small set (3 values) | `0` ×22,842, `1` ×2,836, `2` ×45,152 |
-| `placementFlags` | `uint8_t` | +0x46 | small set (6 values) | `0` ×7,683, `1` ×45,309, `2` ×14,037, `3` ×3,754, `5` ×8, `6` ×39 |
-| `copiedFlag0d` | `uint8_t` | +0x47 | small set (2 values) | `0` ×4,354, `1` ×66,476 |
-| `dataOffset` | `uint32_t` | +0x48 | bounded range | 0 .. 77648 (0x12F50), 22 distinct; every value a multiple of 4; most common `0` ×69,043, `44036 (0xAC04)` ×310, `77648 (0x12F50)` ×269, `14536 (0x38C8)` ×144, `13136 (0x3350)` ×131 |
-| `copiedValueDc` | `uint32_t` | +0x4C | small set (4 values) | `0` ×53,007, `808547941 (0x30317665)` ×17,395, `825259621 (0x31307665)` ×387, `1818391923 (0x6C627573)` ×41 |
-| `copiedValueC4` | `uint32_t` | +0x50 | small set (2 values) | `0` ×70,827, `999 (0x3E7)` ×3; every value a multiple of 999; bits set: 0, 1, 2, 5, 6, 7, 8, 9 |
-| `copiedValueE4` | `uint32_t` | +0x54 | widely variable | 0 .. 35 (0x23), 35 distinct; most common `0` ×57,188, `1` ×8,757, `2` ×2,122, `3` ×1,650, `4` ×589 |
-| `copiedValueE8` | `uint32_t` | +0x58 | widely variable | 0 .. 34 (0x22), 30 distinct; most common `0` ×63,306, `2` ×5,269, `1` ×757, `3` ×597, `4` ×481 |
-| `copiedValueEc` | `uint32_t` | +0x5C | small set (9 values) | `0` ×70,511, `1` ×4, `2` ×1, `3` ×277, `4` ×10, `5` ×16, `6` ×4, `7` ×2, `8` ×5 |
-| `copiedValueF0` | `uint32_t` | +0x60 | small set (3 values) | `0` ×70,673, `2` ×1, `4` ×156; every value a multiple of 2; bits set: 1, 2 |
-
-Relations found in every record:
-
-- `xExtentFactor2` equals `zExtentFactor2` in every record of `ZoneModelHeader`.
-- `groupOffset` = 100 × the record count + 32 in every record.
-
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
-
-| Field | Struct | Reads at this displacement |
+| Value | Meaning | Records |
 |---|---|---|
-| `encodedEnd` | `ZoneModelHeader` | `0x10169060` (+0x10 from the chunk start at 0x101690E4); `0x10169610` (+0x10 from the chunk start at 0x1016971F); `0x1017AAF0` (+0x10 from the chunk start at 0x1017B963, 0x1017B97D); `0x1017C6A0` (+0x10 from the chunk start at 0x1017C75F) |
-| `version` | `ZoneModelHeader` | `0x1017AAF0` (+0x3 at 0x1017AB05) |
-| `placementCount` | `ZoneModelHeader` | `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x10169060` (+0x4 at 0x1016913A); `0x10169060` (+0x14 from the chunk start at 0x101690B3); `0x10169610` (+0x4 at 0x101696F0, 0x10169741, 0x1016977D, 0x1016979A and 9 more); `0x10169610` (+0x14 from the chunk start at 0x1016970E); `0x10179DE0` (+0x4 at 0x10179E08); `0x1017AAF0` (+0x4 at 0x1017ABF2, 0x1017AF6D, 0x1017AF85, 0x1017AFBE); `0x1017AAF0` (+0x14 from the chunk start at 0x1017B949); `0x1017C640` (+0x14 from the chunk start at 0x1017C662, 0x1017C681); `0x1017C6A0` (+0x14 from the chunk start at 0x1017C752, 0x1017C78B) |
-| `keySelector` | `ZoneModelHeader` | `0x10071360` (+0x17 from the chunk start at 0x1007198F); `0x1017AAF0` (+0x7 at 0x1017AB27) |
-| `auxiliaryDataOffset` | `ZoneModelHeader` | `0x10169060` (+0x8 at 0x1016907E, 0x10169081, 0x10169175); `0x10169060` (+0x18 from the chunk start at 0x101690E1); `0x10169610` (+0x8 at 0x101696F9, 0x10169746, 0x101697A6, 0x101697D1 and 7 more); `0x10169610` (+0x18 from the chunk start at 0x10169708); `0x1017AAF0` (+0x8 at 0x1017AF76, 0x1017AF8E, 0x1017AFDA, 0x1017B9C4); `0x1017AAF0` (+0x18 from the chunk start at 0x1017AC01, 0x1017AF94); `0x1017C6A0` (+0x18 from the chunk start at 0x1017C77E) |
-| `xExtentFactor1` | `ZoneModelHeader` | `0x10071360` (+0x1C from the chunk start at 0x1007195F); `0x10169060` (+0xC at 0x1016906B, 0x1016907B); `0x10169060` (+0x1C from the chunk start at 0x101690B0); `0x10169610` (+0xC at 0x101696FF, 0x1016975A, 0x101698FD, 0x10169916); `0x1017AAF0` (+0xC at 0x1017ABD6); `0x1017AAF0` (+0x1C from the chunk start at 0x1017ABA8, 0x1017AF9B) |
-| `zExtentFactor1` | `ZoneModelHeader` | `0x1017AAF0` (+0xD at 0x1017ABDE); `0x1017AAF0` (+0x1D from the chunk start at 0x1017B9DC) |
-| `xExtentFactor2` | `ZoneModelHeader` | `0x1017AAF0` (+0xE at 0x1017ABE4) |
-| `zExtentFactor2` | `ZoneModelHeader` | `0x1017AAF0` (+0xF at 0x1017ABEC) |
-| `treeOffset` | `ZoneModelHeader` | `0x10169060` (+0x10 at 0x101690E4); `0x10169610` (+0x10 at 0x1016971F); `0x10178670` (+0x20 from the chunk start at 0x1017867D); `0x1017AAF0` (+0x10 at 0x1017B963, 0x1017B97D); `0x1017AAF0` (+0x20 from the chunk start at 0x1017AFA1); `0x1017C6A0` (+0x10 at 0x1017C75F) |
-| `groupOffset` | `ZoneModelHeader` | `0x10071360` (+0x14 at 0x1007196A); `0x10071360` (+0x24 from the chunk start at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x10169060` (+0x14 at 0x101690B3); `0x10169610` (+0x14 at 0x1016970E); `0x1017AAF0` (+0x14 at 0x1017B949); `0x1017AAF0` (+0x24 from the chunk start at 0x1017AC1C, 0x1017AC3C, 0x1017AC69, 0x1017B7EF and 1 more); `0x1017C640` (+0x14 at 0x1017C662, 0x1017C681); `0x1017C6A0` (+0x14 at 0x1017C752, 0x1017C78B) |
-| `registryTableOffset` | `ZoneModelHeader` | `0x10169060` (+0x18 at 0x101690E1); `0x10169610` (+0x18 at 0x10169708); `0x1017AAF0` (+0x18 at 0x1017AC01, 0x1017AF94); `0x1017AAF0` (+0x28 from the chunk start at 0x1017B7F8, 0x1017B807, 0x1017B816); `0x1017C6A0` (+0x18 at 0x1017C77E); `0x1017DEE0` (+0x28 from the chunk start at 0x1017DF14) |
-| `layerTypeMinusOne` | `ZoneModelHeader` | `0x10071360` (+0x1C at 0x1007195F); `0x10169060` (+0x1C at 0x101690B0); `0x1017AAF0` (+0x1C at 0x1017ABA8, 0x1017AF9B); `0x1017AAF0` (+0x2C from the chunk start at 0x1017B80A, 0x1017B81B) |
-| `auxiliaryFlags` | `ZoneModelHeader` | `0x1017AAF0` (+0x1D at 0x1017B9DC) |
-| `unusedHeaderTail` | `ZoneModelHeader` | none |
-| `resourceName` | `ZoneModelPlacement` | offset 0: not matched (every plain register read would match) |
-| `position` | `ZoneModelPlacement` | `0x10169060` (+0x10 at 0x101690E4); `0x10169610` (+0x10 at 0x1016971F); `0x1017AAF0` (+0x10 at 0x1017B963, 0x1017B97D); `0x1017C6A0` (+0x10 at 0x1017C75F) |
-| `rotation` | `ZoneModelPlacement` | `0x10071360` (+0x1C at 0x1007195F); `0x10169060` (+0x1C at 0x101690B0); `0x1017AAF0` (+0x1C at 0x1017ABA8, 0x1017AF9B) |
-| `scale` | `ZoneModelPlacement` | `0x1017AAF0` (+0x28 at 0x1017B7F8, 0x1017B807, 0x1017B816); `0x1017DEE0` (+0x28 at 0x1017DF14) |
-| `copiedValueC0` | `ZoneModelPlacement` | `0x10169610` (+0x34 at 0x101696A3); `0x1017AAF0` (+0x34 at 0x1017B837) |
-| `rangeToSquare` | `ZoneModelPlacement` | `0x1017AAF0` (+0x38 at 0x1017B87C, 0x1017BA5B) |
-| `rangeToMaximize` | `ZoneModelPlacement` | `0x10169610` (+0x3C at 0x1016969C); `0x1017AAF0` (+0x3C at 0x1017AFFA, 0x1017B89A) |
-| `secondRangeToSquare` | `ZoneModelPlacement` | `0x1017AAF0` (+0x40 at 0x1017B8EA) |
-| `copiedFlag09` | `ZoneModelPlacement` | `0x1017AAF0` (+0x44 at 0x1017B8AC) |
-| `copiedFlag0a` | `ZoneModelPlacement` | none |
-| `placementFlags` | `ZoneModelPlacement` | none |
-| `copiedFlag0d` | `ZoneModelPlacement` | none |
-| `dataOffset` | `ZoneModelPlacement` | `0x10169610` (+0x48 at 0x10169ACD); `0x1017AAF0` (+0x48 at 0x1017B8B5, 0x1017BA26) |
-| `copiedValueDc` | `ZoneModelPlacement` | `0x10169610` (+0x4C at 0x10169AD3); `0x1017AAF0` (+0x4C at 0x1017B8BE) |
-| `copiedValueC4` | `ZoneModelPlacement` | `0x10169610` (+0x50 at 0x1016972A, 0x1016991D); `0x1017AAF0` (+0x50 at 0x1017B8C7) |
-| `copiedValueE4` | `ZoneModelPlacement` | `0x10169610` (+0x54 at 0x1016972D) |
-| `copiedValueE8` | `ZoneModelPlacement` | `0x10169610` (+0x58 at 0x10169936, 0x10169987) |
-| `copiedValueEc` | `ZoneModelPlacement` | `0x10169610` (+0x5C at 0x10169939) |
-| `copiedValueF0` | `ZoneModelPlacement` | `0x10169610` (+0x60 at 0x10169AD0); `0x1017DEE0` (+0x60 at 0x1017DEE9) |
+| 5 | Plain legacy body. | 6 |
+| 6 | Plain legacy body. | 5 |
+| 8 | Plain legacy body. | 14 |
+| 9 | Plain legacy body. | 4 |
+| 14 | Plain legacy body. | 4 |
+| 17 | Plain legacy body. | 1 |
+| 18 | Plain legacy body. | 2 |
+| 20 | Plain legacy body. | 1 |
+| 23 | Plain legacy body. | 2 |
+| 24 | Plain legacy body. | 5 |
+| 26 | Plain; 192-byte collision instances. | 14 |
+| 27 | Same layout as 26, scrambled. | 609 |
 
-Readers decoded: `0x10071360`, `0x10071EF0`, `0x10169060`, `0x10169610`, `0x10178620`, `0x10178670`, `0x10179DE0`, `0x1017AAF0`, `0x1017BD90`, `0x1017C640`, `0x1017C6A0`, `0x1017DEE0`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16, `0x1017AAF0` at 0x1017B722, 0x1017B754, 0x1017B786, 0x1017B7B8.
-<!-- xidats:generated:end census -->
+### Placement flags and names
 
-## Reading / Unpacking
+| Bit | Mask | Meaning | Placements with it set |
+|---|---|---|---|
+| 0 | 0x01 | Use the placement’s distance factor in the cull test. | 743,739 |
+| 1 | 0x02 | No effect in the placement setup path. | 163,663 |
+| 2 | 0x04 | Queue this placement for deferred drawing. | 400 |
+| 3..7 | 0xF8 | Never set in the files. | 0 |
 
-Step 1: walk the chunk chain from the file start with the standard rule
-(`type = wordAt4 & 0x7F`, `chunkBytes = ((wordAt4 >> 7) & 0x7FFFF) * 16`, including
-the 16-byte header), reject zero lengths, truncated headers and chunks past EOF,
-and copy the payload of the type `0x1C` chunk (chunk bytes minus 16).
+Level of detail (LOD) chooses a near, medium, or far model according to camera distance. A final nonblank `h`, `m`, or `l` in a name selects its variant family. The client tries the original name, then the medium, high, and low variants. A leading underscore enables alpha testing. A leading `#` selects clamp texture addressing without alpha testing. Other names use wrap addressing without alpha testing. Group keys whose first byte is `_` or `@` collect up to four drawable members per post-pass group.
 
-Step 2: undo the keyed pass. When `version >= 0x1B`, walk the payload from byte 8:
-each step takes the current key byte, advances the cursor by
-`((key >> 4) & 7) + 0x10` bytes, and — only when the key byte is odd and
-`cursor + size < encodedEnd - 8` — inverts (bitwise NOT) those bytes. The key is
-then increased by the 1-based step number: `key += n`. The first key byte depends
-only on `keySelector`: it is one byte of a fixed 256-byte table in the client's
-executable, indexed so that table entry `i` is byte `0x103780B7 - i` of the
-client image. With all 256 bytes, the sample decoder processes all 355 files:
-70,830 placement names decode to printable text and the record and table-end
-relationships match in every file.
+### Collision searchFlags
 
-Step 3: undo the per-record XOR. For `version >= 0x1B`, XOR the first 16 bytes of
-each of the `placementCount` records (starting at payload `+0x20`, stride 100)
-with `0x55`.
+| Bit | Mask | Meaning | Layouts with it set |
+|---|---|---|---|
+| 0 | 0x01 | Stored, without an effect on searches. | 4 |
+| 2 | 0x04 | Search a wider area in collision checks. | 3 |
+| 3 | 0x08 | Search a wider area in line checks. | 2 |
+| 4 | 0x10 | Stored, without an effect on searches. | 0 |
+| 1, 5..7 | 0xE2 | Never set in the files. | 0 |
 
-Step 4: read the header fields. `position`, `rotation`, `scale`, the flag bytes and
-the offsets are plain little-endian at the offsets in the layout. Note that
-`encodedEnd`, `version`, `placementCount` and `keySelector` sit in
-`0x00..0x07` and are stored in the clear; do not decorate them.
+### Collision triangle flags
+
+All masked triangle indices address their corresponding vertex or normal arrays. Material combines the high bits as `(word0 >> 15) | ((word1 >> 15) << 1) | ((word2 >> 15) << 2) | ((word3 >> 15) << 3)`. The zero-edge flag is clear in all 17,340,197 stored triangles; the loader recomputes it from the vertex positions. The filtered-trace exclusion bit is set in 245,198 triangles.
+
+| Material | Meaning | Triangles |
+|---|---|---|
+| 0 | No special footsteps. | 2,995,191 |
+| 1 | Own footstep sound and effect. | 836,376 |
+| 2 | Own footstep sound and effect. | 747,097 |
+| 3 | Own footstep sound and effect, and footprints. | 153,605 |
+| 4 | Own footstep sound and effect, and footprints. | 299,647 |
+| 5 | Own footstep sound and effect. | 9,221,606 |
+| 6 | Own footstep sound and effect. | 765,990 |
+| 7 | Own footstep sound and effect. | 2,024,637 |
+| 8 | Own footstep sound and effect, and footprints. | 35,929 |
+| 9 | Water: footsteps, footprints off, water effects. | 260,119 |
+
+The client accepts every value from 0 to 15; 10 to 15 do not occur in the files.
+
+### CollisionInstance flags
+
+| Bit | Mask | Meaning | Instances with it set |
+|---|---|---|---|
+| 0 | 0x00000001 | Reverse winding. | 77,677 |
+| 1 | 0x00000002 | Box-collision metadata bit. | 914,771 |
+| 2 | 0x00000004 | Indoor. | 163,663 |
+| 3 | 0x00000008 | Map cell ID bit 0. | 211,912 |
+| 4 | 0x00000010 | Map cell ID bit 1. | 150,276 |
+| 5 | 0x00000020 | Map cell ID bit 2. | 71,012 |
+| 26 | 0x04000000 | Map cell ID bit 3. | 43,622 |
+| 27 | 0x08000000 | Map cell ID bit 4. | 11,928 |
+| 28 | 0x10000000 | Light slot 0 already remapped. | 0 |
+| 29 | 0x20000000 | Light slot 1 already remapped. | 0 |
+| 30 | 0x40000000 | Light slot 2 already remapped. | 0 |
+| 31 | 0x80000000 | Light slot 3 already remapped. | 0 |
+
+The five map cell ID bits form `(flags >> 3 & 7) | (flags >> 23 & 24)`. The client uses this ID for map coordinates and party markers; its range is 0 to 31.
+
+Bits 6..25 hold a signed 20-bit water height in 1/256 scene units. Sign-extend that field before dividing by 256. Stored heights run from -418.203 to 102 scene units; 0 = none. Each nonzero light index is remapped through the claimed light-pool table, then its matching remap bit is set.
+
+### CollisionCell header
+
+| Bits | Mask | Meaning | Values in the files |
+|---|---|---|---|
+| 0..10 | 0x000007FF | Pair count. | 1 to 71 pairs |
+| 11 | 0x00000800 | Generated-object node marker. | 0 nodes set |
+| 12 | 0x00001000 | Layer-file node marker set during insertion. | 0 stored nodes set |
+| 13 | 0x00002000 | Skip this node’s pairs. | 0 nodes set |
+| 14..22 | 0x007FC000 | Grid X coordinate. | 0 to 511 |
+| 23..31 | 0xFF800000 | Grid Z coordinate. | 0 to 511 |
+
+The grid is centered on world X=0, Z=0. Each cell is four scene units wide. World position `(x,z)` maps to `int((x + X1*X2/2)/4)` and `int((z + Z1*Z2/2)/4)` within the grid. Bit 12 marks a layer-file node; it does not mean the final node of a chain.
+
+## Reading it
+
+1. Walk the container and take each chunk of type 0x1C.
+2. Undo the scrambling if the version is 27.
+3. Read the placements. Their size depends on the version (84, 92 or 100 bytes).
+4. Follow the offsets in the header for groups, tree, lights and collision. Mask the triangle indices before using them.
+
+### Unscrambling
+
+Version 27 stores everything after the first 8 bytes scrambled. Older versions are plain. Two steps undo it:
+
+1. **Invert runs.** Start with the table byte for `scrambleKey`. Each run is 16 to 23 bytes long, taken from bits 4 to 6 of the key. If the key is odd and the run ends before the end of the data, flip every bit in the run. Then add 1, 2, 3 ... to the key.
+2. **Names.** XOR the 16 name bytes of every placement with `0x55`.
 
 The decoding tables and steps were checked against the retail client and files. [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0) has the same table values and a similar decoder; we have not established whether this sample used it.
 
-The following C# sample reads a DAT file, extracts its first type `0x1C` chunk,
-decodes the payload and prints each placement's resource name and position:
+Save the sample as `reader.py` and run `python reader.py path/to/file.DAT`. It lists every placement with position, rotation and scale, then counts the collision triangles.
 
-```csharp
-using System;
-using System.IO;
-using System.Text;
+```python
+import pathlib
+import struct
+import sys
 
-class Program
-{
-static readonly byte[] KeyTable = {
-    0xD0, 0xA0, 0x7F, 0x98, 0x7B, 0x5B, 0x99, 0xA2, 0x09, 0x40, 0xC6, 0x49, 0x45, 0x9F, 0x19, 0x46,
-    0x58, 0x7C, 0x49, 0x43, 0x6E, 0xE5, 0xC1, 0x0B, 0xA5, 0x62, 0x71, 0x2E, 0xA5, 0x25, 0x91, 0xD2,
-    0x2D, 0x6A, 0x22, 0x3D, 0x06, 0x39, 0x58, 0xEE, 0x23, 0xE8, 0x39, 0x52, 0x60, 0x1A, 0x1F, 0x4B,
-    0xA2, 0x94, 0x65, 0x39, 0x51, 0xAA, 0x69, 0xAF, 0xEB, 0x9D, 0xC4, 0x74, 0x2A, 0x1A, 0x3A, 0x95,
-    0x74, 0xD2, 0xDD, 0x16, 0x24, 0xCB, 0x70, 0x08, 0xC8, 0x56, 0x5F, 0xA2, 0xF0, 0x5A, 0xF7, 0x90,
-    0x38, 0x63, 0xB5, 0x93, 0x08, 0x9E, 0x3F, 0xBF, 0xD6, 0xA4, 0xED, 0xDC, 0x55, 0x54, 0x05, 0x3A,
-    0xCC, 0x16, 0xE7, 0x04, 0xAB, 0x41, 0xF4, 0x5C, 0xF3, 0x01, 0x5C, 0xCE, 0x90, 0xF7, 0x90, 0xE8,
-    0x49, 0xFB, 0x2C, 0x77, 0x51, 0xA1, 0xEB, 0xCC, 0x2D, 0x81, 0x0C, 0x7B, 0xEA, 0xDC, 0x3A, 0xF2,
-    0x6F, 0x18, 0xEB, 0xF0, 0xC2, 0x2C, 0x29, 0x9F, 0x32, 0x84, 0x46, 0x6F, 0xAA, 0x6F, 0x0A, 0xE6,
-    0x18, 0x10, 0x2D, 0x8F, 0xBD, 0x79, 0xCE, 0x2D, 0x45, 0x62, 0xAD, 0xEC, 0x03, 0xA2, 0xD5, 0xB6,
-    0xA9, 0xDD, 0x07, 0x45, 0xE6, 0x82, 0x86, 0xCA, 0x27, 0x1E, 0x29, 0x20, 0x03, 0x21, 0xB9, 0x66,
-    0xFE, 0xF9, 0x8E, 0x06, 0x35, 0xCC, 0x78, 0x79, 0x0D, 0x96, 0xD9, 0xCD, 0x08, 0x77, 0x85, 0xBF,
-    0x5D, 0x11, 0x4A, 0x73, 0xE6, 0x9E, 0x38, 0x19, 0x0A, 0x33, 0x84, 0x02, 0xAC, 0xCD, 0xAA, 0x81,
-    0xE6, 0x34, 0x1E, 0x0F, 0xF0, 0xAA, 0xB1, 0x11, 0x05, 0x15, 0x88, 0xC1, 0xB8, 0x10, 0xAD, 0x8D,
-    0x81, 0x81, 0xBD, 0xEC, 0x69, 0x40, 0x9F, 0x0A, 0xA4, 0x48, 0x49, 0x39, 0x91, 0x20, 0x98, 0x1A,
-    0xD0, 0xDE, 0x9A, 0xDE, 0x7F, 0x81, 0xF4, 0x15, 0x42, 0xF4, 0x26, 0xED, 0xA9, 0x06, 0xE5, 0xE2
-};
+def chunks(data):
+    at = 0
+    while at < len(data):
+        word = struct.unpack_from("<I", data, at + 4)[0]
+        size = ((word >> 7) & 0x7FFFF) * 16
+        if size < 16 or at + size > len(data):
+            raise ValueError("bad chunk size")
+        yield data[at:at+4], word & 127, data[at+16:at+size]
+        at += size
 
-static byte[] FindPayload(byte[] file)
-{
-    for (int at = 0; at <= file.Length - 16; )
-    {
-        uint wordAt4 = BitConverter.ToUInt32(file, at + 4);
-        int chunkBytes = (int)(((wordAt4 >> 7) & 0x7FFFF) * 16);
-        if (chunkBytes < 16 || chunkBytes > file.Length - at)
-            throw new InvalidDataException("Invalid chunk length");
-        if ((wordAt4 & 0x7F) == 0x1C)
-        {
-            byte[] payload = new byte[chunkBytes - 16];
-            Buffer.BlockCopy(file, at + 16, payload, 0, payload.Length);
-            return payload;
-        }
-        at += chunkBytes;
-    }
-    throw new InvalidDataException("No type 0x1C chunk");
-}
+KEYS = bytes.fromhex("""
+    d0a07f987b5b99a20940c649459f1946587c49436ee5c10ba562712ea52591d2
+    2d6a223d063958ee23e83952601a1f4ba294653951aa69afeb9dc4742a1a3a95
+    74d2dd1624cb7008c8565fa2f05af7903863b593089e3fbfd6a4eddc5554053a
+    cc16e704ab41f45cf3015cce90f790e849fb2c7751a1ebcc2d810c7beadc3af2
+    6f18ebf0c22c299f3284466faa6f0ae618102d8fbd79ce2d4562adec03a2d5b6
+    a9dd0745e68286ca271e29200321b966fef98e0635cc78790d96d9cd087785bf
+    5d114a73e69e38190a338402accdaa81e6341e0ff0aab111051588c1b810ad8d
+    8181bdec69409f0aa44849399120981ad0de9ade7f81f41542f426eda906e5e2
+""")
 
-static byte[] Decode(byte[] payload)
-{
-    if (payload.Length < 32) throw new InvalidDataException("Short payload header");
-    int version = payload[3];
-    int regionEnd = payload[0] | payload[1] << 8 | payload[2] << 16;
-    int count = payload[4] | payload[5] << 8 | payload[6] << 16;
-    if (count > (payload.Length - 32) / 100)
-        throw new InvalidDataException("Placement count exceeds payload");
-    if (version >= 0x1B)
-    {
-        if (regionEnd < 8 || regionEnd > payload.Length)
-            throw new InvalidDataException("Encoded end exceeds payload");
-        int total = regionEnd - 8;
-        int key = KeyTable[payload[7]];
-        for (int n = 1, at = 0; at < total; n++)
-        {
-            int size = ((key >> 4) & 7) + 0x10;
-            if ((key & 1) != 0 && at + size < total)
-                for (int i = 0; i < size; i++)
-                    payload[8 + at + i] = (byte)~payload[8 + at + i];
-            at += size;
-            key = (key + n) & 0xFF;
-        }
-        for (int r = 0; r < count; r++)
-            for (int i = 0; i < 16; i++)
-                payload[0x20 + 100 * r + i] ^= 0x55;
-    }
-    return payload;
-}
+def unscramble(payload):
+    p = bytearray(payload)
+    if p[3] < 27:
+        return p
+    size = int.from_bytes(p[0:3], "little") - 8
+    key, at, step = KEYS[p[7]], 0, 0
+    while at < size:
+        run = (key >> 4 & 7) + 16
+        if key & 1 and at + run < size:
+            for i in range(8 + at, 8 + at + run):
+                p[i] ^= 0xFF
+        at += run
+        step += 1
+        key = key + step & 0xFF
+    for n in range(int.from_bytes(p[4:7], "little")):
+        for i in range(32 + 100 * n, 48 + 100 * n):
+            p[i] ^= 0x55
+    return p
 
-static void Print(byte[] payload)
-{
-    int count = payload[4] | payload[5] << 8 | payload[6] << 16;
-    for (int r = 0; r < count; r++)
-    {
-        int at = 0x20 + 100 * r;
-        string material = Encoding.ASCII.GetString(payload, at, 16).TrimEnd('\0', ' ');
-        float x = BitConverter.ToSingle(payload, at + 0x10);
-        float y = BitConverter.ToSingle(payload, at + 0x14);
-        float z = BitConverter.ToSingle(payload, at + 0x18);
-        float yaw = BitConverter.ToSingle(payload, at + 0x20);
-        Console.WriteLine($"{material} pos ({x}, {y}, {z}) rotY {yaw}");
-    }
-}
-
-static void Main(string[] args)
-{
-    byte[] file = File.ReadAllBytes(args[0]);
-    Print(Decode(FindPayload(file)));
-}
-}
+for tag, kind, payload in chunks(pathlib.Path(sys.argv[1]).read_bytes()):
+    if kind != 0x1C:
+        continue
+    p = unscramble(payload)
+    version, count = p[3], int.from_bytes(p[4:7], "little")
+    size = 84 if version <= 8 else 92 if version == 9 else 100
+    print("version", version, count, "placements")
+    for n in range(count):
+        name, *place = struct.unpack_from("<16s9f", p, 32 + size * n)
+        print("   ", name.decode("ascii", "replace"), [round(value, 3) for value in place])
+    collision, = struct.unpack_from("<I", p, 8)
+    if version < 23 or collision == 0:
+        continue
+    mesh_count, at = struct.unpack_from("<iI", p, collision)
+    triangles = 0
+    for _ in range(mesh_count):
+        vertices, normals, first, n = struct.unpack_from("<3Ih", p, at)
+        for i in range(n):
+            a, b, c, normal = struct.unpack_from("<4H", p, first + 8 * i)
+            corners = [struct.unpack_from("<3f", p, vertices + 12 * j) for j in (a & 0x7FFF, b & 0x3FFF, c & 0x3FFF)]
+        triangles += n
+        at = first + 8 * n
+    print("   ", mesh_count, "collision meshes,", triangles, "triangles")
 ```
 
-## Readers
+## Not known yet
 
-The client uses these functions on this path:
+- The 112-byte collision instances of versions 23 and 24.
 
-- `0x10071360`: selects the resource implementation for chunk type `0x1C`.
-- `0x10071EF0`: copies the enclosing chunk, including payload, into the resource.
-- `0x10178620`: constructs the resource object and installs its behavior.
-- `0x10178670`: post-load hook; calls the payload parser unless the chunk name is `fune`.
-- `0x1017AAF0`: the payload parser; undoes both obfuscation passes and reads the header and placement records.
-- `0x10169610`: reads and relocates the auxiliary-data structure and consumes the control bits at header `+0x1D`.
-- `0x1017C640`: binds one placement to the model's resource list using the record's first 16 bytes.
-- `0x1017C6A0`: resolves a resource name, including its low/medium/high variants, and flags `_` and `#` names.
-- `0x1017BD90`: registers the 256 entry keys of the table at `registryTableOffset`.
-- `0x1017DEE0`: resolves tree placement indices through the runtime placement table and relocates group-data pointers.
-- `0x10169060`: uses the paired extent factors to index the spatial grid.
-- `0x10179DE0`: finds or inserts a 32-bit registry key and increments its reference count.
+- Meaning and exact record boundaries of the 2,632 unassigned bytes in version 26.
 
-<!-- xidats:generated:begin readers -->
-- `0x10071360`
-- `0x10071EF0`
-- `0x10178620`
-- `0x10178670`
-- `0x1017AAF0`
-- `0x1017C640`
-- `0x1017C6A0`
-- `0x1017BD90`
-- `0x1017DEE0`
-- `0x10169610`
-- `0x10169060`
-- `0x10179DE0`
-<!-- xidats:generated:end readers -->
+- Terrain names for material values other than water.
 
-## Sources
+## Client functions
 
-- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/world.md` (layer types, placement field meanings, level-of-detail name lookup, cull-tree nodes and the collision grid).
+| Address | What it does with this data |
+|---|---|
+| `0x10071360` | Creates the dedicated zone-layout resource. |
+| `0x10071EF0` | Copies the serialized payload. |
+| `0x10178620` | Constructs the resource. |
+| `0x10178670` | Prepares layouts except resources named fune. |
+| `0x1017AAF0` | Builds placements, transforms, groups, the visibility tree, lights, and collision state. |
+| `0x1017C640` | Finds the model set named by one placement. |
+| `0x1017C6A0` | Resolves near/medium/far model variants and name-based alpha modes. |
+| `0x1017C5F0` | Resolves counted placement-index lists. |
+| `0x1017DEE0` | Turns tree offsets and placement indices into runtime references. |
+| `0x1017DF70` | Culls tree bounds and draws or queues visible placements. |
+| `0x10183270` | Tests the eight bounding corners against the view. |
+| `0x1017BD90` | Claims light-pool entries from the 256-entry table. |
+| `0x10179DE0` | Finds or allocates a light-pool slot for a key. |
+| `0x1017BD50` | Releases claimed layout-light references. |
+| `0x1017C010` | Builds post-pass groups from placement group keys. |
+| `0x10188240` | Collects environment-area keys from placements. |
+| `0x10188370` | Connects placements to their lighting/fog area objects. |
+| `0x1017BCA0` | Finds a placement by its record key. |
+| `0x1017BCF0` | Sets placement draw states using group and submap keys. |
+| `0x1017CBD0` | Walks visible scenery for the main zone draw pass. |
+| `0x1017E080` | Draws a visible placement and reads its lights and model state. |
+| `0x1017F4E0` | Applies LOD distance, culling, area lighting, and CPU projection. |
+| `0x10185460` | Draws one placement in a fog post-pass. |
+| `0x10169610` | Builds the first terrain collision grid and relocates collision structures. |
+| `0x101692A0` | Relocates and inserts collision nodes from an additional layer. |
+| `0x10169060` | Removes a layer’s collision nodes from the grid. |
+| `0x1016C890` | Reads instances, triangle indices, normals, and material/surface flags during terrain intersection. |
+| `0x1016EC40` | Builds transformed collision candidates for terrain traces. |
+| `0x1016E310` | Builds collision candidates for an alternate terrain trace. |
+| `0x10169B30` | Draws collision-grid debug geometry; no caller. |
+| `0x10182890` | Reads the five-bit map cell ID at a world position. |
+| `0x101F8D10` | Uses that ID to find map grid coordinates. |
+| `0x101F95D0` | Filters party markers by that map cell ID. |
+| `0x100D4CB0` | Uses terrain materials for footsteps, footprint markers, and water effects. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 356 | `ROM/1/20.DAT` | 1115344 | unknown |
-| 357 | `ROM/1/21.DAT` | 1163296 | unknown |
-| 358 | `ROM/1/22.DAT` | 1051696 | unknown |
-| 359 | `ROM/1/48.DAT` | 829456 | unknown |
-| 360 | `ROM/1/49.DAT` | 739072 | unknown |
-| 361 | `ROM/1/50.DAT` | 933280 | unknown |
-| 362 | `ROM/1/51.DAT` | 1402336 | unknown |
-| 363 | `ROM/1/52.DAT` | 730304 | unknown |
-| 364 | `ROM/1/53.DAT` | 1390288 | unknown |
-| 365 | `ROM/1/54.DAT` | 1384576 | unknown |
-| 366 | `ROM/1/55.DAT` | 1375664 | unknown |
-| 367 | `ROM/1/56.DAT` | 908432 | unknown |
-| 368 | `ROM/1/57.DAT` | 1140640 | unknown |
-| 369 | `ROM/1/58.DAT` | 1097312 | unknown |
-| 370 | `ROM/1/59.DAT` | 994416 | unknown |
-| 371 | `ROM/1/60.DAT` | 883072 | unknown |
-| 372 | `ROM/0/40.DAT` | 1299696 | unknown |
-| 373 | `ROM/0/40.DAT` | 1299696 | unknown |
-| 374 | `ROM/1/61.DAT` | 1561040 | unknown |
-| 375 | `ROM/1/62.DAT` | 1417504 | unknown |
-| 376 | `ROM/1/63.DAT` | 1347328 | unknown |
-| 377 | `ROM/1/64.DAT` | 1398800 | unknown |
-| 378 | `ROM/1/65.DAT` | 1319632 | unknown |
-| 379 | `ROM/1/66.DAT` | 1298640 | unknown |
-| 380 | `ROM/1/67.DAT` | 1313712 | unknown |
-| 381 | `ROM/1/68.DAT` | 1450608 | unknown |
-| 382 | `ROM/1/69.DAT` | 1451728 | unknown |
-| 383 | `ROM/1/70.DAT` | 1506016 | unknown |
-| 384 | `ROM/1/71.DAT` | 1386160 | unknown |
-| 385 | `ROM/1/72.DAT` | 1239360 | unknown |
-| 386 | `ROM/1/73.DAT` | 1290592 | unknown |
-| 387 | `ROM/1/74.DAT` | 1256944 | unknown |
-| 388 | `ROM/1/23.DAT` | 1002272 | unknown |
-| 389 | `ROM/1/45.DAT` | 696896 | unknown |
-| 390 | `ROM/1/46.DAT` | 793072 | unknown |
-| 391 | `ROM/1/47.DAT` | 745872 | unknown |
-| 392 | `ROM9/0/2.DAT` | 2091648 | unknown |
-| 393 | `ROM/1/75.DAT` | 1073024 | unknown |
-| 394 | `ROM/1/76.DAT` | 1400928 | unknown |
-| 395 | `ROM/1/77.DAT` | 1242144 | unknown |
-| 396 | `ROM/1/78.DAT` | 796880 | unknown |
-| 397 | `ROM/1/79.DAT` | 803696 | unknown |
-| 398 | `ROM/1/80.DAT` | 796608 | unknown |
-| 399 | `ROM/1/81.DAT` | 1142944 | unknown |
-| 400 | `ROM/1/82.DAT` | 1263024 | unknown |
-| 401 | `ROM/1/83.DAT` | 1395712 | unknown |
-| 402 | `ROM/1/84.DAT` | 1133792 | unknown |
-| 403 | `ROM/1/85.DAT` | 649328 | unknown |
-| 404 | `ROM/1/86.DAT` | 703296 | unknown |
-| 405 | `ROM/1/87.DAT` | 648112 | unknown |
-
-305 more files; the full list is in the [catalogue](../Catalog/ROM.md).
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 100–536 (437 files) | `ROM/0/28.DAT` to `ROM/2/70.DAT` | 151488 to 15495456 |
+| 538–582 (45 files) | `ROM/2/72.DAT` to `ROM/2/111.DAT` | 341184 to 1506608 |
+| 584–591 (8 files) | `ROM/2/113.DAT` to `ROM/2/119.DAT` | 653904 to 1350496 |
+| 593–599 (7 files) | `ROM/2/121.DAT` to `ROM/0/40.DAT` | 654352 to 1299696 |
+| 604–619 (16 files) | `ROM/0/40.DAT` to `ROM2/16/2.DAT` | 369152 to 7184656 |
+| 622–646 (25 files) | `ROM2/21/115.DAT` to `ROM3/3/83.DAT` | 428384 to 10780304 |
+| 651–654 (4 files) | `ROM3/7/49.DAT` to `ROM3/7/52.DAT` | 1662512 to 2263968 |
+| 659–671 (13 files) | `ROM4/5/7.DAT` to `ROM4/0/50.DAT` | 652592 to 5253200 |
+| 674–690 (17 files) | `ROM4/4/123.DAT` to `ROM9/3/85.DAT` | 1008960 to 6255408 |
+| 693 | `ROM9/6/116.DAT` | 1801616 |
+| 700 | `ROM/0/40.DAT` | 1299696 |
+| 83791 | `ROM/309/10.DAT` | 7957280 |
+| 83806–83809 (4 files) | `ROM/332/96.DAT` to `ROM/351/57.DAT` | 254544 to 1208992 |
+| 83816–83831 (16 files) | `ROM/337/43.DAT` to `ROM/337/58.DAT` | 1291024 to 1966224 |
+| 83891–83920 (30 files) | `ROM9/0/3.DAT` to `ROM/306/54.DAT` | 1676656 to 13424032 |
+| 83922–83936 (15 files) | `ROM/362/18.DAT` to `ROM5/0/30.DAT` | 1695792 to 13027936 |
+| 84616–84631 (16 files) | `ROM/337/43.DAT` to `ROM/337/58.DAT` | 1291024 to 1966224 |
 <!-- xidats:generated:end files -->

@@ -1,167 +1,276 @@
-# `Chunk_36`
+# Zone boxes and interaction regions (chunk type 0x36)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `22` files, ids `356..83809` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 22 / seen-unexplained 0` |
-| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x10071EF0` |
+| **Files** | 273 files under 279 file IDs, from 102 to 83936 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 54240 to 15495456 bytes |
+| **Chunks** | 471 |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-Type `0x36` is a chunk in the resource-container stream. The client loader at `0x100732A0` reads requested DAT files and passes the bytes to `0x10073520`, which walks the stream and sends each chunk to `0x10071360`. That routine sends type `0x36` through its generic default path and the descriptor loader at `0x10071EF0` copies the encoded chunk bytes into the resource object. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. What requests the 22 files with this chunk and when is unknown.
+This chunk places solid boxes and invisible regions in a [zone](ZoneData.md). Regions support zone exits, map selection, position markers, and lifts. An oriented box is a box rotated around its center; these boxes rotate around the Y axis. The client builds their runtime collision records during resource preparation, then joins solid boxes to the [terrain collision grid](Chunk_1C.md).
 
 ## Layout
 
-```cpp
-struct Chunk36Header {
-    uint8_t name[4];
-    uint32_t type_and_length;
-    uint8_t header_extension[8];
-};
+Integers are little-endian; `float` means IEEE 754 binary32.
 
-struct Chunk36PayloadUnit {
-    uint8_t bytes[16];
+Offsets start at the payload, after the shared 16-byte [resource header](../Basics/ResourceContainer.md).
+
+```cpp
+#include <stdint.h>
+#pragma pack(push, 1)
+struct RegionHeader { // 64 bytes
+    char signature[4]; // +0x00
+    uint32_t version; // +0x04
+    uint32_t reserved[2]; // +0x08
+    uint32_t sectionOffsets[8]; // +0x10
+    int32_t recordCount; // +0x30
+    uint8_t padding[12]; // +0x34
 };
+struct Region { // 64 bytes
+    float position[3]; // +0x00
+    int32_t textureMap; // +0x0C
+    float rotationY; // +0x10
+    int32_t entityId; // +0x14
+    float scale[3]; // +0x18
+    char id[4]; // +0x24
+    int32_t secondId; // +0x28
+    int32_t mapNumber; // +0x2C
+    uint32_t flags; // +0x30
+    int16_t firstFloor; // +0x34
+    int16_t secondFloor; // +0x36
+    int32_t tail[2]; // +0x38
+};
+#pragma pack(pop)
 ```
 
-| Setting | Bytes |
-|---|---:|
-| **chunk-header-size** | `16` |
-
-The first structure is the 16-byte resource-container header. The payload is a variable-length sequence of 16-byte units because the encoded chunk length uses 16-byte units. This segmentation describes the stored bytes; it does not establish a separate record meaning. The client copies the complete descriptor without a type-specific decode.
+`RegionHeader` is followed immediately by `recordCount` records of `Region`. In every payload, `payloadBytes == 64 + 64 * recordCount`; there is no alignment tail. The client takes the absolute value of each scale, then transforms a local unit cube by scale, Y rotation, and translation.
 
 ## Fields
 
-### `name`
+The files contain 476 chunks in 277 physical DATs, including orphan paths. All 6,597 region records occupy 452,672 payload bytes with their headers. All float values are finite; none is NaN or infinity.
 
-Four bytes at chunk offset `0x00`. `0x10071EF0` copies them with the full descriptor; the type `0x36` path does not interpret them, so their meaning is unverified. Across all 22 headers, the census finds 12 byte sequences: `5F323830` ×1, `5F353430` ×1, `5F353431` ×1, `5F353434` ×1, `5F353539` ×1, `5F353933` ×1, `5F373230` ×4, `6D5F6164` ×1, `6D5F6261` ×6, `6D5F6A75` ×1, `6D5F7361` ×2, and `6D5F7769` ×2.
+### RegionHeader
 
-### `type_and_length`
-
-The little-endian 32-bit word at offset `0x04`. `0x10073520` uses its encoded length to advance through the chunk chain, while `0x10071360` dispatches on its low seven type bits; `0x36` takes the generic default path. `0x10071EF0` uses the encoded length when copying the descriptor. The census finds `0x4B6` ×19, `0x6B6` ×1, `0x12B6` ×1, and `0x2AB6` ×1, encoding total chunk lengths of 144 bytes ×19, 208 bytes ×1, 592 bytes ×1, and 1,360 bytes ×1.
-
-### `header_extension`
-
-Eight bytes at chunk offset `0x08`. `0x10071EF0` copies them with the descriptor; the type `0x36` path does not interpret them. Every one of the 22 headers has eight zero bytes here. The `+8` reads attributed to `0x10073520` in the generated census are linked-list node accesses after descriptor dispatch, not reads of this header field.
-
-### `bytes`
-
-Sixteen uninterpreted bytes per payload unit. `0x10071EF0` copies the complete encoded descriptor; no listed reader interprets these bytes individually, so their meaning is unverified. Across all 284 units, the census finds 102 sequences; the most common are 16 zero bytes ×53, `30000000000000000000000000000000` ×22, and `52494400060000000000000000000000` ×22. Byte values range from 0 through 255.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`22` of `22` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
-|---|---|---|---|
-| `Chunk36Header` | once per type-0x36 chunk header | 22 | 22 |
-| `Chunk36PayloadUnit` | repeated after the 0-byte payload prefix (as many as fit) | 284 | 22 |
-
-| Field | Type | Offset | Class | Values |
+| Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `name` | `uint8_t[4]` | +0x00 | small set (12 values) | `5F323830` ×1, `5F353430` ×1, `5F353431` ×1, `5F353434` ×1, `5F353539` ×1, `5F353933` ×1, `5F373230` ×4, `6D5F6164` ×1, `6D5F6261` ×6, `6D5F6A75` ×1, `6D5F7361` ×2, `6D5F7769` ×2 |
-| `type_and_length` | `uint32_t` | +0x04 | small set (4 values) | `1206 (0x4B6)` ×19, `1718 (0x6B6)` ×1, `4790 (0x12B6)` ×1, `10934 (0x2AB6)` ×1; every value a multiple of 2; bits set: 1, 2, 4, 5, 7, 9, 10, 11, 12, 13 (always set: 1, 2, 4, 5, 7) |
-| `header_extension` | `uint8_t[8]` | +0x08 | always zero | all 8 bytes are 0 |
-| `bytes` | `uint8_t[16]` | +0x00 | widely variable | 102 distinct; element values 0 .. 255 (0xFF); most common `00000000000000000000000000000000` ×53, `30000000000000000000000000000000` ×22, `52494400060000000000000000000000` ×22 |
+| 0x00 | `signature` | `char[4]` | File signature. | ASCII `RID` followed by NUL; 476 records. |
+| 0x04 | `version` | `uint32_t` | Stored revision; the rectangle reader does not branch on it. | Revision counts below. |
+| 0x08 | `reserved` | `uint32_t[2]` | Reserved bytes. | Always 0. |
+| 0x10 | `sectionOffsets` | `uint32_t[8]` | Payload-relative byte offsets for section slots; slot 0 names the count header. | Slot 0: 48 (476); slots 1..7: always 0. The rectangle reader uses the fixed locations below. |
+| 0x30 | `recordCount` | `int32_t` | Number of 64-byte rectangle records. | 62 values: 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 16; 17; 18; 19; 20; 22; 23; 24; 25; 26; 27; 28; 29; 30; 32; 33; 34; 35; 36; 37; 38; 39; 40; 41; 43; 44; 46; 48; 49; 50; 51; 52; 53; 56; 58; 59; 60; 62; 63; 64; 65; 69; 71; 74; 75; 77; 80; 92 records; step 1 |
+| 0x34 | `padding` | `uint8_t[12]` | Padding. | Always 0. |
 
-Relations found in every record:
+### Region
 
-- `type_and_length` = 8 × the chunk length in bytes (header included) + 54 in every record.
-- `type_and_length` = 8 × the chunk payload length in bytes + 182 in every record.
-- `type_and_length` = 128 × the record count + 182 in every record.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `position` | `float[3]` | World-space center, XYZ, in scene units. | X: -1075.85 to 940.001<br>Y: -649.65 to 196.214<br>Z: -939.832 to 1174.92 |
+| 0x0C | `textureMap` | `int32_t` | For m/M, a nonzero value excludes the record from generated collision regions; position lookup still sees the source record. | 17 values: 0; 56; 57; 500; 501; 502; 503; 520; 521; 547; 548; 549; 550; 555; 556; 557; 558 step 1 |
+| 0x10 | `rotationY` | `float` | Rotation around Y, in radians. | 0 to 6.28319 radians (0 to 360 degrees) |
+| 0x14 | `entityId` | `int32_t` | Stored entity-ID word; preserved by whole-record copies. | Always 0. |
+| 0x18 | `scale` | `float[3]` | Signed size along local X, Y, Z, in scene units; the client uses each magnitude. Local bounds are -0.5 to +0.5 before scaling. | X: -170 to 1400<br>Y: -7.6 to 240<br>Z: -16.3 to 1500 |
+| 0x24 | `id` | `char[4]` | Four-byte identifier; byte 0 selects the region kind. Values below. | ASCII; 6,203 distinct; byte range 0 to 122; 4 bytes; preserve all four bytes; includes NUL and space bytes. |
+| 0x28 | `secondId` | `int32_t` | Second identifier; nonzero selects z/Z and m/M records for copied marker lists and z/Z transition searches. | 0 to 2053976954 step 1 |
+| 0x2C | `mapNumber` | `int32_t` | Map number returned by m/M segment queries and used by m/M position lookup. | 0 to 640 step 1 |
+| 0x30 | `flags` | `uint32_t` | Packed material and map cell ID fields; bits below. | Per-bit counts below; all records use the same 32-bit layout. |
+| 0x34 | `firstFloor` | `int16_t` | Signed first-floor Y offset, in 1/256 scene units; world Y = position.y + value/256. | 14 values: 0; 1728; 3750; 3776; 3818; 3845; 3856; 4516; 4644; 4795; 4900; 5184; 6308; 6564 step 1 |
+| 0x36 | `secondFloor` | `int16_t` | Signed second-floor Y offset, in 1/256 scene units; world Y = position.y + value/256. | 13 values: -6105; -5849; -3801; -3673; -3520; -3392; -3301; -2345; -339; -337; -115; 0; 798 step 1 |
+| 0x38 | `tail` | `int32_t[2]` | Stored words carried by whole-record copies; no separate interpretation. | Always 0. |
 
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
+### version
 
-| Field | Struct | Reads at this displacement |
+| Value | Meaning | Records |
 |---|---|---|
-| `name` | `Chunk36Header` | offset 0: not matched (every plain register read would match) |
-| `type_and_length` | `Chunk36Header` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713) |
-| `header_extension` | `Chunk36Header` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF) |
-| `bytes` | `Chunk36PayloadUnit` | offset 0: not matched (every plain register read would match) |
+| 2 | Stored revision; same rectangle layout. | 5 |
+| 3 | Stored revision; same rectangle layout. | 1 |
+| 4 | Stored revision; same rectangle layout. | 2 |
+| 5 | Stored revision; same rectangle layout. | 36 |
+| 6 | Stored revision; same rectangle layout. | 432 |
 
-Readers decoded: `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16.
-<!-- xidats:generated:end census -->
+### id
 
-## Reading / Unpacking
+| First byte | Meaning | Records |
+|---|---|---|
+| 0x00 | Unknown | 2 |
+| 0x40 (`@`) | Lift region. | 17 |
+| 0x5F (`_`) | Solid collision box. | 3846 |
+| 0x65 (`e`) | Segment-tested e/E region. | 546 |
+| 0x66 (`f`) | Unknown | 119 |
+| 0x6D (`m`) | Map-selection region and position marker. | 372 |
+| 0x7A (`z`) | Zone-transition region and position marker. | 1695 |
 
-Chunks are concatenated in a resource stream. The little-endian word at byte offset `4` encodes the total chunk length in 16-byte units in bits 7 through 25. For type `0x36`, the client takes the generic descriptor path and copies the encoded chunk unchanged; no type-specific unpacking is applied. This example reports each type `0x36` chunk while treating its body as opaque bytes.
+The client also accepts uppercase `E`, `M`, `Z` and either `s` or `S` in the corresponding segment-query paths. None of those uppercase or s/S kinds occurs in the files. An underscore record builds a box with eight vertices, six face normals, and twelve triangles. Its grid cells are four scene units wide. When X or Z size exceeds seven, the builder samples the box footprint to find its covered cells.
 
-```c
-#include <stdint.h>
-#include <stdio.h>
+### flags
 
-static uint32_t read_le32(const unsigned char *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
-           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
+| Bit | Mask | Meaning | Records set |
+|---|---|---|---|
+| 0 | 0x00000001 | Stored arrow flag; no separate use in the rectangle readers. | 846 |
+| 1 | 0x00000002 | Stored collision flag; no separate use in the rectangle readers. | 159 |
+| 4 | 0x00000010 | Material bit 0. | 237 |
+| 5 | 0x00000020 | Material bit 1. | 76 |
+| 6 | 0x00000040 | Material bit 2. | 267 |
+| 7 | 0x00000080 | Material bit 3; signed material sign bit. | 3 |
+| 8 | 0x00000100 | Exclude generated faces from the filtered world trace. | 261 |
+| 9 | 0x00000200 | Unknown | 46 |
+| 15 | 0x00008000 | Indoor flag copied into generated box collision metadata. | 72 |
+| 16 | 0x00010000 | Map cell ID bit 0 → instance flag bit 3. | 33 |
+| 17 | 0x00020000 | Map cell ID bit 1 → instance flag bit 4. | 49 |
+| 18 | 0x00040000 | Map cell ID bit 2 → instance flag bit 5. | 12 |
+| 19 | 0x00080000 | Map cell ID bit 3 → instance flag bit 26. | 8 |
+| 20 | 0x00100000 | Map cell ID bit 4 → instance flag bit 27. | 25 |
+| 21 | 0x00200000 | Unknown | 2 |
+| 2..3, 10..14, 22..31 | 0xFFC07C0C | Unknown; never set in the files. | 0 |
 
-int main(int argc, char **argv) {
-    FILE *file = argc == 2 ? fopen(argv[1], "rb") : NULL;
-    unsigned char header[16];
-    long end, at = 0;
-    if (!file || fseek(file, 0, SEEK_END) || (end = ftell(file)) < 0 ||
-        fseek(file, 0, SEEK_SET)) return 1;
-    while (at < end) {
-        if (end - at < 16 || fread(header, 1, 16, file) != 16) return 2;
-        uint32_t word = read_le32(header + 4);
-        long length = (long)((word >> 7) & 0x7FFFFu) * 16;
-        if (length < 16 || length > end - at) return 3;
-        if ((word & 0x7Fu) == 0x36u)
-            printf("type 0x36 at %ld: %ld opaque body bytes\n", at, length - 16);
-        if (fseek(file, length - 16, SEEK_CUR)) return 4;
-        at += length;
-    }
-    fclose(file);
-    return at == end ? 0 : 5;
-}
+Bits 16..20 form a five-bit map cell ID. The map uses it with the zone ID to choose coordinates and party markers. The client accepts 0 to 31.
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Zone-specific map grid. | 6498 |
+| 1 | Zone-specific map grid. | 18 |
+| 2 | Zone-specific map grid. | 30 |
+| 3 | Zone-specific map grid. | 9 |
+| 4 | Zone-specific map grid. | 3 |
+| 5 | Zone-specific map grid. | 1 |
+| 6 | Zone-specific map grid. | 4 |
+| 7 | Zone-specific map grid. | 1 |
+| 8 | Zone-specific map grid. | 1 |
+| 9 | Zone-specific map grid. | 2 |
+| 10 | Zone-specific map grid. | 2 |
+| 14 | Zone-specific map grid. | 1 |
+| 15 | Zone-specific map grid. | 2 |
+| 16 | Zone-specific map grid. | 25 |
+
+Material occupies bits 4..7. The client sign-extends that four-bit field when storing the generated region’s material. The generated triangles retain its four low bits.
+
+| Stored material nibble | Meaning | Records |
+|---|---|---|
+| 0 | No material-specific footsteps. | 6322 |
+| 3 | Footstep material; enables footprint markers and an optional alternate sound variant. | 5 |
+| 5 | Selects material-specific footstep sounds and effects. | 196 |
+| 6 | Selects material-specific footstep sounds and effects. | 38 |
+| 7 | Selects material-specific footstep sounds and effects. | 33 |
+| 9 | Water for generated triangle hits; signed -7 in the region record. | 3 |
+
+## Reading it
+
+1. Walk the resource stream and select type 0x36.
+
+2. Read the count at payload +0x30, then 64-byte records from +0x40.
+
+3. Treat first-byte kinds separately; keep identifiers as exact four-byte values.
+
+Save the sample as `reader.py` and run `python reader.py path/to/file.DAT`.
+
+```python
+import pathlib
+import struct
+import sys
+
+def chunks(data):
+    at = 0
+    while at < len(data):
+        if at + 16 > len(data):
+            raise ValueError("short header")
+        word = struct.unpack_from("<I", data, at + 4)[0]
+        size = ((word >> 7) & 0x7FFFF) * 16
+        if size < 16 or at + size > len(data):
+            raise ValueError("bad chunk size")
+        yield data[at:at+4], word & 127, memoryview(data)[at+16:at+size]
+        at += size
+
+data = pathlib.Path(sys.argv[1]).read_bytes()
+for name, kind, payload in chunks(data):
+    if kind != 0x36:
+        continue
+    signature, version = struct.unpack_from("<4sI", payload)
+    count = struct.unpack_from("<i", payload, 48)[0]
+    if signature != b"RID\0" or count < 0 or len(payload) != 64 + 64*count:
+        raise ValueError("region layout")
+    for i in range(count):
+        row = struct.unpack_from("<3fifi3f4siiIhhii", payload, 64 + 64*i)
+        center = row[:3]
+        identifier, flags = row[9], row[12]
+        floor_y = (center[1] + row[13]/256, center[1] + row[14]/256)
+        print(name, version, identifier, center, flags, floor_y)
 ```
 
-## Readers
+## Not known yet
 
-<!-- xidats:generated:begin readers -->
-- `0x100732A0`
-- `0x10073520`
-- `0x10071360`
-- `0x10071EF0`
-<!-- xidats:generated:end readers -->
+- Purpose of first-byte kinds NUL and f.
 
-`0x100732A0` obtains a DAT entry and passes its bytes to the resource-stream reader.
+- Terrain names for material values other than water.
 
-`0x10073520` walks the stream using the encoded chunk lengths and dispatches each descriptor.
+- Meaning of stored flag bits 9 and 21.
 
-`0x10071360` dispatches on the low seven type bits; type `0x36` takes the generic default path.
+## Client functions
 
-`0x10071EF0` copies the encoded number of bytes from the chunk start into the resource object.
+| Address | What it does with this data |
+|---|---|
+| `0x10071360` | Creates the dedicated type-0x36 resource. |
+| `0x10071EF0` | Copies its serialized bytes. |
+| `0x101786A0` | Constructs the resource. |
+| `0x101786F0` | Passes its payload to the collision-record builder. |
+| `0x101752D0` | Builds transformed region boxes; excludes m/M records with a nonzero texture-map number. |
+| `0x10172FF0` | Makes collision geometry and covered grid cells for an underscore box. |
+| `0x10169190` | Adds generated box nodes to the zone’s collision grid. |
+| `0x101750E0` | Copies m/M source records with a nonzero second ID. |
+| `0x10175210` | Copies z/Z source records with a nonzero second ID. |
+| `0x101751A0` | Finds an m/M record’s position by map number. |
+| `0x10175090` | Exports copied record positions as homogeneous vectors. |
+| `0x101761D0` | Draws debug markers from copied region records. |
+| `0x10176580` | Draws source rectangle wireframes and generated debug labels; no caller. |
+| `0x10175EB0` | Finds a generated region by its four-byte ID. |
+| `0x10177270` | Tests a movement segment against z/Z regions. |
+| `0x10176FD0` | Tests z/Z regions with a nonzero second ID for zone transitions. |
+| `0x10177510` | Tests a movement segment against e/E regions. |
+| `0x101777B0` | Returns the map number of an intersected m/M region. |
+| `0x10177A50` | Tests s/S regions; none are stored in these files. |
+| `0x10177CE0` | Tests @ regions used by the lift lookup. |
+| `0x10178490` | Enables or disables generated underscore collision boxes. |
+| `0x1017C400` | Reads a matched region’s reference height for a lift. |
+| `0x1017C390` | Copies the matched region’s two floor heights. |
+| `0x10182890` | Reads the five-bit map cell ID from terrain beneath a position. |
+| `0x101F8D10` | Uses that ID to find map grid coordinates. |
+| `0x101F95D0` | Shows a party marker only on its matching map cell. |
+| `0x100D4CB0` | Selects material-specific footsteps, footprint markers, and water effects. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 356 | `ROM/1/20.DAT` | 1115344 | unknown |
-| 357 | `ROM/1/21.DAT` | 1163296 | unknown |
-| 358 | `ROM/1/22.DAT` | 1051696 | unknown |
-| 388 | `ROM/1/23.DAT` | 1002272 | unknown |
-| 389 | `ROM/1/45.DAT` | 696896 | unknown |
-| 390 | `ROM/1/46.DAT` | 793072 | unknown |
-| 391 | `ROM/1/47.DAT` | 745872 | unknown |
-| 392 | `ROM9/0/2.DAT` | 2091648 | unknown |
-| 640 | `ROM3/0/47.DAT` | 6518448 | unknown |
-| 641 | `ROM3/0/48.DAT` | 5991504 | unknown |
-| 644 | `ROM3/0/51.DAT` | 4754352 | unknown |
-| 659 | `ROM4/5/7.DAT` | 5253200 | unknown |
-| 693 | `ROM9/6/116.DAT` | 1801616 | unknown |
-| 33176 | `ROM/76/14.DAT` | 79264 | unknown |
-| 33180 | `ROM/76/18.DAT` | 54240 | unknown |
-| 51687 | `ROM/76/14.DAT` | 79264 | unknown |
-| 51691 | `ROM/76/18.DAT` | 54240 | unknown |
-| 83791 | `ROM/309/10.DAT` | 7957280 | unknown |
-| 83806 | `ROM/332/96.DAT` | 284000 | unknown |
-| 83807 | `ROM/332/97.DAT` | 294656 | unknown |
-| 83808 | `ROM/332/98.DAT` | 254544 | unknown |
-| 83809 | `ROM/351/57.DAT` | 1208992 | unknown |
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 102–114 (13 files) | `ROM3/0/1.DAT` to `ROM3/0/13.DAT` | 3643104 to 14650688 |
+| 116–128 (13 files) | `ROM3/0/15.DAT` to `ROM3/0/27.DAT` | 4804512 to 13564048 |
+| 132–138 (7 files) | `ROM3/0/31.DAT` to `ROM3/5/1.DAT` | 5577936 to 14180448 |
+| 143–144 (2 files) | `ROM3/5/6.DAT` to `ROM3/5/7.DAT` | 7624048 to 10248176 |
+| 146–148 (3 files) | `ROM4/0/0.DAT` to `ROM4/0/2.DAT` | 7350544 to 10603376 |
+| 150–230 (81 files) | `ROM4/0/3.DAT` to `ROM2/12/107.DAT` | 4170784 to 15495456 |
+| 233 | `ROM9/0/22.DAT` | 9859952 |
+| 236–282 (47 files) | `ROM5/0/21.DAT` to `ROM5/0/29.DAT` | 3321520 to 12176000 |
+| 284 | `ROM/1/13.DAT` | 9800656 |
+| 289–309 (21 files) | `ROM9/0/22.DAT` to `ROM2/0/22.DAT` | 1766160 to 11156016 |
+| 311–317 (7 files) | `ROM2/0/23.DAT` to `ROM/254/9.DAT` | 1342112 to 13200400 |
+| 319–321 (3 files) | `ROM5/0/32.DAT` to `ROM/1/25.DAT` | 1527312 to 6629456 |
+| 327–353 (27 files) | `ROM/1/29.DAT` to `ROM/258/111.DAT` | 4115408 to 10848624 |
+| 356–358 (3 files) | `ROM/1/20.DAT` to `ROM/1/22.DAT` | 1051696 to 1163296 |
+| 388–392 (5 files) | `ROM/1/23.DAT` to `ROM9/0/2.DAT` | 696896 to 2091648 |
+| 640–641 (2 files) | `ROM3/0/47.DAT` to `ROM3/0/48.DAT` | 5991504 to 6518448 |
+| 644 | `ROM3/0/51.DAT` | 4754352 |
+| 659 | `ROM4/5/7.DAT` | 5253200 |
+| 693 | `ROM9/6/116.DAT` | 1801616 |
+| 33176 | `ROM/76/14.DAT` | 79264 |
+| 33180 | `ROM/76/18.DAT` | 54240 |
+| 51687 | `ROM/76/14.DAT` | 79264 |
+| 51691 | `ROM/76/18.DAT` | 54240 |
+| 83791 | `ROM/309/10.DAT` | 7957280 |
+| 83806–83809 (4 files) | `ROM/332/96.DAT` to `ROM/351/57.DAT` | 254544 to 1208992 |
+| 83891–83916 (26 files) | `ROM9/0/3.DAT` to `ROM9/8/10.DAT` | 4712688 to 13424032 |
+| 83923–83924 (2 files) | `ROM/332/99.DAT` to `ROM/337/59.DAT` | 9911584 to 13027936 |
+| 83926 | `ROM/342/73.DAT` | 12242944 |
+| 83933 | `ROM/361/85.DAT` | 12175968 |
+| 83936 | `ROM5/0/30.DAT` | 1695792 |
 <!-- xidats:generated:end files -->

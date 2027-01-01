@@ -1,494 +1,281 @@
-# `Chunk_2F`
+# Weather and lighting (chunk type 0x2F)
 
 <!-- xidats:generated:begin info -->
 | Information | Notes |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | `298` files, ids `23..83809` (see [catalogue](../Catalog/ROM.md)) |
-| **Reachability** | `fixed 0 / mapped 0 / never-used 0 / unknown 298 / seen-unexplained 0` |
-| **Readers** | `0x100732A0`<br>`0x10073520`<br>`0x10071360`<br>`0x1018AA70`<br>`0x10071EF0`<br>`0x1018CD60`<br>`0x1018C6D0`<br>`0x1018BE20`<br>`0x1018AB50`<br>`0x1018AFA0`<br>`0x1018AE10`<br>`0x1018AED0`<br>`0x1018AF30`<br>`0x1018B040`<br>`0x10189780`<br>`0x10189850`<br>`0x10188620`<br>`0x10188690`<br>`0x101886A0`<br>`0x101886B0`<br>`0x1003D9A0`<br>`0x1003D640` |
+| **Files** | 561 files under 599 file IDs, from 23 to 83936 (see the [catalogue](../Catalog/README.md)) |
+| **Size range** | 624 to 15495456 bytes |
+| **Chunks** | 11918 |
 <!-- xidats:generated:end info -->
 
-## Description
+## What it is
 
-Type `0x2F` carries environment settings used by room and zone setup: character and background lighting and fog, plus world-background parameters. The DAT loader at `0x100732A0` reads a file and passes it to the chunk walker at `0x10073520`; the dispatcher at `0x10071360` sends type `0x2F` to `0x1018AA70`. During room setup, `0x1018CD60` requests a type-`0x2F` record and `0x1018C6D0` applies its background fog and color settings and propagates environment values to area nodes. The radial world-sphere path at `0x1003D9A0` also consumes the world color, division count, sphere colors and profile.
-
-The install census contains 3,269 such chunks across 298 files. The catalogue marks none of these files as seen loaded; that does not show they are never loaded. The exact file-selection rule and the game event that requests these files are unverified.
-
-ffximain's environment notes describe where these records sit in a zone file and how the client picks one:
-
-- **Zone default.** When a zone's room is set up (and a flag of the client's aspect object at `+9` is clear), the client takes the room's first type-`0x2F` child and copies its 172-byte record over the default environment, then sets the clear colour from it.
-- **Weather.** The room also has a group tagged `weat` with one child per weather, named by a four-character key. The client's two key tables hold, in order, `fine suny clod mist dryw heat rain squl dust sand wind stom snow bliz thdr bolt aura ligt fogd dark`, and the same twenty keys with the last letter replaced by `1` (`fin1`, `sun1` and so on). When a weather is set, the client looks the key up under `weat` and falls back to `suny` when it is missing.
-- **Inside a weather.** Each weather child holds type-`0x2F` keyframes, type-`0x07` effect timelines (started as the weather's effect generators; see [Chunk_07](Chunk_07.md)) and type-`0x3D` ambient-sound resources. The client blends the keyframe at or before the game clock with the one after it (see `resourceTag`), and cross-fades from the previous weather.
-- **The `subl` key.** Placements in a zone layer carry four-character environment keys (see [Chunk_1C](Chunk_1C.md#copiedvaluedc)), and the client makes one environment object per key. The object for key `subl` is remembered by the environment root. When the root's record is a fixed-direction record (`flags` bit 0), the root copies its own lighting and fog into the `subl` object, so that object follows the zone's look. ffximain marks the purpose of `subl` as an inference: the copied values are probably read by the actor lighting path.
+This chunk controls character light, scenery light, fog, draw distance, and the sky gradient. The client loads it with a room or a [zone](ZoneData.md). A weather directory can hold several time-of-day keyframes: records between which the client blends as the game clock advances. Weather changes also cross-fade between the old and new directories.
 
 ## Layout
 
-| Layout parameter | Bytes / field |
-|---|---:|
-| **chunk-header-size** | `16` |
-| **header-size** | `172` |
+Integers are little-endian; `float` means IEEE 754 binary32.
+
+Offsets start at the payload, after the shared 16-byte [resource header](../Basics/ResourceContainer.md).
 
 ```cpp
+#include <stdint.h>
 #pragma pack(push, 1)
-struct ResourceChunkHeader {
-    char resourceTag[4];                    // +0x00
-    uint32_t typeAndLength;                 // +0x04
-    uint8_t headerExtension[8];             // +0x08
+struct WeatherRecord { // 172 bytes
+    uint32_t flags; // +0x00
+    uint32_t pointLightCount; // +0x04
+    uint32_t pointLightTable; // +0x08
+    uint8_t characterMainLight[4]; // +0x0C
+    uint8_t characterSubLight[4]; // +0x10
+    uint8_t characterAmbient[4]; // +0x14
+    uint8_t characterFog[4]; // +0x18
+    float characterFogFar; // +0x1C
+    float characterFogNear; // +0x20
+    float characterLightPower; // +0x24
+    int32_t characterPadding; // +0x28
+    uint8_t backgroundMainLight[4]; // +0x2C
+    uint8_t backgroundSubLight[4]; // +0x30
+    uint8_t backgroundAmbient[4]; // +0x34
+    uint8_t backgroundFog[4]; // +0x38
+    float backgroundFogFar; // +0x3C
+    float backgroundFogNear; // +0x40
+    float backgroundLightPower; // +0x44
+    int32_t backgroundPadding; // +0x48
+    uint8_t worldBackground[4]; // +0x4C
+    float focusFar; // +0x50
+    float focusNear; // +0x54
+    float clipRange; // +0x58
+    uint8_t focusFarCount; // +0x5C
+    uint8_t focusNearCount; // +0x5D
+    uint8_t sphereSegments; // +0x5E
+    uint8_t worldPadding; // +0x5F
+    uint8_t effectAmbient[4]; // +0x60
+    uint32_t soundResource; // +0x64
+    float sphereRadius; // +0x68
+    uint8_t sphereColors[32]; // +0x6C
+    float sphereElevations[8]; // +0x8C
 };
-
-struct WeatherRecord {
-    uint32_t flags;                         // +0x00
-    uint32_t point_light_num;               // +0x04 (PS2 name)
-    uint32_t point_light_tbl;               // +0x08 (PS2 name)
-    uint8_t characterMainLightColor[4];     // +0x0C
-    uint8_t characterSubLightColor[4];      // +0x10
-    uint8_t characterAmbientColor[4];       // +0x14
-    uint8_t characterFogColor[4];           // +0x18
-    float characterFogFar;                  // +0x1C
-    float characterFogNear;                 // +0x20
-    float characterLightPower;              // +0x24
-    int32_t characterTailWord;              // +0x28
-    uint8_t backgroundMainLightColor[4];    // +0x2C
-    uint8_t backgroundSubLightColor[4];     // +0x30
-    uint8_t backgroundAmbientColor[4];      // +0x34
-    uint8_t backgroundFogColor[4];           // +0x38
-    float backgroundFogFar;                 // +0x3C
-    float backgroundFogNear;                // +0x40
-    float backgroundLightPower;             // +0x44
-    int32_t backgroundTailWord;             // +0x48
-    uint8_t worldBackColor[4];              // +0x4C
-    float worldFocusFar;                    // +0x50
-    float worldFocusNear;                   // +0x54
-    float worldClipRange;                   // +0x58
-    uint8_t worldFocusFarCount;             // +0x5C
-    uint8_t worldFocusNearCount;            // +0x5D
-    uint8_t worldSphereDivisionCount;       // +0x5E
-    uint8_t worldPaddingByte;               // +0x5F
-    uint8_t worldEffectAmbientColor[4];     // +0x60
-    uint32_t worldSoundResourceValue;       // +0x64
-    float worldSphereParameter;             // +0x68
-    uint8_t worldSphereColors[32];           // +0x6C: eight RGBA samples
-    float worldSphereProfile[8];             // +0x8C
-};
-
-struct Chunk2FTrailingBytes {
-    uint8_t trailingBytes[4];               // payload +0xAC
+struct WeatherAlignment { // 4 bytes
+    uint8_t padding[4]; // +0x00
 };
 #pragma pack(pop)
 ```
 
-All multibyte values are little endian; floats are IEEE 754 binary32. The resource header is 16 bytes. The payload begins immediately afterward with the 172-byte weather record, followed by four trailing bytes. The chunk length word stores the complete chunk length in 16-byte units: `((typeAndLength >> 7) & 0x7FFFF) * 16`.
+A full payload contains `WeatherRecord`, then four alignment bytes. A short payload contains only record bytes `0x00..0x7F`: the first five sky colors are present, the last three sky colors and all eight elevations are absent. The weather constructor zeroes those absent runtime fields before the serialized bytes are copied.
 
 ## Fields
 
-Offsets below are relative to the start of the named structure. Census values cover all 3,269 type-`0x2F` records from all 298 listed files. Color arrays are stored as four bytes; the color-space interpretation is unverified because the record has no color-space tag.
+The files contain 11,979 chunks in 581 physical DATs, including orphan paths. There are 11,966 full 176-byte payloads and 13 short 128-byte payloads. The record bytes total 2,059,816; the alignment bytes total 47,864. No stored float is NaN or infinity. Values below describe bytes present in the files.
 
-### resourceTag
+### WeatherRecord
 
-Four bytes at chunk offset `+0x00`, stored as a short tag. There are 23 distinct values; the most common are `0000` (1,220), `1200` (1,146) and `1800` (210). `0x10071EF0` copies the complete chunk, including this tag, but the type-`0x2F` load path does not branch on or interpret the tag.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `flags` | `uint32_t` | Room-light mode and runtime weather flags; bits below. | 0 (5,578); 1 (6,401); bits below. |
+| 0x04 | `pointLightCount` | `uint32_t` | Stored point-light count; not interpreted by weather consumers. | 0 |
+| 0x08 | `pointLightTable` | `uint32_t` | Stored point-light table slot; not interpreted by weather consumers. | 0 |
+| 0x0C | `characterMainLight` | `uint8_t[4]` | Character main-light RGBA color. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 128; 255 |
+| 0x10 | `characterSubLight` | `uint8_t[4]` | Character secondary-light RGBA color; in room mode, first three bytes are signed XYZ direction components for the main light. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 0; 128 |
+| 0x14 | `characterAmbient` | `uint8_t[4]` | Character ambient RGBA color. | R: 0 to 237<br>G: 0 to 241<br>B: 0 to 255<br>A: 128; 255 |
+| 0x18 | `characterFog` | `uint8_t[4]` | Character fog RGBA color. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 128; 255 |
+| 0x1C | `characterFogFar` | `float` | Character distance where fog reaches its far endpoint, in scene units. | 29.7 to 1000 |
+| 0x20 | `characterFogNear` | `float` | Character distance where fog starts, in scene units. | 50 values: 0; 0.6; 1; 1.6; 2; 2.5; 4; 5; 5.4; 6.5; 7; 7.4; 7.5; 9.8; 10; 10.1; 14.8; 14.9; 19.7; 20; 24.7; 29.7; 30; 39.5; 40; 44.5; 49.5; 50; 54.5; 59.4; 69.3; 73; 89; 99; 118.8; 123.8; 138.6; 143.6; 148.5; 153.5; 173.3; 200; 222.8; 300; 371.2; 400; 500; 519.7; 519.8; 579.2 |
+| 0x24 | `characterLightPower` | `float` | Character light intensity multiplier, dimensionless. | 0 to 2 |
+| 0x28 | `characterPadding` | `int32_t` | Character padding. | Always 0. |
+| 0x2C | `backgroundMainLight` | `uint8_t[4]` | Scenery main-light RGBA color. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 128; 255 |
+| 0x30 | `backgroundSubLight` | `uint8_t[4]` | Scenery secondary-light RGBA color; in room mode, first three bytes are signed XYZ direction components for the main light. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 0; 128 |
+| 0x34 | `backgroundAmbient` | `uint8_t[4]` | Scenery ambient RGBA color. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 128; 255 |
+| 0x38 | `backgroundFog` | `uint8_t[4]` | Scenery fog RGBA color. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 128; 255 |
+| 0x3C | `backgroundFogFar` | `float` | Scenery distance where fog reaches its far endpoint, in scene units. | 0 to 1000 |
+| 0x40 | `backgroundFogNear` | `float` | Scenery distance where fog starts, in scene units. | 0 to 861.4 |
+| 0x44 | `backgroundLightPower` | `float` | Scenery light intensity multiplier, dimensionless. | 0 to 2 |
+| 0x48 | `backgroundPadding` | `int32_t` | Scenery padding. | Always 0. |
+| 0x4C | `worldBackground` | `uint8_t[4]` | RGBA background clear color. | R: 0 to 255<br>G: 0 to 255<br>B: 0 to 255<br>A: 128; 255 |
+| 0x50 | `focusFar` | `float` | Camera-space depth of the extra scene-copy pass, in scene units; enabled by nonzero focusFarCount. | 0 to 300 |
+| 0x54 | `focusNear` | `float` | Near-focus distance parameter, in scene units. | 14 values: 0; 0.1; 0.2; 0.3; 0.4; 0.5; 0.8; 1.7; 2.4; 4; 5.5; 11.1; 14.8; 18.2 |
+| 0x58 | `clipRange` | `float` | Base zone draw distance, in scene units. | 64.4 to 1000 |
+| 0x5C | `focusFarCount` | `uint8_t` | Nonzero enables an extra scene-copy pass at focusFar depth; interpolated as an unsigned byte. | Gate values and record counts follow this table. |
+| 0x5D | `focusNearCount` | `uint8_t` | Near-focus count parameter, interpolated as an unsigned byte. | 0; 1 |
+| 0x5E | `sphereSegments` | `uint8_t` | Number of segments around each sky ring; values at most 2 disable the dome. | 10 values: 0; 6; 8; 9; 10; 14; 16; 17; 20; 21 |
+| 0x5F | `worldPadding` | `uint8_t` | Padding. | Always 0. |
+| 0x60 | `effectAmbient` | `uint8_t[4]` | RGBA effect ambient color; retained during world interpolation. | R: 4 values: 0; 49; 50; 74<br>G: 5 values: 0; 53; 57; 66; 94<br>B: 5 values: 0; 68; 82; 94; 115<br>A: 0 |
+| 0x64 | `soundResource` | `uint32_t` | Runtime sound-resource slot; retained during world interpolation. | 0 |
+| 0x68 | `sphereRadius` | `float` | Stored sphere radius, in scene units; interpolated with weather. | 13 values: 0; 381.2; 396; 495; 940.6; 955.4; 990; 1683; 1831.5; 2029; 2029.3; 2029.5; 5396 |
+| 0x6C | `sphereColors` | `uint8_t[32]` | Eight RGBA sky colors, ordered along the elevation profile. | 0: 0 to 255<br>1: 0 to 255<br>2: 0 to 255<br>3: 0; 128<br>4: 0 to 255<br>5: 0 to 255<br>6: 0 to 255<br>7: 0; 128<br>8: 0 to 255<br>9: 0 to 255<br>10: 0 to 255<br>11: 0; 128<br>12: 0 to 255<br>13: 0 to 255<br>14: 0 to 255<br>15: 0; 128<br>16: 0 to 255<br>17: 0 to 255<br>18: 0 to 255<br>19: 0; 128<br>20: 0 to 255<br>21: 0 to 255<br>22: 0 to 255<br>23: 128<br>24: 0 to 255<br>25: 0 to 255<br>26: 0 to 255<br>27: 128<br>28: 0 to 255<br>29: 0 to 255<br>30: 0 to 255<br>31: 128 |
+| 0x8C | `sphereElevations` | `float[8]` | Eight sky-ring elevations, in quarter turns; angle = value × π/2 radians = value × 90 degrees. | 0: 0 quarter turns<br>1: 0 to 0.465 quarter turns<br>2: 0 to 1 quarter turns<br>3: 0 to 1 quarter turns<br>4: 0 to 1 quarter turns<br>5: 0 to 1 quarter turns<br>6: 0 to 1 quarter turns<br>7: 1 quarter turns |
 
-ffximain's environment notes say the tag is the keyframe's time of day as four ASCII digits `HHMM`: hours from the first two characters and minutes from the last two, so `0000` is midnight, `1200` noon and `1800` 6 p.m. When a weather is active, the client picks the keyframe whose time is at or before the game clock and closest to it, and the first one after it, and blends the two records; the search wraps around midnight.
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Extra scene-copy pass disabled. | 4066 |
+| 1 | Extra scene-copy pass enabled. | 3088 |
+| 2 | Extra scene-copy pass enabled. | 3884 |
+| 3 | Extra scene-copy pass enabled. | 417 |
+| 4 | Extra scene-copy pass enabled. | 143 |
+| 5 | Extra scene-copy pass enabled. | 377 |
+| 6 | Extra scene-copy pass enabled. | 4 |
 
-### typeAndLength
+### WeatherAlignment
 
-Little-endian 32-bit chunk type and size word. All observed values are `268437039` (`0x1000062F`). The low seven bits hold the resource type; `((word >> 7) & 0x7FFFF) * 16` gives the complete chunk size, 192 bytes. `0x10073520` uses the encoded size to advance through the chunk chain, `0x10071360` dispatches on the type, and `0x10071EF0` copies the complete chunk.
-
-### headerExtension
-
-Eight bytes at chunk offset `+0x08`; all eight are zero in every record. `0x10071EF0` preserves them in its complete-chunk copy. No separate meaning for these bytes is verified.
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `padding` | `uint8_t[4]` | Padding. | Always 0; only in 176-byte payloads. |
 
 ### flags
 
-Unsigned 32-bit weather-mode flags at payload offset `+0x00`; the only observed values are `0` (992 records) and `1` (2,277). `0x1018AB50` tests bit zero. When it is set, the first three bytes of both sub-light arrays are read as signed direction components during the weather blend; the flag also selects the corresponding area-parameter path in `0x10189850`.
-
-### point_light_num
-
-The PS2 type data names the word at payload offset `+0x04` `point_light_num` (PS2 name). It is `0` in all 3,269 records. The client never reads it as a weather count; its meaning is unverified. `0x10071EF0` copies the complete chunk, and `0x1018BE20` copies the full 172-byte weather record.
-
-### point_light_tbl
-
-The PS2 type data names the word at payload offset `+0x08` `point_light_tbl` (PS2 name). It is `0` in all 3,269 records. The client never reads it as a table reference; its purpose is unverified. `0x10071EF0` copies the complete chunk, and `0x1018BE20` copies the full 172-byte weather record.
-
-### characterMainLightColor
-
-Four color bytes at `+0x0C`. There are 140 distinct four-byte values; individual bytes range from `0` to `255`, most often `00000080` (1,910), `44443C80` (64) and `AAAAAA80` (53). `0x10189850` converts the first three channels to area color floats, while `0x1018AB50` and `0x1018AFA0` blend the environment color values.
-
-### characterSubLightColor
-
-Four secondary-light bytes at `+0x10`. There are 66 distinct values; individual bytes range from `0` to `254`, most often `007F0080` (1,966), `00000080` (437) and `077F0080` (200). `0x10189850` uses the first three bytes for area lighting; when `flags & 1` is set, `0x1018AB50` treats those three bytes as signed direction components instead of color channels. The blend helpers `0x1018AE10` and `0x1018AFA0` interpolate the stored bytes.
-
-### characterAmbientColor
-
-Four ambient-color bytes at `+0x14`. There are 260 distinct values; individual bytes range from `30` to `208`, most often `9BA38780` (156), `9F8B8A80` (124) and `B1A7A380` (120). `0x10189850` converts the first three channels to area floats, and `0x1018AB50`/`0x1018AFA0` blend them with the other environment values.
-
-### characterFogColor
-
-Four fog-color bytes at `+0x18`. There are 119 distinct values; individual bytes range from `0` to `255`, most often `00000080` (1,054), `8E8E8E80` (504) and `80808080` (176). `0x10189850` converts the first three channels to area floats; `0x1018AB50` and `0x1018AFA0` blend this environment color.
-
-### characterFogFar
-
-Binary32 fog-distance scalar at `+0x1C`; its physical unit is unverified. There are 69 values from `29.700001` to `900`; the most common are `143.600006` (566), `534.700012` (303), `237.600006` (300), `137` (280) and `203` (269). `0x10189850` passes the environment distance into area parameters, and `0x1018AB50`/`0x1018AED0` blend the float value.
-
-### characterFogNear
-
-Binary32 near-fog distance scalar at `+0x20`; its physical unit is unverified. Values are `0` (3,104), `4` (6), `5` (21), `5.4` (2), `6.5` (2), `9.8` (89), `14.8` (3), `19.700001` (12), `24.700001` (4), `50` (1), `153.5` (1) and `371.200012` (24). `0x10189850` uses environment distances in area setup; `0x1018AB50` and `0x1018AED0` blend the float.
-
-### characterLightPower
-
-Binary32 character-light scalar at `+0x24`. There are 32 values from `1` to `2`; `1.5` occurs 2,297 times, `1` 444 times, `1.36` 88 times, `1.61` 68 times and `1.44` 64 times. `0x10188620` returns this value for character lighting, and `0x1018AB50` blends it through `0x1018AFA0` and `0x1018AED0`.
-
-### characterTailWord
-
-Signed 32-bit word at `+0x28`; it is `0` in every record. The client never interprets it as a field in `0x1018AB50`, `0x10189850`, `0x1018B040` or `0x1003D9A0`; `0x1018BE20` includes it in its 172-byte record copy. Its meaning is unverified.
-
-### backgroundMainLightColor
-
-Four background main-light bytes at `+0x2C`. There are 132 distinct values; individual bytes range from `0` to `255`, most often `00000080` (1,957), `44443C80` (64) and `2A2A2A80` (37). `0x10189850` converts the first three channels to area color floats, and `0x1018AB50`/`0x1018AFA0` blend the environment color.
-
-### backgroundSubLightColor
-
-Four background secondary-light bytes at `+0x30`. There are 61 distinct values; individual bytes range from `0` to `255`, most often `007F0080` (1,950), `00000080` (442) and `077F0080` (200). `0x10189850` uses the first three bytes for area lighting; with `flags & 1`, `0x1018AB50` interprets those three bytes as signed direction components. The blend helpers interpolate this byte run.
-
-### backgroundAmbientColor
-
-Four background ambient-color bytes at `+0x34`. There are 253 distinct values; individual bytes range from `9` to `208`, most often `919D7780` (156), `72785280` (112) and `68585780` (108). `0x10189850` converts the first three channels to area floats; `0x1018AB50` and `0x1018AFA0` blend the environment value.
-
-### backgroundFogColor
-
-Four background fog bytes at `+0x38`. There are 123 distinct values; individual bytes range from `0` to `255`, most often `00000080` (1,032), `A0A09C80` (360) and `8E8E8E80` (204). `0x10189780` takes the first three channels into background/view setup, and `0x10189850` converts them to area color floats. The environment blend at `0x1018AB50` also interpolates this field.
-
-### backgroundFogFar
-
-Binary32 background fog-distance scalar at `+0x3C`; its physical unit is unverified. There are 69 values from `29.700001` to `851.5`; the most common are `143.600006` (570), `534.700012` (304), `198` (282), `137` (280) and `302` (222). `0x10189780` supplies it to background/view setup, `0x10189850` uses it for area setup, and `0x1018AB50` passes the background subrecord at `+0x2C` to `0x1018AFA0`, which interpolates this float through `0x1018AED0`.
-
-### backgroundFogNear
-
-Binary32 background near-fog distance scalar at `+0x40`; its physical unit is unverified. Values are `0` (3,104), `4` (6), `5` (21), `5.4` (2), `9.8` (89), `14.8` (3), `19.700001` (12), `24.700001` (4), `128.600006` (2), `153.5` (1), `272.200012` (1) and `371.200012` (24). `0x10189780` supplies it to background/view setup, `0x10189850` uses it for area setup, and `0x1018AB50` passes the background subrecord at `+0x2C` to `0x1018AFA0`, which interpolates this float through `0x1018AED0`.
-
-### backgroundLightPower
-
-Binary32 background-light scalar at `+0x44`. There are 29 values from `1` to `2`; `1.5` occurs 2,329 times, `1` 392 times, `1.36` 88 times, `1.44` 64 times and `1.62` 60 times. `0x10188690` returns this value for background lighting; `0x1018AB50` passes the background subrecord at `+0x2C` to `0x1018AFA0`, which interpolates this float through `0x1018AED0`.
-
-### backgroundTailWord
-
-Signed 32-bit word at `+0x48`; it is `0` in every record. The client never interprets it as a field in `0x1018AB50`, `0x10189850`, `0x1018B040` or `0x1003D9A0`; `0x1018BE20` includes it in its 172-byte record copy. Its meaning is unverified.
-
-### worldBackColor
-
-Four world-background color bytes at `+0x4C`. There are 98 distinct values; individual bytes range from `0` to `243`, most often `00000080` (1,864), `C0C0C080` (56) and `24247180` (35). `0x1003D9A0` passes the first three channels to world clear-color setup; `0x1018C6D0` also installs the active world color, and `0x1018B040` blends it.
-
-### worldFocusFar
-
-Binary32 world-focus far scalar at `+0x50`; its physical unit is unverified. Values are `0` (310), `16.200001` (1), `34.200001` (1), `35.5` (20), `44.5` (1), `46` (1,397), `56.400002` (1,072), `84.5` (88), `95` (11), `99.5` (344), `108.400002` (3), `109.900002` (13), `142.600006` (2) and `193.100006` (6). `0x101886A0` returns this value to world/view setup, and `0x1018B040` interpolates it during a weather transition.
-
-### worldFocusNear
-
-Binary32 world-focus near scalar at `+0x54`; its physical unit is unverified. It is `0` in 3,263 records and `0.1` in 6. `0x101886B0` returns it to world/view setup, and `0x1018B040` interpolates it.
-
-### worldClipRange
-
-Binary32 value at `+0x58`; its physical unit is unverified. ffximain's environment notes call it the zone's draw distance. The client multiplies it by a draw-distance scale whose base is 0.5 when this value is above 500, and 1.0 otherwise (the base stays 1.0 even above 500 when a client option is set to exactly 1.0); the result is then scaled by another client option and limited by the zone's override and floor. There are 27 values from `94` to `1000`; the most common are `99` (1,294), `252.5` (885), `401` (351), `170` (210) and `302` (103). `0x1018B040` interpolates it between world subrecords. The similarly offset accesses in `0x10189850` are to the destination area object, not this weather field.
-
-### worldFocusFarCount
-
-Unsigned byte at `+0x5C`; values are `0` (1,668), `1` (475), `2` (735), `3` (47) and `5` (344). `0x1018B040` interpolates it between world subrecords. No separate effect for this value is established by the listed readers.
-
-### worldFocusNearCount
-
-Unsigned byte at `+0x5D`; it is `0` in every record. `0x1018B040` reads and interpolates this count as part of the world environment transition. Any separate effect of the value is unverified; it stays zero in the census.
-
-### worldSphereDivisionCount
-
-Unsigned division count at `+0x5E`; values are `0` (597), `6` (29), `10` (2,190), `16` (450) and `20` (3). `0x1018B040` interpolates this byte, and `0x1003D9A0` passes it with the sphere color and profile arrays to the radial sphere setup. All observed values are even. ffximain's environment notes say the sky dome is drawn only when this count is above 2; with 0 (597 records) no dome is drawn and the clear colour from `worldBackColor` stays. When a dome is drawn, the client then sets the clear colour again from the first sky colour, so `worldBackColor` does not reach the next clear.
-
-### worldPaddingByte
-
-Byte at `+0x5F`; it is `0` in every record. The client never reads it as a field in `0x10189850`, `0x1018B040` or `0x1003D9A0`; `0x1018BE20` copies it as part of the complete weather record. It is padding by position; any wider meaning is unverified.
-
-### worldEffectAmbientColor
-
-Four bytes at `+0x60`; all four are zero in every record. The client never reads this member as a field in `0x10189850`, `0x1018B040` or `0x1003D9A0`; `0x1018BE20` copies the whole record. Its purpose is unverified.
-
-### worldSoundResourceValue
-
-Unsigned 32-bit value at `+0x64`; it is `0` in every record. The client never reads it as a field in `0x10189850`, `0x1018B040` or `0x1003D9A0`; `0x1018BE20` copies the whole record. Its purpose is unverified.
-
-### worldSphereParameter
-
-Binary32 value at `+0x68`; values are `0` (497), `495` (15), `990` (29), `2029.5` (2,696) and `5396` (32). `0x1018B040` interpolates it with the world environment fields; its exact unit and role beyond that are unverified. `0x1003D9A0` does not use this value when setting up the radial world sphere.
-
-### worldSphereColors
-
-Eight consecutive RGBA color entries (32 bytes) at `+0x6C`. There are 110 distinct arrays; individual bytes range from `0` to `255`. The most common arrays are eight zero colors ending in `80` (1,942 records), `242471801B1C5080151735800F0F1C800B0B158007070E8007070E8007070E80` (35) and `47426F80352956801E1D3880181C328014162C8012132E8012132E8012132E80` (35). `0x1003D9A0` converts the eight entries and passes them to world-sphere color setup; `0x1018B040` blends the world record.
-
-### worldSphereProfile
-
-Eight binary32 profile values at `+0x8C`; there are 58 distinct arrays and elements range from `0` to `1`. The most common arrays are `000000000000003E6DE77B3EC976BE3EC976FE3E52B81E3F52B83E3F0000803F` (1,294), seven zero values followed by `1` (621), and `00000000C3F5283EF6289C3EF853E33E7D3F153FFED4383F7F6A5C3F0000803F` (262). `0x1003D9A0` supplies this array and a runtime interpolation parameter to `0x1003D640`, which interpolates adjacent profile entries; `0x1018B040` also blends the profile values. ffximain's environment notes say each value is an elevation as a fraction of 90 degrees: the dome code multiplies it by π/2 to get an angle. Adjacent pairs of the eight values bound the dome's bands; each band is drawn in `width × 12.048` steps (truncated, at least one), and a pair whose second value is lower than the first by more than about 0.083 draws nothing.
-
-### trailingBytes
-
-Four bytes immediately after the 172-byte weather record, at chunk offset `+0xBC`; all four are zero in every record. `0x10071EF0` copies them with the complete 192-byte chunk. The client never interprets them as a field in `0x1018AA70`, `0x1018AB50`, `0x10189850`, `0x1018B040` or `0x1003D9A0`; their meaning is unverified.
-
-## Census
-
-<!-- xidats:generated:begin census -->
-Generated from every file of this page in the install (`298` of `298` catalogued files read), every record of each struct below. The classes, values and relations are measured by a program, not written by hand.
-
-| Struct | Read | Records | Files |
+| Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| `ResourceChunkHeader` | once per type-0x2F chunk header | 3,269 | 298 |
-| `WeatherRecord` | once per type-0x2F chunk payload | 3,269 | 298 |
-| `Chunk2FTrailingBytes` | repeated after the 172-byte payload prefix (as many as fit) | 3,269 | 298 |
+| 0 | 0x00000001 | Room mode: secondary-light RGB bytes encode signed fixed directions. | 6401 |
+| 1 | 0x00000002 | World-environment state bit; no effect on the blend branch. | 0 |
+| 2 | 0x00000004 | Runtime ownership of an allocated current-weather buffer. | 0 |
+| 3..31 | 0xFFFFFFF8 | Unknown; never set in the files. | 0 |
 
-| Field | Type | Offset | Class | Values |
-|---|---|---|---|---|
-| `resourceTag` | `char[4]` | +0x00 | widely variable | 23 distinct; element values 48 (0x30) .. 115 (0x73); most common `"0000"` ×1,220, `"1200"` ×1,146, `"1800"` ×210 |
-| `typeAndLength` | `uint32_t` | +0x04 | constant | `268437039 (0x1000062F)` |
-| `headerExtension` | `uint8_t[8]` | +0x08 | always zero | all 8 bytes are 0 |
-| `flags` | `uint32_t` | +0x00 | small set (2 values) | `0` ×992, `1` ×2,277 |
-| `point_light_num` | `uint32_t` | +0x04 | always zero | `0` |
-| `point_light_tbl` | `uint32_t` | +0x08 | always zero | `0` |
-| `characterMainLightColor` | `uint8_t[4]` | +0x0C | widely variable | 140 distinct; element values 0 .. 255 (0xFF); most common `00000080` ×1,910, `44443C80` ×64, `AAAAAA80` ×53 |
-| `characterSubLightColor` | `uint8_t[4]` | +0x10 | widely variable | 66 distinct; element values 0 .. 254 (0xFE); most common `007F0080` ×1,966, `00000080` ×437, `077F0080` ×200 |
-| `characterAmbientColor` | `uint8_t[4]` | +0x14 | widely variable | 260 distinct; element values 30 (0x1E) .. 208 (0xD0); most common `9BA38780` ×156, `9F8B8A80` ×124, `B1A7A380` ×120 |
-| `characterFogColor` | `uint8_t[4]` | +0x18 | widely variable | 119 distinct; element values 0 .. 255 (0xFF); most common `00000080` ×1,054, `8E8E8E80` ×504, `80808080` ×176 |
-| `characterFogFar` | `float` | +0x1C | widely variable | 29.700001 .. 900, 69 distinct; most common `143.600006` ×566, `534.700012` ×303, `237.600006` ×300, `137` ×280, `203` ×269 |
-| `characterFogNear` | `float` | +0x20 | small set (12 values) | `0` ×3,104, `4` ×6, `5` ×21, `5.4` ×2, `6.5` ×2, `9.8` ×89, `14.8` ×3, `19.700001` ×12, `24.700001` ×4, `50` ×1, `153.5` ×1, `371.200012` ×24 |
-| `characterLightPower` | `float` | +0x24 | widely variable | 1 .. 2, 32 distinct; most common `1.5` ×2,297, `1` ×444, `1.36` ×88, `1.61` ×68, `1.44` ×64 |
-| `characterTailWord` | `int32_t` | +0x28 | always zero | `0` |
-| `backgroundMainLightColor` | `uint8_t[4]` | +0x2C | widely variable | 132 distinct; element values 0 .. 255 (0xFF); most common `00000080` ×1,957, `44443C80` ×64, `2A2A2A80` ×37 |
-| `backgroundSubLightColor` | `uint8_t[4]` | +0x30 | widely variable | 61 distinct; element values 0 .. 255 (0xFF); most common `007F0080` ×1,950, `00000080` ×442, `077F0080` ×200 |
-| `backgroundAmbientColor` | `uint8_t[4]` | +0x34 | widely variable | 253 distinct; element values 9 .. 208 (0xD0); most common `919D7780` ×156, `72785280` ×112, `68585780` ×108 |
-| `backgroundFogColor` | `uint8_t[4]` | +0x38 | widely variable | 123 distinct; element values 0 .. 255 (0xFF); most common `00000080` ×1,032, `A0A09C80` ×360, `8E8E8E80` ×204 |
-| `backgroundFogFar` | `float` | +0x3C | widely variable | 29.700001 .. 851.5, 69 distinct; most common `143.600006` ×570, `534.700012` ×304, `198` ×282, `137` ×280, `302` ×222 |
-| `backgroundFogNear` | `float` | +0x40 | small set (12 values) | `0` ×3,104, `4` ×6, `5` ×21, `5.4` ×2, `9.8` ×89, `14.8` ×3, `19.700001` ×12, `24.700001` ×4, `128.600006` ×2, `153.5` ×1, `272.200012` ×1, `371.200012` ×24 |
-| `backgroundLightPower` | `float` | +0x44 | widely variable | 1 .. 2, 29 distinct; most common `1.5` ×2,329, `1` ×392, `1.36` ×88, `1.44` ×64, `1.62` ×60 |
-| `backgroundTailWord` | `int32_t` | +0x48 | always zero | `0` |
-| `worldBackColor` | `uint8_t[4]` | +0x4C | widely variable | 98 distinct; element values 0 .. 243 (0xF3); most common `00000080` ×1,864, `C0C0C080` ×56, `24247180` ×35 |
-| `worldFocusFar` | `float` | +0x50 | small set (14 values) | `0` ×310, `16.200001` ×1, `34.200001` ×1, `35.5` ×20, `44.5` ×1, `46` ×1,397, `56.400002` ×1,072, `84.5` ×88, `95` ×11, `99.5` ×344, `108.400002` ×3, `109.900002` ×13, `142.600006` ×2, `193.100006` ×6 |
-| `worldFocusNear` | `float` | +0x54 | small set (2 values) | `0` ×3,263, `0.1` ×6 |
-| `worldClipRange` | `float` | +0x58 | widely variable | 94 .. 1000, 27 distinct; most common `99` ×1,294, `252.5` ×885, `401` ×351, `170` ×210, `302` ×103 |
-| `worldFocusFarCount` | `uint8_t` | +0x5C | small set (5 values) | `0` ×1,668, `1` ×475, `2` ×735, `3` ×47, `5` ×344 |
-| `worldFocusNearCount` | `uint8_t` | +0x5D | always zero | `0` |
-| `worldSphereDivisionCount` | `uint8_t` | +0x5E | small set (5 values) | `0` ×597, `6` ×29, `10 (0xA)` ×2,190, `16 (0x10)` ×450, `20 (0x14)` ×3; every value a multiple of 2; bits set: 1, 2, 3, 4 |
-| `worldPaddingByte` | `uint8_t` | +0x5F | always zero | `0` |
-| `worldEffectAmbientColor` | `uint8_t[4]` | +0x60 | always zero | all 4 bytes are 0 |
-| `worldSoundResourceValue` | `uint32_t` | +0x64 | always zero | `0` |
-| `worldSphereParameter` | `float` | +0x68 | small set (5 values) | `0` ×497, `495` ×15, `990` ×29, `2029.5` ×2,696, `5396` ×32 |
-| `worldSphereColors` | `uint8_t[32]` | +0x6C | widely variable | 110 distinct; element values 0 .. 255 (0xFF); most common `0000008000000080000000800000008000000080000000800000008000000080` ×1,942, `242471801B1C5080151735800F0F1C800B0B158007070E8007070E8007070E80` ×35, `47426F80352956801E1D3880181C328014162C8012132E8012132E8012132E80` ×35 |
-| `worldSphereProfile` | `float[8]` | +0x8C | widely variable | 58 distinct; element values 0 .. 1; most common `000000000000003E6DE77B3EC976BE3EC976FE3E52B81E3F52B83E3F0000803F` ×1,294, `000000000000000000000000000000000000000000000000000000000000803F` ×621, `00000000C3F5283EF6289C3EF853E33E7D3F153FFED4383F7F6A5C3F0000803F` ×262 |
-| `trailingBytes` | `uint8_t[4]` | +0x00 | always zero | all 4 bytes are 0 |
+RGBA means red, green, blue, alpha byte order. Lighting RGB bytes represent 0 to 1 by division by 255; lighting expansion ignores stored alpha. Room directions use signed bytes in -128 to 127; the blend normalizes the vectors and writes components scaled by 127. The ordinary sky-dome draw derives its radius from 80% of the far/near clip gap, rather than `sphereRadius`.
 
-Relations: none found (no field equals another field, a size or a record index in every record, and none is fixed per folder).
+### Time tags and directories
 
-Reads in listed readers: every listed reader was decoded and each memory read is matched to a field by its displacement (reads based on ESP or EBP are left out as stack reads, so a field the code reads through EBP shows as `none`). A match is a lead for what the client does with the field, not proof; `none` means no listed reader reads that displacement.
+Weather keyframes use four ASCII digits `HHMM` as their resource name. The preceding and following searches wrap around midnight. The room’s first type-0x2F child supplies default weather; the `weat` group supplies named weather directories. A missing requested weather falls back to `suny`. Effect timelines and ambient sound are separate children, [type 0x07](Chunk_07.md) and [type 0x3D](Chunk_3D.md).
 
-| Field | Struct | Reads at this displacement |
+Resource names in the files: ASCII; `0000` (3,351); `0006` (2); `0010` (1); `0012` (4); `0018` (2); `0020` (1); `0200` (20); `0300` (278); `0330` (15); `0400` (29); `0415` (2); `0430` (30); `0500` (1,019); `0530` (8); `0600` (1,203); `0620` (1); `0630` (4); `0635` (12); `0700` (36); `0730` (21); `0800` (45); `0830` (1); `0900` (113); `1000` (97); `1130` (1); `1200` (2,646); `1300` (1); `1400` (13); `1430` (4); `1500` (206); `1530` (2); `1600` (47); `1630` (28); `1700` (829); `1730` (18); `1750` (14); `1800` (1,225); `1830` (18); `1900` (35); `1930` (48); `1950` (6); `2000` (32); `2030` (2); `2100` (500); `2200` (8); `s101` (1); 4 bytes; no padding.
+
+The name `s101` is not a four-digit time tag.
+
+### Weather numbers
+
+A zone holds one group per kind of weather. The group name comes from the weather number that the server sends. Each odd number from 5 up is the strong form of the number before it.
+
+| Number | Group name | Weather |
 |---|---|---|
-| `resourceTag` | `ResourceChunkHeader` | offset 0: not matched (every plain register read would match) |
-| `typeAndLength` | `ResourceChunkHeader` | `0x10071EF0` (+0x4 at 0x10071EF8); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x101886A0` (+0x4 at 0x101886A3); `0x1018B040` (+0x4 at 0x1018B05B, 0x1018B05E, 0x1018B0D3, 0x1018B0D6); `0x1018C6D0` (+0x4 at 0x1018C75A) |
-| `headerExtension` | `ResourceChunkHeader` | `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF); `0x101886B0` (+0x8 at 0x101886B3); `0x1018B040` (+0x8 at 0x1018B06D, 0x1018B070, 0x1018B0E5, 0x1018B0E8); `0x1018CD60` (+0x8 at 0x1018CDDC) |
-| `flags` | `WeatherRecord` | `0x100732A0` (+0x10 from the chunk start at 0x100732DE); `0x10189850` (+0x10 from the chunk start at 0x10189AA2, 0x10189D88, 0x10189E30, 0x10189F1B); `0x1018AB50` (+0x10 from the chunk start at 0x1018AC99, 0x1018ACD3); `0x1018AFA0` (+0x10 from the chunk start at 0x1018AFF1); `0x1018B040` (+0x10 from the chunk start at 0x1018B07F, 0x1018B082, 0x1018B109, 0x1018B10C) |
-| `point_light_num` | `WeatherRecord` | `0x10071360` (+0x14 from the chunk start at 0x1007196A); `0x10071EF0` (+0x4 at 0x10071EF8); `0x100732A0` (+0x14 from the chunk start at 0x100732C1); `0x10073520` (+0x4 at 0x10073539, 0x100735A0, 0x1007366F, 0x10073713); `0x10073520` (+0x14 from the chunk start at 0x100735F8, 0x100736F6); `0x101886A0` (+0x4 at 0x101886A3); `0x10189850` (+0x14 from the chunk start at 0x101898CC, 0x10189BAA); `0x1018AFA0` (+0x14 from the chunk start at 0x1018B006); `0x1018B040` (+0x4 at 0x1018B05B, 0x1018B05E, 0x1018B0D3, 0x1018B0D6); `0x1018C6D0` (+0x4 at 0x1018C75A) |
-| `point_light_tbl` | `WeatherRecord` | `0x1003D9A0` (+0x18 from the chunk start at 0x1003D9A9); `0x10073520` (+0x8 at 0x1007374C, 0x1007377C, 0x100737AF); `0x10188620` (+0x18 from the chunk start at 0x10188620); `0x10188690` (+0x18 from the chunk start at 0x10188690); `0x101886B0` (+0x8 at 0x101886B3); `0x10189780` (+0x18 from the chunk start at 0x101897F0, 0x101897FC, 0x1018982E); `0x10189850` (+0x18 from the chunk start at 0x1018991F, 0x10189C3E); `0x1018AFA0` (+0x18 from the chunk start at 0x1018B018); `0x1018B040` (+0x8 at 0x1018B06D, 0x1018B070, 0x1018B0E5, 0x1018B0E8); `0x1018CD60` (+0x8 at 0x1018CDDC) |
-| `characterMainLightColor` | `WeatherRecord` | `0x10071360` (+0x1C from the chunk start at 0x1007195F); `0x101886A0` (+0x1C from the chunk start at 0x101886A0); `0x101886B0` (+0x1C from the chunk start at 0x101886B0); `0x10189850` (+0xC at 0x10189887, 0x10189D02, 0x10189DE9); `0x10189850` (+0x1C from the chunk start at 0x10189C9D); `0x1018B040` (+0xC at 0x1018B0F7, 0x1018B0FA); `0x1018B040` (+0x1C from the chunk start at 0x1018B142, 0x1018B145) |
-| `characterSubLightColor` | `WeatherRecord` | `0x100732A0` (+0x10 at 0x100732DE); `0x10073520` (+0x20 from the chunk start at 0x1007367E); `0x10189850` (+0x10 at 0x10189AA2, 0x10189D88, 0x10189E30, 0x10189F1B); `0x10189850` (+0x20 from the chunk start at 0x10189CA7); `0x1018AB50` (+0x10 at 0x1018AC99, 0x1018ACD3); `0x1018AFA0` (+0x10 at 0x1018AFF1); `0x1018B040` (+0x10 at 0x1018B07F, 0x1018B082, 0x1018B109, 0x1018B10C) |
-| `characterAmbientColor` | `WeatherRecord` | `0x10071360` (+0x14 at 0x1007196A); `0x10071360` (+0x24 from the chunk start at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x100732A0` (+0x14 at 0x100732C1); `0x10073520` (+0x14 at 0x100735F8, 0x100736F6); `0x10073520` (+0x24 from the chunk start at 0x100735E9, 0x10073663, 0x100736D9); `0x10188620` (+0x24 from the chunk start at 0x10188623); `0x10189850` (+0x14 at 0x101898CC, 0x10189BAA); `0x10189850` (+0x24 from the chunk start at 0x10189EBC); `0x1018AFA0` (+0x14 at 0x1018B006) |
-| `characterFogColor` | `WeatherRecord` | `0x1003D9A0` (+0x18 at 0x1003D9A9); `0x10188620` (+0x18 at 0x10188620); `0x10188690` (+0x18 at 0x10188690); `0x10189780` (+0x18 at 0x101897F0, 0x101897FC, 0x1018982E); `0x10189850` (+0x18 at 0x1018991F, 0x10189C3E); `0x10189850` (+0x28 from the chunk start at 0x10189EC5); `0x1018AFA0` (+0x18 at 0x1018B018) |
-| `characterFogFar` | `WeatherRecord` | `0x10071360` (+0x1C at 0x1007195F); `0x101886A0` (+0x1C at 0x101886A0); `0x101886B0` (+0x1C at 0x101886B0); `0x10189850` (+0x1C at 0x10189C9D); `0x10189850` (+0x2C from the chunk start at 0x10189970, 0x10189CB7, 0x10189ECE); `0x1018B040` (+0x1C at 0x1018B142, 0x1018B145) |
-| `characterFogNear` | `WeatherRecord` | `0x10073520` (+0x20 at 0x1007367E); `0x10189850` (+0x20 at 0x10189CA7); `0x10189850` (+0x30 from the chunk start at 0x10189A66, 0x10189D49, 0x10189ED7, 0x10189F65); `0x1018AB50` (+0x30 from the chunk start at 0x1018ABAA, 0x1018ABE4) |
-| `characterLightPower` | `WeatherRecord` | `0x10071360` (+0x24 at 0x10071409, 0x1007141B, 0x10071451, 0x10071464); `0x100732A0` (+0x34 from the chunk start at 0x100732D5); `0x10073520` (+0x24 at 0x100735E9, 0x10073663, 0x100736D9); `0x10188620` (+0x24 at 0x10188623); `0x10189850` (+0x24 at 0x10189EBC); `0x10189850` (+0x34 from the chunk start at 0x101899C1, 0x10189B5F) |
-| `characterTailWord` | `WeatherRecord` | `0x10189780` (+0x38 from the chunk start at 0x101897D4); `0x10189850` (+0x28 at 0x10189EC5); `0x10189850` (+0x38 from the chunk start at 0x10189A12, 0x10189BF5) |
-| `backgroundMainLightColor` | `WeatherRecord` | `0x10189780` (+0x3C from the chunk start at 0x101897F3); `0x10189850` (+0x2C at 0x10189970, 0x10189CB7, 0x10189ECE); `0x10189850` (+0x3C from the chunk start at 0x10189C87) |
-| `backgroundSubLightColor` | `WeatherRecord` | `0x10189780` (+0x40 from the chunk start at 0x101897FF); `0x10189850` (+0x30 at 0x10189A66, 0x10189D49, 0x10189ED7, 0x10189F65); `0x10189850` (+0x40 from the chunk start at 0x10189C91); `0x1018AB50` (+0x30 at 0x1018ABAA, 0x1018ABE4); `0x1018B040` (+0x40 from the chunk start at 0x1018B1EA, 0x1018B1ED) |
-| `backgroundAmbientColor` | `WeatherRecord` | `0x100732A0` (+0x34 at 0x100732D5); `0x10188690` (+0x44 from the chunk start at 0x10188693); `0x10189850` (+0x34 at 0x101899C1, 0x10189B5F); `0x1018B040` (+0x44 from the chunk start at 0x1018B1FF, 0x1018B202) |
-| `backgroundFogColor` | `WeatherRecord` | `0x10189780` (+0x38 at 0x101897D4); `0x10189850` (+0x38 at 0x10189A12, 0x10189BF5); `0x1018B040` (+0x48 from the chunk start at 0x1018B211, 0x1018B214) |
-| `backgroundFogFar` | `WeatherRecord` | `0x10189780` (+0x3C at 0x101897F3); `0x10189850` (+0x3C at 0x10189C87); `0x1018B040` (+0x4C from the chunk start at 0x1018B223, 0x1018B226) |
-| `backgroundFogNear` | `WeatherRecord` | `0x10189780` (+0x40 at 0x101897FF); `0x10189850` (+0x40 at 0x10189C91); `0x1018B040` (+0x40 at 0x1018B1EA, 0x1018B1ED); `0x1018B040` (+0x50 from the chunk start at 0x1018B238, 0x1018B23B) |
-| `backgroundLightPower` | `WeatherRecord` | `0x10188690` (+0x44 at 0x10188693); `0x1018B040` (+0x44 at 0x1018B1FF, 0x1018B202); `0x1018B040` (+0x54 from the chunk start at 0x1018B24A, 0x1018B24D) |
-| `backgroundTailWord` | `WeatherRecord` | `0x1018B040` (+0x48 at 0x1018B211, 0x1018B214); `0x1018B040` (+0x58 from the chunk start at 0x1018B25C, 0x1018B25F) |
-| `worldBackColor` | `WeatherRecord` | `0x1018B040` (+0x4C at 0x1018B223, 0x1018B226); `0x1018B040` (+0x5C from the chunk start at 0x1018B26E, 0x1018B271) |
-| `worldFocusFar` | `WeatherRecord` | `0x1018B040` (+0x50 at 0x1018B238, 0x1018B23B) |
-| `worldFocusNear` | `WeatherRecord` | `0x10189850` (+0x64 from the chunk start at 0x10189EE0); `0x1018B040` (+0x54 at 0x1018B24A, 0x1018B24D) |
-| `worldClipRange` | `WeatherRecord` | `0x10189850` (+0x68 from the chunk start at 0x10189EE9); `0x1018B040` (+0x58 at 0x1018B25C, 0x1018B25F) |
-| `worldFocusFarCount` | `WeatherRecord` | `0x10189850` (+0x6C from the chunk start at 0x10189EF2); `0x1018B040` (+0x5C at 0x1018B26E, 0x1018B271) |
-| `worldFocusNearCount` | `WeatherRecord` | none |
-| `worldSphereDivisionCount` | `WeatherRecord` | none |
-| `worldPaddingByte` | `WeatherRecord` | none |
-| `worldEffectAmbientColor` | `WeatherRecord` | `0x10189850` (+0x70 from the chunk start at 0x10189EFB) |
-| `worldSoundResourceValue` | `WeatherRecord` | `0x10189850` (+0x64 at 0x10189EE0) |
-| `worldSphereParameter` | `WeatherRecord` | `0x10189850` (+0x68 at 0x10189EE9) |
-| `worldSphereColors` | `WeatherRecord` | `0x10189850` (+0x6C at 0x10189EF2) |
-| `worldSphereProfile` | `WeatherRecord` | none |
-| `trailingBytes` | `Chunk2FTrailingBytes` | offset 0: not matched (every plain register read would match) |
+| 0 | `fine` | Clear |
+| 1 | `suny` | Sunshine |
+| 2 | `clod` | Clouds |
+| 3 | `mist` | Fog |
+| 4 | `dryw` | Hot spell |
+| 5 | `heat` | Heat wave |
+| 6 | `rain` | Rain |
+| 7 | `squl` | Squall |
+| 8 | `dust` | Dust storm |
+| 9 | `sand` | Sandstorm |
+| 10 | `wind` | Wind |
+| 11 | `stom` | Gales |
+| 12 | `snow` | Snow |
+| 13 | `bliz` | Blizzards |
+| 14 | `thdr` | Thunder |
+| 15 | `bolt` | Thunderstorms |
+| 16 | `aura` | Auroras |
+| 17 | `ligt` | Stellar glare |
+| 18 | `fogd` | Gloom |
+| 19 | `dark` | Darkness |
 
-Readers decoded: `0x1003D640`, `0x1003D9A0`, `0x10071360`, `0x10071EF0`, `0x100732A0`, `0x10073520`, `0x10188620`, `0x10188690`, `0x101886A0`, `0x101886B0`, `0x10189780`, `0x10189850`, `0x1018AA70`, `0x1018AB50`, `0x1018AE10`, `0x1018AED0`, `0x1018AF30`, `0x1018AFA0`, `0x1018B040`, `0x1018BE20`, `0x1018C6D0`, `0x1018CD60`. Block copies (a field may move without a displacement read): `0x10071EF0` at 0x10071F0F, 0x10071F16, `0x1018BE20` at 0x1018BE2F.
-<!-- xidats:generated:end census -->
+## Reading it
 
-The census read-offset entries are leads to inspect, not standalone proof that a `WeatherRecord` field is read. A function may receive a nested subrecord or access its destination object at the same displacement; the field uses above were checked against each function's actual input base.
+1. Walk the shared resource stream and select type 0x2F.
 
-## Reading / Unpacking
+2. Read only the bytes present; zero-fill the missing tail when constructing a runtime weather record.
 
-There is no additional compression, encryption or per-record byte transform. Start at the beginning of the DAT and walk its resource chunks. For each 16-byte header, read the little-endian word at `+4`; its low seven bits are the type and bits `7..25` encode the complete chunk length in 16-byte units. Advance by that length, skipping other chunk types. Every observed type-`0x2F` chunk is 192 bytes: its 16-byte resource header, 172-byte weather record and four trailing bytes. Integers and IEEE 754 binary32 values are little endian.
+3. Keep the four alignment bytes separate from the 172-byte record.
 
-```csharp
-using System;
-using System.Buffers.Binary;
-using System.Collections.Generic;
+Save the sample as `reader.py` and run `python reader.py path/to/file.DAT`.
 
-static class Chunk2FReader
-{
-    readonly record struct WeatherRecord(
-        uint Flags, byte[] CharacterMainLightColor, float CharacterFogFar,
-        float CharacterFogNear, byte[] TrailingBytes);
+```python
+import pathlib
+import struct
+import sys
 
-    static uint U32(ReadOnlySpan<byte> bytes, int offset) =>
-        BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(offset, 4));
+def chunks(data):
+    at = 0
+    while at < len(data):
+        if at + 16 > len(data):
+            raise ValueError("short header")
+        word = struct.unpack_from("<I", data, at + 4)[0]
+        size = ((word >> 7) & 0x7FFFF) * 16
+        if size < 16 or at + size > len(data):
+            raise ValueError("bad chunk size")
+        yield data[at:at+4], word & 127, memoryview(data)[at+16:at+size]
+        at += size
 
-    static float F32(ReadOnlySpan<byte> bytes, int offset) =>
-        BitConverter.Int32BitsToSingle(BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(offset, 4)));
-
-    static List<WeatherRecord> ReadChunk2F(byte[] file)
-    {
-        ReadOnlySpan<byte> data = file;
-        var records = new List<WeatherRecord>();
-        int offset = 0;
-        while (offset < data.Length)
-        {
-            if (data.Length - offset < 16) throw new FormatException("Short chunk header");
-            uint word = U32(data, offset + 4);
-            int chunkBytes = checked((int)(((word >> 7) & 0x7FFFFu) * 16u));
-            if (chunkBytes < 16 || chunkBytes > data.Length - offset)
-                throw new FormatException("Invalid chunk length");
-
-            if ((word & 0x7Fu) == 0x2Fu)
-            {
-                if (chunkBytes != 192) throw new FormatException("Unexpected type-0x2F size");
-                ReadOnlySpan<byte> weather = data.Slice(offset + 16, 172);
-                records.Add(new WeatherRecord(
-                    U32(weather, 0x00), weather.Slice(0x0C, 4).ToArray(),
-                    F32(weather, 0x1C), F32(weather, 0x20),
-                    data.Slice(offset + 188, 4).ToArray()));
-            }
-            offset += chunkBytes;
-        }
-        return records;
-    }
-}
+data = pathlib.Path(sys.argv[1]).read_bytes()
+for name, kind, payload in chunks(data):
+    if kind != 0x2F:
+        continue
+    if len(payload) not in (128, 176):
+        raise ValueError("weather payload size")
+    record = bytes(payload[:172]).ljust(172, b"\0")
+    flags, count, table = struct.unpack_from("<3I", record)
+    character = struct.unpack_from("<16B3fi", record, 12)
+    background = struct.unpack_from("<16B3fi", record, 44)
+    world = struct.unpack_from("<4B3f4B4BIf32B8f", record, 76)
+    assert len(record) == 172
+    print(name.decode("ascii"), flags, character, background, world)
 ```
 
-## Readers
+## Not known yet
 
-<!-- xidats:generated:begin readers -->
-- `0x100732A0`
-- `0x10073520`
-- `0x10071360`
-- `0x1018AA70`
-- `0x10071EF0`
-- `0x1018CD60`
-- `0x1018C6D0`
-- `0x1018BE20`
-- `0x1018AB50`
-- `0x1018AFA0`
-- `0x1018AE10`
-- `0x1018AED0`
-- `0x1018AF30`
-- `0x1018B040`
-- `0x10189780`
-- `0x10189850`
-- `0x10188620`
-- `0x10188690`
-- `0x101886A0`
-- `0x101886B0`
-- `0x1003D9A0`
-- `0x1003D640`
-<!-- xidats:generated:end readers -->
+- Visual role of near-focus distance and count, beyond interpolation and focus-transition state.
 
-The documented readers cover the following path:
+- An independent use of the serialized effect-ambient and point-light fields.
 
-- `0x100732A0` loads DAT content and starts resource processing through `0x10073520`.
-- `0x10073520` walks resource chunks, reading each chunk's type and encoded length.
-- `0x10071360` dispatches chunk types; type `0x2F` reaches `0x1018AA70`.
-- `0x1018AA70` constructs the type-`0x2F` weather resource.
-- `0x10071EF0` copies a complete encoded chunk using its length in 16-byte units.
-- `0x1018CD60` selects the room's type-`0x2F` weather record and refreshes related room weather state.
-- `0x1018C6D0` copies the selected 172-byte record to the active environment and applies its world color and background fog settings to area objects.
-- `0x1018BE20` copies 172 bytes from a weather record.
-- `0x1018AB50` blends character and background environment records, handles directional sub-light data when the flag is set, and passes each world subrecord at `+0x4C` to `0x1018B040`.
-- `0x1018AFA0` interpolates the color, fog, and light-power fields of a subrecord; `0x1018AB50` calls it with the character and background subrecords at `+0x0C` and `+0x2C`.
-- `0x1018AE10` interpolates four-byte values component by component.
-- `0x1018AED0` interpolates binary32 values.
-- `0x1018AF30` interpolates single-byte values.
-- `0x1018B040` interpolates world color, focus and clip values, counts, sphere parameters, sphere colors, and profile values relative to the world subrecord at `+0x4C`.
-- `0x10189780` applies background fog values, obtains world focus values, and delegates area setup to `0x10189850`.
-- `0x10189850` converts weather colors, light directions, and fog distances into area parameters. Its accesses to existing area-object state do not identify additional weather fields.
-- `0x10188620` returns the active environment's character light-power value.
-- `0x10188690` returns the active environment's background light-power value.
-- `0x101886A0` returns the world focus-far value to view setup.
-- `0x101886B0` returns the world focus-near value to view setup.
-- `0x1003D9A0` reads world color, division count, sphere colors, and profile data to build the radial world sphere.
-- `0x1003D640` interpolates adjacent world-sphere profile entries for that setup.
+- Meaning of weather flag bits 3..31.
 
-## Sources
+## Client functions
 
-- [ffximain](https://github.com/xi-client/ffximain): `docs/systems/environment.md` (keyframe times, the zone default record, the `weat` group and weather keys, the `subl` object, draw distance and sky dome).
+| Address | What it does with this data |
+|---|---|
+| `0x10071360` | Creates the weather resource for type 0x2F. |
+| `0x10071EF0` | Copies the serialized chunk over the initialized resource. |
+| `0x1018AA70` | Constructs the resource and its default weather record. |
+| `0x1018AAB0` | Preparation hook: no effect. |
+| `0x1018CD60` | Uses the room’s first weather record as its default environment. |
+| `0x1018C6D0` | Copies the default environment and applies fog, clear color, and area parameters. |
+| `0x1018BE20` | Copies all 172 weather bytes. |
+| `0x1018BE60` | Selects a weather directory, falling back to suny. |
+| `0x1018B4F0` | Finds the preceding time-of-day keyframe. |
+| `0x1018B7B0` | Finds the following time-of-day keyframe. |
+| `0x1018BA00` | Builds current weather from the two time keyframes. |
+| `0x1018C4A0` | Cross-fades old and new weather. |
+| `0x1018AB50` | Blends weather, including signed light directions in room mode. |
+| `0x1018AFA0` | Blends RGBA bytes and the three light/fog scalars. |
+| `0x1018AE10` | Interpolates four unsigned RGBA channels. |
+| `0x1018AED0` | Interpolates a binary32 field. |
+| `0x1018AF30` | Interpolates an unsigned byte count. |
+| `0x1018B040` | Blends world background, distances, counts, and sky samples. |
+| `0x10189780` | Applies background fog to the view. |
+| `0x10189850` | Expands lighting bytes into area parameters. |
+| `0x10188DE0` | Uses fixed light directions or clock-driven orbiting lights. |
+| `0x10188620` | Reads character light power. |
+| `0x10188690` | Reads background light power. |
+| `0x101886A0` | Reads far-focus distance. |
+| `0x101886B0` | Reads near-focus distance. |
+| `0x101886C0` | Reads the far-focus byte used to enable the scene-copy pass. |
+| `0x10011A00` | Draws the extra scene-copy pass at the far-focus depth when enabled. |
+| `0x1018CFB0` | Uses clip range to calculate zone draw distance. |
+| `0x1003DB60` | Draws the active sky dome with eight color/profile samples. |
+| `0x1003D640` | Builds sky rings from quarter-turn elevations and radial segment count. |
+| `0x1003D9A0` | Alternate radial transition drawing path; no caller. |
 
 ## Files
 
 <!-- xidats:generated:begin files -->
-| File id | Path | Size | Reachability |
-|---|---|---|---|
-| 23 | `ROM/0/23.DAT` | 73872 | unknown |
-| 356 | `ROM/1/20.DAT` | 1115344 | unknown |
-| 357 | `ROM/1/21.DAT` | 1163296 | unknown |
-| 358 | `ROM/1/22.DAT` | 1051696 | unknown |
-| 359 | `ROM/1/48.DAT` | 829456 | unknown |
-| 360 | `ROM/1/49.DAT` | 739072 | unknown |
-| 361 | `ROM/1/50.DAT` | 933280 | unknown |
-| 362 | `ROM/1/51.DAT` | 1402336 | unknown |
-| 363 | `ROM/1/52.DAT` | 730304 | unknown |
-| 364 | `ROM/1/53.DAT` | 1390288 | unknown |
-| 365 | `ROM/1/54.DAT` | 1384576 | unknown |
-| 366 | `ROM/1/55.DAT` | 1375664 | unknown |
-| 367 | `ROM/1/56.DAT` | 908432 | unknown |
-| 368 | `ROM/1/57.DAT` | 1140640 | unknown |
-| 369 | `ROM/1/58.DAT` | 1097312 | unknown |
-| 370 | `ROM/1/59.DAT` | 994416 | unknown |
-| 371 | `ROM/1/60.DAT` | 883072 | unknown |
-| 372 | `ROM/0/40.DAT` | 1299696 | unknown |
-| 373 | `ROM/0/40.DAT` | 1299696 | unknown |
-| 374 | `ROM/1/61.DAT` | 1561040 | unknown |
-| 375 | `ROM/1/62.DAT` | 1417504 | unknown |
-| 376 | `ROM/1/63.DAT` | 1347328 | unknown |
-| 377 | `ROM/1/64.DAT` | 1398800 | unknown |
-| 378 | `ROM/1/65.DAT` | 1319632 | unknown |
-| 379 | `ROM/1/66.DAT` | 1298640 | unknown |
-| 380 | `ROM/1/67.DAT` | 1313712 | unknown |
-| 381 | `ROM/1/68.DAT` | 1450608 | unknown |
-| 382 | `ROM/1/69.DAT` | 1451728 | unknown |
-| 383 | `ROM/1/70.DAT` | 1506016 | unknown |
-| 384 | `ROM/1/71.DAT` | 1386160 | unknown |
-| 385 | `ROM/1/72.DAT` | 1239360 | unknown |
-| 386 | `ROM/1/73.DAT` | 1290592 | unknown |
-| 387 | `ROM/1/74.DAT` | 1256944 | unknown |
-| 388 | `ROM/1/23.DAT` | 1002272 | unknown |
-| 389 | `ROM/1/45.DAT` | 696896 | unknown |
-| 390 | `ROM/1/46.DAT` | 793072 | unknown |
-| 391 | `ROM/1/47.DAT` | 745872 | unknown |
-| 392 | `ROM9/0/2.DAT` | 2091648 | unknown |
-| 393 | `ROM/1/75.DAT` | 1073024 | unknown |
-| 394 | `ROM/1/76.DAT` | 1400928 | unknown |
-| 395 | `ROM/1/77.DAT` | 1242144 | unknown |
-| 396 | `ROM/1/78.DAT` | 796880 | unknown |
-| 397 | `ROM/1/79.DAT` | 803696 | unknown |
-| 398 | `ROM/1/80.DAT` | 796608 | unknown |
-| 399 | `ROM/1/81.DAT` | 1142944 | unknown |
-| 400 | `ROM/1/82.DAT` | 1263024 | unknown |
-| 401 | `ROM/1/83.DAT` | 1395712 | unknown |
-| 402 | `ROM/1/84.DAT` | 1133792 | unknown |
-| 403 | `ROM/1/85.DAT` | 649328 | unknown |
-| 404 | `ROM/1/86.DAT` | 703296 | unknown |
-
-248 more files; the full list is in the [catalogue](../Catalog/ROM.md).
+| File id | Path | Size (bytes) |
+|---|---|---|
+| 23 | `ROM/0/23.DAT` | 73872 |
+| 100–511 (412 files) | `ROM/0/28.DAT` to `ROM/2/49.DAT` | 151488 to 15495456 |
+| 514–524 (11 files) | `ROM/0/40.DAT` to `ROM/2/60.DAT` | 379296 to 1408176 |
+| 529–536 (8 files) | `ROM/0/40.DAT` to `ROM/2/70.DAT` | 1236448 to 1353344 |
+| 538–582 (45 files) | `ROM/2/72.DAT` to `ROM/2/111.DAT` | 341184 to 1506608 |
+| 584–591 (8 files) | `ROM/2/113.DAT` to `ROM/2/119.DAT` | 653904 to 1350496 |
+| 593–599 (7 files) | `ROM/2/121.DAT` to `ROM/0/40.DAT` | 654352 to 1299696 |
+| 604–617 (14 files) | `ROM/0/40.DAT` to `ROM2/15/123.DAT` | 369152 to 5832000 |
+| 619 | `ROM2/16/2.DAT` | 7184656 |
+| 640–646 (7 files) | `ROM3/0/47.DAT` to `ROM3/3/83.DAT` | 428384 to 10780304 |
+| 651–654 (4 files) | `ROM3/7/49.DAT` to `ROM3/7/52.DAT` | 1662512 to 2263968 |
+| 659–664 (6 files) | `ROM4/5/7.DAT` to `ROM4/0/43.DAT` | 1020896 to 5253200 |
+| 669–671 (3 files) | `ROM4/0/48.DAT` to `ROM4/0/50.DAT` | 652592 to 653152 |
+| 674–690 (17 files) | `ROM4/4/123.DAT` to `ROM9/3/85.DAT` | 1008960 to 6255408 |
+| 693 | `ROM9/6/116.DAT` | 1801616 |
+| 700 | `ROM/0/40.DAT` | 1299696 |
+| 30769 | `ROM/62/40.DAT` | 22816 |
+| 83791–83793 (3 files) | `ROM/309/10.DAT` to `ROM/306/63.DAT` | 624 to 7957280 |
+| 83806–83809 (4 files) | `ROM/332/96.DAT` to `ROM/351/57.DAT` | 254544 to 1208992 |
+| 83891–83920 (30 files) | `ROM9/0/3.DAT` to `ROM/306/54.DAT` | 1676656 to 13424032 |
+| 83922–83936 (15 files) | `ROM/362/18.DAT` to `ROM5/0/30.DAT` | 1695792 to 13027936 |
 <!-- xidats:generated:end files -->

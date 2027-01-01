@@ -1,79 +1,203 @@
-# `StatusInfo`
+# Status descriptions and icons
 
-<!-- xidats:generated:begin info -->
-| Information | Notes |
+## What it is
+
+Status records supply the help text and icons for beneficial and harmful effects.
+The status menu requests individual records by effect number as it draws the player or party status list.
+Each language has a normal icon file and a compact icon file.
+Descriptions use a single [DMsg](DMsg.md) row embedded beside the icon.
+
+## Layout
+
+The file is a sequence of 0x1800-byte records with no file header. All numeric fields are little-endian.
+Only the first 0x1FC bytes are rotated. Bytes at offsets 2, 11 and 12 select the rotation and stay unchanged.
+Let k = abs(popcount(byte[2]) − popcount(byte[11]) + popcount(byte[12])) % 5.
+Decode modes 0–4 by rotating left 1, right 1, left 2, right 2 or left 3 bits, respectively.
+Popcount means the number of set bits in a byte.
+
+```cpp
+#include <stdint.h>
+#pragma pack(push, 1)
+struct StatusRecord {
+    uint16_t recordId;         // +0x000
+    uint8_t canCancel;         // +0x002
+    uint8_t expiryMarker;      // +0x003
+    uint16_t fieldCount;       // +0x004
+    uint16_t padding06;        // +0x006
+    uint32_t textOffset;       // +0x008, relative to record +4
+    uint32_t fieldType;        // +0x00C
+    uint16_t textKind;         // +0x010
+    uint8_t padding12[26];     // +0x012
+    char description[0x254];   // +0x02C
+    uint32_t iconLength;       // +0x280
+    uint8_t imageAndPadding[0x157B]; // +0x284
+    uint8_t marker;            // +0x17FF
+};
+struct IconHeader {
+    uint8_t format; // +0x00
+    char name[16]; // +0x01
+    uint32_t headerSize; // +0x11
+    uint32_t width; // +0x15
+    uint32_t height; // +0x19
+    uint16_t planes; // +0x1D
+    uint16_t bitCount; // +0x1F
+    uint32_t compression; // +0x21
+    uint32_t imageSize; // +0x25
+    uint32_t xPixelsPerMeter; // +0x29
+    uint32_t yPixelsPerMeter; // +0x2D
+    uint32_t colorsUsed; // +0x31
+    uint32_t outputFormat; // +0x35
+};
+#pragma pack(pop)
+```
+
+Read iconLength bytes from +0x284 as IconHeader, optional palette and pixel data. Zero bytes follow to the final marker.
+
+## Fields
+
+Values cover 5,120 records in eight files; each file contains 640 records.
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x000 | `recordId` | `uint16_t` | Stored effect number; file lookup uses the requested record index. | 0 to 639; step 1; 638 distinct values. |
+| 0x002 | `canCancel` | `uint8_t` | Nonzero allows cancellation from the status menu. | 0, 1. |
+| 0x003 | `expiryMarker` | `uint8_t` | 255 hides countdown and imminent-expiry highlighting; other values allow both. | 0, 1, 255. |
+| 0x004 | `fieldCount` | `uint16_t` | Number of packed text fields. | 1. |
+| 0x006 | `padding06` | `uint16_t` | Padding | always 0 |
+| 0x008 | `textOffset` | `uint32_t` | Text payload offset relative to record +4; payload begins at record +0x10. | 12 bytes. |
+| 0x00C | `fieldType` | `uint32_t` | 0 selects text. | 0. |
+| 0x010 | `textKind` | `uint16_t` | 1 selects text after the 28-byte payload header. | 1. |
+| 0x012 | `padding12` | `uint8_t[26]` | Padding | always 0 |
+| 0x02C | `description` | `char[596]` | NUL-terminated Shift-JIS game text; zero-filled after its terminator. | 0 to 155 bytes before NUL; step 1; 145 distinct values. 2,061 distinct byte strings. |
+| 0x280 | `iconLength` | `uint32_t` | Number of icon image bytes, excluding subsequent zero-fill. | 1081, 1337, 2105, 4153 bytes. |
+| 0x284 | `imageAndPadding` | `uint8_t[5499]` | Icon image followed by zero-fill. | IconHeader, optional palette, width × height pixels; remaining bytes always 0. |
+| 0x17FF | `marker` | `uint8_t` | End marker. | 255. |
+
+canCancel values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Cannot cancel | 2,884 |
+| 1 | Can cancel | 2,236 |
+
+expiryMarker values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Show countdown and expiry highlight | 2,288 |
+| 1 | Show countdown and expiry highlight | 4 |
+| 255 | Hide countdown and expiry highlight | 2,828 |
+
+In every file, indices 233 and 234 store IDs 248 and 249. Japanese and English files also store ID 614 at index 613.
+Other records store their own index as recordId.
+
+### IconHeader
+
+| Offset | Field | Type | Meaning | Values |
+|---|---|---|---|---|
+| 0x00 | `format` | `uint8_t` | Texture mode byte: bit 7 enables the trailing compression-tag path; bits 4–6 select the texture mode. | 145. |
+| 0x01 | `name` | `char[16]` | 16-byte texture-cache key, padded with spaces; not a NUL-terminated filename. | 401 distinct 16-byte keys; space-padded ASCII. |
+| 0x11 | `headerSize` | `uint32_t` | Size of the bitmap-style header after the key. | 40. |
+| 0x15 | `width` | `uint32_t` | Image width. | 16, 32 pixels. |
+| 0x19 | `height` | `uint32_t` | Image height. | 16, 32 pixels. |
+| 0x1D | `planes` | `uint16_t` | Bitmap plane count. | 1. |
+| 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | 8, 32 bits. |
+| 0x21 | `compression` | `uint32_t` | Bitmap compression word. | 0. |
+| 0x25 | `imageSize` | `uint32_t` | Stored bitmap image-size word. | 0. |
+| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal density word. | 0. |
+| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical density word. | 0. |
+| 0x31 | `colorsUsed` | `uint32_t` | Bitmap color-count word. | 0. |
+| 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | 32 bits. |
+
+`format` bits; counts include every record in this struct.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Stored, not used by the client | 5,120 |
+| 4 | `0x10` | Texture selection mode 1 | 5,120 |
+| 7 | `0x80` | Check the trailing compression tag | 5,120 |
+| 1–3, 5–6 | — | Never set in the files | 0 |
+
+Palette entries follow the 57-byte icon header for 8-bit images: 256 entries of four bytes each.
+Pixel bytes follow the palette, or immediately follow the header for 32-bit images.
+Image length equals 57 + palette bytes + width × height × bitsPerPixel / 8 in every image.
+The last bitmap word is output color depth, rather than a count of important colors.
+Palette and direct-color bytes range from 0 to 255 in the files. Each palette entry occupies four bytes.
+
+### Language files
+
+| Language | Normal icons | Compact icons |
+|---|---|---|
+| Japanese | 12 | 39556 |
+| English | 87 | 39557 |
+| German | 55823 | 39558 |
+| French | 56243 | 39559 |
+
+## Reading it
+
+1. Split the file into 0x1800-byte records.
+2. Derive the rotation from the three unchanged selector bytes.
+3. Decode the first 508 bytes, excluding those three bytes.
+4. Resolve the text directory from record +4.
+5. Read iconLength and the bitmap-style image at +0x284.
+
+```python
+import struct
+from pathlib import Path
+
+def read_status(path):
+    data = Path(path).read_bytes()
+    assert len(data) % 0x1800 == 0
+    for offset in range(0, len(data), 0x1800):
+        row = bytearray(data[offset:offset + 0x1800])
+        mode = abs(row[2].bit_count() - row[11].bit_count()
+                   + row[12].bit_count()) % 5
+        shift = (1, 7, 2, 6, 3)[mode]
+        for i in range(0x1FC):
+            if i not in (2, 11, 12):
+                row[i] = ((row[i] << shift) | (row[i] >> (8-shift))) & 255
+        status_id, cancel, expiry = struct.unpack_from('<HBB', row)
+        count = struct.unpack_from('<H', row, 4)[0]
+        relative, field_type = struct.unpack_from('<II', row, 8)
+        assert count == 1 and field_type == 0
+        start = 4 + relative + 0x1C
+        end = row.index(0, start, 0x280)
+        length = struct.unpack_from('<I', row, 0x280)[0]
+        yield status_id, cancel, expiry, bytes(row[start:end]), bytes(row[0x284:0x284+length])
+
+if __name__ == '__main__':
+    import sys
+    for status_id, cancel, expiry, text, image in read_status(sys.argv[1]):
+        print(status_id, cancel, expiry, text.decode('cp932', errors='replace'), len(image))
+```
+
+## Not known yet
+
+- Why stored IDs differ from their record indices.
+- Why expiryMarker 1 is stored separately from 0.
+
+## Client functions
+
+| Address | What it does with this data |
 |---|---|
-| **PS2 Name** | `unknown` |
-| **Files** | catalogue format not yet identified |
-| **Readers** | none documented yet |
-<!-- xidats:generated:end info -->
+| `0x102288E0` | Selects localized resource 58 for normal status records. |
+| `0x10228990` | Selects the localized status file for the requested resource group. |
+| `0x1022A020` | Selects normal or compact status resources for target status display. |
+| `0x10229650` | Selects the status-resource group for the player status menu. |
+| `0x102289C0` | Reads 0x1800 bytes at recordIndex × 0x1800 and starts icon setup. |
+| `0x10228850` | Decodes 508 bytes, publishes the text row and creates the icon. |
+| `0x1021FF80` | Applies the selector-controlled byte rotation. |
+| `0x10228800` | Returns the canCancel byte. |
+| `0x10228810` | Returns the expiry marker. |
+| `0x10228830` | Returns field 0 of the embedded text row. |
+| `0x10258C20` | Reads the field count, directory entry and text-payload kind. |
+| `0x10229680` | Copies cancellation state and draws the status icon with expiry highlighting. |
+| `0x102295C0` | Tests cancellation state before requesting status cancellation. |
+| `0x10229790` | Uses expiryMarker to control countdown display. |
+| `0x10026890` | Creates the image texture. |
+| `0x1001D940` | Reads bitmap dimensions, source depth, output format and pixel/palette addresses. |
 
-## Description
-
-Migrated from the 2026-05 working notes; to be re-verified against the client.
-
-### Purpose
-
-Status effect (debuff/buff) descriptions and icon images. One file holds the
-table for every status effect in the game.
-
-Confidence: this page comes from xi-tinkerer, which round-trip tests its parser.
-Only the parts marked as checked were compared with a retail file.
-
-### ROM Index / Path
-
-`StatusInfo` -> `StatusInfoTable(87)` (English DAT id 87) per
-[`xi-tinkerer: crates/dats/src/id_mapping.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/id_mapping.rs).
-
-### Binary Layout
-
-The file is a flat array of fixed-size entries: `file_size % 0x1800 == 0`.
-This was checked on the retail file for ID 87 (`ROM/119/57.DAT`). It
-holds 640 entries, and the last byte of each entry is `0xFF`.
-
-#### Entry (size 0x1800 bytes = 6144)
-
-| Offset | Size  | Type | Field         | Description                                                                  |
-|--------|-------|------|---------------|------------------------------------------------------------------------------|
-| 0x000  | 0x280 | u8[] | data_block    | Encoded data block (passed through `decode_data_block` before parsing).      |
-| 0x280  | 4     | u32  | icon_size     | Length of `icon_bytes` in bytes.                                             |
-| 0x284  | N     | u8[] | icon_bytes    | DXT/BMP-compatible icon image data.                                          |
-| ...    | pad   | u8   | 0x00 padding  | Pads to (entry_size - 1).                                                    |
-| 0x17FF | 1     | u8   | terminator    | Always `0xFF`.                                                               |
-
-#### Decoded data_block (after `decode_data_block`)
-
-| Offset | Size | Type   | Field        | Description                                                |
-|--------|------|--------|--------------|------------------------------------------------------------|
-| 0x000  | 2    | u16    | id           | Status effect id.                                          |
-| 0x002  | 2    | u16    | flag         | Flag bitfield.                                             |
-| 0x004  | 4    | u32    | const = 1    | Magic constant.                                            |
-| 0x008  | 4    | u32    | const = 12   | Magic constant.                                            |
-| 0x00C  | 4    | u32    | const = 0    | Magic constant.                                            |
-| 0x010  | 4    | u32    | const = 1    | Magic constant.                                            |
-| 0x014  | 24   | u8[24] | zero padding | Reserved zeros.                                            |
-| 0x02C  | var  | str    | description  | Null-terminated, simple-encoded string.                    |
-
-Total decoded payload is at most 0x280 bytes; remaining bytes after the string
-are zero.
-
-### Parsing Notes
-
-- The decoded data block is the raw 0x280 bytes after xi-tinkerer's
-  `decode_data_block` (in `crates/dats/src/utils.rs`).
-- Encoding uses `Decoder::decode_simple` for the description string (same simple
-  text decoder used for entity names).
-- After the icon, padding fills all remaining bytes up to `0x17FF`, which must
-  be `0xFF`.
-
-### Gaps / Unknowns
-
-- The four magic constants (`1, 12, 0, 1`) are required by the format but their
-  semantic meaning is unknown. They are simply enforced by both reader and
-  writer to ensure round-trip integrity.
-- The 24-byte zero padding after the magics: purpose undocumented.
-
-### Sources
+## Sources
 
 [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0). This page takes its entry layout and
 field values from it:
@@ -81,29 +205,3 @@ field values from it:
 - [`crates/dats/src/formats/status_info.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/formats/status_info.rs)
 - [`crates/dats/src/utils.rs`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/src/utils.rs)
 - [`crates/dats/resources/test/status_infos.DAT`](https://github.com/InoUno/xi-tinkerer/blob/HEAD/crates/dats/resources/test/status_infos.DAT)
-
-## Layout
-
-```cpp
-// Not documented yet.
-```
-
-## Fields
-
-_Not documented yet._
-
-## Reading / Unpacking
-
-_Not documented yet._
-
-## Readers
-
-<!-- xidats:generated:begin readers -->
-_No reader functions documented yet._
-<!-- xidats:generated:end readers -->
-
-## Files
-
-<!-- xidats:generated:begin files -->
-_No files are catalogued under this name yet._
-<!-- xidats:generated:end files -->
