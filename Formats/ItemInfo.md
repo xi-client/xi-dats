@@ -508,18 +508,18 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 0 to 31743; step 1; 6656 distinct values. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0, 4, 32, 36, 64, 68, 1028, 4096, 4100, 4128, 4160, 4164, 12352, 12356, 12368, 12372, 12384, 12388, 12400, 12608, 24640, 24644, 24656, 24660, 24692, 24896, 28736, 28740, 28752, 28756, 28768, 28784, 28992, 29760, 29776, 32768, 32772, 36868, 36896, 36900, 37892, 41028, 45120, 45124, 45136, 45140, 53312, 57408, 57424, 57428, 58452, 61504, 61506, 61508, 61520, 61524, 61536, 61552, 62528, 62532, 62544, 62548. |
-| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 6, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 26, 28, 29, 31. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 100, 200, 65000. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 96. |
-| 0x10 | `element` | `uint16_t` | Element glyph; 65535 means no element. | 0, 1, 2, 3, 4, 5, 6, 7, 65535. |
-| 0x12 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 20, 28, 30, 35, 40, 45, 55, 65, 80 slots. |
-| 0x14 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 0 to 31,743. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack; 12 = stacks of 12; 99 = stacks of 99. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 19 values: 1, 2, 6, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 26, 28, 29, 31. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 3 values: 100, 200, 65000. See `sortKey` values below. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x10 | `element` | `uint16_t` | Element glyph; 65535 means no element. | 9 values: 0, 1, 2, 3, 4, 5, 6, 7, 65535. See `element` values below. |
+| 0x12 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. See `storage` values below. |
+| 0x14 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (7 different items). See `firstVersionId` values below. |
 | 0x16 | `padding16` | `uint8_t[1]` | Padding | always 0 |
-| 0x17 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 3. |
-| 0x18 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 235; step 1; 118 distinct values. |
+| 0x17 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 2 values: 0, 3. See `learnedKind` values below. |
+| 0x18 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 235. 0 = nothing. With `learnedKind` 3 it is an automaton attachment number. |
 | 0x1A | `padding1A` | `uint8_t[2]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
@@ -538,6 +538,8 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 7,314 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 6,134 |
 | 0, 3, 7, 9, 11, 16–31 | — | Never set in the files | 0 |
+
+Example: 61,504 is `0x40 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by Timepiece.
 
 `kind` values:
 
@@ -579,6 +581,13 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 194 |
 | 0–4, 7–15 | — | Never set in the files | 0 |
 
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 13,118 |
+| 96 | Enemy + Object | 194 |
+
 `element` values:
 
 | Value | Meaning | Records |
@@ -600,24 +609,66 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0 | None | 13,078 |
 | 3 | Automaton attachment | 234 |
 
+`storage` values:
+
+| Slots | Furnishings | Records |
+|---|---|---|
+| 1 | Chocobo Bedding, Simple Bed | 540 |
+| 2 | Royal Bed, Tarutaru Desk | 98 |
+| 3 | Chest, Walahra Burner | 28 |
+| 4 | Wicker Box, Blue Pitcher | 112 |
+| 5 | Armor Box, Coffer | 32 |
+| 6 | Chocobo Commode, Commode | 24 |
+| 7 | Cabinet, Sky Pot | 14 |
+| 8 | Reliquary, Bahut | 20 |
+| 9 | Bread Crock | 2 |
+| 10 | Royal Bookshelf, Wardrobe | 28 |
+| 11 | Mensa Lunata | 2 |
+| 12 | Storage Hutch, Alzadaal Table | 4 |
+| 14 | Armoire, 3-Drawer Almirah | 14 |
+| 15 | Dresser, 6-Drawer Almirah | 12 |
+| 16 | 9-Drawer Almirah, Spence | 14 |
+| 17 | Galley Kitchen | 2 |
+| 20 | Bookshelf, Cartonnier | 24 |
+| 28 | H♂ Mannequin, H♀ Mannequin | 16 |
+| 30 | Jeunoan Armoire | 2 |
+| 35 | Semainier | 2 |
+| 40 | Gilded Shelf | 2 |
+| 45 | Marbled Drawers | 2 |
+| 55 | Jeunoan Dresser | 2 |
+| 65 | Panetiere | 2 |
+| 80 | Well | 2 |
+
+`firstVersionId` values:
+
+| Item number | First version | Records |
+|---|---|---|
+| 513 | Linkshell | 22 |
+| 1742 | Kiddie Present | 8 |
+| 2021 | Amour Choco. R. | 4 |
+| 2023 | Roman. Choco. R. | 4 |
+| 2025 | Desire Choco. R. | 4 |
+| 2027 | Attract. Choco. R. | 4 |
+| 2312 | Chocobo Egg | 10 |
+
 ### Usable
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 4096 to 8191; step 1; 4096 distinct values. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 4 to 63176; step 2; 74 distinct values. |
-| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 3, 7, 8, 15. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 200, 65000. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 29, 32, 96. |
-| 0x10 | `castTime` | `uint16_t` | Time used by item casting. | 0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 28, 32, 40. 20 frames at 60 fps per unit (1/3 second). |
-| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 4,096 to 8,191. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack; 12 = stacks of 12; 99 = stacks of 99. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 6 values: 1, 2, 3, 7, 8, 15. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 values: 0, 1, 200, 65000. See `sortKey` values below. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x10 | `castTime` | `uint16_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. See `castTime` values below. |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (32 different items). See `firstVersionId` values below. |
 | 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
-| 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 1, 2. |
-| 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 879; step 1; 517 distinct values. |
-| 0x18 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0, 4, 8. |
-| 0x19 | `targetMode` | `uint8_t` | Selects the item target query mode. | 0, 1. |
-| 0x1A | `actionType` | `uint8_t` | Selects the item target query action type. | 1, 2, 10, 13, 14. |
+| 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 3 values: 0, 1, 2. See `learnedKind` values below. |
+| 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 879. 0 = nothing. With `learnedKind` 1 it is a spell number; with 2 an ability number; with 3 an automaton attachment number. |
+| 0x18 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 3 values: 0, 4, 8. See `targetRange` values below. |
+| 0x19 | `targetMode` | `uint8_t` | Selects the item target query mode. | 2 values: 0, 1. See `targetMode` values below. |
+| 0x1A | `actionType` | `uint8_t` | Selects the item target query action type. | 5 values: 1, 2, 10, 13, 14. See `actionType` values below. |
 | 0x1B | `padding1B` | `uint8_t[1]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
@@ -638,6 +689,8 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 4,350 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 4,460 |
 | 0, 8, 11, 16–31 | — | Never set in the files | 0 |
+
+Example: 1,548 is `0x4 + 0x8 + 0x200 + 0x400`, used by Fire Cluster.
 
 `kind` values:
 
@@ -670,6 +723,16 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 5 | `0x20` | Enemy | 70 |
 | 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 12 |
 | 1, 7–15 | — | Never set in the files | 0 |
+
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 6 |
+| 1 | Yourself | 8,112 |
+| 29 | Yourself + Party member + Alliance member + Any player character | 4 |
+| 32 | Enemy | 58 |
+| 96 | Enemy + Object | 12 |
 
 `learnedKind` values:
 
@@ -704,40 +767,95 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 13 | Use the current input target; shown as an attack on an enemy | 56 |
 | 14 | Pick a target for an effect on enemies around it | 2 |
 
+`castTime` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | Instant, or cannot be used | Fire Crystal, Ice Crystal | 54 |
+| 1 | ⅓ second | Perpetual Hrglass., Blackened Siredon | 6 |
+| 2 | ⅔ second | Carnal Incense, Spiritual Incense | 36 |
+| 4 | 1⅓ seconds | Fire Cluster, Ice Cluster | 7,740 |
+| 6 | 2 seconds | Hyper Ether, Mistmelt | 12 |
+| 8 | 2⅔ seconds | Max-Potion, Max-Potion +1 | 72 |
+| 10 | 3⅓ seconds | Instant Protect, Instant Shell | 4 |
+| 12 | 4 seconds | Pro-Ether, Pro-Ether +1 | 140 |
+| 16 | 5⅓ seconds | X-Potion, X-Potion +1 | 8 |
+| 20 | 6⅔ seconds | Dragon Chronicles, Miratete's Mem. | 14 |
+| 28 | 9⅓ seconds | Instant Stoneskin | 2 |
+| 32 | 10⅔ seconds | Hi-Ether, Hi-Ether +1 | 8 |
+| 40 | 13⅓ seconds | Super Ether, Super Ether +1 | 96 |
+
+`firstVersionId` values:
+
+| Item number | First version | Records |
+|---|---|---|
+| 4176 | New Year's Gift | 18 |
+| 4306 | Giant Donko | 4 |
+| 4354 | Shining Trout | 4 |
+| 4360 | Bastore Sardine | 4 |
+| 4383 | Gold Lobster | 4 |
+| 4399 | Bluetail | 4 |
+| 4401 | Moat Carp | 4 |
+| 4428 | Dark Bass | 4 |
+| 4429 | Black Eel | 4 |
+| 4462 | Monke-Onke | 4 |
+| 4464 | Pipira | 4 |
+| 4469 | Giant Catfish | 4 |
+| 4471 | Bladefish | 4 |
+| 4472 | Crayfish | 4 |
+| 4478 | Three-eyed Fish | 4 |
+| 4479 | Bhefhel Marlin | 4 |
+| 4480 | Gugru Tuna | 4 |
+| 4481 | Ogre Eel | 4 |
+| 4482 | Nosteau Herring | 4 |
+| 4483 | Tiger Cod | 4 |
+| 4514 | Quus | 4 |
+| 4515 | Copper Frog | 4 |
+| 4606 | Dia | 4 |
+| 4607 | Stone | 4 |
+| 4608 | Cure | 4 |
+| 5135 | Rhinochimera | 4 |
+| 5136 | Istavrit | 4 |
+| 5141 | Veydal Wrasse | 4 |
+| 5270 | Old Quiver | 16 |
+| 5278 | Old Bolt Box | 12 |
+| 5284 | Old Bullet Box | 4 |
+| 5475 | Gigant Octopus | 4 |
+
 ### Weapon
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 16384 to 23039; step 1; 6656 distinct values. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 2048, 2050, 2052, 2080, 2084, 3108, 3116, 3136, 6144, 6148, 14404, 14416, 14432, 14436, 30784, 30786, 30800, 30801, 30804, 30805, 31808, 31816, 31832, 34816, 34820, 35844, 38916, 47168, 47172, 47188, 48196, 59456, 59472, 59476, 59508, 60488, 60500, 61504, 63552, 63554, 63556, 63568, 63569, 63572, 63586, 63604, 64576, 64584, 64592, 64596, 64600, 64624. |
-| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0, 1, 4. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 9845 to 65099; step 1; 1003 distinct values. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 4, 29, 32, 157. |
-| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 to 255 levels; step 1; 98 distinct values. |
-| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 1, 2, 3, 4, 8. |
-| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 0, 2, 4, 8, 16, 96, 128, 256, 510. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 16,384 to 23,039. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack; 12 = stacks of 12; 99 = stacks of 99. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 3 values: 0, 1, 4. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 9,845 to 65,099. Lower numbers come first when the client sorts items. Each kind of item has its own range; see `sortKey` ranges below. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 to 99 = job level needed to equip it. 255 = blank record (1,024). |
+| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | Bit flags: each number is the sum of the masks of the bits that are on. See `slots` bits below. |
+| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | Bit flags: each number is the sum of the masks of the bits that are on. See `races` bits below. |
 | 0x16 | `padding16` | `uint8_t[2]` | Padding | always 0 |
-| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 178 distinct values. |
-| 0x1C | `superior` | `uint8_t` | Required Superior equipment tier. | 0, 1, 2, 3, 4, 5 tiers. |
+| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See `jobs` bits below. |
+| 0x1C | `superior` | `uint8_t` | Required Superior equipment tier. | 0 = no requirement; 1 to 5 = Superior level needed to wear it (shown as Su1 to Su5). See `superior` values below. |
 | 0x1D | `padding1D` | `uint8_t[3]` | Padding | always 0 |
-| 0x20 | `damage` | `uint16_t` | Weapon damage. | 0 to 10851 damage units; step 1; 459 distinct values. |
-| 0x22 | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65506 1/60-second units; step 1; 362 distinct values. |
-| 0x24 | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1978 distinct values. |
-| 0x26 | `skill` | `uint16_t` | Weapon skill family. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. |
-| 0x28 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0, 1, 2, 3, 4, 5, 255 indices. |
+| 0x20 | `damage` | `uint16_t` | Weapon damage. | 0 to 10,851. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
+| 0x22 | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
+| 0x24 | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x26 | `skill` | `uint16_t` | Weapon skill family. | 21 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. See `skill` values below. |
+| 0x28 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0 to 5 = motion group; 255 = none. See `motion` values below. |
 | 0x29 | `padding29` | `uint8_t[3]` | Padding | always 0 |
-| 0x2C | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 8, 9, 10, 11, 12, 15, 20, 25, 30, 48, 50, 100 charges. |
-| 0x2D | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 4, 8, 12, 16, 24, 32, 40, 60. 20 frames at 60 fps per unit (1/3 second). |
-| 0x2E | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 3, 5, 10, 30 seconds. |
-| 0x30 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 72000, 86400, 216000, 259200, 432000, 604800 seconds. |
-| 0x34 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
-| 0x36 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 103, 105, 106, 107, 108, 109, 113, 115, 117, 118, 119 levels. |
-| 0x37 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0, 1. |
-| 0x38 | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 0, 1, 2, 4, 5. |
-| 0x39 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0, 8. |
-| 0x3A | `targetMode` | `uint8_t` | Selects the item target query mode. | 0, 1. |
-| 0x3B | `actionType` | `uint8_t` | Selects the item target query action type. | 1, 2, 6, 13, 15. |
+| 0x2C | `charges` | `uint8_t` | Maximum item charges. | 0 = not an item with charges; otherwise the number of uses. See `charges` values below. |
+| 0x2D | `castTime` | `uint8_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. See `castTime` values below. |
+| 0x2E | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | Seconds. 0 = no wait. See `reuseDelay` values below. |
+| 0x30 | `reuseInterval` | `uint32_t` | Interval between item uses. | Seconds. 0 = no wait. See `reuseInterval` values below. |
+| 0x34 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (56 different items). See `firstVersionId` values below. |
+| 0x36 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0 = no item level; otherwise the item level shown on the item, from 100 to 119. See `itemLevel` values below. |
+| 0x37 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 2 values: 0, 1. See `descriptionMode` values below. |
+| 0x38 | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 5 values: 0, 1, 2, 4, 5. See `itemMode` values below. |
+| 0x39 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 2 values: 0, 8. See `targetRange` values below. |
+| 0x3A | `targetMode` | `uint8_t` | Selects the item target query mode. | 2 values: 0, 1. See `targetMode` values below. |
+| 0x3B | `actionType` | `uint8_t` | Selects the item target query action type. | 5 values: 1, 2, 6, 13, 15. See `actionType` values below. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -757,6 +875,8 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 8,238 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 8,160 |
 | 7–9, 16–31 | — | Never set in the files | 0 |
+
+Example: 63,552 is `0x40 + 0x800 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by Chaosbringer.
 
 `kind` values:
 
@@ -778,6 +898,17 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 7 | `0x80` | Only a fallen character | 4 |
 | 1, 6, 8–15 | — | Never set in the files | 0 |
 
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 12,988 |
+| 1 | Yourself | 260 |
+| 4 | Party member | 12 |
+| 29 | Yourself + Party member + Alliance member + Any player character | 6 |
+| 32 | Enemy | 42 |
+| 157 | Yourself + Party member + Alliance member + Any player character + Fallen character | 4 |
+
 `slots` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
@@ -787,6 +918,16 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 2 | `0x4` | Ranged | 1,324 |
 | 3 | `0x8` | Ammo | 1,076 |
 | 4–15 | — | Never set in the files | 0 |
+
+`slots` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 1 | Main | 4,114 |
+| 2 | Sub | 260 |
+| 3 | Main + Sub | 6,538 |
+| 4 | Ranged | 1,324 |
+| 8 | Ammo | 1,076 |
 
 `races` bits; counts include every record in this struct.
 
@@ -801,6 +942,20 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 7 | `0x80` | Mithra | 10,356 |
 | 8 | `0x100` | Galka | 10,356 |
 | 0, 9–15 | — | Never set in the files | 0 |
+
+`races` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | None | 2,944 |
+| 2 | Hume male | 2 |
+| 4 | Hume female | 2 |
+| 8 | Elvaan male | 2 |
+| 16 | Elvaan female | 2 |
+| 96 | Tarutaru male + Tarutaru female | 2 |
+| 128 | Mithra | 2 |
+| 256 | Galka | 2 |
+| 510 | Every race and sex | 10,354 |
 
 `jobs` bits; counts include every record in this struct.
 
@@ -829,6 +984,8 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 21 | `0x200000` | Geomancer | 2,246 |
 | 22 | `0x400000` | Rune Fencer | 2,382 |
 | 0, 23–31 | — | Never set in the files | 0 |
+
+Examples: 0 = none (2,944 records); 8,388,606 = every job (1,132 records); 66 = Warrior + Thief.
 
 `skill` values:
 
@@ -897,35 +1054,230 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 13 | Use the current input target; shown as an attack on an enemy | 34 |
 | 15 | Pick a fallen character | 4 |
 
+`sortKey` ranges, leaving out blank records:
+
+| Range | Kind of item | First in the range | Records |
+|---|---|---|---|
+| 10,001 to 10,099 | Hand-to-Hand | Girru, Shara's Fists | 696 |
+| 10,099 to 65,099 | No weapon skill | Grapnel, Fullmetal Bullet | 898 |
+| 10,101 to 10,199 | Dagger | Aluh Jambiya, Oxossi Facon | 872 |
+| 10,201 to 10,299 | Sword | Dhampyr Sword, Sanus Ensis | 1,008 |
+| 10,299 to 10,399 | Great Sword | Judge's Sword, Borealis | 520 |
+| 10,401 to 10,499 | Axe | Aytanri, Gibbous Axe | 510 |
+| 10,501 to 10,599 | Great Axe | Dies Irae, Huskarl Axe | 486 |
+| 10,601 to 10,699 | Scythe | Wroth Scythe, Void Scythe | 486 |
+| 10,701 to 10,799 | Polearm | Gungnir, Patientia Lance | 586 |
+| 10,801 to 10,899 | Katana | Kakesu, Ikarigiri | 494 |
+| 10,901 to 10,999 | Great Katana | Heshikiri-hasebe, Kagotsurube | 466 |
+| 11,001 to 11,099 | Club | Beaivi's Scepter, Dhyana Rod | 802 |
+| 11,101 to 11,199 | Staff | Gerra's Staff, Plenitas Virga | 872 |
+| 11,201 to 11,599 | Archery | Yoichinoyumi, Gandiva | 532 |
+| 11,301 to 11,799 | Marksmanship | Gastraphetes, Guglielmo's Bow | 698 |
+| 11,899 to 11,999 | Fishing tackle | Ebisu Fishing Rod, Judge's Rod | 118 |
+| 12,099 | Pet poultices | Pet Roborant, Pet Poultice | 4 |
+| 12,201 to 12,299 | Throwing | Halakaala, Narmar Boomerang | 194 |
+| 12,301 to 12,399 | Handbells | Dunna, Filiae Bell | 10 |
+| 12,401 to 12,499 | Wind instruments | Mass Chalemie, Gjallarhorn | 138 |
+| 12,401 to 12,499 | String instruments | Daurdabla, Nibiru Harp | 68 |
+
+`superior` values:
+
+| Value | Examples | Records |
+|---|---|---|
+| 0 | Cesti, Lizard Cesti | 12,722 |
+| 1 | Divine Arrow, Divine Bolt | 70 |
+| 2 | Blurred Claws, Blurred Claws +1 | 160 |
+| 3 | Raetic Arrow, Raetic Baghnakhs | 46 |
+| 4 | Skia Grip, Arctus Grip | 208 |
+| 5 | Telognophos Grip, Telopanos Grip | 106 |
+
+`motion` values; the groups come from the weapons that use each number:
+
+| Value | Weapons in this group | Examples | Records |
+|---|---|---|---|
+| 0 | Sword, Dagger, Club, Great Katana, Archery, String instruments | Rusty Dagger, Bronze Dagger | 3,202 |
+| 1 | Marksmanship, Axe, Club | Bronze Axe, Brass Axe | 1,358 |
+| 2 | Katana, Throwing | Kunai, Kageboshi | 682 |
+| 3 | Hand-to-Hand, No weapon skill | Cesti, Lizard Cesti | 692 |
+| 4 | Great Sword | Claymore, Mythril Claymore | 512 |
+| 5 | Staff, Polearm, Great Axe, Scythe | Butterfly Axe, Great Axe | 2,406 |
+| 255 | Everything else: ammunition, most instruments, fishing tackle, grips and a few special weapons | Slice of Bluetail, Peeled Crayfish | 4,460 |
+
+`charges` values:
+
+| Uses | Examples | Records |
+|---|---|---|
+| 0 | Cesti, Lizard Cesti | 12,990 |
+| 1 | Shell Scepter, Gobbie Gavel | 126 |
+| 8 | Raphael's Rod, Moggiebag | 4 |
+| 9 | Moogle's Largesse | 2 |
+| 10 | Trick Staff II, Charm Wand | 8 |
+| 11 | Moogle Moolah | 2 |
+| 12 | Soulgauger SGR-1, Soultrapper | 10 |
+| 15 | Seito, Hushed Dagger | 24 |
+| 20 | Raise Rod, Raise II Rod | 20 |
+| 25 | Kgd. Signet Staff, Rep. Signet Staff | 6 |
+| 30 | Hallowed Sword, Sacred Lance | 34 |
+| 48 | Soultrapper 2000 | 2 |
+| 50 | Pealing Nagan, Pealing Buzdygan | 60 |
+| 100 | Halo Claymore, Spirit Sword | 24 |
+
+`castTime` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | Instant, or cannot be used | Cesti, Lizard Cesti | 12,990 |
+| 1 | ⅓ second | Ibushi Shinai | 2 |
+| 4 | 1⅓ seconds | Shell Scepter, Gobbie Gavel | 72 |
+| 8 | 2⅔ seconds | Pealing Nagan, Pealing Buzdygan | 84 |
+| 12 | 4 seconds | Hallowed Sword, Halo Claymore | 126 |
+| 16 | 5⅓ seconds | Carbuncle's Pole | 2 |
+| 24 | 8 seconds | Kinkobo, Dispel Couse | 8 |
+| 32 | 10⅔ seconds | Warp Cudgel, Trick Staff II | 24 |
+| 40 | 13⅓ seconds | Raise Rod | 2 |
+| 60 | 20 seconds | Raise II Rod | 2 |
+
+`reuseDelay` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | No wait | Cesti, Lizard Cesti | 12,990 |
+| 3 | 3 seconds | Warp Cudgel | 2 |
+| 5 | 5 seconds | Hoxne Ampulla | 2 |
+| 10 | 10 seconds | Ibushi Shinai, Moogle Moolah | 50 |
+| 30 | 30 seconds | Hallowed Sword, Halo Claymore | 268 |
+
+`reuseInterval` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | No wait | Cesti, Lizard Cesti | 12,990 |
+| 10 | 10 seconds | Kgd. Signet Staff, Rep. Signet Staff | 6 |
+| 15 | 15 seconds | Ibushi Shinai | 2 |
+| 30 | 30 seconds | Dispel Couse, Soulgauger SGR-1 | 8 |
+| 60 | 1 minute | Warp Cudgel, Raise Rod | 10 |
+| 120 | 2 minutes | Raphael's Rod | 2 |
+| 300 | 5 minutes | Hallowed Sword, Sacred Lance | 34 |
+| 600 | 10 minutes | Halo Claymore, Spirit Sword | 84 |
+| 1800 | 30 minutes | Kinkobo, Anubis's Knife | 46 |
+| 3600 | 1 hour | Shell Scepter, Gobbie Gavel | 66 |
+| 7200 | 2 hours | Miracle Wand, Decazoom Mk-XI | 4 |
+| 72000 | 20 hours | Treat Staff II, Moogle Rod | 16 |
+| 86400 | 1 day | Charm Wand, Ram Staff | 22 |
+| 216000 | 60 hours | Abdhaljs Tome, Mandragora Pouch | 4 |
+| 259200 | 3 days | Moogle Moolah, Moogle's Largesse | 12 |
+| 432000 | 5 days | Charm Wand +1, Miracle Wand +1 | 4 |
+| 604800 | 1 week | Rounsey Wand | 2 |
+
+`firstVersionId` values:
+
+| Item number | First version | Records |
+|---|---|---|
+| 18264 | Spharai | 20 |
+| 18270 | Mandau | 20 |
+| 18276 | Excalibur | 20 |
+| 18282 | Ragnarok | 20 |
+| 18288 | Guttler | 20 |
+| 18294 | Bravura | 20 |
+| 18300 | Gungnir | 20 |
+| 18306 | Apocalypse | 20 |
+| 18312 | Kikoku | 20 |
+| 18318 | Amanomurakumo | 20 |
+| 18324 | Mjollnir | 20 |
+| 18330 | Claustrum | 20 |
+| 18336 | Annihilator | 22 |
+| 18342 | Gjallarhorn | 14 |
+| 18348 | Yoichinoyumi | 22 |
+| 18574 | Daurdabla | 10 |
+| 18969 | Terpsichore | 22 |
+| 18970 | Tupsimati | 22 |
+| 18971 | Conqueror | 22 |
+| 18972 | Glanzfaust | 22 |
+| 18973 | Yagrush | 22 |
+| 18974 | Laevateinn | 22 |
+| 18975 | Murgleis | 22 |
+| 18976 | Vajra | 22 |
+| 18977 | Burtgang | 22 |
+| 18978 | Liberator | 22 |
+| 18979 | Aymur | 22 |
+| 18980 | Carnwenhan | 22 |
+| 18981 | Gastraphetes | 22 |
+| 18982 | Kogarasumaru | 22 |
+| 18983 | Nagi | 22 |
+| 18984 | Ryunohige | 22 |
+| 18985 | Nirvana | 22 |
+| 18986 | Tizona | 22 |
+| 18987 | Death Penalty | 22 |
+| 18988 | Kenkonken | 22 |
+| 19001 | Gastraphetes | 2 |
+| 19007 | Death Penalty | 2 |
+| 19397 | Verethragna | 18 |
+| 19398 | Twashtar | 18 |
+| 19399 | Almace | 18 |
+| 19400 | Caladbolg | 18 |
+| 19401 | Farsha | 18 |
+| 19402 | Ukonvasara | 18 |
+| 19403 | Redemption | 18 |
+| 19404 | Rhongomiant | 18 |
+| 19405 | Kannagi | 18 |
+| 19406 | Masamune | 18 |
+| 19407 | Gambanteinn | 18 |
+| 19408 | Hvergelmir | 18 |
+| 19409 | Gandiva | 20 |
+| 19410 | Armageddon | 20 |
+| 20753 | Epeolatry | 2 |
+| 21070 | Idris | 2 |
+| 21485 | Fomalhaut | 2 |
+| 22117 | Fail-Not | 2 |
+
+`itemLevel` values:
+
+| Value | Examples | Records |
+|---|---|---|
+| 0 | Cesti, Lizard Cesti | 10,700 |
+| 100 | Vineslash Cesti, Akua Sainti | 74 |
+| 101 | Akua Sainti +1, Nitric Baselard | 36 |
+| 103 | Mantid Arrow, Damascus Bolt | 6 |
+| 105 | Ninzas, Leisilonu | 34 |
+| 106 | Forefront Cesti, Tlalpoloani | 50 |
+| 107 | Voay Sword, Voay Staff | 12 |
+| 108 | Voay Sword +1, Voay Staff +1 | 6 |
+| 109 | Pinion Cesti, Gnafron's Adargas | 100 |
+| 113 | Ninzas +1, Rigor Baghnakhs | 76 |
+| 115 | Maochinoli, Atoyac | 48 |
+| 117 | Bhakazi Sainti, Em. Baghnakhs | 86 |
+| 118 | Bhakazi Sainti +1, Nanti Knife +1 | 36 |
+| 119 | Crepuscular Scythe, Molybdosis | 2,048 |
+
 ### Armor
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 10240 to 28671; step 1; 11776 distinct values. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 2048, 2050, 2052, 2080, 2084, 2112, 3076, 3084, 3108, 3116, 6144, 6148, 6244, 14432, 14436, 26704, 26705, 26708, 30784, 30788, 30800, 30801, 30804, 30805, 31816, 31824, 31836, 34816, 34820, 34852, 35844, 38912, 38916, 43076, 47172, 59456, 59472, 59476, 59508, 60480, 60488, 60500, 60504, 60508, 63552, 63556, 63568, 63569, 63572, 63584, 63600, 64576, 64580, 64584, 64588, 64592, 64596, 64600, 64604, 64616, 64632. |
-| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 5. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 51099; step 1; 797 distinct values. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 5, 32, 157. |
-| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 to 127 levels; step 1; 99 distinct values. |
-| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 2, 16, 32, 64, 128, 256, 512, 1024, 6144, 24576, 32768. |
-| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 0, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128, 212, 256, 298, 510. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 10,240 to 28,671. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 5. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 51,099. Lower numbers come first when the client sorts items. Each kind of item has its own range; see `sortKey` ranges below. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 to 99 = job level needed to equip it. 127 = blank record (2,904). |
+| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | Bit flags: each number is the sum of the masks of the bits that are on. See `slots` bits below. |
+| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | Bit flags: each number is the sum of the masks of the bits that are on. See `races` bits below. |
 | 0x16 | `padding16` | `uint8_t[2]` | Padding | always 0 |
-| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 201 distinct values. |
-| 0x1C | `superior` | `uint8_t` | Required Superior equipment tier. | 0, 1, 2, 3, 4, 5 tiers. |
+| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See `jobs` bits below. |
+| 0x1C | `superior` | `uint8_t` | Required Superior equipment tier. | 0 = no requirement; 1 to 5 = Superior level needed to wear it (shown as Su1 to Su5). See `superior` values below. |
 | 0x1D | `padding1D` | `uint8_t[1]` | Padding | always 0 |
 | 0x1E | `shieldSize` | `uint16_t` | Going by the values, shield size. Only shields have one; every other piece of armor stores 0. | 0 = no shield size, also used by Skia Shield, Arctus Shield and Telognophos Sh.; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain and Duban |
-| 0x20 | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 15, 20, 24, 25, 30, 40, 50, 100, 180, 250 charges. |
-| 0x21 | `castTime` | `uint8_t` | Time used by item casting. | 0, 4, 8, 9, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64. 20 frames at 60 fps per unit (1/3 second). |
-| 0x22 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 5, 8, 10, 15, 30 seconds. |
-| 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 20, 30, 36, 40, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 21600, 28800, 43200, 57600, 72000, 86400, 216000, 604800 seconds. |
-| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
-| 0x2A | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 105, 106, 107, 109, 110, 113, 114, 115, 117, 118, 119 levels. |
-| 0x2B | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0, 1. |
-| 0x2C | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 0, 3. |
-| 0x2D | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0, 3, 8, 12. |
-| 0x2E | `targetMode` | `uint8_t` | Selects the item target query mode. | 0, 1. |
-| 0x2F | `actionType` | `uint8_t` | Selects the item target query action type. | 0, 1, 2, 6, 13, 14, 15. |
+| 0x20 | `charges` | `uint8_t` | Maximum item charges. | 0 = not an item with charges; otherwise the number of uses. See `charges` values below. |
+| 0x21 | `castTime` | `uint8_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. See `castTime` values below. |
+| 0x22 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | Seconds. 0 = no wait. See `reuseDelay` values below. |
+| 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | Seconds. 0 = no wait. See `reuseInterval` values below. |
+| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (15 different items). See `firstVersionId` values below. |
+| 0x2A | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0 = no item level; otherwise the item level shown on the item, from 100 to 119. See `itemLevel` values below. |
+| 0x2B | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 2 values: 0, 1. See `descriptionMode` values below. |
+| 0x2C | `itemMode` | `uint8_t` | Mode byte used by equipment selection. | 2 values: 0, 3. See `itemMode` values below. |
+| 0x2D | `targetRange` | `uint8_t` | Selects the radius of the target display. | 4 values: 0, 3, 8, 12. See `targetRange` values below. |
+| 0x2E | `targetMode` | `uint8_t` | Selects the item target query mode. | 2 values: 0, 1. See `targetMode` values below. |
+| 0x2F | `actionType` | `uint8_t` | Selects the item target query action type. | 7 values: 0, 1, 2, 6, 13, 14, 15. See `actionType` values below. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -946,6 +1298,8 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 15 | `0x8000` | Rare: cannot hold another copy | 15,562 |
 | 7–9, 16–31 | — | Never set in the files | 0 |
 
+Example: 63,552 is `0x40 + 0x800 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by War. Mask +2.
+
 `kind` values:
 
 | Value | Meaning | Records |
@@ -963,6 +1317,16 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 5 | `0x20` | Enemy | 14 |
 | 7 | `0x80` | Only a fallen character | 2 |
 | 1, 6, 8–15 | — | Never set in the files | 0 |
+
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 22,724 |
+| 1 | Yourself | 810 |
+| 5 | Yourself + Party member | 2 |
+| 32 | Enemy | 14 |
+| 157 | Yourself + Party member + Alliance member + Any player character + Fallen character | 2 |
 
 `slots` bits; counts include every record in this struct.
 
@@ -983,6 +1347,22 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 15 | `0x8000` | Back | 876 |
 | 0, 2–3 | — | Never set in the files | 0 |
 
+`slots` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 2 | Sub | 664 |
+| 16 | Head | 3,066 |
+| 32 | Body | 6,120 |
+| 64 | Hands | 2,778 |
+| 128 | Legs | 2,782 |
+| 256 | Feet | 2,688 |
+| 512 | Neck | 1,070 |
+| 1,024 | Waist | 912 |
+| 6,144 | Left ear + Right ear | 1,282 |
+| 24,576 | Left ring + Right ring | 1,314 |
+| 32,768 | Back | 876 |
+
 `races` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
@@ -996,6 +1376,26 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 7 | `0x80` | Mithra | 19,920 |
 | 8 | `0x100` | Galka | 22,806 |
 | 0, 9–15 | — | Never set in the files | 0 |
+
+`races` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | None | 156 |
+| 2 | Hume male | 52 |
+| 4 | Hume female | 52 |
+| 6 | Hume male + Hume female | 16 |
+| 8 | Elvaan male | 52 |
+| 16 | Elvaan female | 52 |
+| 24 | Elvaan male + Elvaan female | 16 |
+| 32 | Tarutaru male | 28 |
+| 64 | Tarutaru female | 28 |
+| 96 | Tarutaru male + Tarutaru female | 40 |
+| 128 | Mithra | 68 |
+| 212 | Hume female + Elvaan female + Tarutaru female + Mithra | 186 |
+| 256 | Galka | 68 |
+| 298 | Hume male + Elvaan male + Tarutaru male + Galka | 3,072 |
+| 510 | Every race and sex | 19,666 |
 
 `jobs` bits; counts include every record in this struct.
 
@@ -1024,6 +1424,8 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 21 | `0x200000` | Geomancer | 7,850 |
 | 22 | `0x400000` | Rune Fencer | 9,238 |
 | 0, 23–31 | — | Never set in the files | 0 |
+
+Examples: 0 = none (160 records); 8,388,606 = every job (5,176 records); 40 = White Mage + Red Mage.
 
 `descriptionMode` values:
 
@@ -1067,21 +1469,172 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 14 | Pick a target for an effect on enemies around it | 4 |
 | 15 | Pick a fallen character | 2 |
 
+`sortKey` ranges, leaving out blank records:
+
+| Range | Kind of item | First in the range | Records |
+|---|---|---|---|
+| 50,001 to 50,099 | Sub | Panzer Shield, Adamas | 658 |
+| 50,101 to 50,199 | Head | Hrafn Coronet, Tenryu Somen | 3,064 |
+| 50,201 to 50,299 | Body | Hexed Haubert, Hexed Domaru | 3,222 |
+| 50,301 to 50,399 | Hands | Myrmex Mittens, Arciten Gauntlets | 2,776 |
+| 50,401 to 50,499 | Legs | Enif Cosciales, Adhara Seraweels | 2,780 |
+| 50,501 to 50,599 | Feet | Wohpe's Sabots, Ihwa Huaraches | 2,686 |
+| 50,601 to 50,699 | Neck | Orunmila's Torque, Lasaia Pendant | 1,070 |
+| 50,701 to 50,799 | Waist | Maniacus Sash, Wanion Belt | 912 |
+| 50,801 to 50,899 | Back | Engulfer Cape, Zaffre Cape | 876 |
+| 50,901 to 50,999 | Left ear + Right ear | Kokou's Earring, Charivari Earring | 1,282 |
+| 51,001 to 51,099 | Left ring + Right ring | Lunette Ring, Pernicious Ring | 1,314 |
+
+`superior` values:
+
+| Value | Examples | Records |
+|---|---|---|
+| 0 | Hexed Haubert, Hexed Domaru | 22,960 |
+| 1 | Gefechtschaller, Wildheitschaller | 60 |
+| 2 | Rav. Breastplate, Rav. Breastplate +1 | 16 |
+| 3 | Oshosi Mask, Oshosi Mask +1 | 204 |
+| 4 | Hope Masque, Perfection Masque | 208 |
+| 5 | Revelation Masque, Revelation Plate. | 104 |
+
+`charges` values:
+
+| Uses | Examples | Records |
+|---|---|---|
+| 0 | Hexed Haubert, Hexed Domaru | 22,740 |
+| 1 | Moogle Suit, Decennial Coat +1 | 364 |
+| 3 | Emperor Band, Caliber Ring | 10 |
+| 4 | Elixir Tank | 2 |
+| 5 | Gaiardas Ring, Gaubious Ring | 34 |
+| 7 | Chariot Band, Empress Band | 6 |
+| 8 | Orange Tank, Apple Tank | 8 |
+| 10 | Decennial Ring, Airmid's Gorget | 74 |
+| 11 | Potion Tank, Kupofried's Ring | 6 |
+| 12 | Bolt Belt, Tathlum Belt | 8 |
+| 15 | Dominus Shield, Mist Slacks | 16 |
+| 20 | Coated Shield, Absorbing Shield | 54 |
+| 24 | Pellet Belt | 2 |
+| 25 | Carpenter's Belt, Blacksmith's Blt. | 20 |
+| 30 | Skeleton Robe, Mana Tunic | 94 |
+| 40 | Water Tank | 2 |
+| 50 | Oscar Scarf, Regen Cuirass | 92 |
+| 100 | Reviler's Helm, Ecphoria Ring | 12 |
+| 180 | Pelican Ring, Albatross Ring | 6 |
+| 250 | Wailing Belt | 2 |
+
+`castTime` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | Instant, or cannot be used | Hexed Haubert, Hexed Domaru | 22,740 |
+| 4 | 1⅓ seconds | Janus Guard, Orc Belt | 166 |
+| 8 | 2⅔ seconds | Moogle Suit, Decennial Coat +1 | 234 |
+| 9 | 3 seconds | Jester's Hat | 2 |
+| 12 | 4 seconds | Gaiardas Ring, Gaubious Ring | 172 |
+| 16 | 5⅓ seconds | Mana Tunic, Mana Cloak | 18 |
+| 20 | 6⅔ seconds | Talaria, Portafurnace | 14 |
+| 24 | 8 seconds | Dream Mittens +1, Decennial Tights +1 | 20 |
+| 28 | 9⅓ seconds | Gargoyle Boots, Earth Greaves | 4 |
+| 32 | 10⅔ seconds | Cumulus Masque +1, Airmid's Gorget | 160 |
+| 40 | 13⅓ seconds | Dominus Shield, Reraise Gorget | 16 |
+| 48 | 16 seconds | Blink Band | 2 |
+| 56 | 18⅔ seconds | Stoneskin Torque | 2 |
+| 64 | 21⅓ seconds | Mamool Ja Earring | 2 |
+
+`reuseDelay` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | No wait | Hexed Haubert, Hexed Domaru | 22,740 |
+| 5 | 5 seconds | Allied Ring, Sprout Beret | 48 |
+| 8 | 8 seconds | Kupo Masque, Dim. Ring (Holla) | 10 |
+| 10 | 10 seconds | Signal Pearl, Tactics Pearl | 46 |
+| 15 | 15 seconds | Gaiardas Ring, Gaubious Ring | 44 |
+| 30 | 30 seconds | Moogle Suit, Decennial Coat +1 | 664 |
+
+`reuseInterval` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | No wait | Hexed Haubert, Hexed Domaru | 22,740 |
+| 10 | 10 seconds | Poisona Ring, Drover's Mantle | 6 |
+| 20 | 20 seconds | Invisible Mantle, Curaga Earring | 6 |
+| 30 | 30 seconds | Stoneskin Torque | 2 |
+| 36 | 36 seconds | Magic Slacks | 2 |
+| 40 | 40 seconds | Haste Belt | 2 |
+| 60 | 1 minute | Airmid's Gorget, Dragon Tank | 52 |
+| 120 | 2 minutes | Reraise Gorget | 2 |
+| 180 | 3 minutes | Dominus Shield, High Mana Cloak | 22 |
+| 300 | 5 minutes | Gaiardas Ring, Gaubious Ring | 48 |
+| 600 | 10 minutes | Skeleton Robe, Jester's Hat | 86 |
+| 900 | 15 minutes | Oscar Scarf, Allied Ring | 38 |
+| 1200 | 20 minutes | Pelican Ring, Albatross Ring | 6 |
+| 1800 | 30 minutes | Talaria, Coated Shield | 88 |
+| 2700 | 45 minutes | Megrim Crown | 2 |
+| 3600 | 1 hour | Decennial Ring, Janus Guard | 206 |
+| 7200 | 2 hours | Dream Mittens +1, Dream Boots +1 | 12 |
+| 21600 | 6 hours | Signal Pearl | 2 |
+| 28800 | 8 hours | Wailing Belt | 2 |
+| 43200 | 12 hours | Mamool Ja Earring | 2 |
+| 57600 | 16 hours | Town Mog. Shield, Nomad Mog. Shield | 4 |
+| 72000 | 20 hours | Chocobo Shirt, Cumulus Masque +1 | 108 |
+| 86400 | 1 day | Moogle Suit, Decennial Coat +1 | 94 |
+| 216000 | 60 hours | Prishe's Boots +1, Moogle Sacoche | 4 |
+| 604800 | 1 week | Otoko Yukata, Onago Yukata | 16 |
+
+`firstVersionId` values:
+
+| Item number | First version | Records |
+|---|---|---|
+| 5768 | Magian Specs. | 2 |
+| 14578 | Dancer's Casaque | 4 |
+| 15002 | Dancer's Bangles | 4 |
+| 15070 | Aegis | 14 |
+| 15552 | Albatross Ring | 4 |
+| 15553 | Penguin Ring | 4 |
+| 15659 | Dancer's Tights | 4 |
+| 15746 | Dancer's Toe Shoes | 4 |
+| 16138 | Dancer's Tiara | 4 |
+| 16192 | Ochain | 10 |
+| 27681 | Maxixi Tiara | 4 |
+| 27825 | Maxixi Casaque | 4 |
+| 27961 | Maxixi Bangles | 4 |
+| 28108 | Maxixi Tights | 4 |
+| 28241 | Maxixi Toe Shoes | 4 |
+
+`itemLevel` values:
+
+| Value | Examples | Records |
+|---|---|---|
+| 0 | Hexed Haubert, Hexed Domaru | 17,976 |
+| 100 | Orvail Corona, Thurandaut Chapeau | 38 |
+| 101 | Pak Corselet +1, Matamata Shield +1 | 6 |
+| 105 | Tema. Headband, Temachtiani Shirt | 10 |
+| 106 | Gorney Morion, Shneddick Chapeau | 44 |
+| 107 | Enedron Glasses, Aiwon Gauntlets | 8 |
+| 109 | Agoge Mask, Hes. Crown | 708 |
+| 110 | Mikinaak Helm, Manibozho Beret | 30 |
+| 113 | Cizin Helm, Otronif Mask | 54 |
+| 114 | Aetosaur Helm, Shabti Armet | 30 |
+| 115 | Quiahuiz Helm, Kaabnax Hat | 54 |
+| 117 | Outrider Mask, Espial Cap | 34 |
+| 118 | Fugacity Beret +1, Pixie Hairpin +1 | 52 |
+| 119 | Pummeler's Mask +2, Anch. Crown +2 | 4,508 |
+
 ### Puppet
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 8192 to 8703; step 1; 512 distinct values. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0. |
-| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 0 units. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0, 1, 2, 3. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 8,192 to 8,703. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0: no bit is ever set. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 0 = never held as an item. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 10 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. See `sortKey` values below. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0: no bit is ever set. |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | Bit flags: each number is the sum of the masks of the bits that are on. See `slots` bits below. |
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
-| 0x14 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | 0, 1, 2, 3, 4, 5, 16, 32, 48, 64, 80, 256, 512, 768, 1024, 1280, 4096, 8192, 12288, 16384, 20480, 65536, 131072, 196608, 262144, 327680, 1048576, 2097152, 2236962, 3145728, 4194304, 5242880, 16777216, 33554432, 33698307, 35783427, 50331648, 53486128, 67108864, 83886080, 268435456, 536870912, 540025392, 590562084, 590623779, 805306368, 808460848, 858993459, 1073741824, 1127428674, 1342177280. |
-| 0x18 | `level` | `uint16_t` | Required equipment level. | 0 levels. |
-| 0x1A | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x14 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | Eight numbers of 0 to 5 packed together, 4 bits each. See the element order below. Example: 0x30 = 3 Ice; 0x500 = 5 Wind. |
+| 0x18 | `level` | `uint16_t` | Required equipment level. | 0 in every record (not used for attachments). |
+| 0x1A | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -1124,6 +1677,15 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 1 | `0x2` | Sub | 246 |
 | 2–15 | — | Never set in the files | 0 |
 
+`slots` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Not equipment | 766 |
+| 1 | Main | 12 |
+| 2 | Sub | 8 |
+| 3 | Main + Sub | 238 |
+
 Element order: Fire, Ice, Wind, Earth, Lightning, Water, Light, Dark. Each nibble is an integer load.
 
 | Element | Load values |
@@ -1142,13 +1704,13 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 65535. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0. |
-| 0x08 | `stack` | `uint16_t` | Stored currency stack word. | 57599. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 65,535 to 65,535. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0: no bit is ever set. |
+| 0x08 | `stack` | `uint16_t` | Stored currency stack word. | 57599. See `stack` values below. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. See `sortKey` values below. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0: no bit is ever set. |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
@@ -1185,28 +1747,28 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61432, 61433, 61434, 61435, 61436, 61437, 61438, 61439. |
-| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0, 102, 127 rows. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 61,432 to 61,439. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0 to 127 rows. 0 = empty list. Rows after this count are unused. |
 | 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
 
 ### MapGroup
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 62976, 62977, 62978, 62979, 62980, 62981, 62982, 62983, 62984, 62985, 62986, 62987, 62988, 62989, 62990, 62991, 62992, 62993, 62994, 62995. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 62,976 to 62,995. The number is the item itself; each range belongs to one layout, as in the file list below. |
 
 ### Grid
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 28672 to 29695; step 1; 1024 distinct values. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 0, 12352, 61504, 61506, 63168. |
-| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 22, 23, 24, 25, 27, 32. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7000 to 64675; step 1; 786 distinct values. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1. |
-| 0x10 | `castTime` | `uint16_t` | Time used by item casting. | 0, 4. 20 frames at 60 fps per unit (1/3 second). |
-| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 28,672 to 29,695. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 7 values: 1, 22, 23, 24, 25, 27, 32. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7,000 to 64,675. Lower numbers come first when the client sorts items. Each kind of item has its own range; see `sortKey` ranges below. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x10 | `castTime` | `uint16_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. See `castTime` values below. |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 | 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 20, 21, 22, 24, 28, 31, 32, 33, 34, 35, 58, 63, 66, 74, 96, 99, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
 
 `flags` bits; counts include every record in this struct.
@@ -1223,6 +1785,8 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 1,830 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 1,830 |
 | 0, 2–5, 8, 11, 16–31 | — | Never set in the files | 0 |
+
+Example: 63,168 is `0x40 + 0x80 + 0x200 + 0x400 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by Maze Voucher 01.
 
 `kind` values:
 
@@ -1242,6 +1806,13 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 |---|---|---|---|
 | 0 | `0x1` | Yourself | 1,280 |
 | 1–15 | — | Never set in the files | 0 |
+
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 768 |
+| 1 | Yourself | 1,280 |
 
 For a grid shape, read the first 25 placement bytes as signed cells in a 5 × 5 grid.
 Values below −1 mark blocked cells; cell index i maps to occupied-mask bit 24 − i.
@@ -1453,16 +2024,35 @@ The following bit counts cover the whole placement field, including records that
 | 199 | `0x80` | 28999 | 120 |
 | 200–511 | — | Never set | 0 |
 
+`sortKey` ranges, leaving out blank records:
+
+| Range | Kind of item | First in the range | Records |
+|---|---|---|---|
+| 7,000 to 7,002 | Tabulas | Maze Tabula M01, Maze Tabula M02 | 6 |
+| 7,032 to 7,034 | Rune tabulas | Maze Tabula R01, Maze Tabula R02 | 6 |
+| 7,064 to 7,072 | Vouchers | Maze Voucher 01, Maze Voucher 02 | 18 |
+| 7,128 to 7,246 | Runes | Maze Rune 001, Maze Rune 002 | 200 |
+| 7,753 to 7,780 | Celestite and similar | Celestite (Acc.), Celestite (Evasion) | 38 |
+| 8,009 to 8,023 | General items | ▼, ◆ | 54 |
+| 64,640 to 64,672 | Storage slips | Storage Slip 01, Storage Slip 02 | 66 |
+
+`castTime` values:
+
+| Value | Time | Examples | Records |
+|---|---|---|---|
+| 0 | Instant, or cannot be used | Maze Tabula M01, Maze Tabula M02 | 128 |
+| 4 | 1⅓ seconds | Maze Voucher 01, Maze Voucher 02 | 1,920 |
+
 ### Species
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61440 to 61951; step 1; 512 distinct values. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 61,440 to 61,951. The number is the item itself; each range belongs to one layout, as in the file list below. |
 | 0x04 | `speciesNumber` | `uint32_t` | Species number: `itemId` - 61440. | 0 to 511; step 1. |
 | 0x08 | `displayName` | `char[32]` | Fixed internal species label, NUL-terminated and zero-filled. | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 bytes before NUL. 127 distinct NUL-terminated byte strings; zero-filled. |
-| 0x28 | `kind` | `uint16_t` | Species category value copied into item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19. |
+| 0x28 | `kind` | `uint16_t` | Species category value copied into item data. | 20 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19. See `kind` values below. |
 | 0x2A | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
-| 0x2C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190; step 1; 161 distinct values. |
+| 0x2C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190. Lower numbers come first in the species list; related species are next to each other. 0 = Belladonna, Yztarg and blank records. |
 | 0x2E | `copiedWords` | `uint16_t[2]` | Two words retained in the item-history snapshot. | 0, 1, 2. |
 | 0x32 | `padding32` | `uint8_t[2]` | Padding | always 0 |
 | 0x34 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1147 distinct values. |
@@ -1504,24 +2094,24 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 29696 to 30719; step 1; 1024 distinct values. |
-| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | 6144. |
-| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
-| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 30. |
-| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 to 999; step 1; 231 distinct values. |
-| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 levels. |
-| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0. |
-| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 510. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 29,696 to 30,719. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint32_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x08 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack. |
+| 0x0A | `kind` | `uint16_t` | Selects item-specific behavior and details. | 30. See `kind` values below. |
+| 0x0C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 to 999. Lower numbers come first. Each species has three numbers in a row (Rabbit Instinct I, II and III are 4, 5 and 6); job instincts end at 800; 999 = blank record. |
+| 0x0E | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0: no bit is ever set. |
+| 0x10 | `level` | `uint16_t` | Required equipment level. | 1 in every record. |
+| 0x12 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0: no bit is ever set. |
+| 0x14 | `races` | `uint16_t` | Playable race and sex combinations allowed. | Bit flags: each number is the sum of the masks of the bits that are on. See `races` bits below. |
 | 0x16 | `padding16` | `uint8_t[2]` | Padding | always 0 |
-| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0. |
-| 0x1C | `cost` | `uint16_t` | Monstrosity instinct cost. | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 20, 30, 255 points. |
-| 0x1E | `charges` | `uint8_t` | Maximum item charges. | 0 charges. |
-| 0x1F | `castTime` | `uint8_t` | Time used by item casting. | 0. 20 frames at 60 fps per unit (1/3 second). |
-| 0x20 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0 seconds. |
+| 0x18 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0: no bit is ever set. |
+| 0x1C | `cost` | `uint16_t` | Monstrosity instinct cost. | 1 to 30 = points the instinct uses up when equipped: 2 to 8 for most first and second instincts, 15 for job instincts. 255 = blank record. |
+| 0x1E | `charges` | `uint8_t` | Maximum item charges. | 0 = no charges, in every record. |
+| 0x1F | `castTime` | `uint8_t` | Time used by item casting. | 0 = instant, in every record. |
+| 0x20 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0 in every record. |
 | 0x22 | `padding22` | `uint8_t[2]` | Padding | always 0 |
-| 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 seconds. |
-| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x24 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 in every record. |
+| 0x28 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 | 0x2A | `padding2A` | `uint8_t[2]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
@@ -1531,6 +2121,8 @@ The following bit counts cover the whole placement field, including records that
 | 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 2,048 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 2,048 |
 | 0–10, 13–31 | — | Never set in the files | 0 |
+
+Example: 6,144 is `0x800 + 0x1000`, used by Rabbit Ins. I.
 
 `kind` values:
 
@@ -1564,6 +2156,12 @@ The following bit counts cover the whole placement field, including records that
 | 8 | `0x100` | Galka | 2,048 |
 | 0, 9–15 | — | Never set in the files | 0 |
 
+`races` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 510 | Every race and sex | 2,048 |
+
 `jobs` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
@@ -1574,14 +2172,14 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 57344 to 61431; step 1; 4087 distinct values. |
-| 0x04 | `attributes` | `uint32_t` | Stored date tag in decimal YYYYMMDD form; 0 means no date. Copied to history. | 0, 20131211, 20140121, 20140213, 20140318, 20140408, 20140515, 20140617, 20140708, 20140812, 20140909, 20141007, 20141110, 20141210, 20150115, 20150217, 20150317, 20150514, 20150625, 20150805, 20150915, 20151110, 20160210, 20160405, 20160510, 20160607, 20160803, 20160906, 20161012, 20170210, 20170310, 20170404, 20170510, 20170705, 20170911, 20171011, 20171110, 20180110, 20180312, 20180510, 20180806, 20191111, 20200310, 20200708, 20200910, 20201110, 20210112, 20210610, 20210910, 20211210, 20220310, 20220711, 20221011, 20230210, 20240701, 20241201, 20260511, 20261110, 20261210. |
-| 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | 0, 1. |
-| 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0, 1, 2, 3, 4, 5, 9, 10, 12, 15, 20, 30, 50, 75, 80, 100, 150, 180, 200, 250, 300, 500, 600, 750, 1000, 1200, 1800, 2000, 2500, 2700, 3600, 5000, 5400, 7200, 10000, 20000, 30000, 100000, 200000, 300000, 500000 units. |
-| 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0, 1, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 180, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 3000, 5000, 7388, 9999 sparks. |
-| 0x14 | `experience` | `int32_t` | Experience reward. | 0 to 37339 experience points; step 1; 96 distinct values. |
-| 0x18 | `capacityPoints` | `int32_t` | Capacity point reward. | 0, 1, 100, 150, 200, 300, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1250, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400, 3500, 3600, 3700, 3800, 3900, 4000, 4100, 4200, 4300, 4400, 4500, 4600, 4700, 4800, 4900, 5000, 5100, 5200, 10000, 30000 capacity points. |
-| 0x1C | `accolades` | `int32_t` | Unity accolade reward. | 0, 1, 5, 6, 7, 8, 10, 11, 12, 13, 16, 17, 18, 20, 25, 30, 50, 100, 200, 300, 400, 500, 1000 accolades. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `attributes` | `uint32_t` | Stored date tag in decimal YYYYMMDD form; 0 means no date. Copied to history. | 59 values: 0, 20131211, 20140121, 20140213, 20140318, 20140408, 20140515, 20140617, 20140708, 20140812, 20140909, 20141007, 20141110, 20141210, 20150115, 20150217, 20150317, 20150514, 20150625, 20150805, 20150915, 20151110, 20160210, 20160405, 20160510, 20160607, 20160803, 20160906, 20161012, 20170210, 20170310, 20170404, 20170510, 20170705, 20170911, 20171011, 20171110, 20180110, 20180312, 20180510, 20180806, 20191111, 20200310, 20200708, 20200910, 20201110, 20210112, 20210610, 20210910, 20211210, 20220310, 20220711, 20221011, 20230210, 20240701, 20241201, 20260511, 20261110, 20261210. See `attributes` values below. |
+| 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | 2 values: 0, 1. See `repeatable` values below. |
+| 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 500,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 2, 3, 4, 5, 9, 10, 12, 15, 20, 30, 50, 75, 80, 100, 150, 180, 200, 250, 300, 500, 600, 750, 1000, 1200, 1800, 2000, 2500, 2700, 3600, 5000, 5400, 7200, 10000, 20000, 30000, 100000, 200000, 300000, 500000. |
+| 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 9,999. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 300 (Deal 10-20 Damage), 500 (Weapon Skills I). All values: 0, 1, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 180, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 3000, 5000, 7388, 9999. |
+| 0x14 | `experience` | `int32_t` | Experience reward. | 0 to 37,339. Experience points given; 0 = none. Most common: 300 (First Step Forward), 500 (Vanquish One Enemy), 2,500 (Deal 10-20 Damage). |
+| 0x18 | `capacityPoints` | `int32_t` | Capacity point reward. | 0 to 30,000. Capacity points given; 0 = none. Most common: 100 (Conflict: Rala Waterways I), 1,000 (Subjugation: Valkurm Imperator (UC)), 5,000 (Subjugation: Putraxia). All values: 0, 1, 100, 150, 200, 300, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1250, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400, 3500, 3600, 3700, 3800, 3900, 4000, 4100, 4200, 4300, 4400, 4500, 4600, 4700, 4800, 4900, 5000, 5100, 5200, 10000, 30000. |
+| 0x1C | `accolades` | `int32_t` | Unity accolade reward. | 0 to 1,000. Unity accolades given; 0 = none. Most common: 5 (Conflict: West Ronfaure), 30 (Harvesting: Ceizak Battlegrounds II), 500 (Van. Beasts w. Magic A (UC)). All values: 0, 1, 5, 6, 7, 8, 10, 11, 12, 13, 16, 17, 18, 20, 25, 30, 50, 100, 200, 300, 400, 500, 1000. |
 
 `attributes` values:
 
@@ -1658,27 +2256,27 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61952 to 62975; step 1; 1024 distinct values. |
-| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 24, 25, 26, 27 rows. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 61,952 to 62,975. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0 to 27 rows. 0 = empty list. Rows after this count are unused. |
 | 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
 
 ### GuideEntry
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 63024 to 63263; step 1; 240 distinct values. |
-| 0x04 | `entryCode` | `uint8_t` | Guide entry code passed to its child menu. | 0 to 239; step 1; 240 distinct values. |
-| 0x05 | `pageCount` | `uint8_t` | Number of pages passed to the guide child menu. | 0, 1, 2, 3 pages. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 63,024 to 63,263. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `entryCode` | `uint8_t` | Guide entry code passed to its child menu. | 0 to 239; equals `itemId` - 63024. |
+| 0x05 | `pageCount` | `uint8_t` | Number of pages passed to the guide child menu. | 0 = blank entry; 1 to 3 = number of pages. |
 | 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
 
 ### GuideList
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 63008, 63009, 63010, 63011, 63012, 63013, 63014, 63015, 63016, 63017, 63018, 63019, 63020, 63021, 63022, 63023. |
-| 0x04 | `category` | `uint8_t` | Guide list category. | 0, 1, 2, 3, 4, 5, 6. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 63,008 to 63,023. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `category` | `uint8_t` | Guide list category. | 7 values: 0, 1, 2, 3, 4, 5, 6. See `category` values below. |
 | 0x05 | `padding5` | `uint8_t[1]` | Padding | always 0 |
-| 0x06 | `characterCount` | `uint16_t` | Number of valid character IDs in characters. | 0, 4, 7, 11, 14, 56 IDs. |
+| 0x06 | `characterCount` | `uint16_t` | Number of valid character IDs in characters. | 0, 4, 7, 11, 14, 56. Number of entries in the list; 0 = empty list. |
 | 0x08 | `characters` | `uint32_t[64]` | Guide-entry resource IDs; remaining entries are zero. | 0 to 63208; step 1; 104 distinct values. |
 
 `category` values:
@@ -1697,14 +2295,14 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 28672 to 29695; step 1; 1024 distinct values. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0, 12352, 61504, 63168. |
-| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 22, 23, 24, 25, 27. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7000 to 64671; step 1; 1024 distinct values. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1. |
-| 0x0E | `castTime` | `uint16_t` | Time used by item casting. | 0, 4. 20 frames at 60 fps per unit (1/3 second). |
-| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 28,672 to 29,695. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 6 values: 1, 22, 23, 24, 25, 27. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 7,000 to 64,671. Lower numbers come first when the client sorts items. Each kind of item has its own range; see [Grid](#grid). |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x0E | `castTime` | `uint16_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. Read it as in [Grid](#grid). |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 | 0x12 | `padding12` | `uint8_t[2]` | Padding | always 0 |
 | 0x14 | `placement` | `uint8_t[64]` | 64 bytes shared by grid cells, equipment gates and allowed-item bits. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 24, 31, 32, 58, 63, 66, 74, 96, 111, 120, 123, 192, 199, 206, 210, 218, 224, 226, 238, 240, 248, 249, 252, 254, 255 bytes. |
 
@@ -1721,6 +2319,8 @@ The following bit counts cover the whole placement field, including records that
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 1,344 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 1,344 |
 | 0–5, 8, 11 | — | Never set in the files | 0 |
+
+Example: 63,168 is `0x40 + 0x80 + 0x200 + 0x400 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by Maze Voucher 01.
 
 `kind` values:
 
@@ -1739,6 +2339,13 @@ The following bit counts cover the whole placement field, including records that
 |---|---|---|---|
 | 0 | `0x1` | Yourself | 1,280 |
 | 1–15 | — | Never set in the files | 0 |
+
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 768 |
+| 1 | Yourself | 1,280 |
 
 For a grid shape, read the first 25 placement bytes as signed cells in a 5 × 5 grid.
 Values below −1 mark blocked cells; cell index i maps to occupied-mask bit 24 − i.
@@ -1954,25 +2561,25 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 10240 to 28671; step 1; 9216 distinct values. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 2048, 2080, 2112, 3072, 3080, 3104, 3112, 6144, 14432, 26704, 30784, 30800, 31816, 31824, 31832, 34816, 34848, 35840, 38912, 43072, 47168, 59472, 59504, 60480, 60488, 60496, 60504, 63552, 63568, 63584, 63600, 64576, 64584, 64592, 64600, 64624. |
-| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 5. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 51099; step 1; 797 distinct values. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 4, 5, 32. |
-| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 to 127 levels; step 1; 99 distinct values. |
-| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 2, 16, 32, 64, 128, 256, 512, 1024, 6144, 24576, 32768. |
-| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 2, 4, 6, 8, 16, 24, 32, 64, 96, 128, 212, 256, 298, 510. |
-| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 2 to 8388606; step 2; 162 distinct values. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 10,240 to 28,671. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 5. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 51,099. Lower numbers come first when the client sorts items. Each kind of item has its own range; see [Armor](#armor). |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 to 99 = job level needed to equip it. 127 = above any job level, so nobody can equip it: Ma'iitsoh Haube, Blistering Sallet (4,214). |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | Bit flags: each number is the sum of the masks of the bits that are on. See `slots` bits below. |
+| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | Bit flags: each number is the sum of the masks of the bits that are on. See `races` bits below. |
+| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See `jobs` bits below. |
 | 0x18 | `shieldSize` | `uint16_t` | Going by the values, shield size. Only shields have one; every other piece of armor stores 0. | 0 = not a shield; 1 = small, such as Chocobo Shield; 2 = such as Maple Shield; 3 = such as Kite Shield; 4 = large, such as Tower Shield; 5 = Aegis; 6 = Ochain |
-| 0x1A | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 15, 20, 24, 25, 30, 40, 50, 100, 180 charges. |
-| 0x1B | `castTime` | `uint8_t` | Time used by item casting. | 0, 4, 8, 9, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64. 20 frames at 60 fps per unit (1/3 second). |
-| 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 5, 10, 15, 30 seconds. |
+| 0x1A | `charges` | `uint8_t` | Maximum item charges. | 0 = not an item with charges; otherwise the number of uses. Read it as in [Armor](#armor). |
+| 0x1B | `castTime` | `uint8_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. Read it as in [Armor](#armor). |
+| 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | Seconds. 0 = no wait. Read it as in [Armor](#armor). |
 | 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
-| 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 20, 30, 36, 40, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 7200, 21600, 43200, 57600, 72000, 86400, 129600, 604800 seconds. |
-| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 5768, 14578, 15002, 15070, 15552, 15553, 15659, 15746, 16138, 16192, 27681, 27825, 27961, 28108, 28241. |
-| 0x26 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 105, 106, 107, 109, 110, 113, 114, 115, 117, 118, 119 levels. |
-| 0x27 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. |
+| 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | Seconds. 0 = no wait. Read it as in [Armor](#armor). |
+| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (15 different items). Read it as in [Armor](#armor). |
+| 0x26 | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0 = no item level; otherwise the item level shown on the item, from 100 to 119. Read it as in [Armor](#armor). |
+| 0x27 | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. See `descriptionMode` values below. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -1990,6 +2597,8 @@ The following bit counts cover the whole placement field, including records that
 | 15 | `0x8000` | Rare: cannot hold another copy | 12,166 |
 | 0–2, 7–9 | — | Never set in the files | 0 |
 
+Example: 63,568 is `0x10 + 0x40 + 0x800 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by Ma'iitsoh Haube.
+
 `kind` values:
 
 | Value | Meaning | Records |
@@ -2004,6 +2613,16 @@ The following bit counts cover the whole placement field, including records that
 | 2 | `0x4` | Party member | 6 |
 | 5 | `0x20` | Enemy | 10 |
 | 1, 3–4, 6–15 | — | Never set in the files | 0 |
+
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 17,786 |
+| 1 | Yourself | 630 |
+| 4 | Party member | 4 |
+| 5 | Yourself + Party member | 2 |
+| 32 | Enemy | 10 |
 
 `slots` bits; counts include every record in this struct.
 
@@ -2024,6 +2643,22 @@ The following bit counts cover the whole placement field, including records that
 | 15 | `0x8000` | Back | 714 |
 | 0, 2–3 | — | Never set in the files | 0 |
 
+`slots` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 2 | Sub | 426 |
+| 16 | Head | 2,024 |
+| 32 | Body | 6,324 |
+| 64 | Hands | 1,846 |
+| 128 | Legs | 1,836 |
+| 256 | Feet | 1,776 |
+| 512 | Neck | 752 |
+| 1,024 | Waist | 738 |
+| 6,144 | Left ear + Right ear | 972 |
+| 24,576 | Left ring + Right ring | 1,024 |
+| 32,768 | Back | 714 |
+
 `races` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
@@ -2037,6 +2672,25 @@ The following bit counts cover the whole placement field, including records that
 | 7 | `0x80` | Mithra | 13,754 |
 | 8 | `0x100` | Galka | 17,952 |
 | 0, 9–15 | — | Never set in the files | 0 |
+
+`races` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 2 | Hume male | 44 |
+| 4 | Hume female | 44 |
+| 6 | Hume male + Hume female | 16 |
+| 8 | Elvaan male | 44 |
+| 16 | Elvaan female | 44 |
+| 24 | Elvaan male + Elvaan female | 16 |
+| 32 | Tarutaru male | 28 |
+| 64 | Tarutaru female | 28 |
+| 96 | Tarutaru male + Tarutaru female | 32 |
+| 128 | Mithra | 60 |
+| 212 | Hume female + Elvaan female + Tarutaru female + Mithra | 124 |
+| 256 | Galka | 60 |
+| 298 | Hume male + Elvaan male + Tarutaru male + Galka | 4,322 |
+| 510 | Every race and sex | 13,570 |
 
 `jobs` bits; counts include every record in this struct.
 
@@ -2066,6 +2720,8 @@ The following bit counts cover the whole placement field, including records that
 | 22 | `0x400000` | Rune Fencer | 7,202 |
 | 0, 23–31 | — | Never set in the files | 0 |
 
+Examples: 0 = none (0 records); 8,388,606 = every job (3,894 records); 130 = Warrior + Paladin.
+
 `descriptionMode` values:
 
 | Value | Meaning | Records |
@@ -2076,12 +2732,12 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61440 to 61951; step 1; 512 distinct values. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 61,440 to 61,951. The number is the item itself; each range belongs to one layout, as in the file list below. |
 | 0x04 | `speciesNumber` | `uint16_t` | Species number: `itemId` - 61440. | 0 to 511; step 1. |
 | 0x06 | `displayName` | `char[32]` | Fixed internal species label, NUL-terminated and zero-filled. | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 bytes before NUL. 127 distinct NUL-terminated byte strings; zero-filled. |
-| 0x26 | `kind` | `uint16_t` | Species category value copied into item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19. |
+| 0x26 | `kind` | `uint16_t` | Species category value copied into item data. | 20 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19. See `kind` values below. |
 | 0x28 | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
-| 0x2A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190; step 1; 161 distinct values. |
+| 0x2A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190. Lower numbers come first in the species list; related species are next to each other. 0 = Belladonna, Yztarg and blank records. |
 | 0x2C | `copiedWords` | `uint16_t[2]` | Two words retained in the item-history snapshot. | 0, 1, 2. |
 | 0x30 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1162 distinct values. |
 
@@ -2122,23 +2778,23 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 29696 to 30719; step 1; 1024 distinct values. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 6144. |
-| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 30. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 to 999; step 1; 231 distinct values. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 levels. |
-| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0. |
-| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 510. |
-| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0. |
-| 0x18 | `cost` | `uint16_t` | Monstrosity instinct cost. | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 20, 30, 255 points. |
-| 0x1A | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 2, 3, 4, 5, 7, 8, 10, 12, 15, 18, 20, 30, 40, 44, 50, 52, 64, 75, 100, 103, 150 charges. |
-| 0x1B | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 15, 17, 20, 25, 30, 40, 50, 60, 76, 100, 102, 200. 20 frames at 60 fps per unit (1/3 second). |
-| 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 2, 20, 100, 7680, 10240, 25600 seconds. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 29,696 to 30,719. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 30. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 to 999. Lower numbers come first. Each species has three numbers in a row (Rabbit Instinct I, II and III are 4, 5 and 6); job instincts end at 800; 999 = blank record. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0: no bit is ever set. |
+| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 in every record. |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0: no bit is ever set. |
+| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | Bit flags: each number is the sum of the masks of the bits that are on. See `races` bits below. |
+| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0: no bit is ever set. |
+| 0x18 | `cost` | `uint16_t` | Monstrosity instinct cost. | 1 to 30 = points the instinct uses up when equipped: 2 to 8 for most first and second instincts, 15 for job instincts. 255 = blank record. |
+| 0x1A | `charges` | `uint8_t` | Maximum item charges. | 0 = not an item with charges; otherwise the number of uses. Read it as in [Instinct](#instinct). |
+| 0x1B | `castTime` | `uint8_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. Read it as in [Instinct](#instinct). |
+| 0x1C | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | Seconds. 0 = no wait. Read it as in [Instinct](#instinct). |
 | 0x1E | `padding1E` | `uint8_t[2]` | Padding | always 0 |
-| 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 seconds. |
-| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x20 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0 in every record. |
+| 0x24 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 | 0x26 | `padding26` | `uint8_t[2]` | Padding | always 0 |
 
 `flags` bits; counts include every record in this struct.
@@ -2148,6 +2804,8 @@ The following bit counts cover the whole placement field, including records that
 | 11 | `0x800` | Going by the values, can be equipped. Not read by the client. | 2,048 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 2,048 |
 | 0–10, 13–15 | — | Never set in the files | 0 |
+
+Example: 6,144 is `0x800 + 0x1000`, used by Rabbit Ins. I.
 
 `kind` values:
 
@@ -2181,6 +2839,12 @@ The following bit counts cover the whole placement field, including records that
 | 8 | `0x100` | Galka | 2,048 |
 | 0, 9–15 | — | Never set in the files | 0 |
 
+`races` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 510 | Every race and sex | 2,048 |
+
 `jobs` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
@@ -2191,18 +2855,18 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 0 to 10239; step 1; 5632 distinct values. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0, 32, 64, 1024, 4096, 4128, 4160, 12352, 12368, 12384, 12608, 24640, 24656, 24688, 24896, 28736, 28752, 28768, 28784, 28992, 29760, 29776, 32768, 36864, 36896, 37888, 41024, 45120, 45136, 53312, 57408, 57424, 58448, 61504, 61520, 61536, 61552, 62528, 62544. |
-| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 6, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 26, 28, 29. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 100, 200, 65000. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 96. |
-| 0x0E | `element` | `uint16_t` | Element glyph; 65535 means no element. | 0, 1, 2, 3, 4, 5, 6, 7, 65535. |
-| 0x10 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 17, 20, 28, 65 slots. |
-| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0, 513, 1742, 2021, 2023, 2025, 2027, 2312. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 0 to 10,239. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack; 12 = stacks of 12; 99 = stacks of 99. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 18 values: 1, 2, 6, 7, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 26, 28, 29. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 3 values: 100, 200, 65000. See `sortKey` values below. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x0E | `element` | `uint16_t` | Element glyph; 65535 means no element. | 9 values: 0, 1, 2, 3, 4, 5, 6, 7, 65535. See `element` values below. |
+| 0x10 | `storage` | `uint16_t` | Storage spaces supplied by a furnishing. | Number of Mog House storage slots the furnishing adds; 0 = none. Items that are not furnishings store 0 or 1, which has no effect. Read it as in [General](#general). |
+| 0x12 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (7 different items). Read it as in [General](#general). |
 | 0x14 | `padding14` | `uint8_t[1]` | Padding | always 0 |
-| 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 3. |
-| 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 232; step 1; 65 distinct values. |
+| 0x15 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 2 values: 0, 3. See `learnedKind` values below. |
+| 0x16 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 232. 0 = nothing. With `learnedKind` 3 it is an automaton attachment number. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -2218,6 +2882,8 @@ The following bit counts cover the whole placement field, including records that
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 6,518 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 6,200 |
 | 0–3, 7, 9, 11 | — | Never set in the files | 0 |
+
+Example: 61,504 is `0x40 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by Mog Pell (Red).
 
 `kind` values:
 
@@ -2258,6 +2924,13 @@ The following bit counts cover the whole placement field, including records that
 | 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 190 |
 | 0–4, 7–15 | — | Never set in the files | 0 |
 
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 11,074 |
+| 96 | Enemy + Object | 190 |
+
 `element` values:
 
 | Value | Meaning | Records |
@@ -2283,13 +2956,13 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 57344 to 61431; step 1; 4088 distinct values. |
-| 0x04 | `attributes` | `uint32_t` | Stored date tag in decimal YYYYMMDD form; 0 means no date. Copied to history. | 0, 1, 20131211, 20140121, 20140213, 20140318, 20140408, 20140515, 20140617, 20140708. |
-| 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | 0, 1. |
-| 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0, 1, 3, 5, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 500, 750, 1000, 2000, 5000, 10000, 20000, 30000, 100000, 200000, 300000 units. |
-| 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 200, 250, 300, 500, 1000, 2000, 3000, 5000 sparks. |
-| 0x14 | `experience` | `int32_t` | Experience reward. | 0, 10, 100, 150, 200, 250, 300, 500, 550, 600, 650, 700, 750, 800, 850, 900, 1000, 1500, 2500, 5000, 6000, 7000, 10000 experience points. |
-| 0x18 | `capacityPoints` | `int32_t` | Capacity point reward. | 0, 100, 1250 capacity points. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `attributes` | `uint32_t` | Stored date tag in decimal YYYYMMDD form; 0 means no date. Copied to history. | 10 values: 0, 1, 20131211, 20140121, 20140213, 20140318, 20140408, 20140515, 20140617, 20140708. See `attributes` values below. |
+| 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | 2 values: 0, 1. See `repeatable` values below. |
+| 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 300,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 3, 5, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 500, 750, 1000, 2000, 5000, 10000, 20000, 30000, 100000, 200000, 300000. |
+| 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 5,000. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 250 (Subjugation: Jaggedy-Eared Jack), 500 (Weapon Skills I). All values: 0, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 200, 250, 300, 500, 1000, 2000, 3000, 5000. |
+| 0x14 | `experience` | `int32_t` | Experience reward. | 0 to 10,000. Experience points given; 0 = none. Most common: 300 (First Step Forward), 500 (Vanquish One Enemy), 2,500 (Deal 10-20 Damage). All values: 0, 10, 100, 150, 200, 250, 300, 500, 550, 600, 650, 700, 750, 800, 850, 900, 1000, 1500, 2500, 5000, 6000, 7000, 10000. |
+| 0x18 | `capacityPoints` | `int32_t` | Capacity point reward. | 0 to 1,250. Capacity points given; 0 = none. Most common: 100 (Conflict: Rala Waterways I), 1,250 (Lair Reives: Ceizak Battlegrounds). All values: 0, 100, 1250. |
 
 `attributes` values:
 
@@ -2317,27 +2990,27 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 61952 to 62975; step 1; 1024 distinct values. |
-| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 20, 21, 24, 25, 26, 27 rows. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 61,952 to 62,975. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `entryCount` | `uint16_t` | Number of active rows following the table header. | 0 to 27 rows. 0 = empty list. Rows after this count are unused. |
 | 0x06 | `padding6` | `uint8_t[2]` | Padding | always 0 |
 
 ### UsableLegacy
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 4096 to 8191; step 1; 4096 distinct values. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0, 512, 1536, 1544, 1576, 1608, 1664, 5184, 5632, 5640, 5672, 5704, 13376, 13888, 13896, 13904, 13928, 25168, 26184, 26192, 26200, 29264, 29776, 30272, 30280, 30288, 30296, 30400, 32832, 34304, 34312, 34344, 34432, 38400, 38408, 46656, 58960, 58968, 62528, 62656, 63040, 63048, 63056, 63064, 63168. |
-| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 1, 2, 3, 7, 8, 15. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 200, 65000. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 29, 32, 96. |
-| 0x0E | `castTime` | `uint16_t` | Time used by item casting. | 0, 1, 2, 4, 6, 8, 10, 12, 16, 20, 28, 32, 40. 20 frames at 60 fps per unit (1/3 second). |
-| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 4,096 to 8,191. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack; 12 = stacks of 12; 99 = stacks of 99. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 6 values: 1, 2, 3, 7, 8, 15. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 4 values: 0, 1, 200, 65000. See `sortKey` values below. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x0E | `castTime` | `uint16_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. Read it as in [Usable](#usable). |
+| 0x10 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (32 different items). Read it as in [Usable](#usable). |
 | 0x12 | `padding12` | `uint8_t[1]` | Padding | always 0 |
-| 0x13 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 0, 1, 2. |
-| 0x14 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 840; step 1; 486 distinct values. |
-| 0x16 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0. |
-| 0x17 | `targetMode` | `uint8_t` | Selects the item target query mode. | 0. |
+| 0x13 | `learnedKind` | `uint8_t` | Selects the learned-resource family. | 3 values: 0, 1, 2. See `learnedKind` values below. |
+| 0x14 | `learnedId` | `uint16_t` | Number of the learned resource. | 0 to 840. 0 = nothing. With `learnedKind` 1 it is a spell number; with 2 an ability number; with 3 an automaton attachment number. |
+| 0x16 | `targetRange` | `uint8_t` | Selects the radius of the target display. | 0. See `targetRange` values below. |
+| 0x17 | `targetMode` | `uint8_t` | Selects the item target query mode. | 0. See `targetMode` values below. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -2355,6 +3028,8 @@ The following bit counts cover the whole placement field, including records that
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 596 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 1,152 |
 | 0–2, 8, 11 | — | Never set in the files | 0 |
+
+Example: 1,544 is `0x8 + 0x200 + 0x400`, used by Fire Cluster.
 
 `kind` values:
 
@@ -2388,6 +3063,16 @@ The following bit counts cover the whole placement field, including records that
 | 6 | `0x40` | Object or other non-player target, such as a door, chest or harvesting point | 12 |
 | 1, 7–15 | — | Never set in the files | 0 |
 
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 8 |
+| 1 | Yourself | 8,110 |
+| 29 | Yourself + Party member + Alliance member + Any player character | 4 |
+| 32 | Enemy | 58 |
+| 96 | Enemy + Object | 12 |
+
 `learnedKind` values:
 
 | Value | Meaning | Records |
@@ -2412,29 +3097,29 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 16384 to 21503; step 1; 5120 distinct values. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 2048, 2080, 3104, 3112, 3136, 6144, 14400, 14432, 30784, 30800, 31816, 31832, 34816, 35840, 38912, 47168, 48192, 59456, 59472, 59504, 60488, 60496, 61504, 63552, 63568, 63584, 63600, 64576, 64584, 64592, 64600, 64624. |
-| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1, 12, 99 units. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0, 1, 4. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 9845 to 65099; step 1; 1003 distinct values. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0, 1, 4, 29, 32, 157. |
-| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 to 255 levels; step 1; 98 distinct values. |
-| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | 1, 2, 3, 4, 8. |
-| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | 0, 2, 4, 8, 16, 96, 128, 256, 510. |
-| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | 0 to 8388606; step 2; 161 distinct values. |
-| 0x18 | `damage` | `uint16_t` | Weapon damage. | 0 to 7996 damage units; step 1; 317 distinct values. |
-| 0x1A | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65506 1/60-second units; step 1; 310 distinct values. |
-| 0x1C | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63529; step 1; 1545 distinct values. |
-| 0x1E | `skill` | `uint16_t` | Weapon skill family. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. |
-| 0x20 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0, 1, 2, 3, 4, 5, 255 indices. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 16,384 to 21,503. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | Bit flags: each number is the sum of the masks of the bits that are on. See `flags` bits below. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack; 12 = stacks of 12; 99 = stacks of 99. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 3 values: 0, 1, 4. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 9,845 to 65,099. Lower numbers come first when the client sorts items. Each kind of item has its own range; see [Weapon](#weapon). |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | Bit flags: each number is the sum of the masks of the bits that are on. See `targets` bits below. |
+| 0x0E | `level` | `uint16_t` | Required equipment level. | 1 to 99 = job level needed to equip it. 255 = blank record (1,024). |
+| 0x10 | `slots` | `uint16_t` | Equipment positions allowed by this record. | Bit flags: each number is the sum of the masks of the bits that are on. See `slots` bits below. |
+| 0x12 | `races` | `uint16_t` | Playable race and sex combinations allowed. | Bit flags: each number is the sum of the masks of the bits that are on. See `races` bits below. |
+| 0x14 | `jobs` | `uint32_t` | Jobs allowed; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See `jobs` bits below. |
+| 0x18 | `damage` | `uint16_t` | Weapon damage. | 0 to 7,996. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
+| 0x1A | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
+| 0x1C | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x1E | `skill` | `uint16_t` | Weapon skill family. | 21 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, 41, 42, 45, 48, 255. See `skill` values below. |
+| 0x20 | `motion` | `uint8_t` | Offset added when selecting an actor motion; 255 disables motion class 0x7A. | 0 to 5 = motion group; 255 = none. Read it as in [Weapon](#weapon). |
 | 0x21 | `padding21` | `uint8_t[3]` | Padding | always 0 |
-| 0x24 | `charges` | `uint8_t` | Maximum item charges. | 0, 1, 8, 9, 10, 11, 12, 15, 20, 25, 30, 48, 50, 100 charges. |
-| 0x25 | `castTime` | `uint8_t` | Time used by item casting. | 0, 1, 4, 8, 12, 16, 24, 32, 40, 60. 20 frames at 60 fps per unit (1/3 second). |
-| 0x26 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | 0, 10, 30 seconds. |
-| 0x28 | `reuseInterval` | `uint32_t` | Interval between item uses. | 0, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 72000, 86400, 259200, 432000, 604800 seconds. |
-| 0x2C | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 or an item number |
-| 0x2E | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0, 100, 101, 103, 105, 106, 107, 108, 109, 113, 115, 117, 118, 119 levels. |
-| 0x2F | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. |
+| 0x24 | `charges` | `uint8_t` | Maximum item charges. | 0 = not an item with charges; otherwise the number of uses. Read it as in [Weapon](#weapon). |
+| 0x25 | `castTime` | `uint8_t` | Time used by item casting. | Thirds of a second: divide by 3 to get seconds. Read it as in [Weapon](#weapon). |
+| 0x26 | `reuseDelay` | `uint16_t` | Delay before using the item after equipping it. | Seconds. 0 = no wait. Read it as in [Weapon](#weapon). |
+| 0x28 | `reuseInterval` | `uint32_t` | Interval between item uses. | Seconds. 0 = no wait. Read it as in [Weapon](#weapon). |
+| 0x2C | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link; otherwise an item number (50 different items). Read it as in [Weapon](#weapon). |
+| 0x2E | `itemLevel` | `uint8_t` | Item-level label used by equipment details. | 0 = no item level; otherwise the item level shown on the item, from 100 to 119. Read it as in [Weapon](#weapon). |
+| 0x2F | `descriptionMode` | `uint8_t` | Selects an equipment detail layout. | 0. See `descriptionMode` values below. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -2451,6 +3136,8 @@ The following bit counts cover the whole placement field, including records that
 | 14 | `0x4000` | Cannot be traded or sold in a bazaar | 5,832 |
 | 15 | `0x8000` | Rare: cannot hold another copy | 6,018 |
 | 0–2, 7–9 | — | Never set in the files | 0 |
+
+Example: 63,552 is `0x40 + 0x800 + 0x1000 + 0x2000 + 0x4000 + 0x8000`, used by Chaosbringer.
 
 `kind` values:
 
@@ -2472,6 +3159,17 @@ The following bit counts cover the whole placement field, including records that
 | 7 | `0x80` | Only a fallen character | 4 |
 | 1, 6, 8–15 | — | Never set in the files | 0 |
 
+`targets` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Cannot be used on a target | 9,992 |
+| 1 | Yourself | 192 |
+| 4 | Party member | 12 |
+| 29 | Yourself + Party member + Alliance member + Any player character | 6 |
+| 32 | Enemy | 34 |
+| 157 | Yourself + Party member + Alliance member + Any player character + Fallen character | 4 |
+
 `slots` bits; counts include every record in this struct.
 
 | Bit | Mask | Meaning | Records with bit set |
@@ -2481,6 +3179,16 @@ The following bit counts cover the whole placement field, including records that
 | 2 | `0x4` | Ranged | 1,064 |
 | 3 | `0x8` | Ammo | 810 |
 | 4–15 | — | Never set in the files | 0 |
+
+`slots` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 1 | Main | 3,208 |
+| 2 | Sub | 168 |
+| 3 | Main + Sub | 4,990 |
+| 4 | Ranged | 1,064 |
+| 8 | Ammo | 810 |
 
 `races` bits; counts include every record in this struct.
 
@@ -2495,6 +3203,20 @@ The following bit counts cover the whole placement field, including records that
 | 7 | `0x80` | Mithra | 8,094 |
 | 8 | `0x100` | Galka | 8,094 |
 | 0, 9–15 | — | Never set in the files | 0 |
+
+`races` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | None | 2,134 |
+| 2 | Hume male | 2 |
+| 4 | Hume female | 2 |
+| 8 | Elvaan male | 2 |
+| 16 | Elvaan female | 2 |
+| 96 | Tarutaru male + Tarutaru female | 2 |
+| 128 | Mithra | 2 |
+| 256 | Galka | 2 |
+| 510 | Every race and sex | 8,092 |
 
 `jobs` bits; counts include every record in this struct.
 
@@ -2523,6 +3245,8 @@ The following bit counts cover the whole placement field, including records that
 | 21 | `0x200000` | Geomancer | 1,630 |
 | 22 | `0x400000` | Rune Fencer | 1,692 |
 | 0, 23–31 | — | Never set in the files | 0 |
+
+Examples: 0 = none (2,134 records); 8,388,606 = every job (720 records); 66 = Warrior + Thief.
 
 `skill` values:
 
@@ -2560,16 +3284,16 @@ The following bit counts cover the whole placement field, including records that
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 8192 to 8703; step 1; 512 distinct values. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0. |
-| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 units. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x0E | `slots` | `uint16_t` | Equipment positions allowed by this record. | 0, 1, 2, 3. |
-| 0x10 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | 0, 1, 2, 3, 16, 32, 48, 256, 512, 768, 4096, 8192, 12288, 65536, 131072, 196608, 1048576, 2097152, 2236962, 3145728, 16777216, 33554432, 33698307, 35783427, 50331648, 53486128, 268435456, 536870912, 540025392, 590562084, 590623779, 805306368, 808460848, 858993459, 1127428674. |
-| 0x14 | `level` | `uint16_t` | Required equipment level. | 0 levels. |
-| 0x16 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 8,192 to 8,703. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0: no bit is ever set. |
+| 0x06 | `stack` | `uint16_t` | Maximum units in one inventory slot. | 1 = does not stack. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 0. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 10 values: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. See `sortKey` values below. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0: no bit is ever set. |
+| 0x0E | `slots` | `uint16_t` | Equipment positions allowed by this record. | Bit flags: each number is the sum of the masks of the bits that are on. See `slots` bits below. |
+| 0x10 | `elementLoads` | `uint32_t` | Eight 4-bit automaton element loads; low nibble first. | Eight numbers of 0 to 5 packed together, 4 bits each. See the element order below. Example: 0x30 = 3 Ice; 0x500 = 5 Wind. |
+| 0x14 | `level` | `uint16_t` | Required equipment level. | 0 in every record (not used for attachments). |
+| 0x16 | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 
 `flags` bits; counts include every record in this struct.
 
@@ -2612,6 +3336,15 @@ The following bit counts cover the whole placement field, including records that
 | 1 | `0x2` | Sub | 140 |
 | 2–15 | — | Never set in the files | 0 |
 
+`slots` totals in the files:
+
+| Total | Bits it contains | Records |
+|---|---|---|
+| 0 | Not equipment | 872 |
+| 1 | Main | 12 |
+| 2 | Sub | 8 |
+| 3 | Main + Sub | 132 |
+
 Element order: Fire, Ice, Wind, Earth, Lightning, Water, Light, Dark. Each nibble is an integer load.
 
 | Element | Load values |
@@ -2630,13 +3363,13 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `itemId` | `uint32_t` | Item or resource number. | 65535. |
-| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0. |
-| 0x06 | `stack` | `uint16_t` | Stored currency stack word. | 57599. |
-| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. |
-| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. |
-| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0. |
-| 0x0E | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0. |
+| 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 65,535 to 65,535. The number is the item itself; each range belongs to one layout, as in the file list below. |
+| 0x04 | `flags` | `uint16_t` | Item properties; each set bit enables a separate rule. | 0: no bit is ever set. |
+| 0x06 | `stack` | `uint16_t` | Stored currency stack word. | 57599. See `stack` values below. |
+| 0x08 | `kind` | `uint16_t` | Selects item-specific behavior and details. | 9. See `kind` values below. |
+| 0x0A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0. See `sortKey` values below. |
+| 0x0C | `targets` | `uint16_t` | Allowed-target mask passed to item-use selection. | 0: no bit is ever set. |
+| 0x0E | `firstVersionId` | `uint16_t` | Going by the values, item number of the first version of this item. Every Excalibur stage points to item 18276. 0 = no link to a first version. The client copies it into the item history. | 0 = no link, in every record. |
 
 `flags` bits; counts include every record in this struct.
 
