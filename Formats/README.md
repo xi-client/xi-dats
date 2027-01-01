@@ -51,6 +51,8 @@ Every kind of data found in the DAT files, by subject. Pages named `Chunk_XX` de
 | [Camera keys and paths (chunk type 0x06)](Chunk_06.md) | This chunk holds camera eye positions, look-at targets, lens values, and roll. |
 | [Vector control points (chunk type 0x3E)](Chunk_3E.md) | This chunk holds positions for effects, particle tracks, and actor paths. |
 | [Sound effect references (chunk type 0x3D)](Chunk_3D.md) | This chunk selects a sound effect by number. |
+| [Background music (BGW)](Bgw.md) | These files hold the music for zones, battles and events. |
+| [Sound effects (SPW)](Spw.md) | These files hold the sound effects that the game plays by number. |
 | [Afterimage edge motion (chunk type 0x54)](Chunk_54.md) | This chunk holds the two moving edges of an afterimage trail, such as a weapon streak. |
 
 ## Spells, abilities and other data tables
