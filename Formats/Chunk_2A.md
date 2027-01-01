@@ -19,7 +19,7 @@ It works with a [skeleton](Chunk_29.md), [motion](Chunk_2B.md), and [textures](C
 
 All integers are little-endian; every `float` is an IEEE 754 binary32 value.
 Offsets start at the payload, after the shared 16-byte [chunk header](../Basics/ResourceContainer.md).
-Each section offset counts 2-byte words from the payload start, not from its own table entry.
+Each section offset counts 2-byte words from the payload start, not from its own table entry. When moving loaded mesh storage, the client changes the six section pointers back to word offsets, then restores them at the new location.
 A section count also counts 2-byte words; it is not a byte count or a count of vertices.
 
 ```cpp
@@ -39,7 +39,7 @@ struct MeshHeader {             // 0x34 bytes
     Section sections[6];         // +0x06; commands, remap, counts, indices, vertices, secondary
     uint16_t drivenSingle;       // +0x2A; cloth only
     uint16_t drivenPaired;       // +0x2C; cloth only
-    uint32_t renderOffset16;     // +0x2E; cloth edge table, otherwise replaced at runtime
+    uint32_t renderOffset16;     // +0x2E; cloth edge table, otherwise replaced while the game runs
     uint16_t renderWords;        // +0x32; cloth edge table length
 };
 struct SkinnedHeaderV1 {        // 0x40 bytes; node kind 0, version 1
@@ -199,28 +199,30 @@ Offsets are aligned to 2 bytes; integer word ranges have step 1, except entries 
 |---|---|---|---|---|
 | 0x00 | `version` | `uint8_t` | Header version; the client accepts 0 and 1. | `0` (131); `1` (41,136). |
 | 0x01 | `setupComplete` | `uint8_t` | One-time setup latch; set to 1 in memory after pointer expansion. | Always 0 on disk. |
-| 0x02 | `nodeAndRemap` | `uint8_t` | Low seven bits select kind; bit 7 enables bone remapping for kind 0. | `0` (5,722); `1` (52); `128` (35,493); bits below. |
+| 0x02 | `nodeAndRemap` | `uint8_t` | Low seven bits select kind; bit 7 enables bone remapping for kind 0. | Packed kind and flag; kind 0 = skinned mesh (41,215), kind 1 = cloth (52). Bit 7 adds mask `0x80`; see bits below. |
 | 0x03 | `drawMode` | `uint8_t` | Marks material selector groups for omission in the skinned draw path. | 23 stored values; effects and counts below. |
-| 0x04 | `renderFlags` | `uint8_t` | Mirrored rendering and runtime vertex-buffer state. | `0` or `1`; bits below. |
+| 0x04 | `renderFlags` | `uint8_t` | Mirrored rendering and vertex-buffer state in memory. | Bit flags: each number is the sum of the masks of the bits that are on. See renderFlags bits below; `0` = ordinary streams, `1` = ordinary and mirrored streams. |
 | 0x05 | `padding05` | `uint8_t` | Padding. | Always 0. |
 | 0x06 | `sections` | `Section[6]` | Offsets and word counts for the six sections. | See per-entry table above. |
 | 0x2A | `drivenSingle` | `uint16_t` | Kind 1: prefix of single vertices driven directly by bones on later cloth updates. | Kind 1: 12 values: 3, 5, 7, 8, 9, 10, 13, 17, 19, 35, 50, 56 vertices. Kind 0 values below. |
 | 0x2C | `drivenPaired` | `uint16_t` | Kind 1: prefix of paired vertices driven directly by bones on later cloth updates. | Kind 1: 7 values: 0, 2, 4, 6, 8, 19, 24 vertices. Kind 0 values below. |
-| 0x2E | `renderOffset16` | `uint32_t` | Kind 1: edge-table offset in payload-relative words. Kind 0: runtime buffer-pointer storage. | 72 to 97713 2-byte words. |
+| 0x2E | `renderOffset16` | `uint32_t` | Kind 1: edge-table offset in payload-relative words. Kind 0: buffer-pointer storage in memory. | 72 to 97713 2-byte words. |
 | 0x32 | `renderWords` | `uint16_t` | Kind 1: total edge-table length in 2-byte words. | Kind 1: 16 values: 172, 308, 428, 556, 624, 632, 832, 896, 932, 1044, 1048, 1396, 1420, 1432, 1612, 1964. Kind 0: always 0. |
 
 Kind 0 stores `drivenSingle`: 0, 123; `drivenPaired`: 0, 79. These counts only control cloth updates.
 
 | Field | Bit | Mask | Meaning | Records set |
 |---|---|---|---|---|
-| `nodeAndRemap` | 0 | `0x01` | Kind 1: cloth; clear means kind 0: skinned mesh. | 52 |
+| `nodeAndRemap` | 0 | `0x01` | Low kind bit; kind 1 adds cloth simulation, kind 0 uses skeletal skinning. | 52 |
 | `nodeAndRemap` | 7 | `0x80` | Map 7-bit matrix selectors through the bone remap table. | 35,493 |
 | `renderFlags` | 0 | `0x01` | Draw mirrored position and normal streams in kind 0. | 23,547 |
-| `renderFlags` | 1 | `0x02` | Vertex-buffer companion created; runtime state. | 0 |
-| `nodeAndRemap` | 1..6 | `0x7E` | Never set in the files. | 0 |
-| `renderFlags` | 2..7 | `0xFC` | Never set in the files. | 0 |
+| `renderFlags` | 1 | `0x02` | Vertex-buffer companion created; state in memory. | 0 |
+| `nodeAndRemap` | 1..6 | `0x7E` | Upper bits of the kind selector; no mesh-node kind beyond 0 and 1 is defined. Never set in the files. | 0 |
+| `renderFlags` | 2..7 | `0xFC` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
 
 `renderFlags` bit 0 does not change the stored vertex stride; kind alone selects the vertex record sizes.
+For example, stored `renderFlags = 1 = 0x01` enables the mirrored streams.
+Stored `nodeAndRemap = 128 = 0x80` means kind 0 with bone remapping; the kind occupies bits 0..6 together.
 
 `drawMode` marks these material selectors for omission in kind 0:
 
@@ -276,6 +278,7 @@ All other bytes also have no effect in this switch.
 `base.renderWords == firstEdgeWords + secondEdgeWords`; each edge occupies four 2-byte words.
 The first cloth update transforms every source vertex and initializes previous positions and velocities.
 Later updates transform only the driven prefixes, integrate the remaining vertices, and perform four edge-relaxation passes.
+A zero driven count leaves no bone-driven prefix on later cloth updates. Zero relaxation applies no edge correction; zero velocityRetention removes carried motion; zero verticalAcceleration adds no Y acceleration.
 Cloth normals come from the command-stream triangles rather than from stored source normals.
 The client starts each normal at (0, 1, 0), adds face cross products, then normalizes it.
 
@@ -283,7 +286,7 @@ The client starts each normal at (0, 1, 0), adds face cross products, then norma
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `boneIndex` | `uint16_t` | Skeleton bone-matrix index. | 0 to 119; index, step 1. |
+| 0x00 | `boneIndex` | `uint16_t` | Index into the [skeleton Bone array](Chunk_29.md#bone); bone 0 is the root. | 0 to 119; index, step 1. |
 
 ### VertexCounts
 
@@ -440,6 +443,9 @@ Paired cloth positions use the same weighted matrix sum as `PairedVertex`.
 
 Read 16-bit opcodes until `0xFFFF`; there is no command-count field.
 Lengths below include the opcode and any count; `n` means `triangleCount`.
+`0x8000` binds a texture for later triangles; `0x8010` changes their material settings.
+`0x0054` draws separate textured triangles; `0x5453` draws a textured strip.
+`0x0043` and `0x4353` supply triangle lists and strips only for cloth normals.
 
 | Opcode | Arguments after opcode | Total bytes | Records |
 |---|---|---|---|
@@ -454,15 +460,19 @@ Lengths below include the opcode and any count; `n` means `triangleCount`.
 The client accepts texture controls with bit 15 set and bits 4..7 of the low byte zero; material controls use low-byte bits 4..7 equal to 1.
 Texture control bit 0 marks a resolved name in memory; its first four name bytes then hold a texture pointer.
 Stored controls are only `0x8000` and `0x8010`; `0xFFFF` takes priority as the terminator.
+For example, `0x8010 = 0x8000 + 0x0010`: bit 15 marks a control and the low-byte high nibble selects material kind 1.
+Bits 8..14 and low-byte bits 1..3 do not affect texture or material control selection; all are zero in the stored controls.
+Only texture controls use bit 0; it is never set on disk. Material controls ignore that bit.
 Triangle lists store three indices per triangle. A strip shares the previous two vertices and alternates winding.
 The `0x0043` and `0x4353` commands contribute indices to cloth normal construction; the draw paths step over them.
+Ordinary drawing and cloth-normal construction use the primary command stream.
 The on-disk textured records interleave indices and UV data per triangle or strip vertex; they are not separate index and UV arrays.
 
 ### TextureCommand
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `opcode` | `uint16_t` | Texture control; runtime bit 0 means resolved. | 0x8000 (87,933); bit 0 marks a resolved name in memory. |
+| 0x00 | `opcode` | `uint16_t` | Texture control; bit 0 in memory means resolved. | 0x8000 (87,933); bit 0 marks a resolved name in memory. |
 | 0x02 | `textureName` | `char[16]` | Exact key of a texture resource. | ASCII; exactly 16 bytes; space-padded, no NUL bytes; 11,340 distinct keys; character codes 32 to 122. |
 
 All 16 texture-name bytes take part in matching, including spaces; keep them intact.
@@ -479,18 +489,20 @@ All 16 texture-name bytes take part in matching, including spaces; keep them int
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `color` | `uint32_t` | Packed color; byte order is B, G, R, A. RGB tints the actor color; drawing fixes alpha at 128. | `0x00808080` (40,185); `0x80808080` (47,497); neutral RGB = 128. |
-| 0x04 | `storedHeader` | `uint32_t[2]` | Stored, not used by the client. | Always `{0x45800000, 0x3F800000}`. |
+| 0x04 | `storedHeader` | `uint32_t[2]` | Stored in the file; material shading does not interpret these words. Preserve the listed constants; their float bit patterns are 4096.0 and 1.0. | Always `{0x45800000, 0x3F800000}`. |
 | 0x0C | `modeWord` | `uint16_t` | Bits 8..11 select a material-usage slot; remaining bits are zero in the files. | 8 values; selectors and counts below. |
 | 0x0E | `environmentEnabled` | `uint16_t` | Nonzero selects the actor environment texture when available and cube maps are supported. | `0` (86,980); `1` (702); 0 = off, nonzero = on. |
 | 0x10 | `lightScale` | `float` | Scales diffuse light RGB; kind 0 also scales ambient RGB, and kind 1 derives emissive RGB. | 24 values: 0.3, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.51, 1.6, 1.7, 1.8, 1.9, 2, 13, 16, 18, 20; dimensionless. |
 | 0x14 | `padding` | `uint32_t[2]` | Padding. | Always 0. |
 | 0x1C | `mode8Override` | `uint16_t` | Nonzero allows a material to use selector 8 when the override path is active. | `0` (87,440); `1` (242); 0 = off, nonzero = on. |
-| 0x1E | `storedInterior` | `uint16_t[3]` | Stored, not used by the client. | Always `{0, 0x4580, 0}`. |
+| 0x1E | `storedInterior` | `uint16_t[3]` | Stored in the file; material shading does not interpret these words. Preserve the listed constants. | Always `{0, 0x4580, 0}`. |
 | 0x24 | `environmentBlend` | `float` | Half this value supplies texture-factor alpha for environment/reflection blending. | 0 to 255; alpha units before division by 2. |
 | 0x28 | `reflectionEnabled` | `float` | Nonzero enables reflection mapping when the environment-map path is inactive and cube maps are supported. | 7 values; enabling test and counts below. |
 
-The files use selectors 0 through 7. The client also reads selectors 8 through 15; selector 8 supplies the runtime override.
-The selector chooses whether the model skips following geometry; it is not a texture index.
+The files use selectors 0 through 7. The client also reads selectors 8 through 15; selector 8 supplies the override used while drawing.
+A nonzero byte in the selected model-usage slot skips following geometry.
+Slots 0 through 8 start clear; the `drawMode` switch sets the slots described below.
+Selectors 9 through 11 read model bytes that have no defined initial value, so they have no predictable selection result; no installed material uses them.
 
 During kind-0 buffer preparation, selectors 1 through 4 enable the override path.
 A selector-4 material with nonzero `mode8Override` is changed to selector 8 in memory.
@@ -499,18 +511,18 @@ For kind 1, emissive R/G/B is `max(lightScale - 1.5, 0)`; stored color supplies 
 
 | modeWord | Meaning | Records |
 |---|---|---|
-| `0` | Material selector 0 | 75,241 |
-| `256` | Material selector 1 | 778 |
-| `512` | Material selector 2 | 132 |
-| `768` | Material selector 3 | 669 |
-| `1024` | Material selector 4 | 2,210 |
-| `1280` | Material selector 5 | 3,256 |
-| `1536` | Material selector 6 | 2,388 |
-| `1792` | Material selector 7 | 3,008 |
-| `2048` | Material selector 8; runtime override | 0 |
-| `2304` | Unknown | 0 |
-| `2560` | Unknown | 0 |
-| `2816` | Unknown | 0 |
+| `0` | Keep geometry; this slot stays clear. | 75,241 |
+| `256` | Skip geometry for drawMode 2, 3, 4, 5, or 6. | 778 |
+| `512` | Skip geometry for drawMode 3, 4, 5, or 6. | 132 |
+| `768` | Skip geometry for drawMode 4, 5, or 6. | 669 |
+| `1024` | Skip geometry for drawMode 5. | 2,210 |
+| `1280` | Skip geometry for drawMode 18. | 3,256 |
+| `1536` | Skip geometry for drawMode 50. | 2,388 |
+| `1792` | Skip geometry for drawMode 34. | 3,008 |
+| `2048` | Skip geometry for drawMode 5 or 6; override slot used while drawing. | 0 |
+| `2304` | Selector 9 tests an unwritten model byte. No installed material uses it. | 0 |
+| `2560` | Selector 10 tests an unwritten model byte. No installed material uses it. | 0 |
+| `2816` | Selector 11 tests an unwritten model byte. No installed material uses it. | 0 |
 | `3072` | Skip geometry when bits 0..7 of the model render status are nonzero | 0 |
 | `3328` | Skip geometry when bits 8..15 of the model render status are nonzero | 0 |
 | `3584` | Skip geometry when bits 16..23 of the model render status are nonzero | 0 |
@@ -548,9 +560,44 @@ A UV seam can reuse a source index with different UVs; the client creates an add
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `indices` | `uint16_t[3]` | Source indices; strip continuations are single uint16_t indices. | 0 to 1008; step 1. |
-| 0x06 | `attributeWord` | `uint32_t` | Stored, not used by the client. Every value is `0x80` followed by three bytes that look like a red, green, blue color. | 34 stored values, listed below; four bytes. |
+| 0x06 | `attributeWord` | `uint32_t` | Going by the values, packed BGRA face color with alpha 128. Index-only commands use the triangle indices for cloth normals without drawing this color. | 34 stored values, listed below; four bytes. |
 
-The meaning is not known. The files hold 34 different values, from `0x80000000` to `0x80FFFFFF`. The most common, with the number of records: `0x80808080` (321), `0x80FFFFFF` (295), `0x80D97200` (288), `0x80B2B2B2` (150), `0x8080743C` (75), `0x80000000` (55), `0x80222129` (25), `0x80331919` (15).
+| Value | Meaning | Records |
+|---|---|---|
+| `0x80000000` | Red 0, green 0, blue 0; not drawn. | 55 |
+| `0x80030303` | Red 3, green 3, blue 3; not drawn. | 2 |
+| `0x80150318` | Red 21, green 3, blue 24; not drawn. | 2 |
+| `0x8015100D` | Red 21, green 16, blue 13; not drawn. | 6 |
+| `0x801B1410` | Red 27, green 20, blue 16; not drawn. | 7 |
+| `0x80222129` | Red 34, green 33, blue 41; not drawn. | 25 |
+| `0x80262530` | Red 38, green 37, blue 48; not drawn. | 2 |
+| `0x8027170C` | Red 39, green 23, blue 12; not drawn. | 4 |
+| `0x80331919` | Red 51, green 25, blue 25; not drawn. | 15 |
+| `0x80352620` | Red 53, green 38, blue 32; not drawn. | 3 |
+| `0x8042364B` | Red 66, green 54, blue 75; not drawn. | 2 |
+| `0x80564D47` | Red 86, green 77, blue 71; not drawn. | 7 |
+| `0x80574D48` | Red 87, green 77, blue 72; not drawn. | 14 |
+| `0x80646451` | Red 100, green 100, blue 81; not drawn. | 1 |
+| `0x806C2E1E` | Red 108, green 46, blue 30; not drawn. | 1 |
+| `0x806F2506` | Red 111, green 37, blue 6; not drawn. | 5 |
+| `0x80797979` | Red 121, green 121, blue 121; not drawn. | 12 |
+| `0x807A4936` | Red 122, green 73, blue 54; not drawn. | 3 |
+| `0x807A633A` | Red 122, green 99, blue 58; not drawn. | 2 |
+| `0x807D2222` | Red 125, green 34, blue 34; not drawn. | 6 |
+| `0x8080743C` | Red 128, green 116, blue 60; not drawn. | 75 |
+| `0x80808080` | Red 128, green 128, blue 128; not drawn. | 321 |
+| `0x80869EA8` | Red 134, green 158, blue 168; not drawn. | 2 |
+| `0x8091763C` | Red 145, green 118, blue 60; not drawn. | 2 |
+| `0x809A9A9A` | Red 154, green 154, blue 154; not drawn. | 2 |
+| `0x80B2B2B2` | Red 178, green 178, blue 178; not drawn. | 150 |
+| `0x80B8A8A7` | Red 184, green 168, blue 167; not drawn. | 1 |
+| `0x80C8C8C8` | Red 200, green 200, blue 200; not drawn. | 1 |
+| `0x80D6CDC0` | Red 214, green 205, blue 192; not drawn. | 4 |
+| `0x80D97200` | Red 217, green 114, blue 0; not drawn. | 288 |
+| `0x80E0B95C` | Red 224, green 185, blue 92; not drawn. | 1 |
+| `0x80ECE8E3` | Red 236, green 232, blue 227; not drawn. | 1 |
+| `0x80FEDAB1` | Red 254, green 218, blue 177; not drawn. | 5 |
+| `0x80FFFFFF` | Red 255, green 255, blue 255; not drawn. | 295 |
 
 ### EndCommand
 
@@ -579,27 +626,27 @@ Endpoint index ranges are 0 to 191 for `first` and 0 to 191 for `second`, in ver
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `index` | `int16_t` | Index into the skeleton’s indexed model-point table. | 0 to 15 and 16184; model-point indices, step 1. Counts below. |
+| 0x00 | `index` | `int16_t` | Index into the [skeleton collision-sphere table](Chunk_29.md#collisionsphere). | 0 to 15 and 16184; collision-sphere indices, step 1. Counts below. |
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Model-point index | 67 |
-| `1` | Model-point index | 24 |
-| `2` | Model-point index | 24 |
-| `3` | Model-point index | 24 |
-| `4` | Model-point index | 19 |
-| `5` | Model-point index | 5 |
-| `6` | Model-point index | 5 |
-| `7` | Model-point index | 5 |
-| `8` | Model-point index | 1 |
-| `9` | Model-point index | 1 |
-| `10` | Model-point index | 1 |
-| `11` | Model-point index | 1 |
-| `12` | Model-point index | 1 |
-| `13` | Model-point index | 1 |
-| `14` | Model-point index | 1 |
-| `15` | Model-point index | 1 |
-| `16184` | Model-point index | 1 |
+| `0` | Collision sphere 0 in this skeleton | 67 |
+| `1` | Collision sphere 1 in this skeleton | 24 |
+| `2` | Collision sphere 2 in this skeleton | 24 |
+| `3` | Collision sphere 3 in this skeleton | 24 |
+| `4` | Collision sphere 4 in this skeleton | 19 |
+| `5` | Collision sphere 5 in this skeleton | 5 |
+| `6` | Collision sphere 6 in this skeleton | 5 |
+| `7` | Collision sphere 7 in this skeleton | 5 |
+| `8` | Collision sphere 8 in this skeleton | 1 |
+| `9` | Collision sphere 9 in this skeleton | 1 |
+| `10` | Collision sphere 10 in this skeleton | 1 |
+| `11` | Collision sphere 11 in this skeleton | 1 |
+| `12` | Collision sphere 12 in this skeleton | 1 |
+| `13` | Collision sphere 13 in this skeleton | 1 |
+| `14` | Collision sphere 14 in this skeleton | 1 |
+| `15` | Collision sphere 15 in this skeleton | 1 |
+| `16184` | Collision sphere 16184 in this skeleton | 1 |
 
 7 chunks end one 16-bit word before their declared sweep list ends; their list lengths are:
 
@@ -614,6 +661,8 @@ Endpoint index ranges are 0 to 191 for `first` and 0 to 191 for `second`, in ver
 | 1368 | 169136 | 7968 | 9 | 8 |
 
 The sweep-index value distribution counts only physically present words within the declared list span.
+For example, 0 selects the first collision sphere and 1 selects the second; these are separate from attachment points.
+The stored value 16184 has no named or special treatment in the client.
 
 ## Reading it
 
@@ -688,69 +737,6 @@ def read_dat(path, output=print):
 if __name__ == '__main__':
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-- Original purpose of MaterialData.storedHeader and MaterialData.storedInterior.
-- Original purpose of IndexTriangle.attributeWord in the 0x0043 and 0x4353 commands.
-- Why 7 sweep lists lack their last declared word, and why one stored sweep index is 16184.
-- Original purpose of nonzero alignment-tail bytes.
-- Purpose of material selectors 9, 10, and 11, which do not occur in the files.
-
-## Client functions
-
-Addresses below identify functions in the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the mesh resource for chunk type 0x2A. |
-| `0x10071EF0` | Copies the resource header and payload. |
-| `0x1002D7F0` | Prepares kind 0 or kind 1 and sets the setup latch. |
-| `0x1002D8F0` | Expands six word offsets and creates the kind-0 vertex-buffer companion. |
-| `0x10022470` | Expands the cloth offsets, including edges and sweep points. |
-| `0x10029F70` | Uses the low seven bits of nodeAndRemap to create the model node. |
-| `0x1002CB80` | Counts indices using every command’s stored length; handles material selector override. |
-| `0x1002CE20` | Reads triangles, strips, indices, and floating-point UVs into draw buffers. |
-| `0x1002D340` | Builds mirrored source vertices using packed sign selectors. |
-| `0x1002F200` | Skins single/paired vertices and applies optional bone remapping. |
-| `0x100309B0` | Transforms one single position and normal. |
-| `0x10030A40` | Combines two weighted position and normal contributions. |
-| `0x1002DC10` | Draws kind 0, reads textures/materials, and selects material groups. |
-| `0x100224D0` | Draws kind 1 using dynamic triangles and strips. |
-| `0x10023290` | Reads 12/32-byte cloth vertices and driven-prefix counts. |
-| `0x10023700` | Integrates cloth particles and relaxes both edge sets. |
-| `0x10023BD0` | Uses sweep points for cloth-edge collisions. |
-| `0x10023FF0` | Reads a 16-bit sweep-point index. |
-| `0x10024900` | Rebuilds cloth normals from all four geometry opcodes. |
-| `0x1003AF10` | Matches all 16 bytes of a texture name. |
-| `0x1002D9A0` | Walks command lengths and repacks textured records into separated index/attribute runs. |
-| `0x100732A0` | Loads a DAT on first request; reuses its registered root on later requests. |
-| `0x10073520` | Walks chunk headers and dispatches resource creation. |
-| `0x100223E0` | Encodes all eight interior pointers as word offsets. |
-| `0x1002D880` | Encodes the six common pointers before an arena move. |
-| `0x1002D8E0` | Restores common pointers after an arena move. |
-| `0x1002D860` | Reads kind and releases the kind-0 buffer companion. |
-| `0x1002D980` | Visits primary commands and any nonempty secondary stream. |
-| `0x1002DA70` | Separates triangle-list indices from attributes in memory. |
-| `0x1002DB20` | Separates strip indices from attributes in memory. |
-| `0x1002C990` | Prepares source counts, command buffers, and mirrored vertex data. |
-| `0x1002D310` | Reads the resource source-vertex pointer. |
-| `0x1002CCB0` | Sizes index and UV buffers from command counts. |
-| `0x1002F1D0` | Chooses scalar or SIMD skinning. |
-| `0x100300B0` | Selects ordinary or mirrored SIMD skinning. |
-| `0x100300C0` | Skins source positions/normals using packed matrix selectors. |
-| `0x100303B0` | Skins both ordinary and mirrored streams. |
-| `0x10023010` | Expands textured triangle corners into cloth draw vertices. |
-| `0x100230D0` | Expands textured strip corners into cloth draw vertices. |
-| `0x100231C0` | Prepares cloth staging positions for a model update. |
-| `0x100231F0` | Reads vertex counts to translate cloth staging positions. |
-| `0x100235C0` | Transforms a cloth position using one bone matrix. |
-| `0x10023620` | Combines paired cloth position contributions. |
-| `0x10024020` | Reads cloth edge indices and fixed flags during swept collision. |
-| `0x10024A70` | Accumulates normals from index-only triangle lists. |
-| `0x10024B60` | Accumulates normals from textured triangle lists. |
-| `0x10024C50` | Accumulates normals from index-only strips. |
-| `0x10024E30` | Accumulates normals from textured strips. |
 
 ## Files
 

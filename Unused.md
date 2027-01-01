@@ -1,8 +1,8 @@
 # Files no ID points to
 
-These files are in the client's `ROM` folders, but no entry in the index tables leads to them, so the client cannot open them by file ID. There are 1363, 397553640 bytes in all.
+These files are in the client's `ROM` folders, but no entry in the index tables leads to them, so the client cannot open them by file ID. There are 1363 files, totaling 397553640 bytes. The [file index](Basics/FileSystem.md) explains how file IDs select paths.
 
-Chunks lists the chunk types inside a [resource container](Basics/ResourceContainer.md).
+The Chunks column lists the chunk types inside a [resource container](Basics/ResourceContainer.md).
 
 | Path | Bytes | Format | Chunks |
 |---|---|---|---|
@@ -270,7 +270,7 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/21/108.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/109.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/11.DAT` | 4 | Empty (all zero) |  |
-| `ROM/21/111.DAT` | 1292 | Unknown |  |
+| `ROM/21/111.DAT` | 1292 | Dialog with 16-bit offsets; 39 messages. Includes test and duration-test messages. |  |
 | `ROM/21/112.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/113.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/114.DAT` | 4 | Empty (all zero) |  |
@@ -323,7 +323,7 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/21/86.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/87.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/88.DAT` | 4 | Empty (all zero) |  |
-| `ROM/21/89.DAT` | 1424 | Unknown |  |
+| `ROM/21/89.DAT` | 1424 | Dialog with 32-bit offsets; 33 messages. Includes client-message tests and example NPC dialog. |  |
 | `ROM/21/90.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/91.DAT` | 4 | Empty (all zero) |  |
 | `ROM/21/92.DAT` | 4 | Empty (all zero) |  |
@@ -361,12 +361,12 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/22/2.DAT` | 4 | Empty (all zero) |  |
 | `ROM/22/3.DAT` | 4 | Empty (all zero) |  |
 | `ROM/22/4.DAT` | 4 | Empty (all zero) |  |
-| `ROM/22/5.DAT` | 500 | Unknown |  |
+| `ROM/22/5.DAT` | 500 | Dialog with 32-bit offsets; 10 messages. Includes client-message tests and example NPC dialog. |  |
 | `ROM/22/50.DAT` | 4 | Empty (all zero) |  |
 | `ROM/22/51.DAT` | 4 | Empty (all zero) |  |
 | `ROM/22/58.DAT` | 4 | Empty (all zero) |  |
 | `ROM/22/59.DAT` | 4 | Empty (all zero) |  |
-| `ROM/22/6.DAT` | 584 | Unknown |  |
+| `ROM/22/6.DAT` | 584 | Dialog with 32-bit offsets; 12 messages. Includes client-message tests and example NPC dialog. |  |
 | `ROM/22/60.DAT` | 4 | Empty (all zero) |  |
 | `ROM/22/61.DAT` | 4 | Empty (all zero) |  |
 | `ROM/22/62.DAT` | 4 | Empty (all zero) |  |
@@ -394,7 +394,7 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/23/108.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/109.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/11.DAT` | 4 | Empty (all zero) |  |
-| `ROM/23/111.DAT` | 360 | Unknown |  |
+| `ROM/23/111.DAT` | 360 | Dialog with 16-bit offsets; 6 messages. The heading says “English message”; the test text is Japanese. |  |
 | `ROM/23/112.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/113.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/114.DAT` | 4 | Empty (all zero) |  |
@@ -416,9 +416,9 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/23/16.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/17.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/18.DAT` | 4 | Empty (all zero) |  |
-| `ROM/23/20.DAT` | 40 | Unknown |  |
-| `ROM/23/21.DAT` | 40 | Unknown |  |
-| `ROM/23/22.DAT` | 40 | Unknown |  |
+| `ROM/23/20.DAT` | 40 | Dialog with 32-bit offsets; 1 messages. The message announces a zone jump to 210. |  |
+| `ROM/23/21.DAT` | 40 | Dialog with 32-bit offsets; 1 messages. The message announces a zone change to 213. |  |
+| `ROM/23/22.DAT` | 40 | Dialog with 32-bit offsets; 1 messages. The message announces a zone jump to 212. |  |
 | `ROM/23/35.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/56.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/59.DAT` | 4 | Empty (all zero) |  |
@@ -447,7 +447,7 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/23/86.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/87.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/88.DAT` | 4 | Empty (all zero) |  |
-| `ROM/23/89.DAT` | 372 | Unknown |  |
+| `ROM/23/89.DAT` | 372 | Dialog with 32-bit offsets; 6 messages. The heading says “English message”; the test text is Japanese. |  |
 | `ROM/23/90.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/91.DAT` | 4 | Empty (all zero) |  |
 | `ROM/23/92.DAT` | 4 | Empty (all zero) |  |
@@ -485,12 +485,12 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/24/2.DAT` | 4 | Empty (all zero) |  |
 | `ROM/24/3.DAT` | 4 | Empty (all zero) |  |
 | `ROM/24/4.DAT` | 4 | Empty (all zero) |  |
-| `ROM/24/5.DAT` | 372 | Unknown |  |
+| `ROM/24/5.DAT` | 372 | Dialog with 32-bit offsets; 6 messages. The heading says “English message”; the test text is Japanese. |  |
 | `ROM/24/50.DAT` | 4 | Empty (all zero) |  |
 | `ROM/24/51.DAT` | 4 | Empty (all zero) |  |
 | `ROM/24/58.DAT` | 4 | Empty (all zero) |  |
 | `ROM/24/59.DAT` | 4 | Empty (all zero) |  |
-| `ROM/24/6.DAT` | 372 | Unknown |  |
+| `ROM/24/6.DAT` | 372 | Dialog with 32-bit offsets; 6 messages. The heading says “English message”; the test text is Japanese. |  |
 | `ROM/24/60.DAT` | 4 | Empty (all zero) |  |
 | `ROM/24/61.DAT` | 4 | Empty (all zero) |  |
 | `ROM/24/62.DAT` | 4 | Empty (all zero) |  |
@@ -732,7 +732,7 @@ Chunks lists the chunk types inside a [resource container](Basics/ResourceContai
 | `ROM/62/11.DAT` | 48 | Container | 00 01 |
 | `ROM/62/118.DAT` | 1135328 | Container | 00 01 20 2E |
 | `ROM/62/12.DAT` | 48 | Container | 00 01 |
-| `ROM/62/13.DAT` | 16 | Unknown |  |
+| `ROM/62/13.DAT` | 16 | ASCII comment: ;rme infomation. This is text, not an unknown binary format. |  |
 | `ROM/62/2.DAT` | 48 | Container | 00 01 |
 | `ROM/62/28.DAT` | 48 | Container | 00 01 |
 | `ROM/62/29.DAT` | 48 | Container | 00 01 |

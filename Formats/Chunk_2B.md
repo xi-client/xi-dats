@@ -53,25 +53,25 @@ The files contain 125,094 chunks in 16,090 physical DAT files. File-ID aliases o
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `version` | `uint8_t` | Format version. | `0` (125,094) |
-| 0x01 | `initialized` | `uint8_t` | Runtime preparation latch; the client sets it to 1 after fixups. | `0` (125,094) |
+| 0x00 | `version` | `uint8_t` | Format version; 0 is the defined motion layout. | `0` (125,094); nonzero versions only trigger a diagnostic. |
+| 0x01 | `initialized` | `uint8_t` | Preparation latch; the client sets it to 1 after updating the loaded data. | `0` (125,094) |
 | 0x02 | `boneCount` | `int16_t` | Number of motion-bone records. | 1 to 120 records; integer step 1. |
 | 0x04 | `keyCount` | `int16_t` | Keys per animated scalar channel, before preparation. | 1 to 501 key positions; integer step 1. |
-| 0x06 | `phaseRate` | `float` | Playback phase multiplier. | 0.01 to 66 unitless. |
+| 0x06 | `phaseRate` | `float` | Playback phase multiplier; phase is the position between animation keys. | 0.01 to 66 unitless. |
 
 ### keyCount and phaseRate
 
-On preparation, the client subtracts one from a nonzero `keyCount` and uses the result as the phase limit. Keep the disk count when reading key arrays. Normal phase advancement is `frameStep * phaseRate * 0.5 * queueSpeed`. A phase limit of 2 with `phaseRate == 1` advances exactly one key position per update. The samplers interpolate the current key and its successor.
+On preparation, the client subtracts one from a nonzero `keyCount` and uses the result as the phase limit. Keep the disk count when reading key arrays. Normal phase advancement is `frameStep * phaseRate * 0.5 * queueSpeed`. A phase limit of 2 with `phaseRate == 1` advances exactly one key position per update. The samplers interpolate the current key and its successor. Motion scheduling uses the prepared phase limit divided by `phaseRate` as its duration ratio. A newly queued motion can synchronize with the preceding motion using its phase limit and rate.
 
 ### Preparation changes
 
-For resource IDs 49442, 50189, and 49449, preparation replaces scale values equal to 10.5 with -5.5. The animated-key loop covers the decremented count; constant scales are also eligible. Certain player motion resources also gain translation-channel-X bit 31 when rotation XYZ constants or scanned keys and referenced translation keys are all zero. These scans cover only the first `keyCount - 1` keys and ignore translation constants. The eligible descriptor families have upper words `0x316C`, `0x316D`, or `0x3170`; resource ranges are the mapped entries 8-15 and 436-443 of table 0, and 8-15 of table 1. These are changes to the loaded copy.
+For resource IDs 49442, 50189, and 49449, preparation replaces scale values equal to 10.5 with -5.5. The animated-key loop covers the decremented count; constant scales are also eligible. Certain player motion resources also gain translation-channel-X bit 31 when rotation XYZ constants or scanned keys and referenced translation keys are all zero. These scans cover only the first `keyCount - 1` keys and ignore translation constants. This applies to chunk names ending in `l1`, `m1`, or `p1`, in DAT IDs 1308 to 1315, 1736 to 1743, or 39283 to 39290. These are changes to the loaded copy.
 
 ### MotionBone
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `bone` | `int32_t` | Target skeleton-bone index. | 0 to 119 indices; integer step 1. |
+| 0x00 | `bone` | `int32_t` | Index into the [skeleton Bone array](Chunk_29.md#bone); 0 selects its root bone. | 0 to 119 indices; integer step 1. |
 | 0x04 | `rotationChannel` | `uint32_t[4]` | Per-component pool offsets; zero uses constants. Bit 31 is a hold-back flag. | 0 to 194460 4-byte words from payload +0x0A; nonzero spans fit in the pool. |
 | 0x14 | `rotationConstant` | `float[4]` | Quaternion component used when its channel index is zero. | X: -0.999732 to 1; Y: -1 to 1; Z: -1 to 1; W: -1 to 1 unitless. |
 | 0x24 | `translationChannel` | `uint32_t[3]` | Per-component pool offsets; zero uses constants. Bit 31 is a hold-back flag. | 0 to 195153 4-byte words from payload +0x0A; nonzero spans fit in the pool. |
@@ -81,10 +81,17 @@ For resource IDs 49442, 50189, and 49449, preparation replaces scale values equa
 
 | Channel | Bit | Mask | Meaning | Components set |
 |---|---|---|---|---|
-| Rotation | 31 | `0x80000000` | Hold back this bone when playback mode is nonzero. | 5,259,480 |
-| Translation | 31 | `0x80000000` | In replacement sampling, X suppresses translation when mode is nonzero. | 0 |
+| Rotation X/Y/Z/W | 31 | `0x80000000` | Hold back this bone when playback mode is nonzero; details below. | 5,259,480 total; 1,314,870 per component |
+| Translation X | 31 | `0x80000000` | Suppress all translation during replacement sampling when playback mode is nonzero; scale still plays. | 0 |
+| Translation Y/Z | 31 | `0x80000000` | No effect; cleared before the pool offset is used. | 0 |
 
-The low 31 bits of rotation/translation words are offsets, not flags. In replacement sampling, a flagged rotation resets rotation/translation/scale to identity/zero/one for modes below 5. Modes 5 and above return with components already written left in place. Blend sampling instead mixes toward the partial quaternion, zero translation, and unit scale for modes below 5; modes 5 and above return without changing the pose. Translation and scale use linear interpolation. Rotation uses quaternion interpolation, then blends by motion weight when combining motions. Bone zero ends with unit scale on a completed sample.
+The low 31 bits of rotation/translation words are offsets, not flags.
+For a flagged constant channel, `0x80000000 = 0x80000000 + 0`: the flag is set and the zero offset selects its constant.
+This combination occurs in the files. Playback mode 0 ignores the hold-back flags.
+Translation-X bit 31 has no effect during blend sampling. In replacement sampling, a flagged rotation resets rotation/translation/scale to identity/zero/one for modes below 5. Modes 5 and above return with components already written left in place. Blend sampling instead mixes toward the partial quaternion, zero translation, and unit scale for modes below 5; modes 5 and above return without changing the pose. Translation and scale use linear interpolation. Rotation uses quaternion interpolation, then blends by motion weight when combining motions. Bone zero ends with unit scale on a completed sample.
+
+Scale 0 collapses an axis; 1 keeps its size; negative scales reverse its direction.
+A translation of 0 adds no displacement. A quaternion uses four numbers to represent a rotation; `(0, 0, 0, 1)` is the identity rotation.
 
 ### ScalarKey
 
@@ -142,30 +149,6 @@ def read_dat(path, output=print):
 if __name__ == "__main__":
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-- Intended visual effect of the extreme finite translation, scale, and key-pool values.
-- Original purpose of nonzero alignment bytes.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource selected by the chunk type. |
-| `0x10071EF0` | Copies the shared chunk header and payload into resource storage. |
-| `0x10019730` | Reads version, counts, channels, constants, and keys while preparing the loaded motion. |
-| `0x10019A50` | Walks motion-bone records and dispatches replacement or blend sampling. |
-| `0x10019B30` | Reads channels, constants, and neighboring keys to replace one bone pose. |
-| `0x10019EE0` | Reads the same data and blends one bone pose into an existing pose. |
-| `0x1001A2B0` | Displays version, bone count, phase limit, and phase rate. |
-| `0x1001A8E0` | Reads the prepared phase limit and rate while advancing playback. |
-| `0x1001AC50` | Finds a named type-0x2B resource for a motion queue. |
-| `0x1001AD00` | Reads phase limits and rates to synchronize a new motion with the queue tail. |
-| `0x1005E750` | Returns prepared phase limit divided by phase rate. |
-| `0x100580B0` | Reads motion phase limit and duration ratio for scheduler-driven playback. |
 
 ## Files
 

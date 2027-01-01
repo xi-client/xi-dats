@@ -9,7 +9,7 @@ Offsets are hexadecimal bytes unless a row says otherwise. Enum rows give values
 Chunk offsets start at the payload; shared-header offsets start at the chunk. Item subtype corrections use absolute record offsets.
 The two item strides are 0x1400 (Japanese/English) and 0xC00 (German/French).
 Item spec tables below use the 0x1400 layout, except ItemUsableOldSpec. The linked page gives every 0xC00 layout.
-For an old `ukn` name, a matching row identifies the same bytes; the new name supplies their meaning.
+For an old `ukn` name, a matching row identifies the same bytes; the new name explains their meaning.
 
 ### Formats
 
@@ -367,7 +367,7 @@ For an old `ukn` name, a matching row identifies the same bytes; the new name su
 | `entriesCount` | [entryCount](../Formats/XiString.md) | 0x24 | Yes |
 | `indicesSize` | [metadataBytes](../Formats/XiString.md) | 0x28 | Yes |
 | `dataSize` | [dataBytes](../Formats/XiString.md) | 0x2C | Yes |
-| `reserved` | [time (stored zero)](../Formats/XiString.md) | 0x30 | Yes |
+| `reserved` | Going by its original name (`Time`), this is a time field; all installed values are 0. | 0x30 | Yes |
 
 ### XiStringIndex
 
@@ -375,8 +375,8 @@ For an old `ukn` name, a matching row identifies the same bytes; the new name su
 |---|---|---|---|
 | `offset` | [XiStringEntry.offset](../Formats/XiString.md) | 0x0 | Yes |
 | `size` | [length](../Formats/XiString.md) | 0x4 | Yes |
-| `flag2` | [storedTail low half (always zero)](../Formats/XiString.md) | 0x8 | Yes |
-| `flag3` | [storedTail high half](../Formats/XiString.md) | 0xA | Yes |
+| `flag2` | Going by its original name (`MaxSize`), this is a maximum size. It is a signed 16-bit field at +8; all installed values are 0. | 0x8 | Yes |
+| `flag3` | Going by its original name (`Pad`), this is padding. It is a signed 16-bit field at +10 and contains the varying upper half of storedTail. | 0xA | Yes |
 
 ### BlockType
 
@@ -438,7 +438,7 @@ For an old `ukn` name, a matching row identifies the same bytes; the new name su
 | `Handbell` | [skill: Handbell](../Formats/ItemInfo.md) | 0x2D | Yes |
 | `Fishing` | [skill: Fishing](../Formats/ItemInfo.md) | 0x30 | Yes |
 
-Weapon labels come from DMsg file 55653, rows 24–42, selected by client function `0x1015C170`.
+Weapon labels come from DMsg file 55653, rows 24–42.
 Other skill labels occur in file 55692 at row `255 + value`; Guarding and Evasion occur in file 55686, rows 222 and 224.
 These text labels do not imply that every skill value occurs in weapon records.
 
@@ -474,7 +474,7 @@ These text labels do not imply that every skill value occurs in weapon records.
 ### DMsgHeader
 
 - `ukn2`: [format and formatHigh](../Formats/DMsg.md); 0xC → 0x0C, 0x0E. Two 16-bit fields: 3 and 0 in all 311 headers.
-- `zero`: [reserved and packedSubentryStride](../Formats/DMsg.md); 0x30 → 0x30–0x3F. All stored bytes are zero; the final 16-bit word also has a runtime stride meaning.
+- `zero`: [reserved and packedSubentryStride](../Formats/DMsg.md); 0x30 → 0x30–0x3F. All stored bytes are zero; the final 16-bit word also has a stride meaning in memory.
 
 ### ImageHeader
 
@@ -500,7 +500,7 @@ These text labels do not imply that every skill value occurs in weapon records.
 - `item_type`: [kind](../Formats/ItemInfo.md); 0x8 → 0x0A (same old offset in 0xC00 records). The 0x1400 layout has 32-bit flags; the 0xC00 layout has 16-bit flags.
 - `resource_id`: [sortKey](../Formats/ItemInfo.md); 0x0A → 0x0C (0x0A in 0xC00 records). This is an ordering/category key, not a file resource ID; General values are 100, 200, 65000.
 - `valid_targets`: [targets](../Formats/ItemInfo.md); 0xC → 0x0E (same old offset in 0xC00 records). The 0x1400 layout has 32-bit flags; the 0xC00 layout has 16-bit flags.
-- `is_wall_decoration` to `is_equipment`: [flags bits 0 to 11](../Formats/ItemInfo.md). Our page describes bits without a client test going by the values. Two names do not cover the stored items or client use: bit 7 (`is_scroll`) is also set on Corsair dice and a few other items, and bit 0 (`is_wall_decoration`) lets an augmented copy be sent to your other characters. The client does not read bits 2 (`is_in_mystery_box`) and 5 (`is_inscribable`); those names come from FFXIDat.
+- `is_wall_decoration` to `is_equipment`: [flags bits 0 to 11](../Formats/ItemInfo.md). The item page lists the stored bits and says which ones the client uses. Two names do not cover the stored items or client use: bit 7 (`is_scroll`) is also set on Corsair dice and a few other items, and bit 0 (`is_wall_decoration`) lets an augmented copy be sent to your other characters. The client does not read bits 2 (`is_in_mystery_box`) and 5 (`is_inscribable`); those names come from FFXIDat.
 
 ### ItemArmourSpec
 
@@ -586,7 +586,7 @@ These text labels do not imply that every skill value occurs in weapon records.
 - `idx`: [SpeciesLegacyHeader.flags](../Formats/ItemInfo.md); 0x4 → 0x04 (32 bits in Species). This field is flags, not an index; displayName starts at +6 only in SpeciesLegacy.
 - `para1`: [kind, levelIndex, sortKey, copiedWords](../Formats/ItemInfo.md); 0x26 → 0x26–0x2F in SpeciesLegacy. These five words have separate meanings, not one parameter array.
 - `para2`: [abilities[16]](../Formats/ItemInfo.md); 0x30 → 0x30 in SpeciesLegacy; 0x34 in Species. Each entry is a four-byte ability record, not 64 signed byte parameters.
-- `raw`: [Packed row and fill](../Formats/ItemInfo.md); 0x70 → 0x70 in SpeciesLegacy; 0x74 in Species. This span starts with the packed text row; it is not a separate opaque data block.
+- `raw`: [Packed row and fill](../Formats/ItemInfo.md); 0x70 → 0x70 in SpeciesLegacy; 0x74 in Species. This span starts with the packed text row; it is not a separate data block.
 
 ### RecordString
 
@@ -598,7 +598,7 @@ These text labels do not imply that every skill value occurs in weapon records.
 
 ### RoeQuestEntry
 
-- `raw`: [Packed row and fill](../Formats/ItemInfo.md); 0x20 → 0x20 expanded; 0x1C legacy. Objective text begins here; 3039 opaque bytes do not describe its fields or either record stride.
+- `raw`: [Packed row and fill](../Formats/ItemInfo.md); 0x20 → 0x20 expanded; 0x1C legacy. Objective text begins here; 3039 bytes without field definitions do not describe its fields or either record stride.
 
 ### RoeCategoryEntry
 

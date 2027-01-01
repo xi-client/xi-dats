@@ -65,37 +65,40 @@ Their payloads contain 10,213,856 bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `placement` | `uint32_t` | Packed placement and attachment selectors. | 23 distinct values in the files. |
-| 0x04 | `storedValue` | `uint32_t` | Stored attachment descriptor value. | `0`. |
+| 0x04 | `storedValue` | `uint32_t` | Stored attachment word copied during loading; the client never reads the copy. Preserve it when editing. | `0`. |
 | 0x08 | `firstReference` | `uint32_t` | First actor reference; cleared during load. | `0`. |
 | 0x0C | `secondReference` | `uint32_t` | Second actor reference; cleared during load. | `0`. |
 
 **`placement` values**
 
+The word packs separate selectors, whose meanings are listed under [Placement selectors](#placement-selectors). Yaw is rotation around the vertical axis. Each actor element is a point or bone in its model.
+For example, `337 = 0x151` selects placement 1 (first actor yaw and point) and first element 21.
+
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Packed placement and attachment selectors. | 82,746 |
-| `1` | Packed placement and attachment selectors. | 29 |
-| `15` | Packed placement and attachment selectors. | 1 |
-| `16` | Packed placement and attachment selectors. | 13 |
-| `32` | Packed placement and attachment selectors. | 3 |
-| `33` | Packed placement and attachment selectors. | 2 |
-| `80` | Packed placement and attachment selectors. | 1 |
-| `113` | Packed placement and attachment selectors. | 1 |
-| `337` | Packed placement and attachment selectors. | 50 |
-| `353` | Packed placement and attachment selectors. | 1 |
-| `368` | Packed placement and attachment selectors. | 6 |
-| `401` | Packed placement and attachment selectors. | 1 |
-| `1024` | Packed placement and attachment selectors. | 1 |
-| `1075` | Packed placement and attachment selectors. | 1 |
-| `2080` | Packed placement and attachment selectors. | 4 |
-| `2081` | Packed placement and attachment selectors. | 18 |
-| `2083` | Packed placement and attachment selectors. | 9 |
-| `3088` | Packed placement and attachment selectors. | 1 |
-| `3120` | Packed placement and attachment selectors. | 1 |
-| `3121` | Packed placement and attachment selectors. | 12 |
-| `3122` | Packed placement and attachment selectors. | 1 |
-| `3123` | Packed placement and attachment selectors. | 8 |
-| `3126` | Packed placement and attachment selectors. | 5 |
+| 0 | Placement 0 (identity transform); first element 0; second element 0 | 82,746 |
+| 1 | Placement 1 (first actor yaw and selected point); first element 0; second element 0 | 29 |
+| 15 | Placement 15 (secondary background-light position); first element 0; second element 0 | 1 |
+| 16 | Placement 0 (identity transform); first element 1; second element 0 | 13 |
+| 32 | Placement 0 (identity transform); first element 2; second element 0 | 3 |
+| 33 | Placement 1 (first actor yaw and selected point); first element 2; second element 0 | 2 |
+| 80 | Placement 0 (identity transform); first element 5; second element 0 | 1 |
+| 113 | Placement 1 (first actor yaw and selected point); first element 7; second element 0 | 1 |
+| 337 | Placement 1 (first actor yaw and selected point); first element 21; second element 0 | 50 |
+| 353 | Placement 1 (first actor yaw and selected point); first element 22; second element 0 | 1 |
+| 368 | Placement 0 (identity transform); first element 23; second element 0 | 6 |
+| 401 | Placement 1 (first actor yaw and selected point); first element 25; second element 0 | 1 |
+| 1024 | Placement 0 (identity transform); first element 0; second element 1 | 1 |
+| 1075 | Placement 3 (look from first selected point to second); first element 3; second element 1 | 1 |
+| 2080 | Placement 0 (identity transform); first element 2; second element 2 | 4 |
+| 2081 | Placement 1 (first actor yaw and selected point); first element 2; second element 2 | 18 |
+| 2083 | Placement 3 (look from first selected point to second); first element 2; second element 2 | 9 |
+| 3088 | Placement 0 (identity transform); first element 1; second element 3 | 1 |
+| 3120 | Placement 0 (identity transform); first element 3; second element 3 | 1 |
+| 3121 | Placement 1 (first actor yaw and selected point); first element 3; second element 3 | 12 |
+| 3122 | Placement 2 (second actor yaw and selected point); first element 3; second element 3 | 1 |
+| 3123 | Placement 3 (look from first selected point to second); first element 3; second element 3 | 8 |
+| 3126 | Placement 6 (look from second selected point to first); first element 3; second element 3 | 5 |
 
 ### CameraHeader
 
@@ -104,19 +107,24 @@ Their payloads contain 10,213,856 bytes.
 | 0x00 | `attachment` | `AttachmentHeader` | Common actor placement descriptor. | Exactly 16 bytes; fields above. |
 | 0x10 | `keyCount` | `uint8_t` | Number of stored camera states. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `21`, `26`, `27`, `28`, `33`, `36`, `39`, `41`, `57`, `60`; keys. |
 | 0x11 | `attachmentBlend` | `uint8_t` | Blend of attachment matrix toward its current actor placement on each update; divide by 255. | `0`, `1`, `10`, `20`, `30`, `40`, `46`, `60`, `100`, `255`; 1/255 steps. |
-| 0x12 | `flags` | `uint16_t` | Extra endpoint and curve-sampling controls. | `0`, `2`, `4`, `6`, `8`, `12`, `32`, `34`, `40`. |
+| 0x12 | `flags` | `uint16_t` | Extra endpoint and curve-sampling controls. | Bit flags: each number is the sum of the masks of the bits that are on. See camera flag bits below. |
 | 0x14 | `curveMode` | `int32_t` | Built-in easing mode 0..4; other values name a type-0x19 curve. | 11 distinct values in the files. |
-| 0x18 | `curveCache` | `uint32_t` | Runtime handle for the external easing curve. | `0`. |
-| 0x1C | `storedTail` | `uint32_t` | Stored, not used by the client. | `0`. |
+| 0x18 | `curveCache` | `uint32_t` | Handle for the external easing curve while the game runs. | `0`. |
+| 0x1C | `storedTail` | `uint32_t` | Going by its original name (`padding`), this is padding. | `0`. |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 1 | `0x0002` | No effect. | 11 |
-| 2 | `0x0004` | No effect. | 8 |
+| 1 | `0x0002` | Going by its original name (`enable_auto_focus`), this controls automatic focus. Camera interpolation does not use it. | 11 |
+| 2 | `0x0004` | Going by its original name (`enable_colligion`), this controls camera collision. Camera interpolation does not use it. | 8 |
 | 3 | `0x0008` | Prepend active camera state. | 889 |
 | 4 | `0x0010` | Reserve a final key; a two-key transition fills it from the target camera. | 0 |
 | 5 | `0x0020` | Sample external easing curve with spline interpolation; clear uses linear interpolation. | 8 |
-| 0, 6..15 | `0xFFC1` | Never set in the files. | 0 |
+| 0 | `0x0001` | Going by its original name (`real_time_attach`), this controls attachment updates while the game runs. Camera interpolation does not use it. | 0 |
+| 6..15 | `0xFFC0` | Never set, not used by camera interpolation. | 0 |
+
+Together, bit 0 and bits 6..15 have mask `0xFFC1`.
+
+For example, `flags = 40 = 0x0008 + 0x0020` prepends the active camera state and samples an external easing curve as a spline (1 chunk).
 
 Effective key count is stored keyCount plus one for each of bits 3 and 4.
 One effective key applies immediately only when transition duration is zero.
@@ -124,17 +132,17 @@ Two effective keys interpolate directly; more than two build spline channels.
 
 | Mode | Easing at normalized progress t | Records |
 |---|---|---|
-| `0` | t | 22,296 |
-| `1` | sin(t × π/2) | 54,577 |
-| `2` | 1 − cos(t × π/2) | 879 |
-| `3` | sin(πt)/2 through midpoint; 1 − sin(πt)/2 afterward | 8 |
-| `4` | (1 − cos(πt))/2 | 5,146 |
-| `808464491` | Type-0x19 resource name, as four little-endian bytes | 2 |
-| `808464761` | Type-0x19 resource name, as four little-endian bytes | 1 |
-| `808530297` | Type-0x19 resource name, as four little-endian bytes | 3 |
-| `808661369` | Type-0x19 resource name, as four little-endian bytes | 1 |
-| `808726649` | Type-0x19 resource name, as four little-endian bytes | 1 |
-| `1798385763` | Type-0x19 resource name, as four little-endian bytes | 1 |
+| `0` | Constant speed: t | 22,296 |
+| `1` | Slow down toward the end: sin(t × π/2) | 54,577 |
+| `2` | Speed up from the start: 1 − cos(t × π/2) | 879 |
+| `3` | Slow at the midpoint: sin(πt)/2 through midpoint; 1 − sin(πt)/2 afterward | 8 |
+| `4` | Smooth start and finish: (1 − cos(πt))/2 | 5,146 |
+| `808464491` | Easing curve `k000` in a [keyframe resource](Chunk_19.md) | 2 |
+| `808464761` | Easing curve `y100` in a [keyframe resource](Chunk_19.md) | 1 |
+| `808530297` | Easing curve `y110` in a [keyframe resource](Chunk_19.md) | 3 |
+| `808661369` | Easing curve `y130` in a [keyframe resource](Chunk_19.md) | 1 |
+| `808726649` | Easing curve `y040` in a [keyframe resource](Chunk_19.md) | 1 |
+| `1798385763` | Easing curve `c01k` in a [keyframe resource](Chunk_19.md) | 1 |
 
 ### CameraKey
 
@@ -148,11 +156,14 @@ Two effective keys interpolate directly; more than two build spline channels.
 | 0x14 | `lookAt[1]` | `float` | Look-at target in attachment space. | -1201.4 to 523.455 world units; 109,740 distinct values. |
 | 0x18 | `lookAt[2]` | `float` | Look-at target in attachment space. | -2267.72 to 2218.21 world units; 118,492 distinct values. |
 | 0x1C | `roll` | `float` | Camera roll around view direction. | -3.11713 to 3.13986 radians; 7,208 distinct values. |
-| 0x20 | `storedKeyframe` | `float` | Stored, not used by the camera interpolation readers. | 0 to 1 normalized value; 352 distinct values. |
-| 0x24 | `storedFocusNear` | `int16_t` | Stored, not used by the camera readers. | `-29559`, `-29173`, `-24446`, `-24309`, `-21886`, `-19070`, `-17524`, `-15230`, `-15221`, `-14197`, `-13678`, `-13432`, `-13182`, `-13107`, `-9854`, `-8045`, `-6270`, `-4725`, `-3966`, `-3436`, `-2930`, `-1653`, `-2`, `0`, `41`, `4142`, `7159`, `7422`, `8300`, `10504`, `11147`, `12555`, `12850`, `13088`, `13107`, `16513`, `17163`, `21326`, `26499`, `26755`, `27258`, `27648`, `28547`, `30065`; integer. |
-| 0x26 | `storedFocusFar` | `int16_t` | Stored, not used by the camera readers. | `-32701`, `-32653`, `-30057`, `-29309`, `-29134`, `-23934`, `-21630`, `-19070`, `-16384`, `-15998`, `-15745`, `-15731`, `-14462`, `-13421`, `-6767`, `-6014`, `-5502`, `-3189`, `0`, `1`, `2`, `4`, `6`, `11`, `16`, `54`, `8224`, `15692`, `15890`, `16256`, `16720`, `16723`, `16816`, `17539`, `19240`, `22659`, `26007`, `29541`; integer. |
-| 0x28 | `storedTail[0]` | `uint32_t` | Stored, not used by the camera readers. | `0`, `20`, `116`, `17025`, `18049`, `28380176`, `29746560`, `29746752`, `30800304`, `33863072`, `33863264`, `33863456`, `33863648`, `33863840`, `35686240`, `1047912972`, `1065353216`, `1074035416`, `1082212481`, `1099021698`, `1099025538`, `1137180672`, `1137213440`, `1140293632`, `1141637120`, `1142947840`, `1145569280`, `1146880000`, `1149370368`, `1149462403`, `1157476352`, `1182913166`, `1317231489`, `1361072962`, `1600282996`, `1771195274`, `1851880053`, `2123875458`, `2148732687`, `2150708552`, `2195625965`, `2325203848`, `2474871171`, `2643345537`, `3211607800`, `3263341698`, `3273654272`, `3278897139`, `3284664320`, `3291972417`, `3293540388`, `3295521810`, `3314403714`, `3330468226`, `3380791959`, `3431135378`; word. |
-| 0x2C | `storedTail[1]` | `uint32_t` | Stored, not used by the camera readers. | `0`, `1`, `42129`, `1048577`, `2715492`, `26797184`, `30781168`, `33735056`, `33850224`, `33863008`, `33863152`, `33863200`, `33863344`, `33863392`, `33863584`, `33863776`, `33864144`, `538997345`, `1008981770`, `1053796186`, `1065353216`, `1082220161`, `1135542272`, `1137213440`, `1138835456`, `1166106765`, `1182913166`, `1317231489`, `1936029041`, `1953719669`, `1988212098`, `2021867649`, `2090184843`, `2147483648`, `2151372399`, `2155449252`, `2155830107`, `2191299020`, `2323871875`, `2474859139`, `2726475138`, `2760024706`, `3296882575`, `3296903554`, `3363982227`, `4069802113`; word. |
+| 0x20 | `storedKeyframe` | `float` | Going by its original name (`keyframe`), this is the saved position of the key in the sequence. Interpolation uses key order instead. | 0 to 1 normalized value; 352 distinct values. |
+| 0x24 | `storedFocusNear` | `int16_t` | Going by its original name (`focus_near`), this is a saved near-focus setting. Camera interpolation does not use it. | `-29559`, `-29173`, `-24446`, `-24309`, `-21886`, `-19070`, `-17524`, `-15230`, `-15221`, `-14197`, `-13678`, `-13432`, `-13182`, `-13107`, `-9854`, `-8045`, `-6270`, `-4725`, `-3966`, `-3436`, `-2930`, `-1653`, `-2`, `0`, `41`, `4142`, `7159`, `7422`, `8300`, `10504`, `11147`, `12555`, `12850`, `13088`, `13107`, `16513`, `17163`, `21326`, `26499`, `26755`, `27258`, `27648`, `28547`, `30065`; integer. |
+| 0x26 | `storedFocusFar` | `int16_t` | Going by its original name (`focus_far`), this is a saved far-focus setting. Camera interpolation does not use it. | `-32701`, `-32653`, `-30057`, `-29309`, `-29134`, `-23934`, `-21630`, `-19070`, `-16384`, `-15998`, `-15745`, `-15731`, `-14462`, `-13421`, `-6767`, `-6014`, `-5502`, `-3189`, `0`, `1`, `2`, `4`, `6`, `11`, `16`, `54`, `8224`, `15692`, `15890`, `16256`, `16720`, `16723`, `16816`, `17539`, `19240`, `22659`, `26007`, `29541`; integer. |
+| 0x28 | `storedTail[0]` | `uint32_t` | Going by their original name (`padding`), these bytes pad the 48-byte key record. Camera interpolation does not use them. | `0`, `20`, `116`, `17025`, `18049`, `28380176`, `29746560`, `29746752`, `30800304`, `33863072`, `33863264`, `33863456`, `33863648`, `33863840`, `35686240`, `1047912972`, `1065353216`, `1074035416`, `1082212481`, `1099021698`, `1099025538`, `1137180672`, `1137213440`, `1140293632`, `1141637120`, `1142947840`, `1145569280`, `1146880000`, `1149370368`, `1149462403`, `1157476352`, `1182913166`, `1317231489`, `1361072962`, `1600282996`, `1771195274`, `1851880053`, `2123875458`, `2148732687`, `2150708552`, `2195625965`, `2325203848`, `2474871171`, `2643345537`, `3211607800`, `3263341698`, `3273654272`, `3278897139`, `3284664320`, `3291972417`, `3293540388`, `3295521810`, `3314403714`, `3330468226`, `3380791959`, `3431135378`; word. |
+| 0x2C | `storedTail[1]` | `uint32_t` | Going by their original name (`padding`), these bytes pad the 48-byte key record. Camera interpolation does not use them. | `0`, `1`, `42129`, `1048577`, `2715492`, `26797184`, `30781168`, `33735056`, `33850224`, `33863008`, `33863152`, `33863200`, `33863344`, `33863392`, `33863584`, `33863776`, `33864144`, `538997345`, `1008981770`, `1053796186`, `1065353216`, `1082220161`, `1135542272`, `1137213440`, `1138835456`, `1166106765`, `1182913166`, `1317231489`, `1936029041`, `1953719669`, `1988212098`, `2021867649`, `2090184843`, `2147483648`, `2151372399`, `2155449252`, `2155830107`, `2191299020`, `2323871875`, `2474859139`, `2726475138`, `2760024706`, `3296882575`, `3296903554`, `3363982227`, `4069802113`; word. |
+
+Camera interpolation uses the first eight floats of each key; the saved keyframe and focus fields do not change the path.
+A spline is a smooth curve through a sequence of points.
 
 All camera floats are finite; no NaN or infinity occurs.
 
@@ -162,8 +173,9 @@ Placement word bits 0..3 select a placement mode; bit 16 extends that mode by 16
 Bits 4..9 select the first actor element; bit 18 extends that selector by 64.
 Bits 10..15 select the second actor element.
 Bits 20..23 and 24..27 hold first and second scale selectors; camera placement does not use them.
-Bit 19 is an additional selector flag.
+Going by its original name (`sub_attach_point`), bit 19 belongs to the original four-bit secondary attachment-point selector.
 Bits 17 and 28..31 retain the destination attachment state when descriptors merge.
+Modes 22..27 use the first actor’s target as the second actor when a target exists; otherwise they keep the second actor.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -189,12 +201,12 @@ Bits 17 and 28..31 retain the destination attachment state when descriptors merg
 | 19 | Second actor point 2 with Y offset 0.18. | 0 |
 | 20 | Zone map transform. | 0 |
 | 21 | Zone map rotation without translation. | 0 |
-| 22 | Mode 3 using first actor target as second actor. | 0 |
-| 23 | Mode 4 using first actor target as second actor. | 0 |
-| 24 | Mode 5 using first actor target as second actor. | 0 |
-| 25 | Mode 6 using first actor target as second actor. | 0 |
-| 26 | Mode 13 using first actor target as second actor. | 0 |
-| 27 | Mode 18 using first actor target as second actor. | 0 |
+| 22 | Look from first selected point to the selected point on the first actor’s target (mode 3). | 0 |
+| 23 | First actor yaw at its target’s selected point (mode 4). | 0 |
+| 24 | First actor target’s yaw at first selected point (mode 5). | 0 |
+| 25 | Look from first actor target’s selected point to first selected point (mode 6). | 0 |
+| 26 | First-to-target look transform with alternate orientation (mode 13). | 0 |
+| 27 | Look from first actor target’s selected point to first selected point (mode 18). | 0 |
 | 28..31 | Identity transform. | 0 |
 
 | Selector part | Bits | Values in the files (records) |
@@ -204,13 +216,43 @@ Bits 17 and 28..31 retain the destination attachment state when descriptors merg
 | First scale | 20..23 | `0` (82,915) |
 | Second scale | 24..27 | `0` (82,915) |
 
-Element selectors normally request that numbered skeleton element.
-Selector 48 finds terrain below element 0.
-Selectors 49 and 50 choose the nearest of elements 13..20 to the other actor.
-Selector 51 uses the camera eye as that reference.
-Selector 52 selects footstep position; 53 selects current actor position.
-Selectors 54..60 map to element indices 126, 127, 102, 103, 104, 105, and 106.
+| Element selector | Meaning | First selector records | Second selector records |
+|---|---|---|---|
+| 0 | Numbered skeleton element 0 | 82,777 | 82,854 |
+| 1 | Numbered skeleton element 1 | 14 | 2 |
+| 2 | Numbered skeleton element 2 | 36 | 31 |
+| 3 | Numbered skeleton element 3 | 28 | 28 |
+| 5 | Numbered skeleton element 5 | 1 | 0 |
+| 7 | Numbered skeleton element 7 | 1 | 0 |
+| 21 | Numbered skeleton element 21 | 50 | 0 |
+| 22 | Numbered skeleton element 22 | 1 | 0 |
+| 23 | Numbered skeleton element 23 | 6 | 0 |
+| 25 | Numbered skeleton element 25 | 1 | 0 |
+| 48 | Terrain surface beneath element 0 | 0 | 0 |
+| 49 | Nearest of elements 13–20 to the other actor | 0 | 0 |
+| 50 | Nearest of elements 13–20 to the other actor | 0 | 0 |
+| 51 | Nearest of elements 13–20 to the camera eye | 0 | 0 |
+| 52 | Footstep effect position | 0 | 0 |
+| 53 | Current actor position | 0 | 0 |
+| 54 | Skeleton element 126 | 0 | 0 |
+| 55 | Skeleton element 127 | 0 | 0 |
+| 56 | Skeleton element 102 | 0 | 0 |
+| 57 | Skeleton element 103 | 0 | 0 |
+| 58 | Skeleton element 104 | 0 | 0 |
+| 59 | Skeleton element 105 | 0 | 0 |
+| 60 | Skeleton element 106 | 0 | 0 |
+| Other values 0–127 | Numbered skeleton element; second selector is limited to 0–63 | 0 | 0 |
+
+Element numbers index the actor’s [skeleton](Chunk_29.md), rather than a global list of body-part names.
+
 Scale selectors and the preserved selector flags are zero in these camera files.
+Camera placement does not apply scale selectors.
+
+| Scale selector | Meaning for cameras | First selector records | Second selector records |
+|---|---|---|---|
+| 0 | No camera scaling: placement builds position and rotation without applying either scale selector. | 82915 | 82915 |
+| 1–15 | No camera scaling: placement builds position and rotation without applying either scale selector. | 0 | 0 |
+Selector bit 19 is copied when attachments merge; it has no separate use in camera placement.
 
 ## Reading it
 
@@ -241,34 +283,6 @@ for b in chunks(sys.argv[1], 6):
     for i in range(n):
         print(i, struct.unpack_from('<9fhhII', b, 32 + 48*i))
 ```
-
-## Not known yet
-
-- Original purpose of unused transition flag bits 1 and 2.
-- Original role of saved keyframe, focus, and trailing key words.
-- Meaning of placement selector flag 19.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates type-0x06 camera resource. |
-| `0x1003CB30` | Copies attachment descriptor, camera header, and all keys. |
-| `0x1003C8A0` | Starts a timed transition or applies a single effective key. |
-| `0x1003C970` | Reads first key and transforms eye/look-at through attachment placement. |
-| `0x1003CC80` | Builds two-key interpolation data or a multi-key path. |
-| `0x10055880` | Builds XYZ and lens/roll spline channels from stored keys. |
-| `0x1003D0B0` | Evaluates built-in easing modes 0..4. |
-| `0x1003D160` | Looks up external curve by mode and samples it linearly or as a spline. |
-| `0x1003D220` | Advances transition and blends attachment placement using attachmentBlend. |
-| `0x1003C740` | Merges packed placement selectors. |
-| `0x1003BE10` | Builds placement matrix from the camera attachment selector. |
-| `0x1003BA20` | Resolves element selector positions. |
-| `0x1003BD90` | Resolves element selector matrices. |
-| `0x10055140` | Builds zone path channels from camera keys. |
-| `0x10015490` | Converts focal length to projection field of view. |
 
 ## Files
 

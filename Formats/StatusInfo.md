@@ -4,7 +4,7 @@
 
 Status records supply the help text and icons for beneficial and harmful effects.
 The status menu requests individual records by effect number as it draws the player or party status list.
-Each language has a normal icon file and a compact icon file.
+Each language has a normal icon file and a compact icon file. The target status display can use either size; localized resource 58 selects the normal records.
 Descriptions use a single [DMsg](DMsg.md) row embedded beside the icon.
 
 ## Layout
@@ -59,14 +59,14 @@ Values cover 5,120 records in eight files; each file contains 640 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x000 | `recordId` | `uint16_t` | Stored effect number; file lookup uses the requested record index. | 0 to 639; step 1; 638 distinct values. |
-| 0x002 | `canCancel` | `uint8_t` | Nonzero allows cancellation from the status menu. | 0, 1. |
-| 0x003 | `expiryMarker` | `uint8_t` | 255 hides countdown and imminent-expiry highlighting; other values allow both. | 0, 1, 255. |
+| 0x000 | `recordId` | `uint16_t` | Stored effect-number metadata. Lookup selects the record by position and displays that record’s icon and text; this word does not redirect the lookup. | 0 to 639; step 1; 638 distinct values. |
+| 0x002 | `canCancel` | `uint8_t` | Nonzero allows cancellation from the status menu. | 0 = cannot cancel (2,884 records); 1 = can cancel (2,236). The client accepts every nonzero byte as can cancel. |
+| 0x003 | `expiryMarker` | `uint8_t` | 255 hides countdown and imminent-expiry highlighting; other values allow both. | 0 (2,288), 1 (4), 255 (2,828); every value except 255 permits countdown and expiry highlight. |
 | 0x004 | `fieldCount` | `uint16_t` | Number of packed text fields. | 1. |
 | 0x006 | `padding06` | `uint16_t` | Padding | always 0 |
 | 0x008 | `textOffset` | `uint32_t` | Text payload offset relative to record +4; payload begins at record +0x10. | 12 bytes. |
-| 0x00C | `fieldType` | `uint32_t` | 0 selects text. | 0. |
-| 0x010 | `textKind` | `uint16_t` | 1 selects text after the 28-byte payload header. | 1. |
+| 0x00C | `fieldType` | `uint32_t` | 0 selects a text payload; other values produce no text through this accessor. | 0 in all 5,120 records. |
+| 0x010 | `textKind` | `uint16_t` | 1 selects text after the 28-byte payload header; other values produce no text through this accessor. | 1 in all 5,120 records. |
 | 0x012 | `padding12` | `uint8_t[26]` | Padding | always 0 |
 | 0x02C | `description` | `char[596]` | NUL-terminated Shift-JIS game text; zero-filled after its terminator. | 0 to 155 bytes before NUL; step 1; 145 distinct values. 2,061 distinct byte strings. |
 | 0x280 | `iconLength` | `uint32_t` | Number of icon image bytes, excluding subsequent zero-fill. | 1081, 1337, 2105, 4153 bytes. |
@@ -89,34 +89,69 @@ expiryMarker values:
 | 255 | Hide countdown and expiry highlight | 2,828 |
 
 In every file, indices 233 and 234 store IDs 248 and 249. Japanese and English files also store ID 614 at index 613.
-Other records store their own index as recordId.
+Other records store their own index as recordId. These differences do not change the lookup: the selected position still provides its icon and text.
+
+Expiry markers 0 and 1 have the same timer rule. Marker 1 occurs only on Stoneskin in the German/French files.
 
 ### IconHeader
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `format` | `uint8_t` | Texture mode byte: bit 7 enables the trailing compression-tag path; bits 4–6 select the texture mode. | 145. |
+| 0x00 | `format` | `uint8_t` | Low nibble stored; bits 4–6 select the texture path; bit 7 enables compression-tag lookup. | 145 = 0x01 + 0x10 + 0x80 in all 5,120 images; selector and flag bits below. |
 | 0x01 | `name` | `char[16]` | 16-byte texture-cache key, padded with spaces; not a NUL-terminated filename. | 401 distinct 16-byte keys; space-padded ASCII. |
 | 0x11 | `headerSize` | `uint32_t` | Size of the bitmap-style header after the key. | 40. |
 | 0x15 | `width` | `uint32_t` | Image width. | 16, 32 pixels. |
 | 0x19 | `height` | `uint32_t` | Image height. | 16, 32 pixels. |
 | 0x1D | `planes` | `uint16_t` | Bitmap plane count. | 1. |
-| 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | 8, 32 bits. |
+| 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | 8 and 32 in the files; accepted depths and counts below. |
 | 0x21 | `compression` | `uint32_t` | Bitmap compression word. | 0. |
-| 0x25 | `imageSize` | `uint32_t` | Stored bitmap image-size word. | 0. |
-| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal density word. | 0. |
-| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical density word. | 0. |
-| 0x31 | `colorsUsed` | `uint32_t` | Bitmap color-count word. | 0. |
-| 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | 32 bits. |
-
-`format` bits; counts include every record in this struct.
+| 0x25 | `imageSize` | `uint32_t` | Bitmap image-size metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal print-density metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical print-density metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x31 | `colorsUsed` | `uint32_t` | Bitmap palette-count metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | 32 in every image; accepted palette depths and counts below. |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 0 | `0x1` | Stored, not used by the client | 5,120 |
-| 4 | `0x10` | Texture selection mode 1 | 5,120 |
-| 7 | `0x80` | Check the trailing compression tag | 5,120 |
-| 1–3, 5–6 | — | Never set in the files | 0 |
+| 0 | `0x1` | Excluded from icon texture selection. The client uses bits 4–6 for the mode and bit 7 for the optional compression path; these low bits do not choose a texture format. | 5,120 |
+| 4 | `0x10` | Contributes 1 to the texture-path selector | 5,120 |
+| 5 | `0x20` | Contributes 2 to the texture-path selector | 0 |
+| 6 | `0x40` | Contributes 4 to the texture-path selector | 0 |
+| 7 | `0x80` | Enable compression-tag lookup; selector 2 requires this bit | 5,120 |
+| 1–3 | `0x0E` | Excluded from icon texture selection. The client uses bits 4–6 for the mode and bit 7 for the optional compression path; these low bits do not choose a texture format. | 0 |
+
+For example, `145 = 0x01 + 0x10 + 0x80`: stored bit 0, selector 1, and compression-tag lookup enabled.
+
+**format bits 4–6: texture-path selector**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Bitmap pixels and optional palette | 0 |
+| `1` | Bitmap pixels and optional palette, same as selector 0 | 5,120 |
+| `2` | Explicit compression tag before the pixels | 0 |
+| `3` | Read the low nibble of a four-byte prefix as the texture kind, then bitmap pixels and optional palette | 0 |
+| `4` | No effect after copying image metadata | 0 |
+| `5` | No effect after copying image metadata | 0 |
+| `6` | No effect after copying image metadata | 0 |
+| `7` | No effect after copying image metadata | 0 |
+
+**bitCount: source pixel depth**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `4` | Two palette indices per byte; 16 palette entries | 0 |
+| `8` | One palette index per byte; 256 palette entries | 858 |
+| `16` | Two-byte direct-color pixels | 0 |
+| `24` | Three-byte direct-color pixels | 0 |
+| `32` | Four-byte direct-color pixels | 4,262 |
+
+**outputFormat: palette or output color depth**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `16` | Two bytes per palette entry; 16-bit output | 0 |
+| `24` | Three bytes per palette entry; 24-bit output | 0 |
+| `32` | Four bytes per palette entry; 32-bit output | 5,120 |
 
 Palette entries follow the 57-byte icon header for 8-bit images: 256 entries of four bytes each.
 Pixel bytes follow the palette, or immediately follow the header for 32-bit images.
@@ -170,32 +205,6 @@ if __name__ == '__main__':
     for status_id, cancel, expiry, text, image in read_status(sys.argv[1]):
         print(status_id, cancel, expiry, text.decode('cp932', errors='replace'), len(image))
 ```
-
-## Not known yet
-
-- Why stored IDs differ from their record indices.
-- Why expiryMarker 1 is stored separately from 0.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x102288E0` | Selects localized resource 58 for normal status records. |
-| `0x10228990` | Selects the localized status file for the requested resource group. |
-| `0x1022A020` | Selects normal or compact status resources for target status display. |
-| `0x10229650` | Selects the status-resource group for the player status menu. |
-| `0x102289C0` | Reads 0x1800 bytes at recordIndex × 0x1800 and starts icon setup. |
-| `0x10228850` | Decodes 508 bytes, publishes the text row and creates the icon. |
-| `0x1021FF80` | Applies the selector-controlled byte rotation. |
-| `0x10228800` | Returns the canCancel byte. |
-| `0x10228810` | Returns the expiry marker. |
-| `0x10228830` | Returns field 0 of the embedded text row. |
-| `0x10258C20` | Reads the field count, directory entry and text-payload kind. |
-| `0x10229680` | Copies cancellation state and draws the status icon with expiry highlighting. |
-| `0x102295C0` | Tests cancellation state before requesting status cancellation. |
-| `0x10229790` | Uses expiryMarker to control countdown display. |
-| `0x10026890` | Creates the image texture. |
-| `0x1001D940` | Reads bitmap dimensions, source depth, output format and pixel/palette addresses. |
 
 ## Sources
 

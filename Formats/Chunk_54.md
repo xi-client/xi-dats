@@ -63,82 +63,91 @@ Their payloads contain 828,416 bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `sampleCount` | `uint8_t` | Samples per edge. | `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `30`, `31`, `32`, `33`, `35`, `36`, `39`, `40`, `42`, `43`, `44`, `47`, `49`, `50`, `51`, `56`, `58`, `61`, `79`, `81`, `85`, `91`; samples. |
-| 0x01 | `fps` | `uint8_t` | Sample timing divisor; period is `30 / fps` frames on the 60-frame-per-second clock, before playback-rate scaling. | `15`, `30`, `60`, `120`; divisor values. |
-| 0x02 | `elementA` | `uint8_t` | Stored first skeleton element identifier. | 25 distinct values in the files. |
-| 0x03 | `elementB` | `uint8_t` | Stored second skeleton element identifier. | 25 distinct values in the files. |
+| 0x01 | `fps` | `uint8_t` | Sample timing divisor; 15, 30, 60 and 120 give sample periods of 2, 1, 0.5 and 0.25 frames at 60 fps, before playback-rate scaling. | `15`, `30`, `60`, `120`; divisor values. |
+| 0x02 | `elementA` | `uint8_t` | Going by its original name (`eidno1`), this is the first trail edge’s element identifier. Playback uses the saved positions instead. | 25 distinct values in the files. |
+| 0x03 | `elementB` | `uint8_t` | Going by its original name (`eidno2`), this is the second trail edge’s element identifier. Playback uses the saved positions instead. | 25 distinct values in the files. |
 | 0x04 | `scale[0]` | `float` | X position scale. | `0.0078125`; world units per integer step. |
 | 0x08 | `scale[1]` | `float` | Y position scale. | `0.0078125`; world units per integer step. |
 | 0x0C | `scale[2]` | `float` | Z position scale. | `0.0078125`; world units per integer step. |
 | 0x10 | `startFrame` | `uint8_t` | Start offset added to sample-index times sample period. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `27`, `28`, `31`, `33`, `34`, `40`, `41`, `42`, `45`, `46`, `49`, `52`, `54`, `55`; animation frames. |
-| 0x11 | `endFrame` | `uint8_t` | Stored end frame. | `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `54`, `55`, `58`, `59`, `61`, `62`, `63`, `69`, `71`, `73`, `85`, `88`; frames. |
+| 0x11 | `endFrame` | `uint8_t` | Going by its original name (`end_frame`), this is the ending animation frame. Playback derives its end from startFrame, sampleCount, and sample period instead. | `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `43`, `44`, `45`, `46`, `47`, `48`, `49`, `50`, `54`, `55`, `58`, `59`, `61`, `62`, `63`, `69`, `71`, `73`, `85`, `88`; frames. |
 | 0x12 | `frameCount` | `uint8_t` | Timing factor used to scale trail playback rate: `2 * frameCount / max(duration, 1)`, times the command base factor. | `9`, `10`, `11`, `12`, `13`, `14`, `15`, `17`, `21`, `22`, `25`, `27`, `29`, `30`, `31`, `32`, `33`, `34`, `35`, `36`, `38`, `39`, `40`, `41`, `42`, `44`, `45`, `47`, `49`, `50`, `51`, `52`, `54`, `55`, `59`, `60`, `62`, `63`, `65`, `67`, `68`, `70`, `71`, `73`, `74`, `75`, `76`, `77`, `80`, `82`, `84`, `85`, `89`, `90`, `96`, `105`, `120`; timing-factor units. |
-| 0x13 | `stored13` | `uint8_t` | Stored byte. | `205`. |
+| 0x13 | `stored13` | `uint8_t` | Padding. Every stored byte is 0xCD. | `205`. |
 | 0x14 | `edgeAOffset` | `uint32_t` | Start of first edge table, payload-relative. | `32`; bytes. |
 | 0x18 | `edgeBOffset` | `uint32_t` | Start of second edge table, payload-relative; `32 + 8 * sampleCount`. | `64`, `72`, `80`, `88`, `96`, `104`, `112`, `120`, `128`, `136`, `144`, `152`, `160`, `168`, `184`, `192`, `200`, `208`, `216`, `224`, `232`, `240`, `248`, `256`, `272`, `280`, `288`, `296`, `312`, `320`, `344`, `352`, `368`, `376`, `384`, `408`, `424`, `432`, `440`, `480`, `496`, `520`, `664`, `680`, `712`, `760`; bytes. |
-| 0x1C | `mapped` | `uint8_t` | Runtime offset-rebase latch; set to 1 after resolving both offsets. | `0`. |
-| 0x1D | `stored1D[0]` | `uint8_t` | Stored byte. | `205`. |
-| 0x1E | `stored1D[1]` | `uint8_t` | Stored byte. | `205`. |
-| 0x1F | `version` | `uint8_t` | Format version. | `0`. |
+| 0x1C | `mapped` | `uint8_t` | Marks whether offsets have been converted to pointers while the game runs; set to 1 after resolving both offsets. | `0`. |
+| 0x1D | `stored1D[0]` | `uint8_t` | Padding. Every stored byte is 0xCD. | `205`. |
+| 0x1E | `stored1D[1]` | `uint8_t` | Padding. Every stored byte is 0xCD. | `205`. |
+| 0x1F | `version` | `uint8_t` | Version 0 selects the expected format. | 0 in all 4,857 chunks. |
 
 **`elementA` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `29` | Stored first skeleton element identifier. | 1 |
-| `64` | Stored first skeleton element identifier. | 199 |
-| `65` | Stored first skeleton element identifier. | 249 |
-| `66` | Stored first skeleton element identifier. | 17 |
-| `68` | Stored first skeleton element identifier. | 56 |
-| `69` | Stored first skeleton element identifier. | 591 |
-| `70` | Stored first skeleton element identifier. | 111 |
-| `71` | Stored first skeleton element identifier. | 280 |
-| `72` | Stored first skeleton element identifier. | 80 |
-| `73` | Stored first skeleton element identifier. | 16 |
-| `74` | Stored first skeleton element identifier. | 36 |
-| `75` | Stored first skeleton element identifier. | 637 |
-| `76` | Stored first skeleton element identifier. | 59 |
-| `77` | Stored first skeleton element identifier. | 463 |
-| `78` | Stored first skeleton element identifier. | 56 |
-| `80` | Stored first skeleton element identifier. | 57 |
-| `81` | Stored first skeleton element identifier. | 308 |
-| `82` | Stored first skeleton element identifier. | 128 |
-| `83` | Stored first skeleton element identifier. | 487 |
-| `84` | Stored first skeleton element identifier. | 26 |
-| `85` | Stored first skeleton element identifier. | 486 |
-| `86` | Stored first skeleton element identifier. | 124 |
-| `87` | Stored first skeleton element identifier. | 291 |
-| `88` | Stored first skeleton element identifier. | 75 |
-| `92` | Stored first skeleton element identifier. | 24 |
+| `29` | No effect on playback; keep the saved identifier | 1 |
+| `64` | No effect on playback; keep the saved identifier | 199 |
+| `65` | No effect on playback; keep the saved identifier | 249 |
+| `66` | No effect on playback; keep the saved identifier | 17 |
+| `68` | No effect on playback; keep the saved identifier | 56 |
+| `69` | No effect on playback; keep the saved identifier | 591 |
+| `70` | No effect on playback; keep the saved identifier | 111 |
+| `71` | No effect on playback; keep the saved identifier | 280 |
+| `72` | No effect on playback; keep the saved identifier | 80 |
+| `73` | No effect on playback; keep the saved identifier | 16 |
+| `74` | No effect on playback; keep the saved identifier | 36 |
+| `75` | No effect on playback; keep the saved identifier | 637 |
+| `76` | No effect on playback; keep the saved identifier | 59 |
+| `77` | No effect on playback; keep the saved identifier | 463 |
+| `78` | No effect on playback; keep the saved identifier | 56 |
+| `80` | No effect on playback; keep the saved identifier | 57 |
+| `81` | No effect on playback; keep the saved identifier | 308 |
+| `82` | No effect on playback; keep the saved identifier | 128 |
+| `83` | No effect on playback; keep the saved identifier | 487 |
+| `84` | No effect on playback; keep the saved identifier | 26 |
+| `85` | No effect on playback; keep the saved identifier | 486 |
+| `86` | No effect on playback; keep the saved identifier | 124 |
+| `87` | No effect on playback; keep the saved identifier | 291 |
+| `88` | No effect on playback; keep the saved identifier | 75 |
+| `92` | No effect on playback; keep the saved identifier | 24 |
 
 **`elementB` values**
 
 | Value | Meaning | Records |
 |---|---|---|
-| `32` | Stored second skeleton element identifier. | 1 |
-| `64` | Stored second skeleton element identifier. | 1,474 |
-| `65` | Stored second skeleton element identifier. | 199 |
-| `66` | Stored second skeleton element identifier. | 3 |
-| `67` | Stored second skeleton element identifier. | 17 |
-| `69` | Stored second skeleton element identifier. | 56 |
-| `70` | Stored second skeleton element identifier. | 280 |
-| `71` | Stored second skeleton element identifier. | 111 |
-| `72` | Stored second skeleton element identifier. | 16 |
-| `73` | Stored second skeleton element identifier. | 80 |
-| `75` | Stored second skeleton element identifier. | 36 |
-| `76` | Stored second skeleton element identifier. | 11 |
-| `77` | Stored second skeleton element identifier. | 59 |
-| `78` | Stored second skeleton element identifier. | 452 |
-| `79` | Stored second skeleton element identifier. | 56 |
-| `80` | Stored second skeleton element identifier. | 308 |
-| `81` | Stored second skeleton element identifier. | 57 |
-| `82` | Stored second skeleton element identifier. | 487 |
-| `83` | Stored second skeleton element identifier. | 128 |
-| `84` | Stored second skeleton element identifier. | 486 |
-| `85` | Stored second skeleton element identifier. | 26 |
-| `86` | Stored second skeleton element identifier. | 291 |
-| `87` | Stored second skeleton element identifier. | 124 |
-| `89` | Stored second skeleton element identifier. | 75 |
-| `93` | Stored second skeleton element identifier. | 24 |
+| `32` | No effect on playback; keep the saved identifier | 1 |
+| `64` | No effect on playback; keep the saved identifier | 1,474 |
+| `65` | No effect on playback; keep the saved identifier | 199 |
+| `66` | No effect on playback; keep the saved identifier | 3 |
+| `67` | No effect on playback; keep the saved identifier | 17 |
+| `69` | No effect on playback; keep the saved identifier | 56 |
+| `70` | No effect on playback; keep the saved identifier | 280 |
+| `71` | No effect on playback; keep the saved identifier | 111 |
+| `72` | No effect on playback; keep the saved identifier | 16 |
+| `73` | No effect on playback; keep the saved identifier | 80 |
+| `75` | No effect on playback; keep the saved identifier | 36 |
+| `76` | No effect on playback; keep the saved identifier | 11 |
+| `77` | No effect on playback; keep the saved identifier | 59 |
+| `78` | No effect on playback; keep the saved identifier | 452 |
+| `79` | No effect on playback; keep the saved identifier | 56 |
+| `80` | No effect on playback; keep the saved identifier | 308 |
+| `81` | No effect on playback; keep the saved identifier | 57 |
+| `82` | No effect on playback; keep the saved identifier | 487 |
+| `83` | No effect on playback; keep the saved identifier | 128 |
+| `84` | No effect on playback; keep the saved identifier | 486 |
+| `85` | No effect on playback; keep the saved identifier | 26 |
+| `86` | No effect on playback; keep the saved identifier | 291 |
+| `87` | No effect on playback; keep the saved identifier | 124 |
+| `89` | No effect on playback; keep the saved identifier | 75 |
+| `93` | No effect on playback; keep the saved identifier | 24 |
+
+**mapped**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Stored offsets; add the payload address once | 4,857 |
+| `1` | Already mapped; do not add the payload address again | 0 |
+
+The client treats every nonzero mapped byte like 1. No nonzero value occurs in the files. Releasing the prepared resource restores both payload-relative offsets and clears mapped.
 
 ### EdgeSample
 
@@ -147,7 +156,7 @@ Their payloads contain 828,416 bytes.
 | 0x00 | `x` | `int16_t` | Signed position component; multiply by matching header scale. | -504 to 819 integer steps; 948 distinct values; step 1. |
 | 0x02 | `y` | `int16_t` | Signed position component; multiply by matching header scale. | -1019 to 177 integer steps; 681 distinct values; step 1. |
 | 0x04 | `z` | `int16_t` | Signed position component; multiply by matching header scale. | -588 to 615 integer steps; 694 distinct values; step 1. |
-| 0x06 | `stored` | `uint16_t` | Stored, not used by the position decoders. | `128`. |
+| 0x06 | `stored` | `uint16_t` | Going by the values, a saved fourth vector component. Every value is 128; position decoding supplies W = 1 instead. | `128`. |
 
 Edge B has the same layout and uses integer position steps. Its component values are X: -384 to 881; 836 distinct values; step 1; Y: -874 to 83; 611 distinct values; step 1; Z: -376 to 404; 571 distinct values; step 1.
 Both tables contain 42,062 samples each. The stored word is 128 in both tables.
@@ -185,30 +194,6 @@ for b in chunks(sys.argv[1], 0x54):
             xyz = struct.unpack_from('<3h', b, start + 8*i)
             print(edge, i, tuple(v*s for v, s in zip(xyz, scale)))
 ```
-
-## Not known yet
-
-- Meaning of the two stored skeleton element identifiers in this client.
-- Purpose of sample word 0x0080 and stored bytes 0xCD.
-- Authored role of endFrame beyond its stored value.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the afterimage resource. |
-| `0x10071EF0` | Copies the payload. |
-| `0x10071B10` | Prepares the motion block. |
-| `0x1001CFA0` | Rebases both payload-relative sample offsets and sets mapped. |
-| `0x10071B20` | Disposes the prepared motion block. |
-| `0x1001CFE0` | Restores offsets and clears mapped. |
-| `0x1001D000` | Decodes edge A signed XYZ and writes W = 1. |
-| `0x1001D050` | Decodes edge B signed XYZ and writes W = 1. |
-| `0x1001BC80` | Advances the trail using fps, startFrame, sampleCount, and both sample tables. |
-| `0x100580B0` | Resolves this resource for afterimage command 0x2C. |
-| `0x1005E970` | Returns frameCount for the trail playback-rate calculation. |
 
 ## Files
 

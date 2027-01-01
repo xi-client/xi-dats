@@ -10,7 +10,7 @@
 
 ## What it is
 
-The event-item menu resolves this table by its localized name during menu setup. Each record has two strings and two lists of more strings. A list stores offsets: byte positions measured from the payload start. These chunks share their files with [other menu tables](MenuTable.md).
+During menu setup, the client finds this older key-item text table by its localized name, then leaves the saved pointer unused. The key-item menu gets current names and descriptions from a separate localized dictionary. Each record has two strings and two lists of more strings. A list stores offsets: byte positions measured from the payload start. These chunks share their files with [other menu tables](MenuTable.md).
 
 ## Layout
 
@@ -48,7 +48,7 @@ Values cover 2 chunks in two files, 1916 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | menuKey | char[16] | Menu resource name | ASCII, space-padded, 16 bytes; 2 distinct names |
+| +0x00 | menuKey | char[16] | Menu resource name; selected in category 81 by matching all 16 payload-name bytes | ASCII, space-padded, 16 bytes; 2 distinct names |
 | +0x10 | reserved | uint32_t | Padding | always 0 |
 | +0x14 | entryCount | uint32_t | Number of following records | always 958 |
 
@@ -59,9 +59,9 @@ Values cover 2 chunks in two files, 1916 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | key | uint32_t | Record identifier | 0 to 2047; 958 distinct values |
-| +0x04 | firstStringOffset | uint32_t | First string | 46368 to 191992; 1893 distinct values; payload-relative bytes, multiple of 4 |
-| +0x08 | secondStringOffset | uint32_t | Second string | 46384 to 191996; 1888 distinct values; payload-relative bytes, multiple of 4 |
+| +0x00 | key | uint32_t | Going by the values, key-item text key; the English key-0 row gives article examples, and 811 is Replay Debugger. These are older identifiers; a matching name in the current dictionary does not guarantee the same ID. | 0 to 2047; 958 distinct values |
+| +0x04 | firstStringOffset | uint32_t | Going by the values, Japanese item name or English article; payload-relative byte offset. | 46368 to 191992; 1893 distinct values; payload-relative bytes, multiple of 4 |
+| +0x08 | secondStringOffset | uint32_t | Going by the values, English item name in the English table; payload-relative byte offset. | 46384 to 191996; 1888 distinct values; payload-relative bytes, multiple of 4 |
 | +0x0C | firstListOffset | uint32_t | Description-line list | 19184 to 50052; 1803 distinct values; payload-relative bytes, multiple of 4 |
 | +0x10 | secondListOffset | uint32_t | Note-line list | 19192 to 50076; 1804 distinct values; payload-relative bytes, multiple of 4 |
 
@@ -69,6 +69,16 @@ Values cover 2 chunks in two files, 1916 records.
 |---|---|---|---|---|
 | +0x00 | count | uint32_t | Number of following offsets | First list: 12 values: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12; second list: always 1 |
 | +0x04 | offsets | uint32_t[count] | String locations | First list: 46404 to 192108; 8250 distinct values; second list: 46412 to 192120; 1901 distinct values; payload-relative bytes, multiple of 4 |
+
+Going by the values, English first-string articles are:
+
+| Value | Meaning | Records |
+|---|---|---|
+| `a` | Indefinite singular article before a consonant sound | 658 |
+| `a/an/the/some` | Article examples in the key-0 row | 1 |
+| `an` | Indefinite singular article before a vowel sound | 73 |
+| `some` | Indefinite plural or mass article | 33 |
+| `the` | Definite article | 193 |
 
 Each string slot has these fields:
 
@@ -129,24 +139,6 @@ while at < len(data):
 ```
 
 String rotation and the string-group layout: [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0).
-
-## Not known yet
-
-- Exact mapping between record identifiers and quest, mission, or item identifiers.
-- How the event-item menu uses the resolved string-group records.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource object for this chunk type. |
-| `0x10071EF0` | Copies the complete chunk into the resource. |
-| `0x100732A0` | Loads the DAT resource bytes. |
-| `0x10073520` | Walks the resource chunk chain. |
-| `0x1022AB40` | Resolves the event-item menu table during menu setup. |
-| `0x1025CCD0` | Chooses `menu    sc_item ` for Japanese and `menu    sc_item_` for Western languages. |
-| `0x1021FB90` | Resolves localized menu resource identifiers in category 81. |
-| `0x1021FAC0` | Compares the payload name and returns the matching payload. |
 
 ## Files
 

@@ -56,7 +56,7 @@ The section types occur this many times across the four files:
 
 File 81 stores the same shared data for every language. Localized resource row 91 selects file 81.
 Row 90 selects file 80 for Japanese and file 82 for English, German, and French.
-The boot reader selects tables by type and tag instead of their file position.
+During boot, the client selects tables by type and tag instead of their file position. It decodes the shared spell and ability records and keeps the augment, species and song tables available to menus.
 
 ### File 81 section order
 
@@ -73,6 +73,7 @@ The boot reader selects tables by type and tag instead of their file position.
 The two text files each contain seven quest categories, seven mission categories, and one key-item category.
 Their category order differs, so use the tags or payload keys to select them.
 File 83 contains only a shorter spell table and a shorter ability table between its opening and closing sections.
+The client loads the shared tables from file 81 and the menu text from file 80 or 82. It does not load file 83 there.
 
 ## Reading it
 
@@ -103,21 +104,6 @@ for number in (113, 114, 115, 116):
         pos += size
     assert pos == len(data)
 ```
-
-## Not known yet
-
-- Which client reader uses the short tables in file 83?
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10168890` | Finds and decodes the shared spell and ability tables; saves augment, species, and song-table pointers. |
-| `0x10230360` | Builds the localized text category directory. |
-| `0x10230950` | Reads each 512-byte prefix through localized resource row 90. |
-| `0x10230990` | Returns the stored file offset for a directory row. |
-| `0x102309A0` | Finds a directory row by its 16-byte key. |
-| `0x1025CC20` | Chooses the resource-id table for the selected language. |
 
 ## Sources
 

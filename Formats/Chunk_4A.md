@@ -13,7 +13,7 @@
 These paths place ambient sounds along lines in a zone, such as a river or shoreline.
 Each line connects two nodes with a position and radius.
 A capsule is a line thickened by a radius; the client finds the nearest point on these thickened lines to the camera.
-The [effect generator](Chunk_05.md) attaches this geometry to a sound when the zone's [resource container](../Basics/ResourceContainer.md) is used.
+[Effect generator command 0x6B](Chunk_05.md) attaches this geometry to a sound when the zone's [resource container](../Basics/ResourceContainer.md) is used. As the camera moves, the client moves the attached sound to the nearest path position.
 
 ## Layout
 
@@ -65,7 +65,7 @@ struct PathRail {                       // 8 bytes
 | Zero padding | After rails through payload end, 16, 24, 32, or 40 bytes |
 
 In every chunk, `nodeBlockOffset = 48` and `railBlockOffset = 64 + 32 * nodeCount`.
-Both group offsets are zero and name no extra on-disk region.
+Both group offsets are zero and name no extra on-disk region. During preparation the client adds the payload address to all four block offsets; path drawing and sound positioning never follow either group offset.
 
 ## Fields
 
@@ -76,13 +76,13 @@ Values cover all 246 chunks in 126 installed files, including zone containers: 4
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[4]` | Stored path identifier. | ASCII `RAB` followed by NUL; four bytes; one distinct value in 246 chunks |
-| 0x04 | `version` | `uint32_t` | Stored, not used by the client. | 5 in 15 chunks; 6 in 32; 7 in 199 |
-| 0x08 | `storedWord08` | `uint32_t` | Stored, not used by the client. | 0 to 1665723939; 102 distinct values; unit Unknown |
+| 0x04 | `version` | `uint32_t` | Saved version number; changing it has no effect on path preparation or sound geometry. | 5 in 15 chunks; 6 in 32; 7 in 199 |
+| 0x08 | `storedWord08` | `uint32_t` | Going by the values, a timestamp in seconds since the Unix epoch; zero means no timestamp. | 0 to 1665723939; 102 distinct values; seconds under that interpretation |
 | 0x0C | `reserved0C` | `uint32_t` | Padding. | Always 0 |
 | 0x10 | `nodeBlockOffset` | `uint32_t` | Byte offset from payload start to node block. | 48 in all 246 chunks; 16-byte aligned |
 | 0x14 | `railBlockOffset` | `uint32_t` | Byte offset from payload start to rail block. | 45 values: 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 704, 768, 800, 832, 864, 896, 928, 960, 1024, 1056, 1088, 1120, 1216, 1248, 1344, 1376, 1408, 1440, 1472, 1504, 1568, 1600, 1632, 1952, 2624, 3392, 3520, 3616, 4704 bytes; 32-byte aligned |
-| 0x18 | `groupBlockOffset` | `uint32_t` | Additional group address, rebased during preparation. | 0 in all 246 chunks; no separate block in the files |
-| 0x1C | `pathGroupBlockOffset` | `uint32_t` | Additional path-group address, rebased during preparation. | 0 in all 246 chunks; no separate block in the files |
+| 0x18 | `groupBlockOffset` | `uint32_t` | Group offset, rebased during preparation but never followed by ambient-sound geometry. Every installed value is zero. | 0 in all 246 chunks; no separate block in the files |
+| 0x1C | `pathGroupBlockOffset` | `uint32_t` | Group offset, rebased during preparation but never followed by ambient-sound geometry. Every installed value is zero. | 0 in all 246 chunks; no separate block in the files |
 
 ### PathBlockHeader
 
@@ -103,12 +103,55 @@ Positions and radii share the zone's coordinate units.
 | 0x08 | `z` | `float` | Node Z position. | -1112.73 to 780.094 zone units; 2536 distinct values |
 | 0x0C | `radius` | `float` | Endpoint radius, interpolated along a rail. Also used as uniform scale by the geometry drawing routine. | -0.725 to 108.95 zone units; 531 distinct values; negative values occur |
 | 0x10 | `reserved10` | `uint32_t[2]` | Padding. | Always 0 |
-| 0x18 | `storedWord18` | `uint32_t` | Stored, not used by the client. | 42 distinct values, listed directly below |
-| 0x1C | `storedWord1C` | `uint32_t` | Stored, not used by the client. | 0 in 4,016 nodes; 1 in 12 |
+| 0x18 | `storedWord18` | `uint32_t` | No effect on sound placement; preserve it. | 42 distinct stored values, listed directly below; no unit used by the client. |
+| 0x1C | `storedWord1C` | `uint32_t` | No effect on sound placement; preserve it. | 0 in 4,016 nodes; 1 in 12 |
 
 **storedWord18**
 
-The meaning is not known. The files hold 42 different values, from `0` to `4078`. The most common, with the number of records: `0` (3,919), `2047` (43), `256` (7), `2046` (6), `1020` (4), `3072` (4), `4078` (4), `201` (2).
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | No effect on sound placement; preserve it. | 3,919 |
+| `57` | No effect on sound placement; preserve it. | 1 |
+| `72` | No effect on sound placement; preserve it. | 1 |
+| `90` | No effect on sound placement; preserve it. | 1 |
+| `155` | No effect on sound placement; preserve it. | 1 |
+| `201` | No effect on sound placement; preserve it. | 2 |
+| `256` | No effect on sound placement; preserve it. | 7 |
+| `293` | No effect on sound placement; preserve it. | 1 |
+| `321` | No effect on sound placement; preserve it. | 1 |
+| `387` | No effect on sound placement; preserve it. | 1 |
+| `390` | No effect on sound placement; preserve it. | 1 |
+| `424` | No effect on sound placement; preserve it. | 1 |
+| `446` | No effect on sound placement; preserve it. | 1 |
+| `465` | No effect on sound placement; preserve it. | 2 |
+| `572` | No effect on sound placement; preserve it. | 1 |
+| `658` | No effect on sound placement; preserve it. | 2 |
+| `692` | No effect on sound placement; preserve it. | 1 |
+| `796` | No effect on sound placement; preserve it. | 1 |
+| `1020` | No effect on sound placement; preserve it. | 4 |
+| `1023` | No effect on sound placement; preserve it. | 1 |
+| `1024` | No effect on sound placement; preserve it. | 1 |
+| `2046` | No effect on sound placement; preserve it. | 6 |
+| `2047` | No effect on sound placement; preserve it. | 43 |
+| `2048` | No effect on sound placement; preserve it. | 2 |
+| `3072` | No effect on sound placement; preserve it. | 4 |
+| `3299` | No effect on sound placement; preserve it. | 1 |
+| `3403` | No effect on sound placement; preserve it. | 1 |
+| `3404` | No effect on sound placement; preserve it. | 1 |
+| `3523` | No effect on sound placement; preserve it. | 1 |
+| `3592` | No effect on sound placement; preserve it. | 1 |
+| `3593` | No effect on sound placement; preserve it. | 1 |
+| `3630` | No effect on sound placement; preserve it. | 2 |
+| `3649` | No effect on sound placement; preserve it. | 1 |
+| `3671` | No effect on sound placement; preserve it. | 1 |
+| `3774` | No effect on sound placement; preserve it. | 1 |
+| `3802` | No effect on sound placement; preserve it. | 1 |
+| `3894` | No effect on sound placement; preserve it. | 2 |
+| `3940` | No effect on sound placement; preserve it. | 1 |
+| `4005` | No effect on sound placement; preserve it. | 1 |
+| `4023` | No effect on sound placement; preserve it. | 1 |
+| `4038` | No effect on sound placement; preserve it. | 1 |
+| `4078` | No effect on sound placement; preserve it. | 4 |
 
 ### PathRail
 
@@ -117,13 +160,13 @@ The meaning is not known. The files hold 42 different values, from `0` to `4078`
 | 0x00 | `firstNodeAndFlags` | `uint32_t` | Low 24 bits select first node; high byte is stored and ignored by the client. | Node index 0 to 144, integer step, always below this chunk’s node count; high-byte bits directly below |
 | 0x04 | `secondNodeAndFlags` | `uint32_t` | Low 24 bits select second node; high byte is stored and ignored by the client. | Node index 0 to 144, integer step, always below this chunk’s node count; high byte always 0 |
 
-The first endpoint's high byte is 0 in 3,215 rails, 1 in 244, and 3 in 2.
+The first endpoint's high byte contains bit flags: each number is the sum of the masks of the bits that are on. It is 0 in 3,215 rails, 1 in 244, and 3 in 2. For example, high byte `3 = 0x1 + 0x2` stores word masks `0x01000000 + 0x02000000`; both are ignored.
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---:|
-| 24 | `0x01000000` | Stored, not used by the client | 246 |
-| 25 | `0x02000000` | Stored, not used by the client | 2 |
-| 26–31 | `0xFC000000` | Never set in the files | 0 |
+| 24 | `0x01000000` | No effect on sound placement; preserve it. | 246 |
+| 25 | `0x02000000` | No effect on sound placement; preserve it. | 2 |
+| 26–31 | `0xFC000000` | No effect on sound placement; preserve it. | 0 |
 
 The client masks both endpoint words with `0x00FFFFFF` before indexing nodes.
 For each nonzero-length rail, the client finds the closest axis point and subtracts the interpolated radius from its distance.
@@ -167,31 +210,6 @@ while at < len(data):
         print(at, node_count, rail_count)
     at += size
 ```
-
-## Not known yet
-
-- Meanings of `storedWord08`, `storedWord18`, and `storedWord1C`.
-- Meaning of the stored version differences and endpoint flag bits.
-- Layouts for nonzero group and path-group blocks.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x100730C0` | Loads a resource file when requested. |
-| `0x10073520` | Builds the resource tree. |
-| `0x10071360` | Creates the type-0x4A resource. |
-| `0x10071EF0` | Copies its complete descriptor and payload. |
-| `0x100563B0` | Prepares the path header. |
-| `0x10056320` | Adds the payload address to all four stored block offsets. |
-| `0x10055C90` | Enumerates type-0x4A paths for the geometry update routine. |
-| `0x10055FA0` | Walks node and rail arrays for geometry drawing. |
-| `0x10055CF0` | Reads node position and radius into a transform matrix. |
-| `0x10055D90` | Reads endpoint positions and radii to construct the sides of a rail. |
-| `0x10056260` | Walks rails, masks endpoint indices, and selects the nearest offset. |
-| `0x10056060` | Computes the point-to-capsule offset using endpoint positions and radii. |
-| `0x1004E8D0` | Generator command 0x6B attaches sound geometry and finds its offset from the camera. |
-| `0x100368B0` | Moves an attached sound to the nearest path position as the camera moves. |
 
 ## Files
 

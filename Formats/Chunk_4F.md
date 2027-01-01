@@ -10,7 +10,7 @@
 
 ## What it is
 
-These tables hold mission titles, descriptions, and notes. Each record has two strings and two lists of more strings. A list stores offsets: byte positions measured from the payload start. These chunks share their files with [other menu tables](MenuTable.md).
+These tables hold mission titles, descriptions, and notes. Each record has two strings and two lists of more strings. A list stores offsets: byte positions measured from the payload start. These chunks share their files with [other menu tables](MenuTable.md). Startup loads them inside DAT 80 for Japanese or DAT 82 for Western languages. Current quest and mission menus read separate localized D-MSG tables instead, using the first integer in each row as its entry ID.
 
 ## Layout
 
@@ -71,9 +71,9 @@ Values cover 14 chunks in two files, 984 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | key | uint32_t | Record identifier | 0 to 850; 189 distinct values |
-| +0x04 | firstStringOffset | uint32_t | First string | 1216 to 33904; 895 distinct values; payload-relative bytes, multiple of 4 |
-| +0x08 | secondStringOffset | uint32_t | Second string | 1240 to 33920; 901 distinct values; payload-relative bytes, multiple of 4 |
+| +0x00 | key | uint32_t | Going by the values, key of the title within this category; 0 is The New Frontier in the Zilart category; 101 is Ancient Flames Beckon in Chains of Promathia. Zero can name a real entry. This key belongs to the saved category; a matching title in a current menu does not give a general conversion to its entry ID. | 0 to 850; 189 distinct values |
+| +0x04 | firstStringOffset | uint32_t | Going by the values, title text; payload-relative byte offset. | 1216 to 33904; 895 distinct values; payload-relative bytes, multiple of 4 |
+| +0x08 | secondStringOffset | uint32_t | Going by the values, internal label, such as SD Mission 0 or BS Mission 0; payload-relative byte offset. | 1240 to 33920; 901 distinct values; payload-relative bytes, multiple of 4 |
 | +0x0C | firstListOffset | uint32_t | Description-line list | 504 to 9156; 625 distinct values; payload-relative bytes, multiple of 4 |
 | +0x10 | secondListOffset | uint32_t | Note-line list | 520 to 9200; 632 distinct values; payload-relative bytes, multiple of 4 |
 
@@ -141,20 +141,6 @@ while at < len(data):
 ```
 
 String rotation and the string-group layout: [xi-tinkerer](https://github.com/InoUno/xi-tinkerer) by InoUno (AGPL-3.0).
-
-## Not known yet
-
-- Exact mapping between record identifiers and quest, mission, or item identifiers.
-- Which screen uses each table, and when it requests these files.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource object for this chunk type. |
-| `0x10071EF0` | Copies the complete chunk into the resource. |
-| `0x100732A0` | Loads the DAT resource bytes. |
-| `0x10073520` | Walks the resource chunk chain. |
 
 ## Files
 

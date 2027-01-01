@@ -41,8 +41,8 @@ They contain 1,309,512 keys and 913,728 padding bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | +0x00 | time | float | Normalized position along the curve; `0` starts it and `1` ends it. | 0 to 1, dimensionless; 139,032 distinct values. No NaN or infinity. |
-| +0x04 | value | float | Scalar output at this key; its unit depends on the caller. | -618.239 to 2771.81; 44,524 distinct values. No NaN or infinity. |
-| After last key | padding | uint8_t[] | Padding | Always 0; absent in 116,924 chunks and 8 bytes in 114,216 chunks. |
+| +0x04 | value | float | Scalar output at this key; position uses model units, scale uses multipliers, and the other conversions are below. | -618.239 to 2771.81; 44,524 distinct values. No NaN or infinity. |
+| After last key | padding | uint8_t[] | Zero alignment bytes after the first key whose time is 1, through the chunk boundary; preserve them. | Always 0; absent in 116,924 chunks and 8 bytes in 114,216 chunks. |
 
 Every curve starts at time `0` and ends at time `1`.
 Key times never decrease; 2,293 adjacent pairs have equal times.
@@ -51,12 +51,19 @@ Curves contain 2 to 69 keys, in integer steps of 1.
 ### value
 
 The stored output is not restricted to `0..1`.
-Color channels multiply the sampled output by `255`; sound levels multiply it by `127`.
+Color channels multiply the sampled output by `255` (`1 = 255`, full intensity); sound levels multiply it by `127` (`1 = 127`, full requested level). A scale output of 1 keeps the original size; 0 collapses that axis. Position output is a displacement in the model coordinate system.
 Rotation callers treat two output units as one full turn, then wrap the result into radians around zero.
-Some effect commands replace the first key's value with a runtime starting value for one sample, then restore it.
-The payload contains no interpolation selector; camera flags and effect command status select linear or eased sampling.
+Some effect commands replace the first key's value with a starting value from the active effect for one sample, then restore it.
+The payload contains no interpolation selector; camera flags and effect command status select linear or eased sampling. Linear sampling clamps input time to 0..1 and blends adjacent key values in proportion to time. Eased sampling uses quadratic easing within each segment: for segment progress p, the blend is 2*p*p below 0.5, otherwise 1 - 2*(1-p)*(1-p).
 
 Unassigned DAT paths contain another 1,178 chunks in 102 files. They follow the same key and padding layout.
+
+For zone weather morphing, the client uses `max(0, 1 - sample)`.
+Resetting a curve replaces it with two keys: `(0,0)` and `(1,1)`.
+Preparing and releasing a curve have no effect on its stored keys.
+
+Curve names belong to resource groups and can repeat in other files. Searches try the containing group, its parents, and the always-loaded resource group.
+In the files, 318 effect references match no curve in any of these places. The search then returns no curve.
 
 ## Reading it
 
@@ -111,41 +118,6 @@ if __name__ == "__main__":
     for name, keys in curves(pathlib.Path(sys.argv[1]).read_bytes()):
         print(repr(name), keys)
 ```
-
-## Not known yet
-
-- Which named curves serve each effect and camera in the game.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the type-0x19 resource. |
-| `0x10071EF0` | Copies the complete chunk into its resource object. |
-| `0x100723B0` | Finds a loaded resource by type and four-byte name. |
-| `0x10054580` | Preparation callback; no effect. |
-| `0x10054590` | Disposal callback; no effect. |
-| `0x100545A0` | Resets a curve to two keys: `(0,0)` and `(1,1)`. |
-| `0x10054600` | Samples with linear interpolation and clamps input to `0..1`. |
-| `0x100548A0` | Samples with quadratic easing within each segment. |
-| `0x100545D0` | Samples linearly with a temporary first-value override. |
-| `0x100547F0` | Samples with easing and a temporary first-value override. |
-| `0x100546A0` | Alternate eased sampler with a temporary first-value override. |
-| `0x10054750` | Alternate quadratic eased sampler. |
-| `0x10054960` | Walks keys until the terminal time. |
-| `0x1003D160` | Samples a named curve for camera transition progress. |
-| `0x1005EAB0` | Samples a curve to control actor path progress. |
-| `0x1017BAB0` | Uses `max(0, 1-sample)` for a zone element's weather morph value. |
-| `0x100496F0` | Samples curves for effect emission timing and initial values. |
-| `0x1004A980` | Samples effect curves for transforms, texture scrolling, color, sound, and path progress. |
-| `0x1004E4A0` | Samples an unscaled effect value. |
-| `0x1004E530` | Samples an unscaled work-area curve. |
-| `0x1004E4E0` | Samples with the work key's first-value override. |
-| `0x1003DE80` | Samples a rotation with a first-value override and converts it to radians. |
-| `0x1003DF10` | Samples a time-of-day rotation and converts it to radians. |
-| `0x10047BB0` | Samples a direct rotation and converts it to radians. |
-| `0x1004E570` | Multiplies a curve sample by 255 for byte-valued channels. |
-| `0x1004E5C0` | Multiplies a curve sample by 127 for sound level. |
 
 ## Files
 

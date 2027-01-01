@@ -25,7 +25,7 @@ The payload is 16 bytes; the whole record is 32 bytes.
 #include <stdint.h>
 #pragma pack(push, 1)
 struct ResourceGroupPayload {
-    uint32_t serializedFileState; // +0x00
+    uint32_t storedFileState;     // +0x00
     uint32_t resourceId;          // +0x04
     uint32_t searchGeneration;    // +0x08
     uint32_t groupEndCell;        // +0x0C
@@ -43,37 +43,79 @@ All three words encode type `0x01` and a two-unit length; the other bits are des
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | serializedFileState | uint32_t | Unknown | 17 values |
+| +0x00 | storedFileState | uint32_t | Saved reference, loading and file-type state. The client keeps live reference counts and search state separately. | 17 values; listed immediately below |
 | +0x04 | resourceId | uint32_t | Initial resource ID; the loader replaces this in a loaded root with its requested file ID or a transient registration ID | 23 values |
 | +0x08 | searchGeneration | uint32_t | Marks the last tree search that visited this group | 21 values |
 | +0x0C | groupEndCell | uint32_t | Initial handle-cell value; tree construction replaces this with the matching end record's handle | 11 values; these are not file offsets |
 
-**serializedFileState**
+**storedFileState**
 
-The meaning is not known. Values in the files, with the number of records: `0x00000000` (63,180), `0x0000001B` (1), `0x01F1547C` (1), `0x01FC8A44` (94), `0x02E84768` (1), `0x0745F014` (1), `0x10000000` (165), `0x20000000` (21,765), `0x40000000` (917), `0x40000001` (3), `0x50000000` (1), `0x60000000` (4,537), `0x6F6F543B` (2), `0x80000000` (2), `0xA0000000` (6,850), `0xC0000000` (436), `0xE0000000` (5).
+Going by the original field names, the saved word combines counts, flags and file type as described above.
+The client does not use it for its live reference counts or searches.
+
+Values in the files, with the number of records: `0x00000000` (63,180), `0x0000001B` (1), `0x01F1547C` (1), `0x01FC8A44` (94), `0x02E84768` (1), `0x0745F014` (1), `0x10000000` (165), `0x20000000` (21,765), `0x40000000` (917), `0x40000001` (3), `0x50000000` (1), `0x60000000` (4,537), `0x6F6F543B` (2), `0x80000000` (2), `0xA0000000` (6,850), `0xC0000000` (436), `0xE0000000` (5).
 
 **resourceId**
 
-The meaning is not known. Values in the files, with the number of records: `0x00000000` (97,844), `0x00000065` (1), `0x0000006B` (1), `0x0000006C` (1), `0x0000006E` (1), `0x00000FC4` (94), `0x003B736C` (2), `0x01EF8754` (1), `0x074613F0` (1), `0x14000000` (1), `0x16000000` (1), `0x18000000` (1), `0x19000000` (1), `0x1B000000` (2), `0x1D000000` (1), `0x1E000000` (1), `0x1F000000` (1), `0x40000000` (1), `0x4000007F` (1), `0x4EE84860` (1), `0x52000000` (1), `0x54000000` (1), `0x56000000` (1).
+The loader replaces this initial value in a loaded root.
+
+Values in the files, with the number of records: `0x00000000` (97,844), `0x00000065` (1), `0x0000006B` (1), `0x0000006C` (1), `0x0000006E` (1), `0x00000FC4` (94), `0x003B736C` (2), `0x01EF8754` (1), `0x074613F0` (1), `0x14000000` (1), `0x16000000` (1), `0x18000000` (1), `0x19000000` (1), `0x1B000000` (2), `0x1D000000` (1), `0x1E000000` (1), `0x1F000000` (1), `0x40000000` (1), `0x4000007F` (1), `0x4EE84860` (1), `0x52000000` (1), `0x54000000` (1), `0x56000000` (1).
 
 **searchGeneration**
 
-| Value | Meaning | Records |
-|---|---|---|
-| `0x00000000` | No search generation recorded | 97,848 |
-| 20 other values | Unknown | 113 |
+A search compares this stored number with its current search number, then records the current number. Zero means no search recorded.
+
+| Stored value | Records |
+|---|---|
+| `0x00000000` | 97,848 |
+| `0x00000009` | 1 |
+| `0x0000002F` | 2 |
+| `0x00A237B0` | 1 |
+| `0x00E70A50` | 1 |
+| `0x00E90140` | 1 |
+| `0x00EAABC0` | 1 |
+| `0x00EC3310` | 1 |
+| `0x00F09C50` | 1 |
+| `0x0100E000` | 93 |
+| `0x0107D250` | 1 |
+| `0x010A4F0C` | 1 |
+| `0x010A77F8` | 1 |
+| `0x014A237C` | 1 |
+| `0x01F15A68` | 1 |
+| `0x021F7610` | 1 |
+| `0x0290C4F4` | 1 |
+| `0x02BE33E8` | 1 |
+| `0x02BE398C` | 1 |
+| `0x02E84988` | 1 |
+| `0x035AACDC` | 1 |
 
 **groupEndCell**
 
-| Value | Meaning | Records |
-|---|---|---|
-| `0x00000000` | No end handle recorded | 97,858 |
-| `0x008F3130`, `0x00A29130`, `0x00F8B31C`, `0x0108E318`, `0x010A1688`, `0x010A4F0C`, `0x010A77F8`, `0x020B032C`, `0x414D0412`, `0xE0000080` | Unknown | 103 |
+Tree construction replaces this saved link with the matching group end’s handle. Zero means no saved handle. These values are not offsets into the DAT.
 
-The loader copies these words to the loaded group at object offsets `+0x30` through `+0x3C`.
+| Stored value | Records |
+|---|---|
+| `0x00000000` | 97,858 |
+| `0x008F3130` | 1 |
+| `0x00A29130` | 1 |
+| `0x00F8B31C` | 1 |
+| `0x0108E318` | 1 |
+| `0x010A1688` | 1 |
+| `0x010A4F0C` | 1 |
+| `0x010A77F8` | 1 |
+| `0x020B032C` | 1 |
+| `0x414D0412` | 1 |
+| `0xE0000080` | 94 |
+
+The loader copies all four payload words into the loaded group. Searches then update the search number and end link.
+Going by the values, some groups retain saved state from memory.
 Searches compare `searchGeneration` with their current generation number and follow `groupEndCell` to skip a visited subtree.
 A registration ID identifies a loaded resource; named-file loads allocate successive negative IDs instead of DAT file IDs.
 Stored nonzero values in these fields must not be treated as offsets within the DAT.
+
+The client reuses a loaded root with the requested file ID, or loads it and sets that ID.
+A request can also start a load in the background.
+Queries match resources by type and name and track nesting through group ends.
 
 ## Reading it
 
@@ -106,29 +148,6 @@ while offset < len(data):
     offset += size
 ```
 
-## Not known yet
-
-- What does `serializedFileState` encode?
-- Why do some files retain nonzero initial registration, generation, and end-handle values?
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the resource class selected by the header type. |
-| `0x10071EF0` | Copies the descriptor and payload into the resource object. |
-| `0x10073520` | Builds a resource tree and records each group end. |
-| `0x10073840` | Links streamed records and records each group end. |
-| `0x100730C0` | Reuses a loaded root by file ID or loads it and sets that ID. |
-| `0x100732A0` | Finds or loads a root by file ID and stores that ID. |
-| `0x100733E0` | Loads a named file and sets the root registration ID. |
-| `0x100731D0` | Finds a root by file ID or starts its asynchronous load. |
-| `0x10073E70` | Finds a registered group by its resource ID or requests its load. |
-| `0x10074310` | Finds a registered root by its resource ID. |
-| `0x100723B0` | Compares search generations and follows group end handles to skip visited groups. |
-| `0x10072860` | Starts a masked search and marks the containing group with its search generation. |
-| `0x10072700` | Compares and updates search generations and skips visited groups. |
-| `0x100744C0` | Advances a query through nested groups and end records. |
 
 ## Files
 

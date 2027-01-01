@@ -31,18 +31,22 @@ File 88 has 3,072 records and occupies 36,864 bytes. File 89 has 96 records and 
 ## Fields
 
 Values cover every record in both files. The two tables have separate values below.
+The client does not use bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state. Localized resource 29 provides merit names and descriptions.
+
 ### Individual merits (file 88)
+
+Inactive rows have rank limit 0, so the menu rejects them before use. Rows 2016–3071 continue a byte counter from 0 through 255 repeatedly. All 896 out-of-range signed entry bytes belong to inactive rows.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `id` | `int16_t` | Signed lookup key; it equals the record index in file 88. File 89 stores category keys in display order. | 0 to 3071; step 1; 3072 distinct values. |
-| 0x02 | `category` | `uint8_t` | Category number stored with the merit. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54. |
-| 0x03 | `entryIndex` | `int8_t` | Signed category-entry number; category-table searches compare this byte. | -128 to 127; step 1; 256 distinct values. |
+| 0x02 | `category` | `uint8_t` | Stored category byte; the client derives the category from the requested merit ID instead. It never reads this byte. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54. |
+| 0x03 | `entryIndex` | `int8_t` | Stored signed entry byte; the client never reads it in individual merit definitions. It selects those records by ID. | -128 to 127; step 1; 256 distinct values. |
 | 0x04 | `rankLimit` | `uint8_t` | Individual rank cap in file 88; total category rank cap in file 89. 0 marks an inactive record. | 0, 5, 8, 15, 45 ranks. |
-| 0x05 | `stored5` | `uint8_t` | Stored value. Not used by the client. | 0, 1, 3. |
-| 0x06 | `stored6` | `uint8_t` | Stored value. Not used by the client. | 0, 1, 3. |
-| 0x07 | `stored7` | `uint8_t` | Stored value. Not used by the client. | 0, 3, 5, 9. |
-| 0x08 | `jobs` | `uint32_t` | Eligible jobs; bit number equals job number. | 0, 2, 4, 8, 16, 32, 64, 128, 256, 512, 746, 770, 786, 1024, 2048, 4096, 6144, 8192, 12288, 14434, 16384, 20482, 20610, 32768, 65536, 131072, 133184, 141634, 262144, 262148, 524288, 667234, 794694, 1048576, 1048744, 1981566, 2097152, 3146032, 3146040, 3196062, 3244190, 4128754, 4194304, 4194562, 4194690, 4197122, 4395426, 4947938, 5243048, 5243064, 7733246, 8353766, 8388606. |
+| 0x05 | `stored5` | `uint8_t` | Stored, not used by the client. | 0, 1, 3. |
+| 0x06 | `stored6` | `uint8_t` | Stored, not used by the client. | 0, 1, 3. |
+| 0x07 | `stored7` | `uint8_t` | Stored, not used by the client. | 0, 3, 5, 9. |
+| 0x08 | `jobs` | `uint32_t` | Eligible jobs; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See jobs bits below. |
 
 category values:
 
@@ -104,28 +108,28 @@ stored5 values:
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | HP/MP; other jobs, group 2; Geomancer and Rune Fencer group 2; Weapon skills; blank records | 2,911 |
-| 1 | HP/MP; Other; other jobs, group 1; Geomancer and Rune Fencer group 1 | 121 |
-| 3 | Attributes; Combat skills; Magic skills | 40 |
+| 0 | Going by the values, HP/MP; other jobs, group 2; Geomancer and Rune Fencer group 2; Weapon skills; blank records | 2,911 |
+| 1 | Going by the values, HP/MP; Other; other jobs, group 1; Geomancer and Rune Fencer group 1 | 121 |
+| 3 | Going by the values, Attributes; Combat skills; Magic skills | 40 |
 
 stored6 values:
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | HP/MP; other jobs, group 2; Geomancer and Rune Fencer group 2; Weapon skills; blank records | 2,911 |
-| 1 | HP/MP; Attributes; Other; other jobs, group 1; Geomancer and Rune Fencer group 1 | 128 |
-| 3 | Combat skills; Magic skills | 33 |
+| 0 | Going by the values, HP/MP; other jobs, group 2; Geomancer and Rune Fencer group 2; Weapon skills; blank records | 2,911 |
+| 1 | Going by the values, HP/MP; Attributes; Other; other jobs, group 1; Geomancer and Rune Fencer group 1 | 128 |
+| 3 | Going by the values, Combat skills; Magic skills | 33 |
 
 stored7 values:
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | HP/MP; Geomancer and Rune Fencer group 1; other jobs, group 2; Geomancer and Rune Fencer group 2; Weapon skills; blank records | 2,831 |
-| 3 | Combat skills; Magic skills | 33 |
-| 5 | HP/MP; Other; other jobs, group 1; other jobs, group 2 | 201 |
-| 9 | Attributes | 7 |
+| 0 | Going by the values, HP/MP; Geomancer and Rune Fencer group 1; other jobs, group 2; Geomancer and Rune Fencer group 2; Weapon skills; blank records | 2,831 |
+| 3 | Going by the values, Combat skills; Magic skills | 33 |
+| 5 | Going by the values, HP/MP; Other; other jobs, group 1; other jobs, group 2 | 201 |
+| 9 | Going by the values, Attributes | 7 |
 
-`jobs` bits; counts include every record in this struct.
+`jobs` bits; counts include every record in this struct. For example, `6144 = 0x800 + 0x1000` permits Ranger or Samurai; `0` permits no job.
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
@@ -151,20 +155,21 @@ stored7 values:
 | 20 | `0x100000` | Scholar | 39 |
 | 21 | `0x200000` | Geomancer | 36 |
 | 22 | `0x400000` | Rune Fencer | 37 |
-| 0, 23–31 | — | Never set in the files | 0 |
+| 23 | `0x800000` | Monstrosity job; permits the job-mask test when selected as main job | 0 |
+| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. These bits do not affect eligibility for the defined jobs. | 0 |
 
 ### Category limits (file 89)
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `id` | `int16_t` | Signed lookup key; it equals the record index in file 88. File 89 stores category keys in display order. | 0 to 95; step 1; 96 distinct values. |
-| 0x02 | `category` | `uint8_t` | Category number stored with the merit. | 0. |
-| 0x03 | `entryIndex` | `int8_t` | Signed category-entry number; category-table searches compare this byte. | 0 to 95; step 1; 96 distinct values. |
+| 0x02 | `category` | `uint8_t` | Stored category byte; the client never reads it in category-limit rows. Always 0. | 0. |
+| 0x03 | `entryIndex` | `int8_t` | Category lookup key. Searches compare this signed byte and reject a zero rank limit; its value is not the physical row position. | 0 to 95; step 1; 96 distinct values. |
 | 0x04 | `rankLimit` | `uint8_t` | Individual rank cap in file 88; total category rank cap in file 89. 0 marks an inactive record. | 0, 10, 15, 75, 105, 112, 152 ranks. |
-| 0x05 | `stored5` | `uint8_t` | Not used in this file | 0. |
-| 0x06 | `stored6` | `uint8_t` | Not used in this file | 0. |
-| 0x07 | `stored7` | `uint8_t` | Not used in this file | 0. |
-| 0x08 | `jobs` | `uint32_t` | Eligible jobs; bit number equals job number. | 0, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388606. |
+| 0x05 | `stored5` | `uint8_t` | Stored, not used by the client. | 0. |
+| 0x06 | `stored6` | `uint8_t` | Stored, not used by the client. | 0. |
+| 0x07 | `stored7` | `uint8_t` | Stored, not used by the client. | 0. |
+| 0x08 | `jobs` | `uint32_t` | Eligible jobs; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See jobs bits below. |
 
 category values:
 
@@ -172,7 +177,7 @@ category values:
 |---|---|---|
 | 0 | No category | 96 |
 
-`jobs` bits; counts include every record in this struct.
+`jobs` bits; counts include every record in this struct. For example, `2 = 0x2` permits Warrior; `0` permits no job.
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
@@ -198,7 +203,8 @@ category values:
 | 20 | `0x100000` | Scholar | 8 |
 | 21 | `0x200000` | Geomancer | 8 |
 | 22 | `0x400000` | Rune Fencer | 8 |
-| 0, 23–31 | — | Never set in the files | 0 |
+| 23 | `0x800000` | Monstrosity job; permits the job-mask test when selected as main job | 0 |
+| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. These bits do not affect eligibility for the defined jobs. | 0 |
 
 A merit number belongs to category id // 32; the menu scans 32 possible merits per category.
 The localized name is row 2 × id; its description is row 2 × id + 1.
@@ -228,31 +234,6 @@ if __name__ == '__main__':
     for record in read_merits(sys.argv[1]):
         print(record)
 ```
-
-## Not known yet
-
-- Meanings of stored5, stored6 and stored7.
-- Why some inactive records have entry indices outside their category’s 0–31 range.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10162360` | Reads 0x480 bytes from file 89 and selects file 88 for individual records. |
-| `0x10162500` | Loads localized resource 29 for merit names and descriptions. |
-| `0x101623B0` | Selects file 88 for a merit definition. |
-| `0x10162490` | Computes byte offset 12 × entryId. |
-| `0x101624A0` | Supplies the 12-byte record size. |
-| `0x10162400` | Matches the signed stored id to the requested merit number. |
-| `0x10162420` | Uses rankLimit to recognize an active merit. |
-| `0x101625B0` | Retrieves an individual definition through the record cache. |
-| `0x101625F0` | Searches resident category entries by signed entryIndex and nonzero rankLimit. |
-| `0x101625C0` | Retrieves a resident category definition by array index. |
-| `0x10162730` | Reads id to select the even localized name row. |
-| `0x10162780` | Reads id to select the odd localized description row. |
-| `0x1014A700` | Uses category limits, individual limits and job masks to build menu entries. |
-| `0x1014B2A0` | Displays the category limit and applies weapon-skill key-item bonuses. |
-| `0x101C9590` | Loads and validates a fixed-size record through the record-source interface. |
 
 ## Sources
 

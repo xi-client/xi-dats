@@ -15,6 +15,8 @@ The client creates a texture entry during resource preparation and uploads the b
 A palette is a table of colors selected by small pixel indexes.
 It shares its reader and accepted image variants with [textures](Chunk_20.md).
 
+The flare bitmap is used by its flare animation. The chair bitmap belongs to the furniture fallback model.
+
 ## Layout
 
 All integers are little-endian; structures are packed.
@@ -68,37 +70,84 @@ Values cover **4 chunks in 4 physical DAT files**.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `flags` | `uint8_t` | Bits 4..6 select variant; bit 7 enables optional compressed-image selection. | 0x01 (4); variant 0, selection bit clear. |
+| 0x00 | `flags` | `uint8_t` | Bits 4..6 select variant; bit 7 enables optional compressed-image selection. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `0x01 = 0x01` (bit 0 only), in all 4 chunks. |
 | 0x01 | `key` | `char[16]` | Exact texture-registry key, first eight bytes group and last eight name. | ASCII; fixed 16 bytes, space padding, no terminator; 4 values below. |
-| 0x11 | `headerSize` | `uint32_t` | Stored bitmap header size; reader advances a fixed 40 bytes. | 40 bytes (4). |
+| 0x11 | `headerSize` | `uint32_t` | Windows bitmap metadata: bitmap header size. The stored value is 40 bytes; texture loading uses its fixed layout and pixel depth. | 40 bytes (4). |
 | 0x15 | `width` | `uint32_t` | Pixel width; client copies low 16 bits. | 32, 128, 256 pixels. |
 | 0x19 | `height` | `uint32_t` | Pixel height; client copies low 16 bits. | 32, 128, 256 pixels; equals width in every chunk. |
-| 0x1D | `planes` | `uint16_t` | Stored bitmap plane count. | 1 (4). |
-| 0x1F | `bitsPerPixel` | `uint16_t` | Raw image depth; low byte selects pixel layout. | 8 (4); one palette index per pixel. |
-| 0x21 | `compression` | `uint32_t` | Stored bitmap compression word; flags select the actual image path. | 0 (4). |
-| 0x25 | `imageSize` | `uint32_t` | Stored bitmap byte count; dimensions determine the image span. | 0 (4). |
-| 0x29 | `xPixelsPerMeter` | `uint32_t` | Stored horizontal resolution. | 0 pixels per metre (4). |
-| 0x2D | `yPixelsPerMeter` | `uint32_t` | Stored vertical resolution. | 0 pixels per metre (4). |
-| 0x31 | `colorsUsed` | `uint32_t` | Stored palette count; indexed depth determines the actual count. | 0 (4). |
-| 0x35 | `outputFormat` | `uint32_t` | Low byte selects palette entry width and upload format. | 32 (4); BGRA bytes, 256 entries. |
+| 0x1D | `planes` | `uint16_t` | Windows bitmap metadata: bitmap plane count. The stored value is 1; texture loading uses its fixed layout and pixel depth. | 1 (4). |
+| 0x1F | `bitsPerPixel` | `uint16_t` | Raw image depth; low byte selects pixel layout. | 8 (4); one palette index per pixel. Accepted depths below. |
+| 0x21 | `compression` | `uint32_t` | Windows bitmap metadata: bitmap compression code. The stored value is 0, meaning uncompressed; texture loading uses its fixed layout and pixel depth. | 0 (4). |
+| 0x25 | `imageSize` | `uint32_t` | Windows bitmap metadata: bitmap image-byte count. The stored value is 0; texture loading uses its fixed layout and pixel depth. | 0 (4). |
+| 0x29 | `xPixelsPerMeter` | `uint32_t` | Windows bitmap metadata: horizontal bitmap resolution. The stored value is 0 pixels per metre; texture loading uses its fixed layout and pixel depth. | 0 pixels per metre (4). |
+| 0x2D | `yPixelsPerMeter` | `uint32_t` | Windows bitmap metadata: vertical bitmap resolution. The stored value is 0 pixels per metre; texture loading uses its fixed layout and pixel depth. | 0 pixels per metre (4). |
+| 0x31 | `colorsUsed` | `uint32_t` | Windows bitmap metadata: declared palette count. The stored value is 0, meaning the full palette for this depth; texture loading uses its fixed layout and pixel depth. | 0 (4). |
+| 0x35 | `outputFormat` | `uint32_t` | Low byte selects palette entry width and upload format. | 32 (4); BGRA bytes, 256 entries. Accepted output formats below. |
 
 The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not used by the bitmap texture reader.
 
 | Value | Meaning | Records |
 |---|---|---|
-| `celestiatex2    ` | Texture key. | 1 |
-| `data    spec    ` | Texture key. | 1 |
-| `flare   flare   ` | Texture key. | 1 |
-| `hon_testteschair` | Texture key. | 1 |
+| `celestiatex2    ` | Group `celestia`, image `tex2    `; both eight-byte parts form the lookup key. | 1 |
+| `data    spec    ` | Group `data    `, image `spec    `; both eight-byte parts form the lookup key. | 1 |
+| `flare   flare   ` | Group `flare   `, image `flare   `; both eight-byte parts form the lookup key. | 1 |
+| `hon_testteschair` | Group `hon_test`, image `teschair`; both eight-byte parts form the lookup key. | 1 |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | 0x01 | Stored, not used by the client. | 4 |
-| 1..3 | 0x0E | Stored, not used by the client; never set in the files. | 0 |
-| 4 | 0x10 | Variant bit 0; clear in every chunk. | 0 |
-| 5 | 0x20 | Variant bit 1; clear in every chunk. | 0 |
-| 6 | 0x40 | Variant bit 2; clear in every chunk. | 0 |
+| 0 | 0x01 | Stored in the file; the client never tests these low flag bits. Bit 0 is always set; bits 1..3 are always clear. | 4 |
+| 1..3 | 0x0E | Stored in the file; the client never tests these low flag bits. Bit 0 is always set; bits 1..3 are always clear. | 0 |
+| 4 | 0x10 | Low bit of the three-bit variant selector below. | 0 |
+| 5 | 0x20 | Middle bit of the three-bit variant selector below. | 0 |
+| 6 | 0x40 | High bit of the three-bit variant selector below. | 0 |
 | 7 | 0x80 | Enable optional compressed-image selection; never set here. | 0 |
+
+`(flags >> 4) & 7` selects the variant:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Raw pixels, with a palette for indexed depths. | 4 |
+| 1 | Same raw-pixel layout as 0. | 0 |
+| 2 | Compressed image following its four-byte format marker, when bit 7 is set. | 0 |
+| 3 | Four-byte upload-policy selector followed by the raw image. | 0 |
+| 4 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
+| 5 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
+| 6 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
+| 7 | Reports a bitmap version error, copies key and image metadata, then leaves the pixel pointer unset. | 0 |
+
+`bitsPerPixel` selects the stored pixels:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 4 | Two 16-color palette indexes per byte; high nibble first. | 0 |
+| 8 | One 256-color palette index per byte. | 4 |
+| 16 | Little-endian A1R5G5B5 pixels: one alpha bit and five bits per color. | 0 |
+| 24 | Blue, green, red bytes; conversion to 32-bit output supplies alpha 128. | 0 |
+| 32 | Blue, green, red, alpha bytes. | 0 |
+
+`outputFormat` selects raw output:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 16 | Two-byte A1R5G5B5 palette entries or output pixels. | 0 |
+| 24 | Three-byte blue, green, red palette span or output pixels. | 0 |
+| 32 | Four-byte blue, green, red, alpha palette entries or output pixels. | 4 |
+
+Compressed markers and format codes assigned while the game runs:
+
+| Marker name | Assigned outputFormat | Meaning | Records |
+|---|---|---|---|
+| DXT1 | 0x80 | Four-by-four compressed color blocks; selected when DXT1 is supported. | 0 |
+| DXT2 | 0x81 | Recognized compressed marker, but normal bitmap selection enables only DXT1 and DXT3. | 0 |
+| DXT3 | 0x82 | Four-by-four compressed color blocks with explicit alpha; selected when DXT3 is supported. | 0 |
+| DXT4 | 0x83 | Recognized compressed marker, but normal bitmap selection enables only DXT1 and DXT3. | 0 |
+| DXT5 | 0x84 | Recognized compressed marker, but normal bitmap selection enables only DXT1 and DXT3. | 0 |
+
+The complete marker byte order and compressed block layouts are in [textures](Chunk_20.md#layout). The codes above are values assigned after reading a compressed marker; all stored outputFormat words here are 32.
+
+The client uses all 16 key bytes to register, find, preview, rebind and release the texture.
+Pixels are uploaded again after a texture reload, and lower-resolution levels are generated during upload.
+The same upload rules select regular or cube textures; see [textures](Chunk_20.md).
 
 ### PaletteEntry
 
@@ -160,32 +209,6 @@ if __name__ == '__main__':
     read_dat(sys.argv[1])
 ```
 
-## Not known yet
-
-- Original purpose of flags bits 0..3, including the always-set bit 0.
-- Which game screens use each of the four installed bitmap resources.
-
-## Client functions
-
-Addresses identify image SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the bitmap resource for both 0x20 and 0x1B. |
-| `0x10071EF0` | Copies the serialized resource and payload. |
-| `0x1001D800` | Looks up or registers the texture by key during preparation. |
-| `0x1001D8E0` | Binds the resource, variant, and selection bit to its texture entry. |
-| `0x1001D940` | Reads dimensions, palette layout, selector, and optional DXT marker. |
-| `0x10039A80` | Selects upload format, compression policy, and regular or cube texture. |
-| `0x10039E50` | Decodes raw pixels or uploads compressed blocks and generates lower-resolution levels. |
-| `0x10039A60` | Uploads the pixels again on texture reload. |
-| `0x1001DBD0` | Uses the stored key to release the registered texture. |
-| `0x1001DC30` | Uses the stored key to rebind the texture after resource relocation. |
-| `0x1001DC70` | Uses the key to draw a texture preview. |
-| `0x10039810` | Copies the complete 16-byte key. |
-| `0x100398E0` | Stores the key in texture state. |
-| `0x1003AEA0` | Compares the texture key and owner during lookup. |
-| `0x1003AF10` | Looks up a texture using all 16 key bytes. |
 
 ## Files
 

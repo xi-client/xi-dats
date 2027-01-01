@@ -51,9 +51,9 @@ Their payloads contain 183,216 bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `pointCount` | `int32_t` | Number of control-point rows. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `36`, `38`, `39`, `40`, `41`, `42`, `45`, `46`, `51`, `58`, `61`, `404`; points. |
-| 0x04 | `splineCache` | `uint32_t` | Runtime cache pointer; cleared during preparation. | `0`. |
-| 0x08 | `referenceCount` | `uint32_t` | Live users of the interpolation cache. | `0`. |
-| 0x0C | `storedTail` | `uint32_t` | Stored, not used by the client. | `0`. |
+| 0x04 | `splineCache` | `uint32_t` | Pointer to interpolation data built while the game runs; cleared when the resource is prepared. | `0` = no interpolation cache stored in the file. |
+| 0x08 | `referenceCount` | `uint32_t` | Number of users keeping the interpolation cache in use, including effect generators. | `0` users stored in every file; reaching 0 while the game runs releases the cache. |
+| 0x0C | `storedTail` | `uint32_t` | Stored in the file; path lookup never reads this word. It is always 0. | `0`. |
 
 ### Point
 
@@ -65,6 +65,9 @@ Their payloads contain 183,216 bytes.
 | 0x0C | `w` | `float` | Homogeneous position component: 1 makes a four-component matrix transform treat the row as a point; XYZ spline construction omits it. | `1`. |
 
 All point floats are finite; no NaN or infinity occurs.
+Generator bounds tests can read the first eight points as box corners. They can also add the first point as an offset when positioning the box.
+A point index selects `index % pointCount`: for a path with 4 points, index 4 selects point 0 again.
+W = 1 lets a matrix translation move the point; W = 0 would describe a direction, but no stored point uses it.
 
 ## Reading it
 
@@ -93,28 +96,6 @@ for b in chunks(sys.argv[1], 0x3E):
     for i in range(count):
         print(i, struct.unpack_from('<4f', b, 16 + 16*i))
 ```
-
-## Not known yet
-
-None.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates this resource for type 0x3E. |
-| `0x10071EF0` | Copies header and variable point rows. |
-| `0x10063D40` | Clears the interpolation cache. |
-| `0x10063C40` | Returns the point selected by index modulo point count. |
-| `0x10063C60` | Returns the first inline point for bounds and generator placement. |
-| `0x10063C70` | Builds cached XYZ interpolation channels. |
-| `0x10063D20` | Samples the three channels. |
-| `0x10063C10` | Decrements the reference count and releases an unused cache. |
-| `0x10063BF0` | Destroys the cache. |
-| `0x1005EAB0` | Advances an actor along this path. |
-| `0x1004E8D0` | Retains the spline for generator use. |
 
 ## Files
 

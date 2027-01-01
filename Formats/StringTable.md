@@ -4,7 +4,7 @@
 
 These tables pair title numbers with short text labels.
 File 22 contains Japanese labels. File 84 contains English labels.
-The text occupies a fixed-size slot, unlike the directory-based [DMsg](DMsg.md) format.
+The text occupies a fixed-size slot, unlike the directory-based [DMsg](DMsg.md) format. The client now takes title text from a DMsg file instead, so these two look like leftovers.
 
 ## Layout
 
@@ -24,9 +24,12 @@ Values cover all 1,024 records in the two files.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `id` | `uint32_t` | Title number; it equals the record index in each file. | 0 to 511; step 1; 512 distinct values. |
+| 0x00 | `id` | `uint32_t` | Title number paired with its displayed title; it equals the record index in each file. | 0 to 511; step 1; 512 distinct values. |
 | 0x04 | `text` | `char[59]` | NUL-terminated Shift-JIS text, followed by zero-fill. | 1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 38, 42 bytes before NUL. 989 distinct strings. |
 | 0x3F | `marker` | `uint8_t` | Record end marker. | 255 in all 1,024 records. |
+
+Going by the values, title 0 is `N/A` in English, title 1 is Fodderchief Flayer, and title 2 is Warchief Wrecker.
+The `marker` is a constant byte, not a bit-flag field; keep all eight bits set.
 
 Byte 0x40 starts the second record’s id. It is not the marker used to recognize this layout.
 
@@ -57,15 +60,6 @@ if __name__ == '__main__':
     for key, text in read_strings(sys.argv[1]):
         print(key, text)
 ```
-
-## Not known yet
-
-- Which current client load path, if any, selects these two files.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
 
 ## Sources
 

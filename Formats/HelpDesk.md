@@ -54,7 +54,7 @@ The complete text defines one dataset, 48 selection nodes, six question nodes, a
 | 0x00 | `content` | `char[]` | Indentation, keyword, and argument tokens up to LF. | Client Shift-JIS based text; 10 to 2329 bytes; 304 distinct values. No padding. 6 values: 2, 3, 4, 5, 6, 8 tokens per line; multiples of 1. |
 | variable | `lineEnd` | `uint8_t` | Line terminator. | 0x0A (LF) in all 487 lines. The client also accepts CR and CRLF. |
 
-Lines contain no fixed binary header. The first line is `DEF DATASET 2003022101`.
+The client also accepts a separate binary format beginning with `#FDtBIN1`; this file uses text. Its first line is `DEF DATASET 2003022101`.
 The parser carries unfinished lines across its 2,048-byte input blocks.
 Three stored lines exceed one block; line parsing continues across those block boundaries.
 
@@ -71,8 +71,14 @@ Three stored lines exceed one block; line parsing continues across those block b
 | `END` | Close the named section. | 98 |
 | `DISP` | Set a slot display condition. | 22 |
 | `UP` | Link a source node’s branch to a target node. | 43 |
+| `IGNORE` | Disable a named attribute. | 0 |
+| `GOTO` | Set a slot navigation condition. | 0 |
+| `DOWN` | Link mode 0: keep the destination but omit this branch from nonzero-link traversal. | 0 |
+| `HIDE` | Link mode 2: keep the destination without making an otherwise hidden slot visible. | 0 |
+| `SLOTnn` | Add slot nn, putting its decimal number after SLOT. | 0 |
+| `SUBSLOT` | Add an enabled or disabled child entry to a question input slot. | 0 |
 
-The client also accepts `IGNORE`, `GOTO`, `DOWN`, `HIDE`, `SLOTnn`, and question-node `SUBSLOT`; these spellings do not occur in this file.
+`SUBSLOT` applies to question nodes. None of these additional spellings occur in the file.
 
 ### Section identifiers
 
@@ -84,6 +90,9 @@ The client also accepts `IGNORE`, `GOTO`, `DOWN`, `HIDE`, `SLOTnn`, and question
 | variable | `linkId` | decimal token | Identifier after `DEF LINK`. | `1` (1); `2` (1); `3` (1); `4` (1); `5` (1); `6` (1); `7` (1); `8` (1); `9` (1); `10` (1); `11` (1); `12` (1); `13` (1); `14` (1); `15` (1); `16` (1); `17` (1); `18` (1); `19` (1); `20` (1); `21` (1); `22` (1); `23` (1); `24` (1); `25` (1); `26` (1); `27` (1); `28` (1); `29` (1); `30` (1); `31` (1); `32` (1); `33` (1); `34` (1); `35` (1); `36` (1); `37` (1); `38` (1); `39` (1); `40` (1); `41` (1); `42` (1); `43` (1). |
 
 Node IDs identify browser pages; a slot is a choice or input field on one page.
+Going by the values, node 0 is the root page and node 3 is the harassment-report question page.
+Link IDs name link records, while sourceId and targetId refer to these node IDs.
+Slot IDs are local: slot 1 means the first named choice on that particular node.
 `END NODE` closes either node kind, `END LINK` closes a link, and `END DATASET` closes the outer section.
 
 ### Node text
@@ -119,9 +128,10 @@ The client stores each name in at most fifteen six-bit characters; these names a
 | `GMREPORT.STUCK` | Mark a stuck-character report. | 2 |
 | `EXEC.RESCUE` | Request character rescue. | 1 |
 | `GMREPORT.BLOCK` | Mark a blocking report. | 1 |
+| `EXEC.LOGOUT` | Request logout. | 0 |
+| `EXEC.POLEXIT` | Return to PlayOnline. | 0 |
+| `GMREPORT.NOTICE` | Mark a notice report. | 0 |
 
-The client also registers `EXEC.LOGOUT`, `EXEC.POLEXIT`, and `GMREPORT.NOTICE`; none occur in this file.
-They request logout, return to PlayOnline, and a notice report, respectively.
 Attribute tokens in the file use ASCII without padding: 11 to 19 bytes; 9 distinct values.
 
 ### Slots
@@ -129,7 +139,7 @@ Attribute tokens in the file use ASCII without padding: 11 to 19 bytes; 9 distin
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | variable | `slotId` | decimal token | Choice/input identifier local to its node. | `1` (17); `2` (9); `3` (4); `4` (4); `5` (3); `6` (2); `7` (2); `8` (1); `9` (1); `10` (1); `11` (1); `12` (1); `13` (1); `14` (1); `15` (1); `16` (1). |
-| variable | `entryType` | quoted token | Stored type label and visibility suffix. | ASCII; 13 bytes; 1 distinct value; no padding. `Input:REQUIRE` (5). |
+| variable | `entryType` | quoted token | Input-slot label and visibility suffix; `REQUIRE` does not add an input rule. | ASCII; 13 bytes; 1 distinct value; no padding. `Input:REQUIRE` (5). |
 | variable | `entryValue` | quoted token | History attribute path receiving the edited input. | ASCII; 12 bytes; 1 distinct value; no padding. `GMCALL.INPUT` (5). |
 | variable | `text` | four quoted tokens | Slot text in Japanese, English, German, and French order. | Client Shift-JIS based bytes; 4 to 121 bytes; 139 distinct values. No padding. |
 
@@ -137,16 +147,20 @@ Selection syntax is `SLOT slotId "ja" "en" "de" "fr"`.
 Question syntax is `SLOT slotId "entryType" "entryValue" "ja" "en" "de" "fr"`.
 Language selection falls back to the first text when the requested token is absent.
 The five question input records store `Input:REQUIRE` and `GMCALL.INPUT` as their type and value strings.
-A colon suffix other than `:HIDE` sets the slot’s shown flag.
-`Input` is a stored label; `:REQUIRE` makes the slot visible.
+`Input` is a stored label. `:HIDE` hides the slot; other colon suffixes, including `:REQUIRE`, make it visible. The label does not select a different kind of input field.
 The question menu opens a text editor for each selected input row.
-Submitting edited text writes it to the history attribute named by `entryValue`, here `GMCALL.INPUT`.
+Submitting edited text writes it to the history attribute named by `entryValue`, here `GMCALL.INPUT`. The final page uses history attributes to choose the report action.
 `SLOTnn` puts the decimal slot number after the keyword instead of in a separate token.
 Selection-node `SLOTnn` uses only its first text token.
 Question-node `SLOTnn` selects localized text as `SLOT` does.
 `SUBSLOT parentSlotId dataId state "text"` adds a subslot to the named question slot.
 `dataId` is a positive decimal identifier. `Disable` disables it; other state tokens enable it.
 The client uses one text token here, without language selection. No subslots occur in this file.
+
+| Value | Meaning | Records |
+|---|---|---|
+| Disable | Disable this subslot. | 0 |
+| Enable (and other state text) | Enable this subslot. | 0 |
 
 ### Conditions
 
@@ -160,6 +174,25 @@ The client uses one text token here, without language selection. No subslots occ
 | variable | `typeComparison` | quoted token | Stored type and comparison operator. | ASCII; 4 bytes; 2 distinct values; no padding. `S:eq` (20); `S:ne` (2). |
 | variable | `value` | quoted token | Value to compare. | ASCII; 2 to 4 bytes; 4 distinct values; no padding. `ps2` (8); `win` (9); `on` (4); `none` (1). |
 
+Condition type, before the colon:
+
+| Value | Meaning | Records |
+|---|---|---|
+| S | Compare attribute and value as byte strings. | 22 |
+| I | Parse attribute and value as decimal integers, then compare. | 0 |
+| F | No comparison result: always false. | 0 |
+
+Comparison operator, after the colon:
+
+| Value | Meaning | Records |
+|---|---|---|
+| eq | Equal. | 20 |
+| ne | Unequal. | 2 |
+| lt | Attribute is less than the value. | 0 |
+| le | Attribute is at most the value. | 0 |
+| gt | Attribute is greater than the value. | 0 |
+| ge | Attribute is at least the value. | 0 |
+
 The client parses types `S` (text), `I` (decimal integer), and `F` (float).
 Only `S` and `I` evaluate comparisons; every `F` condition returns false.
 It accepts comparisons `eq`, `ne`, `lt`, `le`, `gt`, and `ge`: equal, unequal, less, at most, greater, and at least.
@@ -167,6 +200,15 @@ Compare the selected attribute against the stored value: `lt` means the attribut
 Text comparisons use byte-string order; integer comparisons parse decimal text.
 Split the selector at its first period and the type/operator at its first colon.
 The file uses only text equality and inequality.
+
+Stored comparison values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| ps2 | Going by the values, the PlayStation 2 platform name. | 8 |
+| win | Windows platform name returned by this client. | 9 |
+| on | The enabled/in-field state returned by GAME.INFIELD. | 4 |
+| none | Going by the values, a placeholder platform name; the equality condition hides this choice on Windows (`win`). | 1 |
 
 ### Links
 
@@ -179,8 +221,15 @@ The file uses only text equality and inequality.
 
 The stored form is `UP branchId sourceId targetId`.
 The client also accepts `UP branchId@sourceId targetId`, with the same arguments for `DOWN` and `HIDE`.
-`UP` marks a navigable link; `HIDE` marks a hidden link; `DOWN` stores link mode zero.
+
+| Value | Meaning | Records |
+|---|---|---|
+| UP | Mode 1: traversable link; makes its slot available even if the slot is hidden. | 43 |
+| DOWN | Mode 0: stores a destination, excluded from nonzero-link traversal. | 0 |
+| HIDE | Mode 2: traversable link, but does not override a hidden slot’s visibility. | 0 |
+
 Link records are resolved against node and slot IDs after the dataset is read.
+A branchId of 0 attaches to the node itself instead of a slot (0 links in the file).
 
 ## Reading it
 
@@ -233,61 +282,6 @@ if __name__ == '__main__':
     for args in read_helpdesk(sys.argv[1]):
         print(args)
 ```
-
-## Not known yet
-
-- Original intended meaning of question-slot type labels beyond their visibility suffix.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10112E10` | Creates the FAQ parser and selects file 5813. |
-| `0x10112E60` | Checks the FAQ resource size. |
-| `0x10112EF0` | Reads the resource in blocks of at most 2,048 bytes. |
-| `0x1010CBD0` | Selects the text parser or the #FDtBIN1 binary parser. |
-| `0x1010CD90` | Carries partial text lines across blocks and handles line endings. |
-| `0x1010CE80` | Tracks section nesting and dispatches tokenized lines. |
-| `0x10109D30` | Splits byte strings into quoted or unquoted tokens. |
-| `0x10109EE0` | Decodes backslash escapes. |
-| `0x1010B390` | Creates the outer dataset from its identifier. |
-| `0x1010B6E0` | Creates selection nodes, question nodes, and links. |
-| `0x10111310` | Reads labels, headings, help, and attributes. |
-| `0x10111690` | Reads the SLOTnn shorthand. |
-| `0x10111710` | Creates and stores a slot with its text. |
-| `0x10111AF0` | Reads selection slots and display/navigation conditions. |
-| `0x10111E70` | Reads question slots and their input type/value. |
-| `0x1010AA20` | Reads condition selectors, operators, and values. |
-| `0x1010AFD0` | Evaluates text and integer conditions; float conditions return false. |
-| `0x10218DE0` | Stores edited question text in the slot’s history attribute. |
-| `0x10114DA0` | Registers the built-in attribute callbacks. |
-| `0x10110430` | Reads link modes and endpoint identifiers. |
-| `0x10111820` | Binds outgoing links to nodes and slots. |
-| `0x10110CB0` | Stores a slot’s target and link mode. |
-| `0x10110D00` | Returns slot text or a linked node label for display. |
-| `0x10110D30` | Returns linked-label fallback text. |
-| `0x101125C0` | Selects displayable slots using shown and link mode. |
-| `0x10111890` | Returns a selected branch’s destination node ID. |
-| `0x101118F0` | Reads node attribute enablement during history evaluation. |
-| `0x1010B6D0` | Resolves links when the dataset section closes. |
-| `0x1010B910` | Finds link endpoint nodes and binds their branches. |
-| `0x1010B8D0` | Finds a node by its numeric identifier. |
-| `0x1010B440` | Loads the text through the synchronous file reader. |
-| `0x1010C7D0` | Reads complete text lines from synchronous file input. |
-| `0x10110BB0` | Reads subslot identifiers, enabled state, and text. |
-| `0x1010EC50` | Runs enabled attribute callbacks and evaluates navigation conditions. |
-| `0x1010D7A0` | Follows the selected slot to another node. |
-| `0x1010F6D0` | Evaluates a slot’s display condition. |
-| `0x10115000` | Produces the GAME.INFIELD on/off value. |
-| `0x10115030` | Produces the GAME.GMTIME minute-dependent value. |
-| `0x10114F40` | Produces the GENERIC.VERSION summary. |
-| `0x10219CE0` | Displays selection-node text and choices. |
-| `0x1021A1D0` | Displays question-node headings and input rows. |
-| `0x1021ABB0` | Displays the final page’s text. |
-| `0x1021AF00` | Uses history attributes to choose the final report action. |
-| `0x1021B950` | Processes choices and edits on the current page. |
 
 ## Files
 

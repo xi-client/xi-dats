@@ -38,7 +38,7 @@ Values cover 1,024 records in one chunk and one file.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `+0x00` | `placementFlags` | `uint16_t` | Placement and model-update flags. | Bits below. |
+| `+0x00` | `placementFlags` | `uint16_t` | Placement and model-update flags. | Bit flags: each number is the sum of the masks of the bits that are on. See placementFlags bits below. |
 | `+0x02` | `modelNumber` | `uint16_t` | Model number used by furniture resource lookup. | 0 to 511 and 3,584 to 4,095; one record per number |
 | `+0x04` | `x` | `uint8_t` | Horizontal footprint along X before rotation. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`; grid cells |
 | `+0x05` | `z` | `uint8_t` | Horizontal footprint along Z before rotation. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`; grid cells |
@@ -52,19 +52,21 @@ Values cover 1,024 records in one chunk and one file.
 | 1 | `0x2` | Can support other furnishings. | 94 |
 | 2 | `0x4` | Can stand on another furnishing. | 227 |
 | 3 | `0x8` | Update the model from inventory attributes. | 10 |
-| 4–15 | — | Never set in the files | 0 |
+| 4–15 | `0xFFF0` | No separate behavior uses these bits. All are clear in the installed files. | 0 |
+
+For example, `12 = 0x4 + 0x8`: the rules for each set bit apply together.
 
 ### modelNumber
 
 The client accepts these model-number ranges. The file contains 1,024 distinct numbers from 0 to 4,095.
 
-| Model number | Resource id |
-|---|---|
-| 0 to 255 | modelNumber + 32,927 |
-| 256 to 511 | modelNumber + 51,183 |
-| 512 to 3,583 | 0 |
-| 3,584 to 4,095 | modelNumber + 59,227 |
-| 4,096 and above | 32,927 |
+| Model number | Resource id | Records |
+|---|---|---|
+| 0 to 255 | modelNumber + 32,927 | 256 |
+| 256 to 511 | modelNumber + 51,183 | 256 |
+| 512 to 3,583 | No resource (0) | 0 |
+| 3,584 to 4,095 | modelNumber + 59,227 | 512 |
+| 4,096 to 65,535 | Fallback resource 32,927 | 0 |
 
 The constructor uses numbers 264 to 299 for skeleton furniture actors.
 For ordinary furniture models it sets collision X/Z extents to `x × 0.6` and `z × 0.6`,
@@ -97,26 +99,6 @@ while pos < len(data):
         print(len(rows), rows[0])
     pos += size
 ```
-
-## Not known yet
-
-- No unresolved payload fields.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x101D47E0` | Loads file 32922 and retains its type-0x59 resource. |
-| `0x101D48A0` | Maps the furnishing item number to a record. |
-| `0x101CEA70` | Reads model number, footprint, and height during construction. |
-| `0x101D01B0` | Returns the X footprint after facing rotation. |
-| `0x101D0200` | Returns the Z footprint after facing rotation. |
-| `0x101D0290` | Returns support height. |
-| `0x101D02A0` | Tests hanging flag bit 0. |
-| `0x101D02B0` | Tests support flag bit 1. |
-| `0x101D02C0` | Tests raised-placement flag bit 2. |
-| `0x101D02D0` | Tests inventory-model flag bit 3. |
-| `0x101CE4C0` | Maps model numbers to resource ids. |
 
 ## Files
 

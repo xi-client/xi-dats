@@ -37,8 +37,11 @@ struct NamedPathEntry {     // 8 bytes; entry i starts at file offset i * 8
 The client loads the root pair first, then considers additional pairs in ascending order from volume 2 through 13.
 For a volume `n`, it replaces both arrays' entry `i` only when `VTABLEn[i] == n`.
 An additional table's zero marker leaves the earlier entry intact.
+If an added volume has no `FTABLEn.DAT`, the client skips that volume and still checks later volumes.
+If its FTABLE is present, its VTABLE must supply as many bytes as the root VTABLE.
+A missing VTABLE or a shorter read makes table loading fail.
 
-The alternate named-path mode reads separate tables supplied by startup configuration.
+The alternate named-path mode reads separate tables selected by startup configuration.
 Each entry is eight bytes: a 32-bit byte offset from the table start to a null-terminated path,
 then a second 32-bit word. A zero offset means the entry has no path.
 The client uses the first table with a nonzero offset for the requested ID.
@@ -70,6 +73,13 @@ After merging, 86,124 IDs point to 51,587 distinct existing DAT paths; 23,577 ID
 | 7 | Volume `ROM7` | 66 |
 | 8 | Volume `ROM8` | 67 |
 | 9 | Volume `ROM9` | 608 |
+| 10 | Volume `ROM10`; accepted when that table pair is present | 0 |
+| 11 | Volume `ROM11`; accepted when that table pair is present | 0 |
+| 12 | Volume `ROM12`; accepted when that table pair is present | 0 |
+| 13 | Volume `ROM13`; accepted when that table pair is present | 0 |
+| 14–255 | `ROMn` path number in a merged byte; no added-pair merge for these volumes | 0 |
+
+The merged volume byte also permits 14 to 255 as `ROMn` path numbers; none occurs in the files. Added pairs are merged only for volumes 2 to 13.
 
 ### Alternate modes
 
@@ -82,7 +92,7 @@ These layouts describe what the client accepts. The installed tables above use F
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | `+0x00` | `pathOffset` | `uint32_t` | Byte offset from the named table start to a null-terminated path. | The client accepts 0 for no path, or an offset inside the table; integer byte steps. |
-| `+0x04` | `storedWord` | `uint32_t` | Stored, not used by the path lookup. | Unknown |
+| `+0x04` | `storedWord` | `uint32_t` | Not used. Finding a path and listing file IDs both read only `pathOffset`. | The installed game has no named table to measure. |
 
 For normal installed-file mode, the path is `ROM/folder/file.DAT` for volume 1, and `ROMn/folder/file.DAT` otherwise.
 The client also has a CD-ROM mode. It loads `CDTABLE.DAT` as little-endian 16-bit words,
@@ -149,17 +159,3 @@ else:
 ## Credits
 
 xi-tinkerer's DAT path and ID-mapping code, Ashita's `dats.lua` FTABLE/VTABLE lookup, and atom0s's XiEvents per-zone path table gave the original shape of this page; the layout above was then measured on the retail install.
-
-## Not known yet
-
-- What does the second 32-bit word of an alternate named-path entry mean?
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x101C4AC0` | Loads the root tables and merges additional volume tables. |
-| `0x101C4FC0` | Loads the CD-ROM file-number table from `CDTABLE.DAT`. |
-| `0x101C5150` | Turns a file ID into an installed-file path, CD-ROM path, or named-table path. |
-| `0x101C0940` | Resolves a file ID and reads a requested byte range. |
-| `0x101C5A60` | Loads a named-path table and sets its file-ID limit. |

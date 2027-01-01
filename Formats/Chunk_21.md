@@ -81,36 +81,36 @@ Float lists round to six significant digits; counts combine stored values that r
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `textureScaleMode` | `int16_t` | Frame UV scaling: values at least 1 enable division by texture width and height, unless disabled. | `0` = no dimension scaling (10,497); `1` = enable dimension scaling (1,915). Flare headers are 0; the client enables scaling for any signed value at least 1. |
+| 0x00 | `textureScaleMode` | `int16_t` | Frame UV scaling: signed values at most 0 keep UVs unchanged; values at least 1 enable division by texture width and height, unless disabled. | `0` = no dimension scaling (10,497); `1` = enable dimension scaling (1,915). Flare headers are 0; the client enables scaling for any signed value at least 1. |
 | 0x02 | `frameCount` | `int16_t` | Number of frame blocks; bounds the animation frame index. Lens flares use partCount instead. | `1` (9,677); `2` (823); `3` (5); `4` (2); `5` (1); `6` (4); `7` (30); `8` (39); `9` (5); `11` (1); `12` (405); `13` (11); `14` (12); `15` (5); `16` (709); `17` (229); `18` (156); `20` (3); `21` (3); `24` (5); `26` (216); `28` (1); `29` (3); `32` (35); `33` (1); `36` (1); `40` (8); `47` (5); `48` (8); `52` (4); `58` (1); `106` (1); `111` (1); `112` (1); `240` (1); range 1 to 240 frames, integer step 1. |
 | 0x04 | `referenceOnly` | `uint8_t` | 0 builds animation geometry; nonzero retains the texture key for later flare drawing. | `0` = frame geometry (11,357); `1` = saved texture reference (1,055). The client accepts any nonzero byte for the second path. |
-| 0x05 | `partCount` | `int8_t` | Flare part count; VU animation uses this count to size its four-corner cache. | `-16` (1); `1` (9,677); `2` (823); `3` (5); `4` (2); `5` (1); `6` (4); `7` (30); `8` (39); `9` (5); `11` (1); `12` (405); `13` (11); `14` (12); `15` (5); `16` (709); `17` (229); `18` (156); `20` (3); `21` (3); `24` (5); `26` (216); `28` (1); `29` (3); `32` (35); `33` (1); `36` (1); `40` (8); `47` (5); `48` (8); `52` (4); `58` (1); `106` (1); `111` (1); `112` (1); range -16 to 112 parts, integer step 1. Flare values are 1 to 26. |
+| 0x05 | `partCount` | `int8_t` | Flare part count; ribbon animation uses this count to size its four-corner cache. | `-16` (1); `1` (9,677); `2` (823); `3` (5); `4` (2); `5` (1); `6` (4); `7` (30); `8` (39); `9` (5); `11` (1); `12` (405); `13` (11); `14` (12); `15` (5); `16` (709); `17` (229); `18` (156); `20` (3); `21` (3); `24` (5); `26` (216); `28` (1); `29` (3); `32` (35); `33` (1); `36` (1); `40` (8); `47` (5); `48` (8); `52` (4); `58` (1); `106` (1); `111` (1); `112` (1); range -16 to 112 parts, integer step 1. Flare values are 1 to 26. |
 | 0x06 | `trianglePairCount` | `int8_t` | Lens-flare draw count in pairs of triangles; ignored by the ordinary frame draw. | `-125` (1); `-16` (1); `1` (9,649); `2` (834); `3` (5); `4` (3); `5` (1); `6` (3); `7` (32); `8` (38); `9` (5); `10` (2); `11` (1); `12` (400); `13` (11); `14` (11); `15` (15); `16` (566); `17` (149); `18` (194); `19` (153); `20` (3); `22` (5); `24` (13); `27` (210); `28` (7); `32` (41); `36` (1); `38` (6); `39` (1); `40` (9); `42` (3); `47` (7); `48` (15); `52` (4); `57` (6); `58` (1); `94` (5); `112` (1); range -125 to 112 pairs, integer step 1. Flare values are 1 to 27. |
 | 0x07 | `disableTextureScale` | `uint8_t` | Nonzero keeps frame UV scale at 1 even when textureScaleMode enables scaling. | `0` = allow scaling (10,857); `1` = disable scaling (1,555). The client treats every nonzero value as disabled; flare headers are 0. |
 | 0x08 | `textureKey` | `char[16]` | Fixed texture lookup key; all 16 bytes are significant. | ASCII, 16 bytes, space-filled names; no NUL terminator in the files. 4,444 distinct keys; byte range 32 to 122. |
 
 In every header addressed by a file ID, `uint8_t(partCount) == (frameCount & 255)`. The frame count 240 therefore carries partCount -16.
 For every flare, `trianglePairCount` equals the sum of all part group counts.
-The loader resolves the texture key, then replaces its 16-byte storage with runtime texture and buffer state.
+The loader resolves the texture key, then replaces its 16-byte storage with texture and buffer state used while the game runs.
 The reference-only branch saves the original key separately and skips frame conversion; the flare renderer later reads the part records directly.
 
 ### FrameHeader
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `storedHead` | `uint16_t` | Stored, not used by the client. | `1` (30,001) |
+| 0x00 | `storedHead` | `uint16_t` | Skipped by ordinary frame loading. Ribbon drawing still reads the first six source vertices of an empty frame, which can include the next frame header. | `1` (30,001) |
 | 0x02 | `groupCount` | `uint8_t` | Number of six-vertex groups in this frame. | `0` (2); `1` (28,647); `2` (1,180); `3` (7); `4` (7); `5` (141); `6` (1); `7` (1); `10` (2); `12` (1); `15` (10); `24` (2); range 0 to 24 groups, integer step 1. |
-| 0x03 | `storedTail` | `uint8_t` | Stored, not used by the client. | `0` (29,220); `2` (6); `119` (775) |
+| 0x03 | `storedTail` | `uint8_t` | Skipped by ordinary frame loading. Ribbon drawing still reads the first six source vertices of an empty frame, which can include the next frame header. | `0` (29,220); `2` (6); `119` (775) |
 
 ### FlarePartHeader
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `storedHead` | `uint16_t` | Stored, not used by the client. | `1` (14,180) |
+| 0x00 | `storedHead` | `uint16_t` | Stored in the file; the client never reads this flare-header word. It is always 1. | `1` (14,180) |
 | 0x02 | `groupCount` | `int8_t` | Number of six-vertex groups in this part. | `1` (13,512); `2` (668); range 1 to 2 groups, integer step 1. |
-| 0x03 | `storedTail` | `uint8_t` | Stored, not used by the client. | `0` (14,180) |
-| 0x04 | `screenOffsetScale` | `float` | Fraction of the light-to-mirrored-light screen displacement used for this part. | -0.109375 to 1; 80 distinct values; dimensionless. 0 places the part at the light, 1 at its mirror across screen center. |
-| 0x08 | `storedBytes` | `uint8_t[12]` | Stored, not used by the client. | 32 distinct 12-byte sequences; byte range 0 to 255. Exact sequences and record counts follow. |
+| 0x03 | `storedTail` | `uint8_t` | Stored in the file; the client never reads this flare-header byte. It is always 0. | `0` (14,180) |
+| 0x04 | `screenOffsetScale` | `float` | Fraction of the light-to-mirrored-light screen displacement used for this part. | -0.109375 to 1; 80 distinct values; dimensionless. 0 places the part at the light, 1 at its mirror across screen center; negative values move away from the mirror. |
+| 0x08 | `storedBytes` | `uint8_t[12]` | Stored in the file; the client never reads these twelve flare-header bytes. They contain 32 different byte patterns. | 32 distinct 12-byte sequences; byte range 0 to 255. Exact sequences and record counts follow. |
 
 | Stored bytes, hexadecimal | Records |
 |---|---|
@@ -158,57 +158,57 @@ Flare UVs pass through unchanged; the frame-loader texture-scale flags do not af
 | 0x00 | `x` | `float` | Horizontal position. | Frame: -15.3125 to 11.9375; flare: -24 to 24. Frame positions use model units; flare X/Y use sixteenths of viewport dimensions. |
 | 0x04 | `y` | `float` | Vertical position. | Frame: -15.9375 to 8.5625; flare: -18 to 18. Frame positions use model units; flare X/Y use sixteenths of viewport dimensions. |
 | 0x08 | `z` | `float` | Depth position; the flare renderer ignores it. | Frame: 0 to 0; flare: 0 to 0. Frame positions use model units; flare X/Y use sixteenths of viewport dimensions. |
-| 0x0C | `color` | `uint32_t` | Diffuse color, packed 0xAARRGGBB; little-endian bytes B, G, R, A. | Frame: 26 values; flare: 30 values. Full values and counts follow. |
+| 0x0C | `color` | `uint32_t` | Diffuse color, packed 0xAARRGGBB; little-endian bytes B, G, R, A. Each byte is an intensity from 0 (off) to 255 (full); alpha 0 is transparent. | Frame: 26 values; flare: 30 values. Full values and counts follow. |
 | 0x10 | `u` | `float` | Texture coordinate; frame loader divides by texture width only when scaling is enabled. | Frame finite range 0 to 255; flare 0 to 1. Normalized coordinates are dimensionless; enabled frame scaling accepts texture-pixel coordinates. Nonfinite counts are above. |
 | 0x14 | `v` | `float` | Texture coordinate; frame loader divides by texture height only when scaling is enabled. | Frame finite range 0 to 191; flare 0 to 1. Normalized coordinates are dimensionless; enabled frame scaling accepts texture-pixel coordinates. Nonfinite counts are above. |
 
-| Color | Frame vertices | Flare vertices |
-|---|---|---|
-| `0x08808080` | 12 | 0 |
-| `0x0A646480` | 0 | 1,260 |
-| `0x0A808080` | 0 | 11,340 |
-| `0x10101010` | 36 | 0 |
-| `0x10808080` | 12 | 0 |
-| `0x14808064` | 0 | 1,260 |
-| `0x14808080` | 0 | 8,250 |
-| `0x1E808064` | 0 | 1,254 |
-| `0x1E808080` | 36 | 5,190 |
-| `0x20202020` | 36 | 0 |
-| `0x20808080` | 18 | 0 |
-| `0x26262626` | 36 | 0 |
-| `0x28646480` | 0 | 6 |
-| `0x28808080` | 594 | 1,134 |
-| `0x30808080` | 480 | 2,172 |
-| `0x32808080` | 822 | 7,956 |
-| `0x34343434` | 36 | 0 |
-| `0x3C008050` | 0 | 6 |
-| `0x3C404080` | 0 | 1,110 |
-| `0x3C464680` | 36 | 0 |
-| `0x3C804646` | 0 | 36 |
-| `0x3C808080` | 252 | 1,650 |
-| `0x40404040` | 72 | 0 |
-| `0x40808064` | 0 | 1,086 |
-| `0x40808080` | 6,420 | 3,390 |
-| `0x46464646` | 36 | 0 |
-| `0x46808064` | 0 | 690 |
-| `0x46808080` | 108 | 2,664 |
-| `0x48808080` | 0 | 2,172 |
-| `0x4E4E4E4E` | 36 | 0 |
-| `0x50808080` | 516 | 5,100 |
-| `0x58808080` | 0 | 690 |
-| `0x5A806464` | 0 | 6 |
-| `0x5C5C5C5C` | 36 | 0 |
-| `0x60806464` | 0 | 1,086 |
-| `0x60808080` | 18 | 2,172 |
-| `0x64806464` | 0 | 2,010 |
-| `0x64808080` | 72 | 4,410 |
-| `0x70808080` | 6 | 0 |
-| `0x76767676` | 36 | 0 |
-| `0x80505080` | 0 | 918 |
-| `0x80648064` | 0 | 1,098 |
-| `0x80800000` | 1,488 | 0 |
-| `0x80806480` | 0 | 6 |
-| `0x80808080` | 180,774 | 18,966 |
+| Color | Meaning (red, green, blue; alpha) | Frame vertices | Flare vertices |
+|---|---|---|---|
+| `0x08808080` | 128, 128, 128; alpha 8 | 12 | 0 |
+| `0x0A646480` | 100, 100, 128; alpha 10 | 0 | 1,260 |
+| `0x0A808080` | 128, 128, 128; alpha 10 | 0 | 11,340 |
+| `0x10101010` | 16, 16, 16; alpha 16 | 36 | 0 |
+| `0x10808080` | 128, 128, 128; alpha 16 | 12 | 0 |
+| `0x14808064` | 128, 128, 100; alpha 20 | 0 | 1,260 |
+| `0x14808080` | 128, 128, 128; alpha 20 | 0 | 8,250 |
+| `0x1E808064` | 128, 128, 100; alpha 30 | 0 | 1,254 |
+| `0x1E808080` | 128, 128, 128; alpha 30 | 36 | 5,190 |
+| `0x20202020` | 32, 32, 32; alpha 32 | 36 | 0 |
+| `0x20808080` | 128, 128, 128; alpha 32 | 18 | 0 |
+| `0x26262626` | 38, 38, 38; alpha 38 | 36 | 0 |
+| `0x28646480` | 100, 100, 128; alpha 40 | 0 | 6 |
+| `0x28808080` | 128, 128, 128; alpha 40 | 594 | 1,134 |
+| `0x30808080` | 128, 128, 128; alpha 48 | 480 | 2,172 |
+| `0x32808080` | 128, 128, 128; alpha 50 | 822 | 7,956 |
+| `0x34343434` | 52, 52, 52; alpha 52 | 36 | 0 |
+| `0x3C008050` | 0, 128, 80; alpha 60 | 0 | 6 |
+| `0x3C404080` | 64, 64, 128; alpha 60 | 0 | 1,110 |
+| `0x3C464680` | 70, 70, 128; alpha 60 | 36 | 0 |
+| `0x3C804646` | 128, 70, 70; alpha 60 | 0 | 36 |
+| `0x3C808080` | 128, 128, 128; alpha 60 | 252 | 1,650 |
+| `0x40404040` | 64, 64, 64; alpha 64 | 72 | 0 |
+| `0x40808064` | 128, 128, 100; alpha 64 | 0 | 1,086 |
+| `0x40808080` | 128, 128, 128; alpha 64 | 6,420 | 3,390 |
+| `0x46464646` | 70, 70, 70; alpha 70 | 36 | 0 |
+| `0x46808064` | 128, 128, 100; alpha 70 | 0 | 690 |
+| `0x46808080` | 128, 128, 128; alpha 70 | 108 | 2,664 |
+| `0x48808080` | 128, 128, 128; alpha 72 | 0 | 2,172 |
+| `0x4E4E4E4E` | 78, 78, 78; alpha 78 | 36 | 0 |
+| `0x50808080` | 128, 128, 128; alpha 80 | 516 | 5,100 |
+| `0x58808080` | 128, 128, 128; alpha 88 | 0 | 690 |
+| `0x5A806464` | 128, 100, 100; alpha 90 | 0 | 6 |
+| `0x5C5C5C5C` | 92, 92, 92; alpha 92 | 36 | 0 |
+| `0x60806464` | 128, 100, 100; alpha 96 | 0 | 1,086 |
+| `0x60808080` | 128, 128, 128; alpha 96 | 18 | 2,172 |
+| `0x64806464` | 128, 100, 100; alpha 100 | 0 | 2,010 |
+| `0x64808080` | 128, 128, 128; alpha 100 | 72 | 4,410 |
+| `0x70808080` | 128, 128, 128; alpha 112 | 6 | 0 |
+| `0x76767676` | 118, 118, 118; alpha 118 | 36 | 0 |
+| `0x80505080` | 80, 80, 128; alpha 128 | 0 | 918 |
+| `0x80648064` | 100, 128, 100; alpha 128 | 0 | 1,098 |
+| `0x80800000` | 128, 0, 0; alpha 128 | 1,488 | 0 |
+| `0x80806480` | 128, 100, 128; alpha 128 | 0 | 6 |
+| `0x80808080` | 128, 128, 128; alpha 128 | 180,774 | 18,966 |
 
 `x` in flare vertices: `-24` (15); `-8` (3,012); `-6.875` (3); `-6` (1,017); `-4` (5,826); `-3.75` (459); `-3` (1,335); `-2.8125` (3); `-2` (1,413); `-1.9375` (45); `-1.875` (3); `-1` (9,087); `-0.9375` (12); `0` (44,622); `0.625` (3); `0.999999` (660); `1` (8,427); `1.0625` (12); `2` (1,413); `2.0625` (45); `2.125` (3); `3` (1,335); `3.1875` (3); `3.75` (459); `4` (5,826); `4.625` (3); `6` (1,017); `7.125` (3); `8` (3,012); `24` (15).
 `y` in flare vertices: `-18` (3); `-12` (3); `-8` (3,012); `-7` (3); `-6` (1,029); `-4` (5,802); `-3.875` (45); `-3.75` (459); `-3` (348); `-2` (1,449); `-1` (8,109); `-0.0625022` (309); `-0.0624978` (156); `-2.20704e-06` (348); `-1.65528e-06` (3); `-1.10352e-06` (660); `0` (46,620); `1.10352e-06` (330); `1.65528e-06` (6); `2.20704e-06` (16); `2.20705e-06` (170); `1` (8,109); `2` (1,449); `3` (348); `3.75` (459); `3.9375` (465); `4` (5,286); `4.125` (45); `6` (1,029); `7` (3); `8` (3,012); `18` (3).
@@ -218,17 +218,23 @@ Flare UVs pass through unchanged; the frame-loader texture-scale flags do not af
 `z` in frame vertices: `0` (192,024).
 `v` in frame vertices: `0` (46,389); `0.0078125` (36); `0.015625` (3,183); `0.03125` (2,865); `0.046875` (12); `0.0625` (210); `0.117188` (72); `0.121094` (12); `0.125` (276); `0.179688` (144); `0.183594` (69); `0.1875` (15); `0.234375` (72); `0.242188` (3,507); `0.246094` (555); `0.25` (14,859); `0.257812` (36); `0.296875` (150); `0.3125` (90); `0.328125` (144); `0.367188` (63); `0.371094` (12); `0.375` (222); `0.46875` (36); `0.484375` (204); `0.492188` (4,383); `0.496094` (642); `0.5` (20,163); `0.507812` (42); `0.515625` (9); `0.617188` (168); `0.621094` (84); `0.625` (444); `0.640625` (54); `0.65625` (384); `0.71875` (72); `0.734375` (72); `0.742188` (3,774); `0.746094` (786); `0.75` (15,924); `0.757812` (36); `0.867188` (195); `0.871094` (27); `0.875` (288); `0.90625` (3); `0.9375` (9); `0.953125` (243); `0.96875` (1,737); `0.984375` (2,451); `0.992188` (5,220); `0.996094` (741); `1` (38,631); `1.00781` (6); `1.01562` (231); `1.03125` (135); `1.96875` (3); `63` (4,320); `64` (4,320); `127` (4,320); `128` (4,320); `191` (4,320); `+Infinity` (189); `NaN` (45).
 Ordinary frame drawing uses the selected frame as a triangle list and wraps the animation index to zero at frameCount.
-The VU animation path builds a triangle strip: linked triangles share vertices to form a ribbon.
+The ribbon animation path builds a triangle strip: linked triangles share vertices to form a ribbon.
 For each source frame it reads the first group, taking source vertices 0, 0, 1, 2, 5, 5 for color and UV.
 It caches source positions 0, 1, 2, 5 and transforms these corners at successive animation-track sample points.
 Screen bounds use all six source positions in every group of the current frame.
+
+The client passes NaN and infinite texture coordinates to the graphics device without changing them.
 
 ### Alignment tail
 
 Tail lengths are 0 (1,213 chunks), 4 (9,930), 8 (1,222), or 12 bytes (47).
 All flare tails are zero. Fifteen frame tails contain nonzero bytes; all other tails are zero.
 
+Going by the values, the alignment bytes retain unrelated data. Across all paths, nineteen chunks have nonzero tails, including Japanese text and words resembling memory links. Frame and flare counts end the rendered records before these tails.
+
 Unassigned DAT paths contain another 165 chunks in 46 files. In 67 headers from six files, partCount and trianglePairCount are 0 while frameCount is 1. These use the ordinary frame layout.
+
+Releasing the animation frees its generated vertex buffer and the saved texture key or frame table.
 
 ## Reading it
 
@@ -284,26 +290,6 @@ if __name__ == '__main__':
     read_dat(sys.argv[1])
 ```
 
-## Not known yet
-
-- Original purpose of the stored frame and flare header bytes.
-- Original purpose of nonzero alignment bytes.
-- Intended appearance of frames with NaN or infinite texture coordinates.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the type-0x21 effect resource. |
-| `0x10071EF0` | Copies its header and trailing payload into the resource. |
-| `0x1003E6B0` | Resolves the texture, saves reference-only keys, or builds frame tables and scaled vertex buffers. |
-| `0x10075610` | Resolves the 16-byte texture key. |
-| `0x1003E910` | Draws the current frame as two triangles per group. |
-| `0x1003EB60` | Reads current-frame source vertices to calculate screen bounds. |
-| `0x1003EBF0` | Reads flare parts, positions them on screen, scales alpha, and draws them. |
-| `0x1003F130` | Reads frame count and part count, builds VU animation color/UV strips, and caches four source corners. |
-| `0x1003EFC0` | Transforms cached frame corners along animation-track samples. |
-| `0x1003E8E0` | Releases the generated vertex buffer and saved key or frame table. |
 
 ## Files
 

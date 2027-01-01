@@ -2,6 +2,18 @@
 
 Files in the client's other data folders. The client opens them by name, not by file ID.
 
+For background music, the client keeps the low ten bits of the requested number.
+It searches up to 16 configured directories in order for `musicNNN.bgw`, using at least three decimal digits.
+It uses the first file it can open.
+The filename number is separate from the signed track ID at header offset `0x14` in [BGW files](../Formats/Bgw.md).
+
+| Path | Filename number | Stored track ID |
+|---|---|---|
+| `sound/win/music/data/music227.bgw` | 227 | 256 |
+| `sound2/win/music/data/music135.bgw` | 135 | 256 |
+| `sound3/win/music/data/music243.bgw` | 243 | 199 |
+| `sound3/win/music/data/music244.bgw` | 244 | 206 |
+
 ## mov
 
 | Path | Size | Extension |
@@ -12208,4 +12220,3 @@ Files in the client's other data folders. The client opens them by name, not by 
 | `ToolsUS/FINAL FANTASY XI Config.exe.manifest` | 559 | manifest |
 | `ToolsUS/polboot.exe` | 49152 | exe |
 | `ToolsUS/xinputdll.dll` | 6656 | dll |
-

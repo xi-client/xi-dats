@@ -84,7 +84,7 @@ Positions and float normals use binary32 precision rather than a fixed coordinat
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `radiusAndMode` | `uint16_t` | Low nibble selects layout; upper 12 bits store a radius, initially zero. | Modes below; stored radius `0`. |
-| 0x02 | `flags` | `uint16_t` | Runtime initialization and alpha-test flags. | `0` (71,841) on disk; bits below. |
+| 0x02 | `flags` | `uint16_t` | Initialization and alpha-test flags used while the game runs. | Bit flags: each number is the sum of the masks of the bits that are on. `0` (71,841) on disk has no masks; bits below. |
 | 0x04 | `textureCount` | `uint8_t` | Number of texture references and textured triangle groups. | `0`; `1`; `2`; `3`; `5`; `6`; `8`; `10`; `13` |
 | 0x05 | `trailingCount` | `uint8_t` | Presence of an extra untextured group. | `0` (68,465); `1` (3,376) |
 | 0x06 | `triangleCount` | `uint16_t` | Total triangles; three vertices each. | 1 to 8774 |
@@ -113,14 +113,17 @@ The client accepts every low-nibble value through these layout branches; mode 7 
 | Bit | Mask | Meaning | Records set on disk |
 |---|---|---|---|
 | 0 | 0x0001 | Enables alpha test: keep alpha greater than 96. | 0 |
-| 7 | 0x0080 | Initialization latch. | 0 |
-| 15 | 0x8000 | Initialization latch. | 0 |
-| 1..6, 8..14 | 0x7F7E | Unknown. | 0 |
+| 7 | 0x0080 | Initialization latch: either latch skips preparation; preparation sets both. | 0 |
+| 15 | 0x8000 | Initialization latch: either latch skips preparation; preparation sets both. | 0 |
+| 1..6, 8..14 | 0x7F7E | Never set, not used by the client; preserved when loaded. Only bit 0 and initialization bits 7 and 15 control behavior. | 0 |
 
 Preparation sets both initialization latches.
 The computed radius is half the position bounding-box diagonal, plus one, truncated and capped at 4095.
 Modes 5 and 6 share the packed layout; mode 7 also permits the zero-texture overlap described above.
 Modes outside 5..7 use the fixed prefix, including the stored mode 3.
+
+Releasing the geometry frees its vertex buffer and clears both initialization latches.
+Effect and world transforms determine the displayed scale of model coordinates. This chunk defines no fixed conversion to metres.
 
 ### GroupCount
 
@@ -160,7 +163,7 @@ Each color channel ranges from 0 to 255 in the files.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `value` | `uint8_t` | Preserved skipped or trailing byte. | 0 to 255; do not replace with zero. |
+| 0x00 | `value` | `uint8_t` | Going by the values, padding and leftover buffer bytes outside the selected count/reference/vertex spans; preserve verbatim. Nonzero examples include path, index, and float fragments. | 0 to 255; do not replace with zero. |
 
 Skipped count-region bytes: 285,238; values 0 to 255.
 Unused fixed reference slots: 11,440 bytes, always zero.
@@ -227,34 +230,6 @@ if __name__ == '__main__':
         print(mesh['mode'], mesh['triangles'], len(mesh['vertices']))
 ```
 
-## Not known yet
-
-- Physical scale of model coordinates.
-- Purpose of nonzero skipped bytes and nonzero tails.
-- Meaning of flag bits 1..6 and 8..14.
-- Whether extreme normal and UV values are intentional source data.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the geometry resource for type 0x1F. |
-| `0x10071EF0` | Copies the complete chunk into the resource. |
-| `0x1003FCB0` | Selects the zero-texture packed projection rule. |
-| `0x1003FCD0` | Returns the packed radius. |
-| `0x1003FCE0` | Returns the group count table. |
-| `0x1003FCF0` | Locates texture references. |
-| `0x1003FD70` | Locates vertices. |
-| `0x1003FDA0` | Measures the position bounds. |
-| `0x1003FEE0` | Converts modes, resolves textures, computes radius, and uploads vertices. |
-| `0x100401C0` | Releases the vertex buffer and clears initialization latches. |
-| `0x10040220` | Draws ordinary textured and untextured groups. |
-| `0x10040670` | Draws distortion groups and applies the alpha-test flag. |
-| `0x10040E20` | Projects model positions for screen bounds. |
-| `0x10040FB0` | Projects effect-model positions for screen bounds. |
-| `0x100412B0` | Draws geometry with specular texture stages. |
-| `0x10043320` | Copies geometry and projects distorted texture coordinates. |
-| `0x10075610` | Resolves texture keys in place. |
 
 ## Files
 

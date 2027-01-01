@@ -11,6 +11,7 @@
 
 These tables hold menu labels, names, help, and quest or mission descriptions.
 The client loads common tables during startup and reads other rows when their menus or text are needed.
+These rows also provide soul reflector names and text inserted into event messages.
 A row can combine text and numbers; [phrase dictionaries](PhraseDictionary.md) also refer to these names.
 
 ## Layout
@@ -60,7 +61,7 @@ struct IntegerPayload {
     uint32_t value;                // +0x00
     uint8_t padding[paddingBytes]; // +0x04; to next payload or row end
 };
-struct PackedReference {           // runtime version 16 only
+struct PackedReference {           // version 16 in memory only
     uint32_t offset;               // +0x00
     uint32_t length;               // +0x04
 };
@@ -85,20 +86,26 @@ All 82,737,608 bytes belong to these parts: header: 19,904, directory: 2,346,048
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[8]` | File identifier. | ASCII `d_msg` followed by three zero bytes; 311 headers; one distinct value. |
-| 0x08 | `version` | `uint16_t` | Stored layout version. | `1` (311). |
-| 0x0A | `complement` | `uint16_t` | 0: body bytes stored directly. 1: complement every directory and row byte with XOR 0xFF. | `0` (24); `1` (287). |
+| 0x08 | `version` | `uint16_t` | Selects byte order or the reference layout used in memory. | `1` in all 311 files; client-handled layouts follow. |
+| 0x0A | `complement` | `uint16_t` | 0: body bytes stored directly. 1: complement every directory and row byte with XOR 0xFF. | `0` = plain body (24); `1` = XOR 0xFF (287). Other uint16_t values leave the body unchanged (0 files). |
 | 0x0C | `format` | `uint16_t` | Standard typed-row format. | `3` (311). |
 | 0x0E | `formatHigh` | `uint16_t` | High word of format selector. | `0` (311). |
-| 0x10 | `word10` | `uint32_t` | Stored, not used by the client. | `3` (311). |
+| 0x10 | `word10` | `uint32_t` | Header metadata, always 3. Header conversion preserves it; row lookup uses other header fields. | `3` (311). |
 | 0x14 | `fileSize` | `uint32_t` | Complete file length. | 480 to 2339464 bytes; multiples of 4. |
 | 0x18 | `headerSize` | `uint32_t` | Header length; directory starts here. | 64 bytes in all 311 records. |
 | 0x1C | `indexSize` | `uint32_t` | Directory length; zero selects fixed rows. | 51 values: 0, 64, 72, 88, 96, 104, 112, 128, 160, 192, 200, 256, 320, 352, 424, 440, 504, 592, 808, 1024, 1376, 1504, 1520, 1560, 1600, 1608, 1616, 1648, 1728, 1792, 2184, 2264, 2280, 2288, 2400, 2784, 4112, 4208, 5120, 6568, 6648, 8192, 8896, 16384, 16912, 32768, 32784, 39208, 90112, 97608, 262144 bytes; multiples of 8. |
 | 0x20 | `rowStride` | `uint32_t` | Fixed row length; zero in indexed files. | 8 values: 0, 80, 140, 160, 256, 640, 700, 768 bytes; multiples of 4. |
 | 0x24 | `dataSize` | `uint32_t` | Row-data length, excluding header and directory. | 352 to 2339400 bytes; multiples of 4. |
 | 0x28 | `rowCount` | `uint32_t` | Number of rows. | 8 to 32768 rows; multiples of 1. |
-| 0x2C | `word2c` | `uint32_t` | Stored, not used by the client. | `1` (311). |
+| 0x2C | `word2c` | `uint32_t` | Header metadata, always 1. Header conversion preserves it; row lookup uses other header fields. | `1` (311). |
 | 0x30 | `reserved` | `uint8_t[14]` | Padding. | Always 0. |
-| 0x3E | `packedSubentryStride` | `uint16_t` | Number of references per row in the runtime version-16 representation. | 0 in all 311 stored headers. |
+| 0x3E | `packedSubentryStride` | `uint16_t` | Number of references per row in the version-16 representation used in memory. | 0 in all 311 stored headers. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | Little-endian typed rows, as stored in the files. | 311 |
+| 16 | Text-reference array built in memory; offsets and lengths replace typed rows. | 0 |
+| Other uint16_t values | Typed rows with multibyte fields converted from big-endian byte order. | 0 |
 
 The indexed files have `indexSize == rowCount * 8` and `rowStride == 0`.
 The fixed files have `indexSize == 0` and `dataSize == rowCount * rowStride`.
@@ -125,7 +132,7 @@ The first row starts at relative offset 0. Rows follow one another with no gaps 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `offset` | `uint32_t` | Payload start relative to this row. | 12 to 304 bytes; multiples of 4. |
-| 0x04 | `type` | `uint32_t` | 0: text payload. 1: unsigned integer payload. | `0` (631,337); `1` (170,349). |
+| 0x04 | `type` | `uint32_t` | 0: text payload. 1: unsigned integer payload. | `0` = text (631,337); `1` = unsigned integer (170,349). Other values have no text result and no payload byte-order conversion (0 fields). |
 
 The first payload starts at `4 + 8 * fieldCount`. Payloads follow descriptor order without gaps.
 The next descriptor offset bounds a payload; the row end bounds the last payload.
@@ -134,7 +141,7 @@ The next descriptor offset bounds a payload; the row end bounds the last payload
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `kind` | `uint16_t` | Text payload marker. | 1 in all 631,337 text fields. |
+| 0x00 | `kind` | `uint16_t` | Selects the NUL-terminated text layout. | `1` = text at payload + 28 (631,337 fields); other uint16_t values return no text (0 fields). |
 | 0x02 | `reserved` | `uint8_t[26]` | Padding. | Always 0. |
 | 0x1C | `text` | `char[]` | Text through its first NUL byte. | Client Shift-JIS based text with formatting controls; 0 to 710 bytes; 98,212 distinct values. One NUL terminator, then zero padding. |
 | variable | `padding` | `uint8_t[]` | Padding after the text terminator; always zero. | 0 to 727 bytes; multiples of 1. |
@@ -146,12 +153,30 @@ The next descriptor offset bounds a payload; the row end bounds the last payload
 | 0x00 | `value` | `uint32_t` | Numeric field used by the table owning the row; localized dictionary field 0 is an entry ID. | 0 to 3479 integer units; multiples of 1. |
 | 0x04 | `padding` | `uint8_t[]` | Padding; always zero. | 5 values: 0, 8, 12, 16, 20 bytes; multiples of 4. |
 
+Numeric fields depend on the table. Field numbers start at zero. Elision drops a vowel before the next word, as in French `le` becoming `l’`.
+
+| Table | Numeric fields |
+|---|---|
+| Quests and missions | Field 0 is the record’s lookup key. |
+| Key items, all languages | Field 0 is the key-item number. |
+| English key items | Field 1 selects name grammar. |
+| German key items | Fields 1, 2, 3 and 6 select name format, suffix mode, noun gender and suffix gender. |
+| French key items | Fields 1, 3, 4, 7 and 8 select name format, noun gender, elision, suffix gender and suffix elision. Field 2 is fetched, but its argument is discarded; it does not change the name. |
+| German titles | Fields 0 and 2 give the genders of the two title forms. |
+| French titles | Fields 0/1 and 3/4 give gender/elision for the two forms. |
+| German monster-family and status names | Field 0 gives gender. |
+| French monster-family and status names | Field 0 gives gender and field 1 gives elision. |
+| Mounts | Field 1 selects the icon beside the mount name. |
+
 ### PackedReference (in memory)
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `offset` | `uint32_t` | Text start relative to byte 0x40 of the converted buffer. | 0 for a filtered field; otherwise a byte offset after all references. |
-| 0x04 | `length` | `uint32_t` | Text length excluding NUL; zero returns the empty-text fallback. | Runtime byte count; absent from stored files. |
+| 0x04 | `length` | `uint32_t` | Text length excluding NUL; zero returns the empty-text fallback. | Byte count in memory; absent from stored files. |
+
+Row and field indexes are zero-based: row 0 is the first entry, and field 0 is its first descriptor.
+The table gives the row number its meaning; for example, the skill-name rows described below belong to particular skills.
 
 Version 16 is built in memory for ability and spell text.
 It copies the header and stores one eight-byte reference per field, followed by text aligned to four bytes.
@@ -159,10 +184,31 @@ The conversion omits strings starting with `#` or `.`.
 It sets `packedSubentryStride` to the first row’s field count.
 Other non-1, non-16 versions select byte-order conversion in the client.
 
+DMsg stores text bytes and integer fields; it does not define a separate control language. Chat and event messages use the [dialog controls](Dialog.md). A menu label follows that menu’s text reader. [XiString](XiString.md) templates use their separate formatter.
 Text contains formatting controls as well as printable characters.
 Preserve its bytes when editing; ordinary Shift-JIS decoders do not interpret the formatting controls or the client’s extended letters.
 
 Two English files hold skill names. In file 55692, row `255 + skill number` is the name for skills 1 to 12, 22 to 27 and 30 to 45. Skills 22, 23 and 24 are the automaton skills Melee, Ranged and Magic. File 55686 has Guarding Skill in row 222 and Evasion Skill in row 224.
+
+Names can use language-specific articles, number, gender and suffixes. French name formatting handles articles joined to prepositions, que or qu’, demonstratives and possessives; it tests initial letters against a stored vowel list. [Item name fields](ItemInfo.md#english-grammar-kind-field-1) describe the item layouts.
+
+### Named English tables
+
+These rows use the same DMsg layout. Field numbers start at zero.
+
+| File ID | Table | Row and fields |
+|---|---|---|
+| 55686 | Merit labels and help | Row `2 * id` holds the label; row `2 * id + 1` holds help, both in field 0. The [merit definitions](MeritTable.md) distinguish categories from individual merits. |
+| 55689 | Pankration display labels | Field 0 holds the text for the requested row index. Row 1 is `Main Job: Warrior`. |
+| 55690 | Monster-family text | Going by the values, field 0 is singular and field 1 is plural. Row 1 contains `crab` and `crabs`. |
+| 55692 | Augment text | Going by the values, row indexes select formatting templates in field 0. Row 1 contains `{FIR}%+d `. |
+| 55695 | Key-item text | Going by the values, numeric field 0 is the item ID and numeric field 1 selects name grammar. Fields 4, 5, and 6 hold its singular name, plural name, and description. |
+
+File 55690 has 512 rows; 428 contain only `.` placeholders.
+File 55689 has 4,096 rows; 2,424 contain `.` placeholders.
+Keep these slots when using row indexes.
+File 55692 has 2,048 rows. Row 0 contains a newline; only row 1022 is empty.
+In file 55695, the numeric ID differs from the physical row number in 3,332 of 3,340 rows.
 
 ## Reading it
 
@@ -208,85 +254,6 @@ if __name__ == '__main__':
     for row in read_dmsg(sys.argv[1]):
         print(row)
 ```
-
-## Not known yet
-
-- Original purpose of unused header words `word10` and `word2c`.
-- Meaning of numeric fields for each individual table.
-- Complete grammar of embedded text-formatting controls.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10155230` | Loads fixed language and menu tables. |
-| `0x101552D0` | Loads startup tables selected by language. |
-| `0x101555B0` | Loads a complete table and attaches its buffer. |
-| `0x10155C30` | Loads localized dictionary text. |
-| `0x10168A00` | Loads localized resource selector 20. |
-| `0x10258A10` | Complements directory and row bytes. |
-| `0x10258A40` | Converts numeric header fields to host byte order. |
-| `0x10258AF0` | Converts directory offsets and sizes to host byte order. |
-| `0x10258B10` | Converts a row’s descriptors and numeric payload fields. |
-| `0x10258C00` | Returns a row’s field count. |
-| `0x10258C20` | Returns text from a type-0 field with payload kind 1. |
-| `0x10258C80` | Finds a text field in a fixed-stride source buffer. |
-| `0x10258CC0` | Rounds text storage to four bytes. |
-| `0x10258CE0` | Filters source strings starting with # or a period. |
-| `0x10258D00` | Returns the first source row’s field count. |
-| `0x10258D10` | Sizes the version-16 conversion. |
-| `0x10258DA0` | Builds the version-16 reference table and strings. |
-| `0x10258EF0` | Looks up text through a version-16 reference. |
-| `0x10258FA0` | Looks up a row through the directory or fixed stride. |
-| `0x10258FE0` | Returns one text subentry. |
-| `0x10259080` | Returns text field zero. |
-| `0x102590B0` | Attaches a buffer and opens it. |
-| `0x102590E0` | Opens the table, decodes directory and rows, and prepares row access. |
-| `0x102592D0` | Attaches a header for reading rows separately. |
-| `0x10259390` | Returns the row count. |
-| `0x102593B0` | Computes a row’s file offset and byte size. |
-| `0x10259410` | Decodes a separately loaded row. |
-| `0x102594B0` | Creates a reader for a supplied buffer. |
-| `0x10258F30` | Returns the unchanged integer in a type-1 field. |
-| `0x10259050` | Returns an indexed integer subentry. |
-| `0x102592B0` | Attaches a row-reader header and marks owned storage. |
-| `0x102592F0` | Computes the directory byte count from the row count. |
-| `0x10259300` | Attaches and decodes an owned row directory. |
-| `0x10259320` | Complements and converts a separately loaded directory. |
-| `0x102593A0` | Returns the fixed row stride. |
-| `0x10259450` | Returns a row integer through the directory reader. |
-| `0x10259470` | Returns row text through the directory reader. |
-| `0x10155760` | Builds names with language-specific articles, number, gender, and suffix fields. |
-| `0x101C9780` | Loads the header and directory for cached rows. |
-| `0x101C9810` | Reads and decodes a cached row on demand. |
-| `0x102250D0` | Loads ability names and help and converts the name table to version 16. |
-| `0x102251A0` | Returns an ability command name. |
-| `0x10225220` | Returns an ability display name. |
-| `0x10225290` | Reads the cached ability-help row. |
-| `0x10080300` | Loads and decodes a command-help row. |
-| `0x100BDAC0` | Looks up a soul reflector name word. |
-| `0x100BDD40` | Inserts cached text into event messages. |
-| `0x1025BCD0` | Selects a French article by number and gender. |
-| `0x1025BD40` | Selects an article contracted with a preposition. |
-| `0x1025BDF0` | Selects a French que or qu’ form. |
-| `0x1025BE20` | Selects a preposition string. |
-| `0x1025BE60` | Selects a demonstrative form. |
-| `0x1025BE90` | Selects a French possessive form. |
-| `0x1025BFF0` | Tests text against the stored vowel list. |
-| `0x10228830` | Returns a selection-slot row’s primary text. |
-| `0x1015ECF0` | Builds a German item-name descriptor from a typed row. |
-| `0x1015D4C0` | Reads item-name fields and keeps their text pointers in the item cache. |
-| `0x1015D710` | Initializes item text from a typed row. |
-| `0x1015EDC0` | Builds a French item name from the row’s grammatical fields. |
-| `0x1015ECB0` | Builds an English item-name descriptor from a typed row. |
-| `0x1015EC90` | Builds a Japanese item-name descriptor from a typed row. |
-| `0x10155B20` | Returns a localized dictionary row’s selected text field. |
-| `0x10155970` | Decodes a localized dictionary row into a destination string. |
-| `0x1022D690` | Reads a spell-help row’s text. |
-| `0x10227B10` | Reads a mount-help row’s text. |
-| `0x1015EE10` | Chooses and copies an item’s display-name field. |
 
 ## Files
 
@@ -406,13 +373,13 @@ Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAAB
 | 55682 | `ROM/351/85.DAT` | Mount help | English |
 | 55683 | `ROM/384/121.DAT` | HP/MP and parameter labels | English |
 | 55685 | `ROM/166/116.DAT` | Blue magic help | English |
-| 55686 | `ROM/169/75.DAT` | HP/MP and parameter labels | English |
+| 55686 | `ROM/169/75.DAT` | Merit category and merit labels with paired help; includes skill and parameter labels | English |
 | 55687 | `ROM/173/89.DAT` | Command help | English |
 | 55688 | `ROM/187/69.DAT` | Chocobo-race labels | English |
-| 55689 | `ROM/187/70.DAT` | Job and character labels | English |
+| 55689 | `ROM/187/70.DAT` | Pankration display labels | English |
 | 55690 | `ROM/188/38.DAT` | Monster-family names | English |
 | 55691 | `ROM/219/86.DAT` | Moblin Maze Mongers rune help | English |
-| 55692 | `ROM/220/58.DAT` | Element and augment labels | English |
+| 55692 | `ROM/220/58.DAT` | Going by the values, augment text templates and skill labels | English |
 | 55693 | `ROM/311/74.DAT` | Companion speech | English |
 | 55694 | `ROM/314/62.DAT` | Job labels | English |
 | 55695 | `ROM/175/35.DAT` | Key-item names and descriptions | English |

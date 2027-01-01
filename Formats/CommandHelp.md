@@ -11,7 +11,7 @@
 
 These paired files hold command identifiers and their help text.
 The descriptions explain chat commands and show usage lines.
-The client reads command-help text from [DMsg tables](DMsg.md).
+The client now reads command-help text from [DMsg tables](DMsg.md), so these four files look like leftovers.
 
 ## Layout
 
@@ -46,13 +46,17 @@ The values cover both index/text pairs: 340 index slots and 266 help records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `commandId` | `uint16_t` | Identifier associated with this help record; zero in padding slots. | 0 to 315 ID units; multiples of 1. |
+| 0x00 | `commandId` | `uint16_t` | Command identifier associated with the paired usage text; zero in padding slots. | 0 to 315 ID units; multiples of 1. |
 | 0x02 | `offset` | `uint16_t` | Byte offset from the start of the paired text file. | 0 to 24728 bytes; multiples of 1. |
 | 0x04 | `length` | `uint16_t` | Complete record length, including final NUL. | 0 to 460 bytes; multiples of 1. |
 
 Each index is 1,020 bytes: 133 populated entries, then 37 all-zero slots.
 The two indexes contain the same identifier sequence.
+Going by the values, ID 1 describes `/say`, ID 138 describes `/?`, and ID 293 describes `/ver`.
+These are command identifiers rather than text-record indices: the first record has ID 138.
+A zero offset means the start of the text file; zero length occurs only in unused index slots.
 Identifiers 61, 80, 100, 102, and 119 each occur twice in each index.
+Duplicate IDs pair command aliases: `/supportdesk` and `/helpdesk`; `/mailbox` and `/deliverybox`; `/nod` and `/yes`; `/farewell` and `/goodbye`; `/disgusted` and `/upset`.
 Each first offset is zero; later offsets equal the previous offset plus length.
 The final populated entry ends exactly at the paired text file’s end.
 
@@ -64,7 +68,7 @@ The final populated entry ends exactly at the paired text file’s end.
 | variable | `terminator` | `uint8_t` | End of this help record. | 0 in all 266 records. |
 
 Every record starts with byte `0x07`, and each additional line starts with another `0x07`.
-This byte is a line-break control, not a file header.
+This byte is a line-break control, not a file header. Text uses one-byte characters and two-byte character pairs.
 14 values: 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 lines per record; multiples of 1.
 The records contain command usage and explanations for commands such as `/?`, `/servmes`, and `/ver`.
 
@@ -106,24 +110,6 @@ if __name__ == '__main__':
     for row in read_help(sys.argv[1], sys.argv[2]):
         print(row)
 ```
-
-## Not known yet
-
-- Client loader, load timing, and direct consumers of files 33188–33191.
-- Meaning of duplicate identifiers in these indexes.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x1011E730` | Interprets byte 0x07 as the line-break glyph in encoded text. |
-| `0x1011E400` | Decodes one-byte and two-byte text characters. |
-| `0x1025D550` | Recognizes line-break controls. |
-| `0x100A3330` | Splits chat text at line-break controls. |
-| `0x10080090` | Handles chat help requests using the DMsg path. |
-| `0x10080300` | Reads command-help rows from localized DMsg selector 36. |
 
 ## Files
 

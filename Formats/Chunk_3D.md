@@ -49,31 +49,51 @@ Their payloads contain 64,765,248 bytes.
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[5]` | Numbered sound signature. | ASCII `SeSep`, exactly 5 bytes, in all 374,382 chunks. |
 | 0x05 | `spaces` | `char[2]` | Signature suffix. | ASCII spaces `0x20 0x20` in all 374,382 chunks. |
-| 0x07 | `stored07` | `uint8_t` | Unknown. | 6 distinct values in the files. |
+| 0x07 | `stored07` | `uint8_t` | Stored, not used by numbered playback. | 6 distinct values in the files. |
 | 0x08 | `soundId` | `uint32_t` | Sound effect number sent to the audio manager. | 1 to 564016 sound identifiers; 10,664 distinct values; step 1. |
 | 0x0C | `control` | `uint32_t` | Low 31 bits give stored sound length in bytes, including this 16-byte header; bit 31 selects one-shot lifetime handling. | 44 to 2948 bytes, before alignment; 376 distinct values; step 4. |
 
 **`stored07` values**
 
-The meaning is not known. Values in the files, with the number of records: `0` (371,515), `10` (113), `20` (1,893), `25` (34), `30` (203), `40` (624).
+None changes numbered playback; preserve the stored byte when editing.
+
+| Value | Records |
+|---|---|
+| 0 | 371,515 |
+| 10 | 113 |
+| 20 | 1,893 |
+| 25 | 34 |
+| 30 | 203 |
+| 40 | 624 |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 31 | `0x80000000` | One-shot lifetime handling | 5,437 |
 
+Bit 31 is a flag: each number is the sum of its length bits and the masks of the flags that are on.
+Set bit 31 makes the sound element report active even when its generator does not request one-shot lifetime handling.
+Clear bit 31 leaves that activity result to the generator.
 Bits 0..30 encode a byte count, rather than independent flags.
+For example, stored control `0x8000003C = 0x80000000 + 0x0000003C` means 60 bytes and bit 31 set (1 chunks).
 The stored sound length is a multiple of 4.
 Payload length equals that count rounded up to 16 bytes.
 The alignment tail has 0, 4, 8, or 12 bytes; 4721 chunks have nonzero alignment bytes.
 
 Sound numbers 2239 and 2063 share a duplicate-play guard; stopping either clears it.
 
+| Sound ID | Meaning | Records |
+|---|---|---|
+| 2063 | Share one playback latch; another play is suppressed while it is set | 71 |
+| 2239 | Share one playback latch; another play is suppressed while it is set | 4 |
+
+Other sound IDs use ordinary numbered playback. The ID selects an audio-manager sound effect, rather than a byte offset in this chunk.
+
 ### Remaining payload
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x10 | `storedData` | `uint8_t[]` | Unknown. | 28 to 2932 bytes; 376 distinct lengths; step 4. Ends at the low 31-bit length. |
-| Stored sound length | `alignment` | `uint8_t[]` | Alignment to 16 bytes; preserve stored values. | 0, 4, 8, or 12 bytes. |
+| 0x10 | `storedData` | `uint8_t[]` | Stored legacy sound bytes. Numbered playback never reads them; it loads a separate `SeWave` sound file using soundId. | 28 to 2932 bytes; 376 distinct lengths; step 4. Ends at the low 31-bit length. |
+| Stored sound length | `alignment` | `uint8_t[]` | Alignment to 16 bytes; these bytes never reach the sound decoder. Preserve stored values. | 0, 4, 8, or 12 bytes. |
 
 ## Reading it
 
@@ -104,28 +124,6 @@ for b in chunks(sys.argv[1], 0x3D):
     assert (length + 15) & ~15 == len(b)
     print(sound_id, bool(control & 0x80000000), b[16:length].hex(), b[length:].hex())
 ```
-
-## Not known yet
-
-- Meaning and structure of bytes after the 16-byte sound header.
-- Meaning of signature byte 7 and nonzero sound-alignment bytes.
-
-## Client functions
-
-Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
-
-| Address | What it does with this data |
-|---|---|
-| `0x10071360` | Creates the sound resource for chunk type 0x3D. |
-| `0x10071EF0` | Copies the complete descriptor. |
-| `0x10036170` | Selects the zone sound by soundId. |
-| `0x10038330` | Queues playback and applies the special-ID duplicate guard. |
-| `0x10247760` | Recognizes SeSep and queues command 2 with soundId. |
-| `0x10036B90` | Stops sound by handle or ID and clears the duplicate guard. |
-| `0x1005E730` | Returns soundId. |
-| `0x1005E740` | Returns control bit 31. |
-| `0x10036770` | Reports sound-element activity using its generator and control bit 31. |
-| `0x100580B0` | Reads the sound ID and one-shot flag for timeline commands. |
 
 ## Files
 

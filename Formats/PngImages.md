@@ -12,7 +12,7 @@
 These files contain ordinary PNG images, with no DAT-specific header.
 Two images, files `39543` and `39544`, hold high-resolution font atlases: grids containing many character glyphs.
 The text renderer loads one when the high-resolution font option is enabled and the font texture is first bound.
-Files `5542` through `5605` contain 48-by-48 indexed images.
+Files `5542` through `5605` contain 48-by-48 indexed images. Search-result messages use them for the sender’s face portrait.
 
 ## Layout
 
@@ -101,6 +101,7 @@ Values cover all 66 files, 978 PNG chunks, and 9216 image rows.
 | `IDAT` | Part of the compressed image stream. | 652 |
 | `tEXt` | Software text. | 64 |
 | `IEND` | End of image; zero data bytes. | 66 |
+| `tRNS` | Palette-entry alpha bytes in the memory reader; 0 is transparent and 255 fully visible. | 0 |
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
@@ -119,6 +120,32 @@ The length word is excluded.
 | 0x0B | filterMethod | uint8_t | Row prediction method. | 0 = the five PNG row filters, 66 images. |
 | 0x0C | interlaceMethod | uint8_t | Row ordering. | 0 = consecutive complete rows, 66 images. |
 
+`colorType` values accepted by the general PNG readers:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Grayscale; client builds a gray palette. | 0 |
+| 2 | Red, green, blue; client changes decoded component order to BGR. | 0 |
+| 3 | Palette index; each pixel selects a PLTE entry. | 64 |
+| 4 | Grayscale and alpha; general reader discards alpha and builds a gray palette. | 0 |
+| 6 | Red, green, blue, alpha; general reader discards alpha and changes component order to BGR. | 2 |
+
+`bitDepth` gives the number of bits in each sample or palette index.
+The files use 8 (66 images), allowing 0 to 255 per sample.
+The general reader also handles 1 (0 to 1), 2 (0 to 3), 4 (0 to 15), and 16 (0 to 65535), each in 0 files.
+It expands two-bit values to four-bit storage and reduces sixteen-bit samples to their upper eight bits.
+
+Valid PNG depth/type pairs are: grayscale 1, 2, 4, 8, or 16 bits; palette 1, 2, 4, or 8;
+RGB, grayscale-alpha and RGBA 8 or 16. Each component is a sample, so RGBA has four samples per pixel.
+The general PNG readers use libpng and accept either a named file or bytes in memory. The client builds an image texture from decoded pixels and palette colors, then draws rectangles from it. The font-atlas path uses Direct3D’s decoder and selects file 39543 or 39544 for its texture.
+
+`interlaceMethod` values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Complete rows in top-to-bottom order. | 66 |
+| 1 | Adam7: seven passes fill progressively finer pixel positions. | 0 |
+
 `IHDR` data is exactly 13 bytes.
 Other data lengths are 3 or 4 for `sBIT`, 768 for `PLTE`, 31 for `tEXt`, and 0 for `IEND`.
 The 64 `IDAT` data lengths, in bytes, are: 1903, 1915, 1925, 1943, 1946, 1950, 1953, 1957, 1971, 1975, 1986, 1991, 2000, 2003, 2012, 2020, 2027, 2028, 2030, 2036, 2039, 2042, 2049, 2054, 2055, 2057, 2058, 2059, 2065, 2066, 2070, 2072, 2074, 2075, 2077, 2078, 2079, 2085, 2087, 2091, 2094, 2097, 2100, 2106, 2108, 2116, 2118, 2121, 2124, 2130, 2131, 2134, 2136, 2138, 2150, 2152, 2155, 2160, 2164, 2194, 2222, 2565, 3336, 8192.
@@ -126,9 +153,9 @@ The two font atlases decompress to 8390656 and 33558528 bytes including row filt
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | red | uint8_t | Red component of one palette color. | 0 to 255, steps of 1. |
-| 0x01 | green | uint8_t | Green component of one palette color. | 0 to 255, steps of 1. |
-| 0x02 | blue | uint8_t | Blue component of one palette color. | 0 to 255, steps of 1. |
+| 0x00 | red | uint8_t | Red component of one palette color. | 0 = no red; 255 = full red; steps of 1. |
+| 0x01 | green | uint8_t | Green component of one palette color. | 0 = no green; 255 = full green; steps of 1. |
+| 0x02 | blue | uint8_t | Blue component of one palette color. | 0 = no blue; 255 = full blue; steps of 1. |
 
 Each `PLTE` has 768 data bytes, or 256 entries. There are 16384 palette entries altogether.
 Pixels are byte indices into this table. No file has a `tRNS` transparency chunk.
@@ -154,7 +181,7 @@ Indexed images have three-byte `SignificantBitsRGB` data; RGBA images have four-
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | filter | uint8_t | Predictor subtracted from this row's bytes before compression. | Five method codes, listed below. |
+| 0x00 | filter | uint8_t | Predictor subtracted from this row's bytes before compression. | Method codes 0 to 4, listed below; one byte per row. |
 | 0x01 | bytes | uint8_t[rowBytes] | Filtered pixel bytes; add the predictor modulo 256 to reconstruct each byte. | 0 to 255; `rowBytes = widthBE * channels`, giving 48, 4096, or 8192 bytes. |
 
 | Value | Meaning | Records |
@@ -166,8 +193,13 @@ Indexed images have three-byte `SignificantBitsRGB` data; RGBA images have four-
 | 4 | Paeth: choose left, above, or upper-left closest to `left + above - upperLeft`; ties prefer left, then above. | 4003 |
 
 Unavailable neighbors are zero. Reconstruct rows from top to bottom, and each row from left to right.
-RGBA pixels store red, green, blue, then alpha; 0 alpha is transparent and 255 is opaque.
+RGBA pixels store red, green, blue, then alpha; 0 alpha is transparent and 255 is fully visible.
 Indexed pixels select their palette color.
+
+### Portrait file selection
+
+The file number is 5542 + 8 × (race number − 1) + face number, with face numbers 0–7.
+The eight groups are Hume male, Hume female, Elvaan male, Elvaan female, Tarutaru male, Tarutaru female, Mithra and Galka. All 64 files belong to this formula. Race numbers follow that group order, starting at one.
 
 ## Reading it
 
@@ -208,30 +240,6 @@ assert len(rows) == h * (row_bytes + 1)
 assert all(rows[y * (row_bytes + 1)] <= 4 for y in range(h))
 print(w, h, color, len(rows))
 ```
-
-## Not known yet
-
-- Which client feature selects each of files 5542 through 5605.
-
-## Client functions
-
-| Address | What it does with this data |
-|---|---|
-| `0x1011D060` | Binds the selected font atlas for text drawing and loads it on first use. |
-| `0x1011DCA0` | Selects font file 39543 or 39544, creates the matching texture, and requests the upload. |
-| `0x1011DBF0` | Reads the selected font DAT and passes its bytes to Direct3D's in-memory image loader. |
-| `0x102555A0` | Builds the runtime texture payload from decoded pixels and palette colors. |
-| `0x10255080` | Loads the image and creates its icon object. |
-| `0x10255690` | Draws a rectangle from the decoded icon. |
-| `0x10255150` | Loads a PNG from a supplied buffer or named file. |
-| `0x102551F0` | Reads PNG header, palette, and image rows from a file through libpng. |
-| `0x102557D0` | Reads PNG header, palette, transparency, and image rows from memory through libpng. |
-| `0x102554B0` | Reads the PNG signature. |
-| `0x102557A0` | Copies bytes from memory and advances the input cursor. |
-| `0x10254F60` | Forwards a PNG read to the configured input callback. |
-
-The font-file route uses Direct3D's decoder.
-The general PNG readers use libpng and can load both named files and supplied memory.
 
 ## Files
 
