@@ -89,14 +89,14 @@ All 82,737,608 bytes belong to these parts: header: 19,904, directory: 2,346,048
 | 0x0A | `complement` | `uint16_t` | 0: body bytes stored directly. 1: complement every directory and row byte with XOR 0xFF. | `0` = plain body (24); `1` = XOR 0xFF (287). Other uint16_t values leave the body unchanged (0 files). |
 | 0x0C | `format` | `uint16_t` | Standard typed-row format. | `3` (311). |
 | 0x0E | `formatHigh` | `uint16_t` | High word of format selector. | `0` (311). |
-| 0x10 | `word10` | `uint32_t` | Stored, not used by the client. | `3` (311). |
+| 0x10 | `word10` | `uint32_t` | Header metadata, always 3. Header conversion preserves it; row lookup uses other header fields. | `3` (311). |
 | 0x14 | `fileSize` | `uint32_t` | Complete file length. | 480 to 2339464 bytes; multiples of 4. |
 | 0x18 | `headerSize` | `uint32_t` | Header length; directory starts here. | 64 bytes in all 311 records. |
 | 0x1C | `indexSize` | `uint32_t` | Directory length; zero selects fixed rows. | 51 values: 0, 64, 72, 88, 96, 104, 112, 128, 160, 192, 200, 256, 320, 352, 424, 440, 504, 592, 808, 1024, 1376, 1504, 1520, 1560, 1600, 1608, 1616, 1648, 1728, 1792, 2184, 2264, 2280, 2288, 2400, 2784, 4112, 4208, 5120, 6568, 6648, 8192, 8896, 16384, 16912, 32768, 32784, 39208, 90112, 97608, 262144 bytes; multiples of 8. |
 | 0x20 | `rowStride` | `uint32_t` | Fixed row length; zero in indexed files. | 8 values: 0, 80, 140, 160, 256, 640, 700, 768 bytes; multiples of 4. |
 | 0x24 | `dataSize` | `uint32_t` | Row-data length, excluding header and directory. | 352 to 2339400 bytes; multiples of 4. |
 | 0x28 | `rowCount` | `uint32_t` | Number of rows. | 8 to 32768 rows; multiples of 1. |
-| 0x2C | `word2c` | `uint32_t` | Stored, not used by the client. | `1` (311). |
+| 0x2C | `word2c` | `uint32_t` | Header metadata, always 1. Header conversion preserves it; row lookup uses other header fields. | `1` (311). |
 | 0x30 | `reserved` | `uint8_t[14]` | Padding. | Always 0. |
 | 0x3E | `packedSubentryStride` | `uint16_t` | Number of references per row in the runtime version-16 representation. | 0 in all 311 stored headers. |
 
@@ -238,9 +238,9 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Original purpose of unused header words `word10` and `word2c`.
-- Meaning of numeric fields for each individual table.
-- Complete grammar of embedded text-formatting controls.
+The header stores 3 at +0x10 and 1 at +0x2C. Row lookup does not use either value.
+Numeric fields depend on the table. Field numbers start at zero. Quest and mission field 0 is the record’s lookup key. Key-item field 0 is the key-item number. English key-item field 1 selects name grammar. German key-item fields 1, 2, 3 and 6 select name format, suffix mode, noun gender and suffix gender. French key-item fields 1, 3, 4, 7 and 8 select name format, noun gender, elision, suffix gender and suffix elision. French key-item field 2 is fetched but its argument is discarded; it does not change the name. German title fields 0 and 2 give the genders of the two title forms. French title fields 0/1 and 3/4 give gender/elision for the two forms. German monster-family and status-name field 0 gives gender. French field 0 gives gender and field 1 gives elision. Mount field 1 selects the icon beside the mount name.
+DMsg stores text bytes and integer fields; it does not define a separate control language. Chat and event messages use the dialog controls. A menu label follows that menu’s text reader. XiString templates use their separate formatter.
 
 ## Client functions
 

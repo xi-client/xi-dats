@@ -140,7 +140,7 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 | 1 | pointCost | uint8_t | Points used by the equipped spell; 0 excludes the row from the equipment list. | 0 (18), 1 (17), 2 (41), 3 (60), 4 (46), 5 (26), 6 (14), 7 (4), 8 (8), 255 (22) points. 255 is also an ordinary point cost. |
 | 2 | helpTextIndex | uint8_t | One-based index into the Blue Magic help text; the client subtracts one. | 0 to 255, each once; 0 requests index -1 and supplies no help text. |
 | 3 | spellFilterId | uint8_t | Spell filter category; label is menu text table 12, row 0x3E + spellFilterId. | 18 values, 1 to 19. |
-| 4 | unused | uint8_t | Stored, not used by the client | 67 distinct values, 1 to 255. |
+| 4 | unused | uint8_t | Going by the values, this is a copied Blue Mage learning level. It matches the spell table in 255 of 256 rows, using 255 for unavailable spells. Row 179 still stores 94 although its spell is now unavailable. | 67 distinct values, 1 to 255. |
 | 5 | secondaryLabelIndex | uint8_t | Spell damage category, read from [DMsg](DMsg.md) menu table 12 at row 0x52 + index | 0 = Magical (193); 1 = Physical (63) |
 
 ### BlueMagicRecord.spellFilterId
@@ -173,7 +173,7 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0 | recordId | int16_t | Identifier compared during cache lookup | 0 (24), 1 (24), 2 (24), 3 (24), 4 (24), 5 (24), 6 (24), 7 (24), 8 (24), 9 (24), 10 (24), 11 (24), 12 (24), 13 (24), 14 (24), 15 (24), 16 (24), 17 (24), 18 (24), 19 (24), 20 (24), 21 (24), 22 (24), 23 (24), 24 (24), 25 (24), 26 (24), 27 (24), 28 (24), 29 (24), 30 (24), 31 (24) |
-| 2 | unused | uint8_t | Stored, not used by the client | 0 (64), 1 (704) |
+| 2 | unused | uint8_t | Stored byte; the client never reads it. Values are 0 in 64 rows and 1 in 704 rows. | 0 (64), 1 (704) |
 | 3 | maximumRank | uint8_t | Maximum upgrade rank | 0 (548), 20 (220) |
 
 ### AlterEgoRecord
@@ -181,16 +181,16 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0 | recordId | uint16_t | Identifier compared during cache lookup | 0 (113), 1 (4), 2 (2), 3 (2), 4 (2), 5 (2), 6 (2), 7 (1) |
-| 2 | unused | uint8_t | Stored, not used by the client | 0 (117), 1 (11) |
+| 2 | unused | uint8_t | Stored byte; the client never reads it. Values are 0 in 117 rows and 1 in 11 rows. | 0 (117), 1 (11) |
 | 3 | maximumRank | uint8_t | Maximum upgrade rank | 0 (117), 60 (11) |
 
 ### JobPointGroup
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0 | unusedPrefix | uint8_t[2] | Stored, not used by the client | Little-endian row numbers 0 to 31, each once. |
+| 0 | unusedPrefix | uint8_t[2] | Stored row number; the client never reads it. The 32 rows contain 0 through 31 in order. | Little-endian row numbers 0 to 31, each once. |
 | 2 | jobId | uint8_t | Job used for the category row | 0 (10), 1 (1), 2 (1), 3 (1), 4 (1), 5 (1), 6 (1), 7 (1), 8 (1), 9 (1), 10 (1), 11 (1), 12 (1), 13 (1), 14 (1), 15 (1), 16 (1), 17 (1), 18 (1), 19 (1), 20 (1), 21 (1), 22 (1) |
-| 3 | unusedTail | uint8_t | Stored, not used by the client | Always 0. |
+| 3 | unusedTail | uint8_t | Stored byte; the client never reads it. Always 0 in all 32 rows. | Always 0. |
 | 4 | upgradeIds | uint16_t[32] | Upgrade record IDs for this job | 221 distinct values, 0 to 713; 0 fills unused slots. |
 
 `JobPointGroup.jobId` uses the [job-name table](DMsg.md). Values in the files:
@@ -226,7 +226,7 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0 | groupRecordId | uint16_t | Category record identifier | 0 to 7, each once; equals row index. |
-| 2 | unused | uint16_t | Stored, not used by the client | Always 0. |
+| 2 | unused | uint16_t | Stored word; the client never reads it. Always 0 in all eight rows. | Always 0. |
 | 4 | entryIds | uint16_t[16] | Child upgrade record IDs | 0 to 18; only 0 and 8 through 18 occur. Zero fills unused slots; counts follow. |
 
 ### AlterEgoGroup.entryIds
@@ -561,10 +561,10 @@ for key, label, help_id, parent, command, arguments in struct.iter_unpack("<4H16
 
 - What are the layouts and client readers of files 10, 85, 33183, 33184, 33186, and 33187?
 - Which client path reads the names in files 22 and 84?
-- Who uses the three weather values after the event has copied them?
+Weather-forecast event scripts read the three values. The first names the main forecast; the next two name possible additional weather. A value of 255 means that additional forecast is absent. The script chooses one of four forecast sentences and supplies the weather names to its message. This does not change the zone’s actual weather.
 - Which client paths use the host/configuration text and resource path directives?
-- What character encoding covers the high-bit comment bytes in file 5815?
-- Which event selects staff credits text number 0?
+File 5815 uses CP932, the Windows Shift-JIS encoding. Its six high-bit comment bytes spell 田中晋一; the rest is ASCII. These bytes belong to a comment, not a host entry.
+Event 9 in event file 85026, ROM/342/79.DAT, requests script 6 on actor 0x011232FF. That script opens staff-credits text 0. Its caller waits for the credits and then requests script 7 to close them.
 
 ## Client functions
 

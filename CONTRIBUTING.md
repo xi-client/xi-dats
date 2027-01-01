@@ -28,17 +28,16 @@ Each format has one page in [Formats](Formats/README.md). See [Skinned mesh](For
   * a title in plain words, and a short generated information table;
   * What it is: what the data is for, in a few plain sentences;
   * Layout: the full structure in a `cpp` block, with every field named;
-  * Fields: a table per structure with the offset, field, type, meaning and values of every field. List all values when there are up to 64, with what each one means; otherwise give the range and the unit. Measure values over every file, never a sample;
+  * Fields: a table per structure with the offset, field, type, meaning and values of every field. List all values when there are up to 64, with what each one means; otherwise give the range and the unit. Show bit flags as bits, with one worked example. Include values the client handles even when no file uses them, and say so. Measure values over every file, never a sample;
   * Reading it: steps and a code sample that runs;
-  * Not known yet: open questions, one line each;
-  * Client functions: the functions that read the data, and what each does with it;
+  * Not known yet: open questions, one line each. Leave the section out when there are none;
   * the generated file list.
 
 Tools rewrite the blocks between `xidats:generated` markers, so do not edit between them.
 
 Write for someone who has never seen the file before: short sentences, everyday words, and no doubt-words scattered through the text. Put open questions under Not known yet.
 
-Every client function you cite must be a real function of the current retail client. State the client build the page is current for.
+Say what the client does with the data, but leave out function names and addresses: they move with every client update. When you open a pull request, say which client version you checked and how.
 
 If you change a page that ends with an `xidats:checked` line, remove that line. It records an automated check of the old text.
 

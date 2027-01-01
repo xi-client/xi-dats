@@ -113,7 +113,7 @@ if __name__ == '__main__':
 ## Not known yet
 
 - Client loader, load timing, and direct consumers of files 33188–33191.
-- Meaning of duplicate identifiers in these indexes.
+Duplicate IDs are command aliases: /supportdesk and /helpdesk; /mailbox and /deliverybox; /nod and /yes; /farewell and /goodbye; /disgusted and /upset.
 
 ## Client functions
 

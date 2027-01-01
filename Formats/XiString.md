@@ -91,14 +91,14 @@ File-ID aliases count separately throughout this page.
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[10]` | File identifier. | ASCII `XISTRING` and two zero bytes; one distinct value; 91 headers. |
 | 0x0A | `majorVersion` | `int16_t` | Selects the twelve-byte entry layout for versions 2 or greater. | `2` = twelve-byte entries (91 files); values 3 to 32767 use the same layout (0 files). Values -32768 to 1 use four-byte legacy entries (0 files). |
-| 0x0C | `minorVersion` | `int16_t` | Minor format version; stored, not used by the client. | `0` (91). |
-| 0x0E | `characterCode` | `char[16]` | Encoding-name slot; stored, not used by the client. | ASCII; 0 bytes; 1 distinct value. NUL-terminated and zero-padded to 16 bytes. `""` (91). |
+| 0x0C | `minorVersion` | `int16_t` | Stored minor-version value; the client never reads it. Always 0 in these files. | `0` (91). |
+| 0x0E | `characterCode` | `char[16]` | The PS2 tagStrFileHeaderType calls this CharacterCode: a 16-byte encoding-name slot. All installed files leave it empty; it does not select a different font decoder. | ASCII; 0 bytes; 1 distinct value. NUL-terminated and zero-padded to 16 bytes. `""` (91). |
 | 0x1E | `padding` | `uint8_t[2]` | Padding. | Always 0. |
 | 0x20 | `fileSize` | `int32_t` | Complete file length. | 50 values: 74, 75, 176, 213, 229, 275, 290, 312, 372, 380, 465, 568, 591, 624, 644, 700, 736, 818, 867, 870, 920, 1236, 1920, 2012, 3425, 3481, 3672, 4097, 5279, 5342, 5383, 5582, 6043, 6146, 6214, 6271, 6402, 6873, 8582, 9390, 10958, 11349, 11607, 11671, 13909, 14244, 14588, 14782, 31777, 33414 bytes; multiples of 1. |
 | 0x24 | `entryCount` | `int32_t` | Number of entries. | 25 values: 1, 7, 8, 9, 10, 12, 13, 14, 16, 32, 34, 40, 81, 82, 115, 124, 143, 170, 184, 230, 231, 251, 256, 271, 653 entries; multiples of 1. |
 | 0x28 | `metadataBytes` | `int32_t` | Metadata length; equals `entryCount * 12`. | 25 values: 12, 84, 96, 108, 120, 144, 156, 168, 192, 384, 408, 480, 972, 984, 1380, 1488, 1716, 2040, 2208, 2760, 2772, 3012, 3072, 3252, 7836 bytes; multiples of 12. |
 | 0x2C | `dataBytes` | `int32_t` | String area length. | 51 values: 6, 7, 24, 63, 64, 73, 77, 90, 111, 124, 128, 180, 184, 200, 204, 325, 334, 403, 415, 456, 524, 594, 892, 984, 1012, 1653, 1709, 2214, 2632, 3057, 3143, 3274, 3287, 3486, 3735, 3745, 4602, 4607, 4778, 5766, 6574, 8521, 8694, 8843, 9343, 10601, 10936, 11520, 11714, 23885, 25522 bytes; multiples of 1. |
-| 0x30 | `time` | `int32_t` | Stored time value; not used by the client. | `0` (91). |
+| 0x30 | `time` | `int32_t` | The PS2 tagStrFileHeaderType calls this Time. Every installed file stores 0, so these files do not establish a calendar encoding for this word. | `0` (91). |
 | 0x34 | `dateStamp` | `int32_t` | Stored stamp compared by the slot-date query. | `302181700` (60); `302181740` (2); `302201600` (6); `303251630` (4); `303271600` (1); `304091210` (10); `304231515` (6); `307021408` (2). |
 
 Every stored file has `fileSize == 56 + metadataBytes + dataBytes`.
@@ -109,9 +109,9 @@ The client’s text lookup computes the string base from `56 + 12 * entryCount`.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `offset` | `uint32_t` | String start relative to the string area. | 0 to 25489 bytes; multiples of 1. |
-| 0x04 | `length` | `uint16_t` | Stored byte length including NUL; text lookup itself uses the offset. | 1 to 583 bytes; multiples of 1. |
+| 0x04 | `length` | `uint16_t` | The PS2 tagStrInfoType calls this signed 16-bit field Size. Going by the values, it counts stored string bytes including the NUL. Text lookup uses the offset, not this length. | 1 to 583 bytes; multiples of 1. |
 | 0x06 | `parameterCount` | `int16_t` | Number of integer arguments consumed by this message template. | 5 values: 0, 1, 2, 3, 4 arguments; multiples of 1. |
-| 0x08 | `storedTail` | `uint32_t` | Stored, not used by the client. | 0 to 3868065792 raw integer units; multiples of 65536. |
+| 0x08 | `storedTail` | `uint32_t` | The PS2 tagStrInfoType splits this word into signed 16-bit MaxSize at +8 and Pad at +10. The installed MaxSize halves are all 0; the varying upper halves occupy Pad. Text lookup does not use either half. | 0 to 3868065792 raw integer units; multiples of 65536. |
 
 Offsets advance in metadata order with no gaps or overlaps.
 The first offset is zero; the final offset plus length equals `dataBytes`.
@@ -122,7 +122,7 @@ The formatter reads `parameterCount` integer arguments after the caller’s repl
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `offset` | `int16_t` | String start relative to the end of the four-byte entry array. | Client path for major versions below 2; no installed instances. |
-| 0x02 | `storedTail` | `uint16_t` | Stored, not used by the legacy text lookup. | No installed instances. |
+| 0x02 | `storedTail` | `uint16_t` | The PS2 tagStrInfoTypeVer1_1 calls this signed 16-bit field Size. Legacy text lookup skips it. The unversioned parameter-count reader can overlap another legacy row, so this byte range is not universally unread. | No installed instances. |
 
 ### String bytes
 
@@ -178,7 +178,7 @@ Parameter reference 1 selects the first integer argument, not the first replacem
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `indexByte` | `uint8_t` | Low seven bits select an entry in string slot 0; bit 7 is ignored. | Stored bytes: 128, 129, 130, 131, 133, 134. Decoded entries and meanings follow. |
-| 0x01 | `storedByte` | `uint8_t` | Stored, not used by the client. | `129` (38). |
+| 0x01 | `storedByte` | `uint8_t` | Skipped byte between the nested entry index and its parameter list. Always 0x81 in the 38 installed nested templates; its value does not select the nested text. | `129` (38). |
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -281,8 +281,8 @@ if __name__ == '__main__':
 ## Not known yet
 
 - Calendar encoding of `time` and `dateStamp`.
-- Original purpose of `storedTail`.
-- Original meaning of the empty `characterCode` string.
+The PS2 tagStrInfoType splits this word into signed 16-bit MaxSize at +8 and Pad at +10. The installed MaxSize halves are all 0; the varying upper halves occupy Pad. Text lookup does not use either half.
+The PS2 tagStrFileHeaderType names the field CharacterCode. It reserves space for an encoding name, but all installed files leave it blank. The text still reaches the ordinary game-text decoder.
 
 ## Client functions
 

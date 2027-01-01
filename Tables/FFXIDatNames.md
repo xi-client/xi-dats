@@ -367,7 +367,7 @@ For an old `ukn` name, a matching row identifies the same bytes; the new name su
 | `entriesCount` | [entryCount](../Formats/XiString.md) | 0x24 | Yes |
 | `indicesSize` | [metadataBytes](../Formats/XiString.md) | 0x28 | Yes |
 | `dataSize` | [dataBytes](../Formats/XiString.md) | 0x2C | Yes |
-| `reserved` | [time (stored zero)](../Formats/XiString.md) | 0x30 | Yes |
+| `reserved` | Time: PS2 tagStrFileHeaderType.Time; all installed values are 0. | 0x30 | Yes |
 
 ### XiStringIndex
 
@@ -375,8 +375,8 @@ For an old `ukn` name, a matching row identifies the same bytes; the new name su
 |---|---|---|---|
 | `offset` | [XiStringEntry.offset](../Formats/XiString.md) | 0x0 | Yes |
 | `size` | [length](../Formats/XiString.md) | 0x4 | Yes |
-| `flag2` | [storedTail low half (always zero)](../Formats/XiString.md) | 0x8 | Yes |
-| `flag3` | [storedTail high half](../Formats/XiString.md) | 0xA | Yes |
+| `flag2` | PS2 tagStrInfoType.MaxSize: signed 16-bit field at +8; all installed values are 0. | 0x8 | Yes |
+| `flag3` | PS2 tagStrInfoType.Pad: signed 16-bit field at +10; contains the varying upper half of storedTail. | 0xA | Yes |
 
 ### BlockType
 
@@ -438,7 +438,7 @@ For an old `ukn` name, a matching row identifies the same bytes; the new name su
 | `Handbell` | [skill: Handbell](../Formats/ItemInfo.md) | 0x2D | Yes |
 | `Fishing` | [skill: Fishing](../Formats/ItemInfo.md) | 0x30 | Yes |
 
-Weapon labels come from DMsg file 55653, rows 24–42, selected by client function `0x1015C170`.
+Weapon labels come from DMsg file 55653, rows 24–42.
 Other skill labels occur in file 55692 at row `255 + value`; Guarding and Evasion occur in file 55686, rows 222 and 224.
 These text labels do not imply that every skill value occurs in weapon records.
 

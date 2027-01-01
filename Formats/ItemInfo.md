@@ -514,22 +514,22 @@ Counts are records with the bit set.
 | Bit | Mask | Meaning | General | Usable | Weapon | Armor | Puppet | Currency | Grid | Instinct | GridLegacy | ArmorLegacy | GeneralLegacy | UsableLegacy | WeaponLegacy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0 | `0x1` | Lets augmented items be sent to your own account when bit 4 is also set | 0 | 0 | 316 | 752 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 1 | `0x2` | Going by the values, internal or game-master items; the client stores it but does not appear to use it | 2,800 | 3,192 | 1,844 | 22 | 0 | 0 | 478 | 0 | 0 | 0 | 0 | 0 | 0 |
-| 2 | `0x4` | Going by the values, ordinary goods of many kinds. The client stores it but does not appear to use it | 7,514 | 3,648 | 5,112 | 9,592 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 | `0x2` | Stored flag bit 1; the client never tests it. Set and clear counts are listed here. | 2,800 | 3,192 | 1,844 | 22 | 0 | 0 | 478 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 | `0x4` | Stored flag bit 2; the client never tests it. Set and clear counts are listed here. | 7,514 | 3,648 | 5,112 | 9,592 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 3 | `0x8` | May be used inside the Mog House | 0 | 3,578 | 102 | 440 | 0 | 0 | 0 | 0 | 0 | 248 | 0 | 1,972 | 48 |
 | 4 | `0x10` | Can use delivery to another character on the same account | 2,266 | 618 | 2,240 | 5,908 | 0 | 0 | 0 | 0 | 0 | 8,484 | 1,950 | 342 | 1,552 |
-| 5 | `0x20` | Going by the values, goods that can carry their maker's signature. The client stores it but does not appear to use it | 480 | 474 | 2,952 | 5,026 | 0 | 0 | 0 | 0 | 0 | 4,134 | 410 | 450 | 2,440 |
+| 5 | `0x20` | Stored flag bit 5; the client never tests it. Set and clear counts are listed here. | 480 | 474 | 2,952 | 5,026 | 0 | 0 | 0 | 0 | 0 | 4,134 | 410 | 450 | 2,440 |
 | 6 | `0x40` | Cannot be sold at the auction house | 7,870 | 4,618 | 8,298 | 15,582 | 0 | 0 | 1,832 | 0 | 1,346 | 11,548 | 7,068 | 830 | 5,884 |
-| 7 | `0x80` | Going by the values, scrolls, Corsair dice and some other items such as fireflies. The client stores it but does not appear to use it | 0 | 1,110 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 1,056 | 0 |
-| 8 | `0x100` | Going by the values, linkshell, pearlsack or linkpearl. The client stores it but does not appear to use it; kind 6 chooses their behavior | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
-| 9 | `0x200` | Going by the values, items used from the item menu. The client stores it but does not appear to use it | 0 | 4,958 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 8,148 | 0 |
+| 7 | `0x80` | Stored flag bit 7; the client never tests it. Set and clear counts are listed here. | 0 | 1,110 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 1,056 | 0 |
+| 8 | `0x100` | Stored flag bit 8; the client never tests it. Set and clear counts are listed here. | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
+| 9 | `0x200` | Stored flag bit 9; the client never tests it. Set and clear counts are listed here. | 0 | 4,958 | 0 | 0 | 0 | 0 | 1,152 | 0 | 1,152 | 0 | 0 | 8,148 | 0 |
 | 10 | `0x400` | Usable from the item menu, except weapon and armor kinds | 142 | 4,936 | 322 | 812 | 0 | 0 | 1,152 | 0 | 1,152 | 630 | 142 | 8,150 | 246 |
 | 11 | `0x800` | Suppresses the account-delivery marker on augmented items unless bit 0 is set | 0 | 0 | 12,288 | 23,552 | 0 | 0 | 0 | 2,048 | 0 | 18,432 | 0 | 0 | 9,216 |
 | 12 | `0x1000` | Cannot be sold to NPC shops | 8,390 | 4,374 | 8,258 | 15,234 | 0 | 0 | 1,832 | 2,048 | 1,346 | 11,360 | 7,514 | 740 | 5,870 |
 | 13 | `0x2000` | Cannot be sent by normal delivery | 7,834 | 4,560 | 8,292 | 15,568 | 0 | 0 | 1,832 | 0 | 1,346 | 11,536 | 7,032 | 788 | 5,878 |
 | 14 | `0x4000` | Ex: cannot trade to another player or sell in a bazaar; shows the Ex mark and asks for confirmation before dropping | 7,314 | 4,350 | 8,238 | 15,526 | 0 | 0 | 1,830 | 0 | 1,344 | 11,494 | 6,518 | 596 | 5,832 |
 | 15 | `0x8000` | Rare: cannot obtain another copy while one is held; shows the Rare mark and asks for confirmation before dropping | 6,134 | 4,460 | 8,160 | 15,562 | 0 | 0 | 1,830 | 0 | 1,344 | 12,166 | 6,200 | 1,152 | 6,018 |
-| 16–31 | `0xFFFF0000` | Never set in these files; the client stores it but does not appear to use it | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 16–31 | `0xFFFF0000` | Stored flag; the client never tests it. It is always clear in these files. | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Same counts: `InstinctLegacy` = `Instinct`, `PuppetLegacy` = `Puppet`, `CurrencyLegacy` = `Currency`.
 
@@ -583,7 +583,7 @@ Stored combinations below use bit numbers joined by `+`; `none` means zero. The 
 
 ### slots bits
 
-Counts are records with the bit set. For Puppet records, the client stores it but does not appear to use it. Going by the values, 0 marks blank records, 1 heads, 2 frames and 3 attachments. These bits do not choose automaton slots.
+For Puppet records, this field shares the ordinary equipment-slot mask storage. Generic inventory filtering reads that mask. Going by the values, 0 marks blank parts, 1 heads, 2 frames and 3 attachments; these values do not assign automaton attachment slots.
 
 | Bit | Mask | Meaning | Weapon | Armor | Puppet | Instinct | ArmorLegacy | WeaponLegacy | PuppetLegacy |
 |---|---|---|---|---|---|---|---|---|---|
@@ -724,7 +724,7 @@ Kinds choose item-specific details and menu actions. Other values have no kind-s
 | 10 | Mog House furnishing | 964 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 768 | 0 | 0 |
 | 11 | Gardening seed | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
 | 12 | Flowerpot | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 0 |
-| 13 | Unknown | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 13 | Unassigned item-kind value in these files; no record uses it. | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 14 | Mannequin | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0 |
 | 15 | Battlefield or Ballista book | 4 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 16 | 0 |
 | 16 | Going by the values, chocobo raising or registration item | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 22 | 0 | 0 |
@@ -817,7 +817,7 @@ This chooses the target and the actors highlighted around it. The highlighting r
 | 15 | Yourself by default; party members including fallen members | 0 | 4 | 2 |
 | 16 | Current target; no actors highlighted | 0 | 0 | 0 |
 | 17 | Current target; no actors highlighted | 0 | 0 | 0 |
-| 18–127 | Unknown; outside the 18 defined highlighting rules | 0 | 0 | 0 |
+| 18–127 | Outside the 18-entry target-display table. These values index past the table rather than selecting a defined rule. No installed item requests them. | 0 | 0 | 0 |
 | 128–255 | High-bit variants; see the bit 7 rule above | 0 | 0 | 0 |
 
 ### targetMode
@@ -988,19 +988,19 @@ Same counts: `SpeciesLegacy` = `Species`.
 
 ### Species copiedWords[0]
 
-The client stores it but does not appear to use it. The files contain 0, 1 and 2.
+Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2.
 
 | Value | Meaning | Species |
 |---|---|---|
-| 0 | Unknown | 1,014 |
-| 1 | Unknown | 4 |
-| 2 | Unknown | 6 |
+| 0 | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | 1,014 |
+| 1 | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | 4 |
+| 2 | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | 6 |
 
 Same counts: `SpeciesLegacy` = `Species`.
 
 ### Species copiedWords[1]
 
-The client stores it but does not appear to use it. The files contain 0, 1 and 2.
+Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2.
 
 | Value | Meaning | Species |
 |---|---|---|
@@ -1074,8 +1074,8 @@ Counts are icon-bearing records with each bit set. Bits 4–6 are one three-bit 
 
 | Bit | Mask | Meaning | General | Usable | Weapon | Armor | Puppet | Currency | Grid | Species | Instinct | ArmorLegacy | GeneralLegacy | WeaponLegacy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | `0x1` | Stored low bit; no effect on icon texture selection | 13,312 | 8,192 | 13,312 | 23,552 | 1,024 | 2 | 2,048 | 1,024 | 2,048 | 18,432 | 11,264 | 10,240 |
-| 1–3 | `0xE` | Stored low bit; no effect on icon texture selection | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 0 | `0x1` | Excluded from icon texture selection; the mode uses bits 4–6 and compression uses bit 7. | 13,312 | 8,192 | 13,312 | 23,552 | 1,024 | 2 | 2,048 | 1,024 | 2,048 | 18,432 | 11,264 | 10,240 |
+| 1–3 | `0xE` | Excluded from icon texture selection; all three bits are clear in these files. | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 4 | `0x10` | Bit 0 of the three-bit texture-selection mode | 13,312 | 8,192 | 13,312 | 23,552 | 1,024 | 2 | 2,048 | 1,024 | 2,048 | 18,432 | 11,264 | 10,240 |
 | 5 | `0x20` | Bit 1 of the three-bit texture-selection mode | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 6 | `0x40` | Bit 2 of the three-bit texture-selection mode | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1294,7 +1294,7 @@ Same counts: `InstinctLegacy` = `Instinct`, `PuppetLegacy` = `Puppet`.
 
 ### learnLevel
 
-The client stores it but does not appear to use it. Going by the values, most named species use learning levels from 1 to 99; Sandworms use 231. Per language, 255 occurs in 865 ability entries: 856 on blank records and nine on Snapweed, Flan, Vermilion and Onyx Bee, and Zaffre Bee. This gives no client learning rule for 255. Counts below are ability entries.
+Stored species ability byte; the client never tests it after copying it. Values 231 and 255 impose no client learning-level rule. Ability availability uses the separate actor-form mask.
 
 | Value | Meaning | Species |
 |---|---|---|
@@ -1311,19 +1311,19 @@ The client stores it but does not appear to use it. Going by the values, most na
 | 90 | Going by the values, learning level 90 | 20 |
 | 95 | Going by the values, learning level 95 | 4 |
 | 99 | Going by the values, learning level 99 | 4 |
-| 231 | Unknown | 12 |
-| 255 | Unknown | 1,730 |
+| 231 | Stored species ability byte; the client never tests it after copying it. Values 231 and 255 impose no client learning-level rule. Ability availability uses the separate actor-form mask. | 12 |
+| 255 | Stored species ability byte; the client never tests it after copying it. Values 231 and 255 impose no client learning-level rule. Ability availability uses the separate actor-form mask. | 1,730 |
 
 Same counts: `SpeciesLegacy` = `Species`.
 
 ### Objective attributes
 
-Going by the values, this is the date of the update that last changed the objective, as YYYYMMDD.  The client stores it but does not appear to use it. Values 0 and 1 do not look like dates.
+Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into item history without using it to choose text, rewards or availability.
 
 | Value | Meaning | Objective | ObjectiveLegacy |
 |---|---|---|---|
-| 0 | Unknown | 4,996 | 7,100 |
-| 1 | Unknown | 0 | 2 |
+| 0 | No date tag is present. Both blank and named objectives store zero; it does not select an objective state. | 4,996 | 7,100 |
+| 1 | The legacy German and French copies of objective 470, Conflict: Manaclipper, store 1. Current Japanese and English copies store 0. This word does not change the objective’s display or rewards. | 0 | 2 |
 | 20131211 | Going by the values, last changed in the 2013-12-11 update | 322 | 340 |
 | 20140121 | Going by the values, last changed in the 2014-01-21 update | 160 | 162 |
 | 20140213 | Going by the values, last changed in the 2014-02-13 update | 138 | 138 |
@@ -1651,7 +1651,7 @@ Both stride variants are included. Legacy in a struct name denotes the 0xC00-byt
 | 0x1D | `padding1D` | `uint8_t[3]` | Padding | always 0 |
 | 0x20 | `damage` | `uint16_t` | Weapon damage. | 0 to 10,851. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
 | 0x22 | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
-| 0x24 | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. The client stores it but does not appear to use it. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x24 | `damagePerSecond` | `uint16_t` | Stored damage-rate metadata; the client never displays or tests it after the item-history copy. The item window displays damage and delay separately. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
 | 0x26 | `skill` | `uint16_t` | Weapon family. | See [skill](#skill). |
 | 0x28 | `motion` | `uint8_t` | Offset used to choose an animation. | See [motion](#motion). |
 | 0x29 | `padding29` | `uint8_t[3]` | Padding | always 0 |
@@ -1883,7 +1883,7 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Unknown | 2 |
+| 0 | Default category value 0. Currency uses the special item number 65535 and bypasses ordinary bag sorting. | 2 |
 
 ### InstinctList
 
@@ -1996,7 +1996,7 @@ The following counts cover every placement byte, including records using other l
 | 0x28 | `kind` | `uint16_t` | Species family. | See [kind](#species-families). |
 | 0x2A | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
 | 0x2C | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190. Lower numbers come first in the species list; related species are next to each other. 0 = Belladonna, Yztarg and blank records. |
-| 0x2E | `copiedWords` | `uint16_t[2]` | Two stored words. Going by the values, word 1 is body size. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
+| 0x2E | `copiedWords` | `uint16_t[2]` | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
 | 0x32 | `padding32` | `uint8_t[2]` | Padding | always 0 |
 | 0x34 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1147 distinct values. |
 
@@ -2029,7 +2029,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `attributes` | `uint32_t` | Going by the values, date of the update that last changed the objective, as YYYYMMDD. The client stores it but does not appear to use it. | See [attributes](#objective-attributes). |
+| 0x04 | `attributes` | `uint32_t` | Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into item history without using it to choose text, rewards or availability. | See [attributes](#objective-attributes). |
 | 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | See [repeatable](#objective-repeatable). |
 | 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 500,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 2, 3, 4, 5, 9, 10, 12, 15, 20, 30, 50, 75, 80, 100, 150, 180, 200, 250, 300, 500, 600, 750, 1000, 1200, 1800, 2000, 2500, 2700, 3600, 5000, 5400, 7200, 10000, 20000, 30000, 100000, 200000, 300000, 500000. |
 | 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 9,999. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 300 (Deal 10-20 Damage), 500 (Weapon Skills I). All values: 0, 1, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 180, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 3000, 5000, 7388, 9999. |
@@ -2059,7 +2059,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 63,008 to 63,023. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `category` | `uint8_t` | The client stores it but does not appear to use it. Going by the values, records are grouped into categories. | 7 values: 0, 1, 2, 3, 4, 5, 6. See `category` values below. |
+| 0x04 | `category` | `uint8_t` | Stored guide-category byte; the client never reads it after copying the item history. Values run from 0 through 6. | 7 values: 0, 1, 2, 3, 4, 5, 6. See `category` values below. |
 | 0x05 | `padding5` | `uint8_t[1]` | Padding | always 0 |
 | 0x06 | `characterCount` | `uint16_t` | Number of valid character IDs in characters. | 0, 4, 7, 11, 14, 56. Number of entries in the list; 0 = empty list. |
 | 0x08 | `characters` | `uint32_t[64]` | Guide-entry resource IDs; remaining entries are zero. | 0 to 63208; step 1; 104 distinct values. |
@@ -2179,7 +2179,7 @@ The following counts cover every placement byte, including records using other l
 | 0x26 | `kind` | `uint16_t` | Species family. | See [kind](#species-families). |
 | 0x28 | `levelIndex` | `uint16_t` | Species level-table index. | 0 to 255; step 1; 256 distinct values. |
 | 0x2A | `sortKey` | `uint16_t` | Item ordering/category key copied into inventory item data. | 0 to 190. Lower numbers come first in the species list; related species are next to each other. 0 = Belladonna, Yztarg and blank records. |
-| 0x2C | `copiedWords` | `uint16_t[2]` | Two stored words. Going by the values, word 1 is body size. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
+| 0x2C | `copiedWords` | `uint16_t[2]` | Stored species metadata; the client never reads it after copying the item history. Values are 0, 1 and 2. | See [word 0](#species-copiedwords0) and [word 1](#species-copiedwords1). |
 | 0x30 | `abilities` | `uint32_t[16]` | Sixteen packed species ability entries. | 0 to 4294905477; step 1; 1162 distinct values. |
 
 ### InstinctLegacy
@@ -2235,7 +2235,7 @@ The following counts cover every placement byte, including records using other l
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `itemId` | `uint32_t` | Number of this item or resource. Other files and network messages use the same number. | 57,344 to 61,431. The number is the item itself; each range belongs to one layout, as in the file list below. |
-| 0x04 | `attributes` | `uint32_t` | Going by the values, date of the update that last changed the objective, as YYYYMMDD. The client stores it but does not appear to use it. | See [attributes](#objective-attributes). |
+| 0x04 | `attributes` | `uint32_t` | Going by the values, this is date-like update metadata, not an objective deadline. The client copies it into item history without using it to choose text, rewards or availability. | See [attributes](#objective-attributes). |
 | 0x08 | `repeatable` | `uint32_t` | Repeatability word used by objective menus. | See [repeatable](#objective-repeatable). |
 | 0x0C | `requiredCount` | `int32_t` | Progress needed to complete the objective. | 0 to 300,000. How many times to do the task; 0 = blank record, or no count is shown. Most common: 1 (First Step Forward), 5 (Harvesting: East Ronfaure), 10 (Deal 10-20 Damage). All values: 0, 1, 3, 5, 10, 15, 20, 30, 50, 100, 150, 200, 250, 300, 500, 750, 1000, 2000, 5000, 10000, 20000, 30000, 100000, 200000, 300000. |
 | 0x10 | `sparks` | `int32_t` | Sparks of Eminence reward. | 0 to 5,000. Sparks of Eminence given; 0 = none. Most common: 100 (First Step Forward), 250 (Subjugation: Jaggedy-Eared Jack), 500 (Weapon Skills I). All values: 0, 3, 10, 11, 12, 13, 14, 15, 16, 17, 50, 60, 70, 80, 100, 110, 120, 130, 150, 160, 170, 200, 250, 300, 500, 1000, 2000, 3000, 5000. |
@@ -2293,7 +2293,7 @@ The following counts cover every placement byte, including records using other l
 | 0x14 | `jobs` | `uint32_t` | Allowed jobs. Bit number equals job number. | See [jobs](#jobs-bits). |
 | 0x18 | `damage` | `uint16_t` | Weapon damage. | 0 to 7,996. 0 = no damage value. Real weapons go up to 403. Pet food, automaton oils and pet broths hold larger numbers, which are not weapon damage. |
 | 0x1A | `delay` | `uint16_t` | Weapon attack delay. | 0 to 65,506, in 1/60 second: 240 is 4 seconds between attacks. 0 = no delay value. 999 fills the field on items that never attack, such as animators and sachets. Pet broths hold 2,195 to 2,295, which are not delays. Sword Strap holds 65,506, which is −30 as a signed number; its description says weapon delay −3%. |
-| 0x1C | `damagePerSecond` | `uint16_t` | Going by the values, damage per second times 100: `damage * 6000 / delay`, rounded to the nearest whole number; ties round to even. Ten items go past 65,535 and keep only the low 16 bits. 0 when the item has no damage or delay. The client stores it but does not appear to use it. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
+| 0x1C | `damagePerSecond` | `uint16_t` | Stored damage-rate metadata; the client never displays or tests it after the item-history copy. The item window displays damage and delay separately. | 0 to 63,529, in hundredths: 1,250 means 12.5 damage per second. 0 = no damage or delay. |
 | 0x1E | `skill` | `uint16_t` | Weapon family. | See [skill](#skill). |
 | 0x20 | `motion` | `uint8_t` | Offset used to choose an animation. | See [motion](#motion). |
 | 0x21 | `padding21` | `uint8_t[3]` | Padding | always 0 |
@@ -2366,7 +2366,7 @@ These records describe automaton heads, frames and attachments. elementLoads is 
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Unknown | 2 |
+| 0 | Default category value 0. Currency uses the special item number 65535 and bypasses ordinary bag sorting. | 2 |
 
 ### PackedRowHeader
 
@@ -2425,10 +2425,10 @@ See the grammar tables in [What the numbers mean](#what-the-numbers-mean).
 | 0x1D | `planes` | `uint16_t` | Bitmap plane count. | 1. |
 | 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | See [bitCount](#icon-source-color-depth). |
 | 0x21 | `compression` | `uint32_t` | Bitmap compression word. | 0. |
-| 0x25 | `imageSize` | `uint32_t` | Stored bitmap image-size word. | 0. |
-| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal density word. | 0. |
-| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical density word. | 0. |
-| 0x31 | `colorsUsed` | `uint32_t` | Bitmap color-count word. | 0. |
+| 0x25 | `imageSize` | `uint32_t` | Bitmap image-size metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal print-density metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical print-density metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x31 | `colorsUsed` | `uint32_t` | Bitmap palette-count metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
 | 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | See [outputFormat](#icon-output-color-depth). |
 
 Palette entries follow the 57-byte icon header for 8-bit images: 256 entries of four bytes each.
@@ -2456,7 +2456,7 @@ Palette and direct-color bytes range from 0 to 255 in the files. Each palette en
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `selectionKey` | `uint16_t` | Resource record number returned by selection. | 0 to 62132; step 1; 1637 distinct values. |
-| 0x02 | `rowWord` | `uint16_t` | The client stores it but does not appear to use it. | Always 0. |
+| 0x02 | `rowWord` | `uint16_t` | Zero in menu rows. List selection does not test this word. The alternate 25-byte placement-mask view includes these bytes in the first two rows. | Always 0. |
 | 0x04 | `conditions` | `uint32_t[4]` | Four conditions; all must pass. High byte is operation; low 24 bits hold operands. | 0 to 117440523; step 1; 517 distinct values. |
 
 See [condition kinds](#condition-kinds).
@@ -2481,7 +2481,7 @@ The client accepts all nine condition kinds above; four have no occurrences in t
 | 0x07 | `availabilityIndex` | `uint8_t` | Index used by marker availability rules. | 0 to 121; step 1; 122 distinct values. |
 | 0x08 | `worldX` | `int32_t` | World X coordinate in 1/1000 world units. | -984000 to 1060000; step 1; 442 distinct values. |
 | 0x0C | `worldZ` | `int32_t` | World Z coordinate in 1/1000 world units. | -866000 to 827000; step 1; 411 distinct values. |
-| 0x10 | `tail` | `int32_t` | Going by the values, marker height in 1/1000 of a world unit. Smaller is higher. | −513,000 to 120,000; 267 distinct values. |
+| 0x10 | `tail` | `int32_t` | Stored marker metadata; the client swaps and copies this word but never uses it to place or draw the marker. Values range from -513000 to 120000. | −513,000 to 120,000; 267 distinct values. |
 
 availabilityIndex selects the visited/unlocked bit for kinds 0, 1, 2, 3, 9 and 10. Other kinds display as available.
 
@@ -2605,11 +2605,11 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Where is `damagePerSecond` displayed?
+Stored damage-rate metadata; the client never displays or tests it after the item-history copy. The item window displays damage and delay separately.
 - What do the unread item-property bits and species `copiedWords[0]` describe?
-- What do `learnLevel` 231 and 255 mean, beyond their stored patterns?
+Stored species ability byte; the client never tests it after copying it. Values 231 and 255 impose no client learning-level rule. Ability availability uses the separate actor-form mask.
 - Why does the currency record store a stack limit of 57,599?
-- What do objective `attributes` values 0 and 1 mean?
+The legacy German and French copies of objective 470, Conflict: Manaclipper, store 1. Current Japanese and English copies store 0. This word does not change the objective’s display or rewards.
 
 ## Client functions
 

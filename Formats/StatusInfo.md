@@ -59,7 +59,7 @@ Values cover 5,120 records in eight files; each file contains 640 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x000 | `recordId` | `uint16_t` | Stored effect number; file lookup uses the requested record index. | 0 to 639; step 1; 638 distinct values. |
+| 0x000 | `recordId` | `uint16_t` | Stored effect-number metadata. Lookup selects the record by position and displays that record’s icon and text; this word does not redirect the lookup. | 0 to 639; step 1; 638 distinct values. |
 | 0x002 | `canCancel` | `uint8_t` | Nonzero allows cancellation from the status menu. | 0 = cannot cancel (2,884 records); 1 = can cancel (2,236). The client accepts every nonzero byte as can cancel. |
 | 0x003 | `expiryMarker` | `uint8_t` | 255 hides countdown and imminent-expiry highlighting; other values allow both. | 0 (2,288), 1 (4), 255 (2,828); every value except 255 permits countdown and expiry highlight. |
 | 0x004 | `fieldCount` | `uint16_t` | Number of packed text fields. | 1. |
@@ -103,20 +103,20 @@ Other records store their own index as recordId.
 | 0x1D | `planes` | `uint16_t` | Bitmap plane count. | 1. |
 | 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | 8 and 32 in the files; accepted depths and counts below. |
 | 0x21 | `compression` | `uint32_t` | Bitmap compression word. | 0. |
-| 0x25 | `imageSize` | `uint32_t` | Stored bitmap image-size word. | 0. |
-| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal density word. | 0. |
-| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical density word. | 0. |
-| 0x31 | `colorsUsed` | `uint32_t` | Bitmap color-count word. | 0. |
+| 0x25 | `imageSize` | `uint32_t` | Bitmap image-size metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal print-density metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical print-density metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
+| 0x31 | `colorsUsed` | `uint32_t` | Bitmap palette-count metadata; always 0 here. The client never reads this word; image dimensions, color depth and output format determine the texture. | 0. |
 | 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | 32 in every image; accepted palette depths and counts below. |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 0 | `0x1` | Stored, not used by the client | 5,120 |
+| 0 | `0x1` | Excluded from icon texture selection. The client uses bits 4–6 for the mode and bit 7 for the optional compression path; these low bits do not choose a texture format. | 5,120 |
 | 4 | `0x10` | Contributes 1 to the texture-path selector | 5,120 |
 | 5 | `0x20` | Contributes 2 to the texture-path selector | 0 |
 | 6 | `0x40` | Contributes 4 to the texture-path selector | 0 |
 | 7 | `0x80` | Enable compression-tag lookup; selector 2 requires this bit | 5,120 |
-| 1–3 | `0x0E` | Never set, not used by the client | 0 |
+| 1–3 | `0x0E` | Excluded from icon texture selection. The client uses bits 4–6 for the mode and bit 7 for the optional compression path; these low bits do not choose a texture format. | 0 |
 
 For example, `145 = 0x01 + 0x10 + 0x80`: stored bit 0, selector 1, and compression-tag lookup enabled.
 
@@ -206,8 +206,8 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Why stored IDs differ from their record indices.
-- Why expiryMarker 1 is stored separately from 0.
+The status number selects its record by position; the stored ID is not a lookup key. Every language stores 248/249 at positions 233/234. Japanese/English also store 614 at position 613. The client still displays the icon and text belonging to the selected position.
+Expiry markers 0 and 1 behave the same. Only 255 disables the countdown. Marker 1 occurs only on Stoneskin in the German/French copies; it does not give Stoneskin a different timer rule.
 
 ## Client functions
 

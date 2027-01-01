@@ -139,7 +139,7 @@ Attribute tokens in the file use ASCII without padding: 11 to 19 bytes; 9 distin
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | variable | `slotId` | decimal token | Choice/input identifier local to its node. | `1` (17); `2` (9); `3` (4); `4` (4); `5` (3); `6` (2); `7` (2); `8` (1); `9` (1); `10` (1); `11` (1); `12` (1); `13` (1); `14` (1); `15` (1); `16` (1). |
-| variable | `entryType` | quoted token | Stored type label and visibility suffix. | ASCII; 13 bytes; 1 distinct value; no padding. `Input:REQUIRE` (5). |
+| variable | Input-slot label. The parser uses its visibility suffix, not REQUIRE as a separate input rule. | quoted token | Stored type label and visibility suffix. | ASCII; 13 bytes; 1 distinct value; no padding. `Input:REQUIRE` (5). |
 | variable | `entryValue` | quoted token | History attribute path receiving the edited input. | ASCII; 12 bytes; 1 distinct value; no padding. `GMCALL.INPUT` (5). |
 | variable | `text` | four quoted tokens | Slot text in Japanese, English, German, and French order. | Client Shift-JIS based bytes; 4 to 121 bytes; 139 distinct values. No padding. |
 
@@ -286,7 +286,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Original intended meaning of question-slot type labels beyond their visibility suffix.
+Question-slot labels do not choose different input widgets. The :HIDE suffix hides the slot; other suffixes leave it visible.
 
 ## Client functions
 

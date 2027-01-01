@@ -378,7 +378,7 @@ These values count decoded `B` operands; reference tags retain their slot number
 | DE DAT-row selector, tag 4A | `0` = singular × 9; `1` = plural × 1. The client also accepts 2..127 as plural and 128..255 as singular; 0 literal occurrences. |
 | FR item number, tag 22 | `0` = singular × 107,858; `1` = plural × 3,306. The client also accepts 2..255 as selected noun text; 0 literal occurrences. |
 | FR dictionary number, tag 24 | `0` = singular × 58; `1` = plural × 1,353; `2` = selected noun text × 15,693. The client also accepts 3..255 as selected noun text; 0 literal occurrences. |
-| FR ignored B, tag 27 | `2` = Stored, not used by the client × 876. Every byte value 0..255 is consumed without changing the choice; values other than 2 have 0 literal occurrences. |
+| FR ignored B, tag 27 | The French tag-27 branch consumes this operand and discards its value. The following noun’s gender chooses the text. |
 | FR DAT-row selector, tag 2D | `0` = singular × 8; `1` = plural × 1. The client also accepts 2..127 as plural and 128..255 as singular; 0 literal occurrences. |
 | Shared quest group, tag 81 | `6` × 4; `7` × 384 |
 | Shared mission group, tag 83 | `5` × 2,823; `7` × 64; `8` × 64 |
@@ -424,7 +424,6 @@ Mission-group operand, tag `83`:
 
 Quest labels omit one leading `+`; mission labels omit leading underscores.
 
-
 For German tag `3E` and French tag `28`, the variant chooses a text form from the same DAT row:
 
 | Value | Meaning | Literal operands in the files |
@@ -458,16 +457,16 @@ A game day lasts 3,456 real seconds; server-clock zero gives game year 886, mont
 | `7F 38` | 4 | little-endian uint16 ticks | Wait exact tick count, then advance | 168 |
 | `7F 80` | 3 | byte mode | Set case conversion: 0 unchanged, 1 capitalize first character, 2 upper, 3 lower, 4 alternating | 80,756 |
 | `7F 81` | 3 | byte p | Insert decoded linkshell name from item record E[p] | 555 |
-| `7F 82` | 3 | opaque byte | Unknown | 441 |
-| `7F 83` | 3 | opaque byte | Unknown | 68 |
+| `7F 82` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 441 |
+| `7F 83` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 68 |
 | `7F 84` | 3 | byte group | Insert category-3 record for each set bit of M[4], starting at group × 32 | 474 |
 | `7F 85` | 2 | following [choice0/choice1/…] | Select option by local player gender; male selects option 1 | 1,106,673 |
 | `7F 86` | 3 | byte p, then bracketed choices | Select plural form from M[p] | 354 |
 | `7F 87` | 3 | byte actor: 0 source, nonzero target; then choices | Select option by entity-name plural flag | 1,638 |
 | `7F 88` | 3 | byte actor: 0 source, nonzero target; then choices | Select option by entity-name proper-noun flag; player-entity exception below | 864 |
-| `7F 8C` | 3 | opaque byte | Unknown | 0 |
-| `7F 8D` | 3 | opaque byte | Unknown | 54 |
-| `7F 8E` | 3 | opaque byte | Unknown | 18 |
+| `7F 8C` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 0 |
+| `7F 8D` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 54 |
+| `7F 8E` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 18 |
 | `7F 8F` | 3 | byte p | Insert phrase-dictionary ability/command name at M[p] + 512 | 446 |
 | `7F 90` | 2 | following bracketed choices | Select option by source gender; male selects option 1 | 52 |
 | `7F 91` | 2 | following bracketed choices | Select option by target gender; male selects option 1 | 3 |
@@ -496,7 +495,7 @@ A game day lasts 3,456 real seconds; server-clock zero gives game year 886, mont
 | `7F AC` | 3 | byte p | Print game date and time from E[p] in server-clock seconds | 511 |
 | `7F B0` | 3 | byte p | Insert merit name M[p] | 8 |
 | `7F B1` | 3 | byte p | Insert job-point category M[p] | 36 |
-| `7F B2` | 3 | opaque byte | Unknown | 33 |
+| `7F B2` | 3 | opaque byte | No replacement is defined for this selector. The translator copies the 7F and selector bytes to its output; later glyph decoding does not treat them as a named substitution. | 33 |
 | `7F B4` | 3 | byte p | Print localized money template for M[p] | 66 |
 | `7F B5` | 3 | byte p | Insert feral-skill text E[p] | 76 |
 | `7F B7` | 3 | byte p | Insert localized resource 32 text at record 2 × low16(M[p]) | 2 |
@@ -956,7 +955,7 @@ The tag byte has two independent high bits and a six-bit selector:
 |---|---|---|---|
 | 0 to 5 | `0x3F` | Reference-slot index when bit 6 is set; otherwise inline form 1 for B or 2 for W. | Not independent flags |
 | 6 | `0x40` | Read a referenced parameter instead of an inline literal. | 889,502 |
-| 7 | `0x80` | Ignored by the byte and word decoders; set on every stored tag. | 2,357,236 |
+| 7 | `0x80` | Excluded from operand decoding: the byte decoder masks with 0x7F, and the word decoder masks each payload byte likewise. | 2,357,236 |
 
 For example, stored tag `C1` is `0x80 + 0x40 + 1`: ignored high bit, parameter-reference bit, and slot 1 (E[1]).
 Inline tag `81` is `0x80 + 1`: inline byte form, followed by its two payload groups.
@@ -1107,10 +1106,9 @@ The control walk reaches a standalone terminator for every entry without crossin
 
 ## Not known yet
 
-- The intended expansions of `7F 82`, `7F 83`, `7F 8D`, `7F 8E` and `7F B2`, and the unused `7F 8C` form.
-- The meaning of the `07` stored after most message terminators and of other unreferenced suffix bytes.
-- Why the German and French current selector indices differ from their installed language-family slots.
-- The original purpose of zero files `5820`, `5869` and `6019`.
+A message ends at its NUL byte. A 07 after that NUL is outside the message and does not add a newline. Unreferenced suffix bytes are not part of any displayed message.
+Japanese and English use selector 107 for the zone-message base. German and French use selector 106.
+Files 5820, 5869 and 6019 contain four zero bytes and no messages.
 
 ## Client functions
 

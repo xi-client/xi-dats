@@ -109,7 +109,7 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Encoding of names outside ASCII; none occur in these files.
+Names use the client’s Shift-JIS based game text encoding. The target window passes the stored name to the same glyph decoder used for other game text. These installed names contain only ASCII.
 
 ## Client functions
 

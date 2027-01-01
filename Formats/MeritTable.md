@@ -36,12 +36,12 @@ Values cover every record in both files. The two tables have separate values bel
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `id` | `int16_t` | Signed lookup key; it equals the record index in file 88. File 89 stores category keys in display order. | 0 to 3071; step 1; 3072 distinct values. |
-| 0x02 | `category` | `uint8_t` | Stored merit category; the menu derives the category from id // 32. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54. |
-| 0x03 | `entryIndex` | `int8_t` | Stored signed entry byte; individual definitions are selected by id, without reading this byte. | -128 to 127; step 1; 256 distinct values. |
+| 0x02 | `category` | `uint8_t` | Stored category byte; the client derives the category from the requested merit ID instead. It never reads this byte. | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54. |
+| 0x03 | `entryIndex` | `int8_t` | Stored signed entry byte; the client never reads it in individual merit definitions. It selects those records by ID. | -128 to 127; step 1; 256 distinct values. |
 | 0x04 | `rankLimit` | `uint8_t` | Individual rank cap in file 88; total category rank cap in file 89. 0 marks an inactive record. | 0, 5, 8, 15, 45 ranks. |
-| 0x05 | `stored5` | `uint8_t` | Stored, not used by the client. | 0, 1, 3. |
-| 0x06 | `stored6` | `uint8_t` | Stored, not used by the client. | 0, 1, 3. |
-| 0x07 | `stored7` | `uint8_t` | Stored, not used by the client. | 0, 3, 5, 9. |
+| 0x05 | `stored5` | `uint8_t` | Stored merit metadata; the client never reads bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state. | 0, 1, 3. |
+| 0x06 | `stored6` | `uint8_t` | Stored merit metadata; the client never reads bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state. | 0, 1, 3. |
+| 0x07 | `stored7` | `uint8_t` | Stored merit metadata; the client never reads bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state. | 0, 3, 5, 9. |
 | 0x08 | `jobs` | `uint32_t` | Eligible jobs; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See jobs bits below. |
 
 category values:
@@ -152,19 +152,19 @@ stored7 values:
 | 21 | `0x200000` | Geomancer | 36 |
 | 22 | `0x400000` | Rune Fencer | 37 |
 | 23 | `0x800000` | Monstrosity job; permits the job-mask test when selected as main job | 0 |
-| 0, 24–31 | `0xFF000001` | Never set, not used by the client with the defined jobs | 0 |
+| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. Only the defined job bits participate in merit eligibility. | 0 |
 
 ### Category limits (file 89)
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `id` | `int16_t` | Signed lookup key; it equals the record index in file 88. File 89 stores category keys in display order. | 0 to 95; step 1; 96 distinct values. |
-| 0x02 | `category` | `uint8_t` | Category number stored with the merit. | 0. |
-| 0x03 | `entryIndex` | `int8_t` | Signed category-entry number; category-table searches compare this byte. | 0 to 95; step 1; 96 distinct values. |
+| 0x02 | `category` | `uint8_t` | Stored category byte; the client never reads it in category-limit rows. Always 0. | 0. |
+| 0x03 | `entryIndex` | `int8_t` | Category lookup key. Searches compare this signed byte and reject a zero rank limit; its value is not the physical row position. | 0 to 95; step 1; 96 distinct values. |
 | 0x04 | `rankLimit` | `uint8_t` | Individual rank cap in file 88; total category rank cap in file 89. 0 marks an inactive record. | 0, 10, 15, 75, 105, 112, 152 ranks. |
-| 0x05 | `stored5` | `uint8_t` | Not used in this file | 0. |
-| 0x06 | `stored6` | `uint8_t` | Not used in this file | 0. |
-| 0x07 | `stored7` | `uint8_t` | Not used in this file | 0. |
+| 0x05 | `stored5` | `uint8_t` | Stored merit metadata; the client never reads bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state. | 0. |
+| 0x06 | `stored6` | `uint8_t` | Stored merit metadata; the client never reads bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state. | 0. |
+| 0x07 | `stored7` | `uint8_t` | Stored merit metadata; the client never reads bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state. | 0. |
 | 0x08 | `jobs` | `uint32_t` | Eligible jobs; bit number equals job number. | Bit flags: each number is the sum of the masks of the bits that are on. See jobs bits below. |
 
 category values:
@@ -200,7 +200,7 @@ category values:
 | 21 | `0x200000` | Geomancer | 8 |
 | 22 | `0x400000` | Rune Fencer | 8 |
 | 23 | `0x800000` | Monstrosity job; permits the job-mask test when selected as main job | 0 |
-| 0, 24–31 | `0xFF000001` | Never set, not used by the client with the defined jobs | 0 |
+| 0, 24–31 | `0xFF000001` | Bits without an assigned playable job in this mask; always clear in both files. Only the defined job bits participate in merit eligibility. | 0 |
 
 A merit number belongs to category id // 32; the menu scans 32 possible merits per category.
 The localized name is row 2 × id; its description is row 2 × id + 1.
@@ -233,8 +233,8 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Meanings of stored5, stored6 and stored7.
-- Why some inactive records have entry indices outside their category’s 0–31 range.
+Stored merit metadata; the client never reads bytes 5–7. The purchase menu takes its next upgrade cost from the server’s merit state.
+Inactive rows have rank limit 0, so the menu rejects them before use. Rows 2016–3071 continue a byte counter from 0 through 255 repeatedly. All 896 out-of-range signed entry bytes belong to inactive rows.
 
 ## Client functions
 

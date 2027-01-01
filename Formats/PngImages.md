@@ -238,7 +238,7 @@ print(w, h, color, len(rows))
 
 ## Not known yet
 
-- Which client feature selects each of files 5542 through 5605.
+Search-result messages attach the sender’s face portrait. The file number is 5542 + 8 × (race number − 1) + face number, with face numbers 0–7. The eight groups are Hume male, Hume female, Elvaan male, Elvaan female, Tarutaru male, Tarutaru female, Mithra and Galka. All 64 files belong to this formula.
 
 ## Client functions
 

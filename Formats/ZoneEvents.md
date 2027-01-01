@@ -166,7 +166,7 @@ For an ordinary reference, the target index is `actorReference & 0x3FF`.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `+0x00` | `bytecodeSize` | `uint32_t` | Stored byte count of the bytecode and inline data, excluding alignment bytes. | 1 to 65,470 bytes; 2,671 distinct values; byte alignment. The constructor steps over this word; the file directory supplies the block boundary. |
+| `+0x00` | `bytecodeSize` | `uint32_t` | Byte count metadata; skipped when the event is constructed. The file directory supplies the block boundary. | 1 to 65,470 bytes; 2,671 distinct values; byte alignment. The constructor steps over this word; the file directory supplies the block boundary. |
 
 ### Instruction
 
@@ -252,7 +252,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0x01` | — | 3 | `+1 P` target: `0x0..0xFFA0` (18,643 distinct) | Jump to script offset | 757,887 |
 | `0x02` | — | 8 | `+1 W` left: `0x0..0x8075` (234 distinct)<br>`+3 W` right: `0x0..0x8768` (969 distinct)<br>`+5 U` condition: `0x0` (405,025), `0x1` (36,736), `0x2` (102,185), `0x3` (30,801), `0x4` (21,525), `0x5` (12,732), `0x80` (328,510), `0xC0` (159)<br>`+6 P` false target: `0xA..0xFF99` (32,793 distinct) | If branch | 937,673 |
 | `0x03` | — | 5 | `+1 V` destination: `0x0..0x171F` (191 distinct)<br>`+3 W` source: `0x0..0x875B` (1,689 distinct) | Copy work value | 1,460,703 |
-| `0x04` | — | 3 | `+1 I` unused: no occurrences | No effect; skip operand word | 0 |
+| `0x04` | — | 3 | `+1 I` unused: no occurrences | Opcode 0x04 advances by three bytes without reading the operand word. | 0 |
 | `0x05` | — | 3 | `+1 V` destination: `0x0..0x171D` (115 distinct) | Set work value to one | 43,221 |
 | `0x06` | — | 3 | `+1 V` destination: `0x0..0x171F` (151 distinct) | Set work value to zero | 114,531 |
 | `0x07` | — | 5 | `+1 V` destination: `0x0..0x171F` (111 distinct)<br>`+3 W` addend: `0x0..0x85B0` (375 distinct) | Add work values | 38,616 |
@@ -396,8 +396,8 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0x5F` | `0x06` | 18 | `+2 W` motion number: `0x8000..0x80AC` (54 distinct)<br>`+4 A` caster: `0x10ED02F` (1), `0x1100091` (5), `0x1100146` (2), `0x110107E` (1), `0x110108D` (4), `0x11010EA` (4), `0x1122018` (8), `0x7FFFFFF8` (342)<br>`+8 A` target: `0x10ED02F` (1), `0x1100091` (5), `0x1100146` (2), `0x110107E` (1), `0x110108D` (4), `0x11010EA` (4), `0x1122018` (8), `0x7FFFFFF8` (342)<br>`+12 D` action tag: `0x30306B6C` (4), `0x30616C74` (10), `0x3061796B` (1), `0x30626C74` (7), `0x30636C74` (1), `0x30646C74` (2), `0x30647473` (1), `0x30657275` (1), `0x30676961` (1), `0x30676E61` (1), `0x30696F70` (1), `0x306B6874` (1), `0x306B6962` (1), `0x306B6C74` (65), `0x306C746E` (1), `0x306C7475` (2), `0x306E6574` (2), `0x306E6F6D` (5), `0x306F6473` (1), `0x306F726F` (2), `0x30726661` (1), `0x30726B67` (4), `0x30736170` (25), `0x30736173` (1), `0x30736964` (4), `0x30736F70` (3), `0x30746C73` (1), `0x30746E70` (9), `0x30766177` (1), `0x30777761` (1), `0x30797263` (5), `0x307A726F` (1), `0x31616C74` (13), `0x31626874` (1), `0x31626C74` (8), `0x31636C74` (1), `0x31646173` (4), `0x31646C74` (2), `0x31647473` (1), `0x31676961` (1), `0x316B6874` (23), `0x316B6962` (1), `0x316B6C74` (63), `0x316C746E` (1), `0x316C7475` (2), `0x316E6574` (5), `0x316F6473` (1), `0x316F726F` (2), `0x31726661` (1), `0x31726B67` (2), `0x31736173` (1), `0x31746E70` (9), `0x31797263` (5), `0x32616C74` (10), `0x32626874` (1), `0x32626C74` (1), `0x326B6874` (20), `0x326B6C74` (14), `0x32757966` (8)<br>`+16 W` timer duration: `0x1002..0x812C` (52 distinct) | Load tpc motion and timed action | 367 |
 | `0x5F` | `0x07` | 14 | `+2 A` caster: `0x100E027..0x7FFFFFF8` (112 distinct)<br>`+6 A` target: `0x100E027..0x7FFFFFF8` (112 distinct)<br>`+10 D` action tag: `0x30306261..0x61777566` (256 distinct) | Wait for timer task | 1,119 |
 | `0x60` | Mode byte | By selector | Packed fields in the selector rows | Process entity flag and room action | 77 |
-| `0x60` | `0x00` | 4 | `+2 I` unused: no occurrences | Enable map scheduler | 0 |
-| `0x60` | `0x01` | 4 | `+2 I` unused: no occurrences | Suppress map scheduler | 0 |
+| `0x60` | `0x00` | 4 | `+2 I` unused: no occurrences | Opcode 0x60/00 clears map-scheduler suppression and advances four bytes. The trailing word is skipped. | 0 |
+| `0x60` | `0x01` | 4 | `+2 I` unused: no occurrences | Opcode 0x60/01 sets map-scheduler suppression and advances four bytes. The trailing word is skipped. | 0 |
 | `0x60` | `0x02` | 6 | `+2 D` room action tag: `0x656D70` (1), `0x30303073` (5), `0x31303073` (1), `0x31617473` (4), `0x32303073` (2), `0x666F3064` (2), `0x6E6F3064` (6), `0x6E6F3069` (14), `0x6E6F3169` (14), `0x6E6F3269` (14), `0x6E6F3369` (14) | Start room action by tag | 77 |
 | `0x61` | — | 2 | `+1 U` mode or flag: `0x0` (228), `0x1` (122) | Set own footstep sound flag | 350 |
 | `0x62` | — | 17 | `+1 W` resource number: `0x8000..0x825E` (155 distinct)<br>`+3 A` caster: `0x1006075..0x7FFFFFF8` (377 distinct)<br>`+7 A` target: `0x1006075..0x7FFFFFF8` (336 distinct)<br>`+11 D` action tag: `0x3065696B` (3), `0x30677274` (5), `0x31303073` (2), `0x31306773` (29), `0x31306D73` (7), `0x31307273` (1), `0x31336D73` (2), `0x31617A73` (3), `0x3169616D` (10), `0x316D7473` (9), `0x316E6F6B` (342), `0x32303073` (2), `0x32306D73` (5), `0x32307273` (1), `0x32336D73` (3), `0x32616D73` (4), `0x326D7473` (3), `0x326E6F6B` (2), `0x33306D73` (5), `0x33616D73` (1), `0x336D7473` (3), `0x336E6F6B` (2), `0x34306D73` (5), `0x617A6F72` (1), `0x617A7473` (4), `0x646E6573` (29), `0x656E6F6B` (462), `0x6E69616D` (2,297), `0x6E6F7473` (5), `0x706F7473` (3), `0x72617473` (5), `0x73616D73` (2), `0x74736867` (1), `0x74736871` (3), `0x7478656E` (3), `0x75626179` (2), `0x75726564` (36), `0xFEFEFE00` (77)<br>`+15 W` start frame: `0x8000..0x8077` (34 distinct) | Start event scheduler from first bank | 3,379 |
@@ -411,7 +411,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0x6A` | — | 7 | `+1 W` volume: `0x8000..0x8471` (110 distinct)<br>`+3 W` duration: `0x8000..0x821D` (82 distinct)<br>`+5 W` group mask: `0x8000..0x8472` (73 distinct) | Apply sound group volume transitions | 586 |
 | `0x6B` | — | 9 | `+1 D` motion tag: `0x306C64` (1), `0x30316469` (25), `0x30617475` (1), `0x30646C61` (1), `0x30646C69` (2), `0x30696863` (56), `0x306B6469` (1), `0x306C6469` (4,627), `0x306C6964` (1), `0x306C7431` (8), `0x306C7462` (7), `0x30746664` (50), `0x30756F73` (1), `0x316C6469` (9), `0x6F004449` (1)<br>`+5 A` actor: `0x1004192..0x7FFFFFF8` (1,646 distinct) | Set actor ref idle motion | 4,791 |
 | `0x6C` | — | 9 | `+1 A` actor: `0x1004191..0x7FFFFFF8` (1,562 distinct)<br>`+5 W` alpha: `0x8000..0x8577` (272 distinct)<br>`+7 W` frames: `0x1002..0x839A` (130 distinct) | Fade actor alpha | 18,007 |
-| `0x6D` | — | 7 | `+1 Z` unused: no occurrences | No effect; skip six argument bytes | 0 |
+| `0x6D` | — | 7 | `+1 Z` unused: no occurrences | Opcode 0x6D advances seven bytes without reading the six operand bytes. | 0 |
 | `0x6E` | — | 7 | `+1 A` actor: `0x1004192..0x7FFFFFF8` (1,450 distinct)<br>`+5 W` motion: `0x1..0x86EF` (582 distinct) | Apply actor motion | 14,592 |
 | `0x6F` | — | 1 | None | Wait 16 frame units | 37,407 |
 | `0x70` | — | 1 | None | Cancel entity turn when ready | 9,672 |
@@ -591,7 +591,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xAE` | Mode byte | By selector | Packed fields in the selector rows | Apply event entity and weather settings | 1,005 |
 | `0xAE` | `0x00` | 6 | `+2 W` environment tag: `0x6..0x80A0` (18 distinct)<br>`+4 W` environment transition duration: `0x8000..0x80A8` (16 distinct) | Apply zone tag and transition | 57 |
 | `0xAE` | `0x01` | 8 | `+2 A` actor or tag: `0x10ED0B9` (68), `0x10ED0BA` (68), `0x10ED0BB` (17), `0x10ED0BC` (68), `0x10ED0BD` (68)<br>`+6 W` name colour index: `0x8000` (221), `0x8001` (68) | Set actor name colour | 289 |
-| `0xAE` | `0x02` | 8 | `+2 A` actor or tag: no occurrences<br>`+6 I` unused operand: no occurrences | Set actor name colour 23 | 0 |
+| `0xAE` | `0x02` | 8 | `+2 A` actor or tag: no occurrences<br>`+6 I` unused operand: no occurrences | Opcode 0xAE/02 reads the actor and sets name color 23. It skips the word at +6. | 0 |
 | `0xAE` | `0x03` | 8 | `+2 A` actor or tag: `0x103208C` (15), `0x10320CA` (7), `0x10320CC` (6), `0x10320D8` (5), `0x103627E` (4), `0x10430EC` (3), `0x10480D9` (5), `0x10480DA` (1), `0x10480DB` (2), `0x10480E0` (2), `0x10480E1` (2), `0x104F221` (3), `0x104F224` (3), `0x104F226` (1), `0x104F22F` (1), `0x1059349` (1)<br>`+6 W` mouth-motion selector; 0 mou4, 1 kut4: `0x8003` (5), `0x8005` (14), `0x8008` (1), `0x800A` (4), `0x800C` (8), `0x8030` (7), `0x8044` (8), `0x8058` (1), `0x805B` (1), `0x8066` (11), `0x809B` (1) | Select mouth-motion tag | 61 |
 | `0xAE` | `0x04` | 8 | `+2 A` actor or tag: `0x103208C` (13), `0x10320CA` (6), `0x10320CC` (6), `0x10320D8` (5), `0x103627E` (4), `0x10430EC` (3), `0x10480D9` (5), `0x10480DA` (1), `0x10480DB` (2), `0x10480E0` (2), `0x10480E1` (2), `0x104F221` (3), `0x104F224` (3), `0x104F226` (1), `0x104F22F` (1), `0x1059349` (1)<br>`+6 W` read value; reset always chooses mou4: `0x0` (58) | Reset mouth-motion tag | 58 |
 | `0xAE` | `0x05` | 10 | `+2 A` motion-phase source actor: `0x10B0235` (2), `0x10B629D` (5), `0x10FC086` (1), `0x110108F` (1), `0x1101090` (5), `0x1101095` (2), `0x11010A0` (2), `0x11010A1` (2), `0x11010A2` (1), `0x11010B0` (12), `0x1102144` (1), `0x1102177` (2), `0x1102179` (2), `0x11051FB` (1), `0x11051FD` (4), `0x11051FF` (1), `0x1105200` (2), `0x1105206` (1), `0x110520C` (15), `0x1106263` (1), `0x1107241` (1), `0x1107256` (2), `0x110A1EA` (1), `0x110B17F` (1), `0x110B180` (2), `0x110B181` (5), `0x110B18B` (9), `0x110E349` (3), `0x110E34F` (1), `0x11111D9` (2), `0x11150C4` (63), `0x11150C5` (5), `0x11150C6` (4), `0x11150C8` (7), `0x11150C9` (1), `0x11150CA` (1), `0x11150CB` (3), `0x11150CC` (3), `0x11150CD` (2), `0x11150CE` (2), `0x1119022` (1), `0x1119023` (3), `0x1119029` (1), `0x111902A` (1), `0x1119034` (4), `0x111A008` (2), `0x111A009` (5), `0x111A00F` (5), `0x111C00F` (2), `0x111C01F` (2), `0x111C023` (1), `0x11212DE` (2), `0x1123305` (9), `0x1123320` (3), `0x1123321` (8), `0x1123323` (1), `0x11250AB` (25), `0x11250AC` (1), `0x11250B3` (1), `0x11250B4` (2), `0x11250B6` (1), `0x11250B7` (2), `0x7FFFFFF0` (11)<br>`+6 A` actor following that motion phase: `0x10B0230..0x7FFFFFF8` (94 distinct) | Link second actor to first actor | 274 |
@@ -610,7 +610,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xB1` | `0x03` | 0 advance; 2-byte prefix | None | No effect; cursor unchanged | 0 |
 | `0xB1` | `0x04` | 0 advance; 2-byte prefix | None | No effect; cursor unchanged | 96 |
 | `0xB2` | Mode byte | By selector | Packed fields in the selector rows | Wait for delivery | 0 |
-| `0xB2` | `0x00` | 4 | `+1 W` delay operand overlaps selector: no occurrences<br>`+3 U` unused: no occurrences | Wait for scripted delay | 0 |
+| `0xB2` | `0x00` | 4 | `+1 W` delay operand overlaps selector: no occurrences<br>`+3 U` unused: no occurrences | Opcode 0xB2/00 reads its work reference at +1, overlapping the selector. Byte +3 is skipped. | 0 |
 | `0xB2` | `0x01` | 2 | None | Wait for delivery transition | 0 |
 | `0xB3` | Mode byte | By selector | Packed fields in the selector rows | Ranking board | 75 |
 | `0xB3` | `0x00` | 4 | `+2 W` ranking selector; low byte used: `0x7` (2), `0x1C` (4), `0x32` (1), `0x8000` (1), `0x800F` (1) | Request ranking board | 9 |
@@ -640,9 +640,9 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xB4` | `0x0D` | 2 | None | Disable zone path playback | 2 |
 | `0xB4` | `0x0E` | 2 | None | Enable zone path playback | 2 |
 | `0xB4` | `0x0F` | 6 | `+2 W` race index: `0x1009` (25)<br>`+4 W` betting time in seconds: `0x1007` (25) | Open chocobo betting menu | 25 |
-| `0xB4` | `0x10` | 6 | `+2 Y` unused: `00800080` (25), `03800380` (2) | Close betting menu | 27 |
-| `0xB4` | `0x11` | 6 | `+2 W` race index: `0x1009` (25)<br>`+4 W` read value; race-card window does not use it: `0x1007` (25) | Open race card | 25 |
-| `0xB4` | `0x12` | 6 | `+2 Y` unused: `00800080` (25), `03800380` (2) | Close race card | 27 |
+| `0xB4` | `0x10` | 6 | `+2 Y` unused: `00800080` (25), `03800380` (2) | Opcode 0xB4/10 closes the betting menu, then advances six bytes. The four bytes at +2 are skipped. | 27 |
+| `0xB4` | `0x11` | 6 | `+2 W` race index: `0x1009` (25)<br>`+4 W` read value; race-card window does not use it: `0x1007` (25) | Opcode 0xB4/11 reads both work references. The race-card window uses the first and discards the second argument. | 25 |
+| `0xB4` | `0x12` | 6 | `+2 Y` unused: `00800080` (25), `03800380` (2) | Opcode 0xB4/12 closes the race-card menu, then advances six bytes. The four bytes at +2 are skipped. | 27 |
 | `0xB4` | `0x13` | 20 | `+2 S` destination: `0x0` (214), `0x2` (9), `0x3` (2), `0x4` (3), `0x6` (5), `0x7` (2), `0x8` (1), `0x12` (1)<br>`+4 L` text: 88 distinct byte strings | Copy literal to work string, replacing @ with spaces | 237 |
 | `0xB4` | `0x14` | 12 | `+2 W` map x in thousandths of an image pixel: `0x0..0x853B` (147 distinct)<br>`+4 W` map y in thousandths of an image pixel: `0x1..0x853B` (179 distinct)<br>`+6 W` map scale in thousandths of the default scale: `0x2..0x8582` (171 distinct)<br>`+8 W` transition rate in thousandths; progress step is value / 200000 per frame: `0x3` (1), `0x8000` (26), `0x8001` (111), `0x8002` (13), `0x8003` (12), `0x8004` (31), `0x8005` (4), `0x8007` (21), `0x8008` (5), `0x800D` (1), `0x800E` (1), `0x8012` (1), `0x801C` (17), `0x801E` (4), `0x8021` (1), `0x8022` (1), `0x8023` (4), `0x8024` (9), `0x802C` (1), `0x802D` (11), `0x8030` (1), `0x8036` (1), `0x8037` (1), `0x8039` (3), `0x803C` (3), `0x803F` (2), `0x805B` (10), `0x805C` (18), `0x8061` (2), `0x8067` (1), `0x806A` (1), `0x8075` (4), `0x8077` (2), `0x8083` (2), `0x808C` (1), `0x8091` (1), `0x8092` (5), `0x8095` (2), `0x80A0` (3), `0x80A6` (18), `0x80DD` (1), `0x80DE` (1), `0x80F2` (2), `0x80F4` (1), `0x80F7` (2), `0x80F9` (4), `0x80FC` (3), `0x8104` (1), `0x810F` (1), `0x8113` (1), `0x8124` (1), `0x813A` (1), `0x8153` (1), `0x815C` (1), `0x8196` (1), `0x81B5` (1), `0x81BB` (4), `0x81DE` (1), `0x820C` (1), `0x82A8` (4), `0x82EF` (1), `0x82FD` (1), `0x8302` (1)<br>`+10 W` transition mode; bit 7 fades out; low 7 bits choose interpolation: `0x4` (1), `0x8000` (12), `0x8002` (7), `0x8003` (123), `0x8004` (46), `0x8005` (40), `0x8007` (37), `0x800A` (6), `0x800E` (44), `0x8011` (8), `0x8014` (1), `0x801C` (1), `0x8021` (1), `0x8023` (1), `0x802D` (4), `0x802E` (5), `0x8037` (33), `0x803D` (3), `0x804A` (6), `0x80FA` (1), `0x8189` (1), `0x8217` (4), `0x82FF` (1), `0x8312` (1), `0x8324` (4), `0x8451` (1) | Set map position, scale and transition | 392 |
 | `0xB4` | `0x15` | 2 | None | Wait for map window to close | 120 |
@@ -673,7 +673,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xB6` | `0x16` | 22 | `+2 W` player race ID: `0x0` (8), `0x4` (4)<br>`+4 W` hair model ID: `0x8` (12)<br>`+6 W` head model ID: `0xC` (4), `0x802B` (1), `0x802C` (3), `0x804A` (1), `0x804B` (3)<br>`+8 W` body model ID: `0xD` (8), `0x802B` (1), `0x802C` (3)<br>`+10 W` hands model ID: `0xE` (8), `0x802B` (1), `0x802C` (3)<br>`+12 W` legs model ID: `0xF` (8), `0x802B` (1), `0x802C` (3)<br>`+14 W` feet model ID: `0x10` (8), `0x802B` (1), `0x802C` (3)<br>`+16 W` main-weapon model ID: `0x11` (8), `0x8001` (4)<br>`+18 W` subweapon model ID: `0x12` (8), `0x8001` (4)<br>`+20 W` ranged-weapon model ID: `0x13` (8), `0x8001` (4) | Set player race and nine appearance slots | 12 |
 | `0xB6` | `0x17` | 4 | `+2 W` player model scale in percent: `0xA` (8) | Set player model scale in percent | 8 |
 | `0xB7` | Mode byte | By selector | Packed fields in the selector rows | Store resolved actor data | 31 |
-| `0xB7` | `0x00` | 10 | `+2 A` actor: no occurrences<br>`+6 I` unused word in this instruction: no occurrences<br>`+8 W` value: no occurrences | Write value through operand +6 of the target actor's current instruction | 0 |
+| `0xB7` | `0x00` | 10 | `+2 A` actor: no occurrences<br>`+6 I` unused word in this instruction: no occurrences<br>`+8 W` value: no occurrences | Opcode 0xB7/00 reads actor +2 and value +8. It writes through the target event’s own operand +6; the current instruction’s word +6 is skipped. | 0 |
 | `0xB7` | `0x01` | 8 | `+2 S` destination: `0x0` (8), `0x1` (7), `0x8` (2), `0xC` (4)<br>`+4 A` actor: `0x10F705E` (1), `0x11000DA` (4), `0x11000DB` (1), `0x11000E8` (1), `0x7FFFFFF0` (6), `0x7FFFFFF8` (8) | Store actor name | 21 |
 | `0xB7` | `0x02` | 8 | `+2 V` destination: `0x31` (10)<br>`+4 A` actor: `0x7FFFFFF1` (2), `0x7FFFFFF2` (2), `0x7FFFFFF3` (2), `0x7FFFFFF4` (2), `0x7FFFFFF5` (2) | Store actor server id | 10 |
 | `0xB7` | `0x03` | 8 | `+2 V` destination: no occurrences<br>`+4 A` actor: no occurrences | Store actor target index | 0 |
@@ -686,10 +686,10 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xBD` | — | 15 | `+1 W` resource number: `0x8042` (1)<br>`+3 A` caster: `0x108F1BF` (1)<br>`+7 A` target: `0x108F1BF` (1)<br>`+11 D` action tag: `0x6E69616D` (1) | Stop event scheduler from third bank | 1 |
 | `0xBE` | — | 3 | `+1 V` destination: no occurrences | Store current request sender server id | 0 |
 | `0xBF` | Mode byte | By selector | Packed fields in the selector rows | Store chocobo race value | 133 |
-| `0xBF` | `0x00` | 8 | `+2 W` unused value: `0x8000` (2), `0x8002` (1)<br>`+4 W` parameter: `0x8000` (2), `0x8002` (1)<br>`+6 V` destination: `0x7` (1), `0x8` (2) | Store race parameter | 3 |
-| `0xBF` | `0x20` | 10 | `+2 W` unused value: `0x8000` (26), `0x8001` (6), `0x8002` (6)<br>`+4 W` record: `0x8000` (8), `0x8001` (18), `0x8009` (2), `0x800A` (2), `0x800B` (2), `0x800E` (2), `0x8014` (2), `0x801C` (2)<br>`+6 W` parameter: `0x8000..0x8015` (14 distinct)<br>`+8 V` destination: `0x0` (38) | Store chocobo parameter | 38 |
-| `0xBF` | `0x40` | 10 | `+2 W` unused value: `0x8000` (34), `0x8001` (16), `0x8002` (13), `0x8003` (4)<br>`+4 W` record: `0x0` (9), `0xB` (10), `0xC` (2), `0xF` (5), `0x10` (18), `0x11` (16), `0x31` (1), `0x8028` (1), `0x802B` (1), `0x802C` (2), `0x802F` (1), `0x8030` (1)<br>`+6 W` parameter: `0x8000..0x8034` (15 distinct)<br>`+8 V` destination: `0x0..0x1700` (13 distinct) | Store section parameter | 67 |
-| `0xBF` | `0x60` | 8 | `+2 W` unused value: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+4 W` parameter: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+6 V` destination: `0xD` (12), `0xF` (2), `0x11` (4), `0x12` (4), `0x1002` (3) | Store result parameter | 25 |
+| `0xBF` | `0x00` | 8 | `+2 W` unused value: `0x8000` (2), `0x8002` (1)<br>`+4 W` parameter: `0x8000` (2), `0x8002` (1)<br>`+6 V` destination: `0x7` (1), `0x8` (2) | Opcode 0xBF/00 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 3 |
+| `0xBF` | `0x20` | 10 | `+2 W` unused value: `0x8000` (26), `0x8001` (6), `0x8002` (6)<br>`+4 W` record: `0x8000` (8), `0x8001` (18), `0x8009` (2), `0x800A` (2), `0x800B` (2), `0x800E` (2), `0x8014` (2), `0x801C` (2)<br>`+6 W` parameter: `0x8000..0x8015` (14 distinct)<br>`+8 V` destination: `0x0` (38) | Opcode 0xBF/20 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 38 |
+| `0xBF` | `0x40` | 10 | `+2 W` unused value: `0x8000` (34), `0x8001` (16), `0x8002` (13), `0x8003` (4)<br>`+4 W` record: `0x0` (9), `0xB` (10), `0xC` (2), `0xF` (5), `0x10` (18), `0x11` (16), `0x31` (1), `0x8028` (1), `0x802B` (1), `0x802C` (2), `0x802F` (1), `0x8030` (1)<br>`+6 W` parameter: `0x8000..0x8034` (15 distinct)<br>`+8 V` destination: `0x0..0x1700` (13 distinct) | Opcode 0xBF/40 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 67 |
+| `0xBF` | `0x60` | 8 | `+2 W` unused value: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+4 W` parameter: `0x8000` (8), `0x8001` (2), `0x8002` (3), `0x8003` (2), `0x8007` (8), `0x800B` (2)<br>`+6 V` destination: `0xD` (12), `0xF` (2), `0x11` (4), `0x12` (4), `0x1002` (3) | Opcode 0xBF/60 resolves the work reference at +2 and discards the result. Invalid references can still trigger diagnostics. | 25 |
 | `0xC0` | — | 3 | `+1 W` suppression: `0x8000..0x80A7` (45 distinct) | Set own simple-shadow suppression flag | 1,080 |
 | `0xC1` | — | 5 | `+1 A` actor or tag: `0x103215C` (1), `0x1032160` (1), `0x10321AC` (1), `0x103222B` (1), `0x103222C` (1), `0x103222D` (1), `0x103222E` (1), `0x103222F` (1), `0x1032230` (1), `0x1032231` (1), `0x1032234` (1), `0x10F5121` (1) | Wait for entity resources | 12 |
 | `0xC2` | Mode byte | By selector | Packed fields in the selector rows | Store mog house party member data | 46 |
@@ -761,7 +761,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0x75` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x79` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x7A` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
-| `0x7E` | Other selectors | Unknown | `+2 A` actor | No defined mount action | 0 |
+| `0x7E` | Other selectors | Undefined: cursor advance comes from an uninitialized stack value | `+2 A` actor | No defined mount action | 0 |
 | `0x87` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x88` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0x8C` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
@@ -838,8 +838,6 @@ Body and head turn-rate values in `0x59` use 100 for the normal rate; zero also 
 Opcode `0x97` sets wind power to `(base + random_integer % width) * 0.0025` during the active wind phase.
 All 179 instructions read base 0 and width 1, so their active wind power is zero.
 
-
-
 The `0xAE/03` mouth-motion selector resolves to these values; its word is a variable ID, not the selector itself.
 
 | Value | Meaning | Records |
@@ -855,8 +853,8 @@ All four stored operands resolve to zero, so they leave the flags unchanged.
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x00000001` | Hold NPC network position updates; allow server-position restoration when event mode bit 15 is set | 0 |
-| 1 | `0x00000002` | Stored in actor placement flags; no separate effect | 0 |
-| 2–31 | `0xFFFFFFFC` | Ignored by this opcode; never set in its stored values | 0 |
+| 1 | `0x00000002` | Bit 1 is carried with actor placement flags. Position-update and position-restoration tests use bit 0 only. | 0 |
+| 2–31 | `0xFFFFFFFC` | Masked off by 0xAC/04 before it updates actor placement flags. Always clear in installed operands. | 0 |
 
 ### Local event-mode flags
 
@@ -1977,16 +1975,16 @@ static class SlipExtractor
 
 ## Not known yet
 
-- Model-specific details of the private-dungeon tabula entry and plane bit fields.
-- Server-side meanings of recipe packet mode-detail, payload, operand and option fields.
-- Units of the ranking submission timestamp and model-specific interpretation of item extra-data words.
+Tabula entries describe pieces on a 5×5 grid. The first word packs a seven-bit voucher index and a 25-bit blocked-cell mask. Twelve nine-bit piece IDs follow. Twelve two-bit values choose each piece’s quarter-turn rotation; these are rotations, not separate planes. Seven bits count remaining uses; the final 21 bits are carried without a placement rule.
+
+The ranking timestamp counts seconds on the server clock. The ranking window converts it to local wall-clock time by subtracting the current server seconds and adding the current local time. Item extra data has no single word layout: item kind chooses fish measurements, charge/augment data, linkshell data, a book, betting slip, soul plate/reflector, Assault log, lottery ticket, tabula or crafting-quality data. Special reservation items use their own time layouts.
 - Which unentered byte ranges are unused instructions rather than inline data; the instruction counts exclude those ranges.
 - Complete indirect-call targets for the 16 indexed call-table instructions; their table lengths are not encoded.
-- Former purpose and any intended bytes after `0xB1/03` and `/04`; this client reads only the opcode and selector.
-- Whether the one end-of-bytecode event offset is an intentional unused entry.
+0xB1 selectors 03 and 04 consume no operands and do not advance the instruction cursor.
+File 6063 has one unassigned entry at the end of its bytecode. No instruction starts there.
 - Effects of NPC status overrides on each individual model beyond the selection rules above.
-- Server-side interpretation of the storage-slip response and whether it forwards slip bits unchanged.
-- Whether the live menu control's returned row always matches the interpreter's chosen row.
+
+A normal confirm copies the highlighted row’s command into the pending result. The selected-record getter uses that row’s command minus one; the event result also subtracts one. Cancellation differs: the pending result becomes 255, then the event returns 254, while the highlighted row still exists. The two getters therefore do not always mean the same thing.
 
 ## Client functions
 

@@ -250,7 +250,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Why stored types 2 and 4 differ; their category and phrase lookups are the same.
+Types 2 and 4 are separate completion-category keys. Both retrieve their stored phrase text in the same way.
 - A client load route for file 33185.
 
 ## Client functions

@@ -58,13 +58,13 @@ The numbers cover all 532,374 chunks in 297 physical zone DATs, represented by 3
 | 27 | 0x08000000 | Runtime registration latch. | 0 |
 | 31 | 0x80000000 | Disable ordinary generator attachment updates beneath this ancestor. | 183 |
 
-Bits 28..30 form a three-bit descriptor version, mask `0x70000000`. The files use 0 in 522,834 chunks and 1 in 9,540 chunks; bits 29..30 are never set. The version meanings are Unknown.
+The PS2 YmResourceHeader names bits 28–30 ver_num, a resource descriptor version. Across all zone files, version 1 occurs only on weather chunks; every other chunk uses 0. The weather preparation function does not branch on this version. Values 2–7 do not occur here.
 
 | Version | Meaning | Chunks |
 |---|---|---|
-| 0 | Unknown | 522,834 |
-| 1 | Unknown | 9,540 |
-| 2–7 | Unknown | 0 |
+| 0 | The PS2 YmResourceHeader calls this ver_num. Version 0 occurs on every non-weather zone chunk; it does not name one shared payload layout. | 522,834 |
+| 1 | The PS2 YmResourceHeader calls this ver_num. Version 1 marks all installed weather descriptors; weather loading uses the weather payload without a version-dependent branch. | 9,540 |
+| 2–7 | The PS2 YmResourceHeader calls this ver_num. Versions 2–7 do not occur in zone files; these files define no payload layout for them. | 0 |
 
 For example, `0x80000101` means a type-1 group with 32 total bytes, version 0, and flag 31 set.
 
@@ -137,7 +137,7 @@ if depth:
 
 ## Not known yet
 
-- Purpose of the shared descriptor version values; payload-specific gaps are listed on their individual pages.
+The PS2 YmResourceHeader names bits 28–30 ver_num, a resource descriptor version. Across all zone files, version 1 occurs only on weather chunks; every other chunk uses 0. The weather preparation function does not branch on this version. Values 2–7 do not occur here.
 
 ## Client functions
 

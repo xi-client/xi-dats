@@ -18,8 +18,9 @@ What you can find here:
   * **Layout** gives the structures as C++ structs. Numbers are little-endian unless the page says otherwise.
   * **Fields** has one row per field. The Values column gives the full list when a field has up to 64 different values, and otherwise the lowest and highest value with the unit.
   * "In the files" means measured across every file of the installed game, not a sample. "The client accepts" means the client's code handles the value, even if no file uses it.
-  * **Not known yet** lists what we could not work out. If you can answer one, please open an issue.
-  * Addresses such as `0x10071360` are functions in `FFXiMain.dll` at its usual base `0x10000000`, in the December 2026 retail client (image `34A63990…`). They move when Square Enix updates the client.
+  * **Not known yet** appears only on pages with an open question. If you can answer one, please open an issue.
+  * **Going by the values** means the client's code does not settle the meaning, and the files suggest it.
+  * The pages describe the December 2026 retail client.
 
 # Contributing
 

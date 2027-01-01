@@ -95,8 +95,6 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Original source of the word lists.
-
 ## Client functions
 
 Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAABA62CE480C7817AB81E53499A79F555018B1A4AEE145`.
