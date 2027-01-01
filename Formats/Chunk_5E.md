@@ -48,7 +48,7 @@ The files contain 68 chunks in 68 physical DAT files. File-ID aliases of one pat
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `flags` | `uint8_t` | Actor lighting flags; bits below. | `3` (2); `9` (8); `11` (58) |
+| 0x00 | `flags` | `uint8_t` | Actor lighting flags; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. See flags bits below. |
 | 0x01 | `passCount` | `uint8_t` | Number of draw passes, including the final unshifted copy. | `4`; `5`; `6`; `7`; `8` passes; the files fill eight slots. |
 | 0x02 | `stored` | `uint8_t[10]` | Stored, not used by the client. | Per-byte values immediately below. |
 
@@ -70,7 +70,9 @@ The files contain 68 chunks in 68 physical DAT files. File-ID aliases of one pat
 | 0 | `0x01` | Stored, not used by the client | 68 |
 | 1 | `0x02` | Keep render lights; clear disables their light types. | 60 |
 | 3 | `0x08` | Stored, not used by the client | 66 |
-| 2, 4–7 | `0xF4` | No effect; never set in the files. | 0 |
+| 2, 4–7 | `0xF4` | Never set, not used by the client | 0 |
+
+For example, `11 = 0x01 + 0x02 + 0x08`: bit 1 keeps render lights; bits 0 and 3 have no runtime effect. This total occurs in 58 chunks.
 
 ### BlurPass
 

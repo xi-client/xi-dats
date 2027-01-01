@@ -107,7 +107,7 @@ File-ID aliases count once.
 | 0x12 | `textureHeight` | `int16_t` | Vertical extent of the source rectangle. | 1 to 1024 texels, integer step 1. |
 | 0x14 | `textureLeft` | `int16_t` | Left source coordinate. | 0 to 772 texels, integer step 1. |
 | 0x16 | `textureTop` | `int16_t` | Top source coordinate. | -1 to 482 texels, integer step 1; -1 remains a signed coordinate. |
-| 0x18 | `mirrorFlags` | `uint8_t` | Reverse source U or V endpoints. | 0 (136,897); 1 (954); 2 (282); 3 (622); bits below. |
+| 0x18 | `mirrorFlags` | `uint8_t` | Reverse source U or V endpoints. | Bit flags: each number is the sum of the masks of the bits that are on. See mirror bits below. |
 | 0x19 | `vertexRgba` | `uint8_t[4][4]` | Encoded red, green, blue, alpha intensities per corner. | Channel values below; each has integer step 1. |
 | 0x29 | `blendEnabled` | `uint8_t` | Enables alpha blending when nonzero, unless the caller supplies an override. | 0 = disabled (2,397); 1 = enabled (136,358). |
 | 0x2A | `blendMinuend` | `uint8_t` | First color term in the blend expression. | Selector table below. |
@@ -119,7 +119,10 @@ File-ID aliases count once.
 |---|---|---|---|
 | 0 | 0x01 | Reverse U, the horizontal texture coordinate. | 1,576 |
 | 1 | 0x02 | Reverse V, the vertical texture coordinate. | 904 |
-| 2..7 | 0xFC | Never set in the files. | 0 |
+| 2..7 | 0xFC | Never set, not used by the client. | 0 |
+
+For example, `mirrorFlags = 3 = 0x01 + 0x02` reverses both texture axes (622 quads).
+Zero leaves both axes unchanged (136,897 quads); 954 quads reverse U alone and 282 reverse V alone.
 
 | Channel | Stored values across all corners |
 |---|---|
@@ -153,6 +156,8 @@ V's first endpoint goes to corners 0 and 1; its second goes to 2 and 3.
 Mirror bits swap the corresponding two endpoints.
 
 RGB bytes below 255 increase by one during loading; 255 stays 255.
+Stored RGB 127 becomes intensity 128; stored zero becomes 1.
+Stored alpha 0 is transparent; alpha 127 becomes 192 after the conversion below.
 Alpha 0 and 255 stay unchanged; other alpha bytes become `trunc(min(255, (alpha+1)*1.5))`.
 The runtime color word is `A<<24 | R<<16 | G<<8 | B`.
 Font-glyph extraction reads the first quad's UVs and subtracts one from its corner-derived width and height.

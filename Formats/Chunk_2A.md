@@ -199,9 +199,9 @@ Offsets are aligned to 2 bytes; integer word ranges have step 1, except entries 
 |---|---|---|---|---|
 | 0x00 | `version` | `uint8_t` | Header version; the client accepts 0 and 1. | `0` (131); `1` (41,136). |
 | 0x01 | `setupComplete` | `uint8_t` | One-time setup latch; set to 1 in memory after pointer expansion. | Always 0 on disk. |
-| 0x02 | `nodeAndRemap` | `uint8_t` | Low seven bits select kind; bit 7 enables bone remapping for kind 0. | `0` (5,722); `1` (52); `128` (35,493); bits below. |
+| 0x02 | `nodeAndRemap` | `uint8_t` | Low seven bits select kind; bit 7 enables bone remapping for kind 0. | Packed kind and flag; kind 0 = skinned mesh (41,215), kind 1 = cloth (52). Bit 7 adds mask `0x80`; see bits below. |
 | 0x03 | `drawMode` | `uint8_t` | Marks material selector groups for omission in the skinned draw path. | 23 stored values; effects and counts below. |
-| 0x04 | `renderFlags` | `uint8_t` | Mirrored rendering and runtime vertex-buffer state. | `0` or `1`; bits below. |
+| 0x04 | `renderFlags` | `uint8_t` | Mirrored rendering and runtime vertex-buffer state. | Bit flags: each number is the sum of the masks of the bits that are on. See renderFlags bits below; `0` = ordinary streams, `1` = ordinary and mirrored streams. |
 | 0x05 | `padding05` | `uint8_t` | Padding. | Always 0. |
 | 0x06 | `sections` | `Section[6]` | Offsets and word counts for the six sections. | See per-entry table above. |
 | 0x2A | `drivenSingle` | `uint16_t` | Kind 1: prefix of single vertices driven directly by bones on later cloth updates. | Kind 1: 12 values: 3, 5, 7, 8, 9, 10, 13, 17, 19, 35, 50, 56 vertices. Kind 0 values below. |
@@ -213,14 +213,16 @@ Kind 0 stores `drivenSingle`: 0, 123; `drivenPaired`: 0, 79. These counts only c
 
 | Field | Bit | Mask | Meaning | Records set |
 |---|---|---|---|---|
-| `nodeAndRemap` | 0 | `0x01` | Kind 1: cloth; clear means kind 0: skinned mesh. | 52 |
+| `nodeAndRemap` | 0 | `0x01` | Low kind bit; kind 1 adds cloth simulation, kind 0 uses skeletal skinning. | 52 |
 | `nodeAndRemap` | 7 | `0x80` | Map 7-bit matrix selectors through the bone remap table. | 35,493 |
 | `renderFlags` | 0 | `0x01` | Draw mirrored position and normal streams in kind 0. | 23,547 |
 | `renderFlags` | 1 | `0x02` | Vertex-buffer companion created; runtime state. | 0 |
-| `nodeAndRemap` | 1..6 | `0x7E` | Never set in the files. | 0 |
-| `renderFlags` | 2..7 | `0xFC` | Never set in the files. | 0 |
+| `nodeAndRemap` | 1..6 | `0x7E` | Upper bits of the kind selector; no mesh-node kind beyond 0 and 1 is defined. Never set in the files. | 0 |
+| `renderFlags` | 2..7 | `0xFC` | Never set, not used by the client. | 0 |
 
 `renderFlags` bit 0 does not change the stored vertex stride; kind alone selects the vertex record sizes.
+For example, stored `renderFlags = 1 = 0x01` enables the mirrored streams.
+Stored `nodeAndRemap = 128 = 0x80` means kind 0 with bone remapping; the kind occupies bits 0..6 together.
 
 `drawMode` marks these material selectors for omission in kind 0:
 
@@ -276,6 +278,7 @@ All other bytes also have no effect in this switch.
 `base.renderWords == firstEdgeWords + secondEdgeWords`; each edge occupies four 2-byte words.
 The first cloth update transforms every source vertex and initializes previous positions and velocities.
 Later updates transform only the driven prefixes, integrate the remaining vertices, and perform four edge-relaxation passes.
+A zero driven count leaves no bone-driven prefix on later cloth updates. Zero relaxation applies no edge correction; zero velocityRetention removes carried motion; zero verticalAcceleration adds no Y acceleration.
 Cloth normals come from the command-stream triangles rather than from stored source normals.
 The client starts each normal at (0, 1, 0), adds face cross products, then normalizes it.
 
@@ -283,7 +286,7 @@ The client starts each normal at (0, 1, 0), adds face cross products, then norma
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `boneIndex` | `uint16_t` | Skeleton bone-matrix index. | 0 to 119; index, step 1. |
+| 0x00 | `boneIndex` | `uint16_t` | Index into the [skeleton Bone array](Chunk_29.md#bone); bone 0 is the root. | 0 to 119; index, step 1. |
 
 ### VertexCounts
 
@@ -440,6 +443,9 @@ Paired cloth positions use the same weighted matrix sum as `PairedVertex`.
 
 Read 16-bit opcodes until `0xFFFF`; there is no command-count field.
 Lengths below include the opcode and any count; `n` means `triangleCount`.
+`0x8000` binds a texture for later triangles; `0x8010` changes their material settings.
+`0x0054` draws separate textured triangles; `0x5453` draws a textured strip.
+`0x0043` and `0x4353` supply triangle lists and strips only for cloth normals.
 
 | Opcode | Arguments after opcode | Total bytes | Records |
 |---|---|---|---|
@@ -454,6 +460,9 @@ Lengths below include the opcode and any count; `n` means `triangleCount`.
 The client accepts texture controls with bit 15 set and bits 4..7 of the low byte zero; material controls use low-byte bits 4..7 equal to 1.
 Texture control bit 0 marks a resolved name in memory; its first four name bytes then hold a texture pointer.
 Stored controls are only `0x8000` and `0x8010`; `0xFFFF` takes priority as the terminator.
+For example, `0x8010 = 0x8000 + 0x0010`: bit 15 marks a control and the low-byte high nibble selects material kind 1.
+Bits 8..14 and low-byte bits 1..3 do not affect texture or material control selection; all are zero in the stored controls.
+Only texture controls use bit 0; it is never set on disk. Material controls ignore that bit.
 Triangle lists store three indices per triangle. A strip shares the previous two vertices and alternates winding.
 The `0x0043` and `0x4353` commands contribute indices to cloth normal construction; the draw paths step over them.
 The on-disk textured records interleave indices and UV data per triangle or strip vertex; they are not separate index and UV arrays.
@@ -490,7 +499,9 @@ All 16 texture-name bytes take part in matching, including spaces; keep them int
 | 0x28 | `reflectionEnabled` | `float` | Nonzero enables reflection mapping when the environment-map path is inactive and cube maps are supported. | 7 values; enabling test and counts below. |
 
 The files use selectors 0 through 7. The client also reads selectors 8 through 15; selector 8 supplies the runtime override.
-The selector chooses whether the model skips following geometry; it is not a texture index.
+A nonzero byte in the selected model-usage slot skips following geometry.
+Slots 0 through 8 start clear; the `drawMode` switch sets the slots described below.
+Selectors 9 through 11 read model bytes that have no defined initial value.
 
 During kind-0 buffer preparation, selectors 1 through 4 enable the override path.
 A selector-4 material with nonzero `mode8Override` is changed to selector 8 in memory.
@@ -499,15 +510,15 @@ For kind 1, emissive R/G/B is `max(lightScale - 1.5, 0)`; stored color supplies 
 
 | modeWord | Meaning | Records |
 |---|---|---|
-| `0` | Material selector 0 | 75,241 |
-| `256` | Material selector 1 | 778 |
-| `512` | Material selector 2 | 132 |
-| `768` | Material selector 3 | 669 |
-| `1024` | Material selector 4 | 2,210 |
-| `1280` | Material selector 5 | 3,256 |
-| `1536` | Material selector 6 | 2,388 |
-| `1792` | Material selector 7 | 3,008 |
-| `2048` | Material selector 8; runtime override | 0 |
+| `0` | Keep geometry; this slot stays clear. | 75,241 |
+| `256` | Skip geometry for drawMode 2, 3, 4, 5, or 6. | 778 |
+| `512` | Skip geometry for drawMode 3, 4, 5, or 6. | 132 |
+| `768` | Skip geometry for drawMode 4, 5, or 6. | 669 |
+| `1024` | Skip geometry for drawMode 5. | 2,210 |
+| `1280` | Skip geometry for drawMode 18. | 3,256 |
+| `1536` | Skip geometry for drawMode 50. | 2,388 |
+| `1792` | Skip geometry for drawMode 34. | 3,008 |
+| `2048` | Skip geometry for drawMode 5 or 6; runtime override slot. | 0 |
 | `2304` | Unknown | 0 |
 | `2560` | Unknown | 0 |
 | `2816` | Unknown | 0 |
@@ -548,9 +559,44 @@ A UV seam can reuse a source index with different UVs; the client creates an add
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `indices` | `uint16_t[3]` | Source indices; strip continuations are single uint16_t indices. | 0 to 1008; step 1. |
-| 0x06 | `attributeWord` | `uint32_t` | Stored, not used by the client. Every value is `0x80` followed by three bytes that look like a red, green, blue color. | 34 stored values, listed below; four bytes. |
+| 0x06 | `attributeWord` | `uint32_t` | Stored, not used by the client. Going by the values, the word resembles a packed color. | 34 stored values, listed below; four bytes. |
 
-The meaning is not known. The files hold 34 different values, from `0x80000000` to `0x80FFFFFF`. The most common, with the number of records: `0x80808080` (321), `0x80FFFFFF` (295), `0x80D97200` (288), `0x80B2B2B2` (150), `0x8080743C` (75), `0x80000000` (55), `0x80222129` (25), `0x80331919` (15).
+| Value | Meaning | Records |
+|---|---|---|
+| `0x80000000` | Stored, not used by the client. | 55 |
+| `0x80030303` | Stored, not used by the client. | 2 |
+| `0x80150318` | Stored, not used by the client. | 2 |
+| `0x8015100D` | Stored, not used by the client. | 6 |
+| `0x801B1410` | Stored, not used by the client. | 7 |
+| `0x80222129` | Stored, not used by the client. | 25 |
+| `0x80262530` | Stored, not used by the client. | 2 |
+| `0x8027170C` | Stored, not used by the client. | 4 |
+| `0x80331919` | Stored, not used by the client. | 15 |
+| `0x80352620` | Stored, not used by the client. | 3 |
+| `0x8042364B` | Stored, not used by the client. | 2 |
+| `0x80564D47` | Stored, not used by the client. | 7 |
+| `0x80574D48` | Stored, not used by the client. | 14 |
+| `0x80646451` | Stored, not used by the client. | 1 |
+| `0x806C2E1E` | Stored, not used by the client. | 1 |
+| `0x806F2506` | Stored, not used by the client. | 5 |
+| `0x80797979` | Stored, not used by the client. | 12 |
+| `0x807A4936` | Stored, not used by the client. | 3 |
+| `0x807A633A` | Stored, not used by the client. | 2 |
+| `0x807D2222` | Stored, not used by the client. | 6 |
+| `0x8080743C` | Stored, not used by the client. | 75 |
+| `0x80808080` | Stored, not used by the client. | 321 |
+| `0x80869EA8` | Stored, not used by the client. | 2 |
+| `0x8091763C` | Stored, not used by the client. | 2 |
+| `0x809A9A9A` | Stored, not used by the client. | 2 |
+| `0x80B2B2B2` | Stored, not used by the client. | 150 |
+| `0x80B8A8A7` | Stored, not used by the client. | 1 |
+| `0x80C8C8C8` | Stored, not used by the client. | 1 |
+| `0x80D6CDC0` | Stored, not used by the client. | 4 |
+| `0x80D97200` | Stored, not used by the client. | 288 |
+| `0x80E0B95C` | Stored, not used by the client. | 1 |
+| `0x80ECE8E3` | Stored, not used by the client. | 1 |
+| `0x80FEDAB1` | Stored, not used by the client. | 5 |
+| `0x80FFFFFF` | Stored, not used by the client. | 295 |
 
 ### EndCommand
 
@@ -579,27 +625,27 @@ Endpoint index ranges are 0 to 191 for `first` and 0 to 191 for `second`, in ver
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `index` | `int16_t` | Index into the skeleton’s indexed model-point table. | 0 to 15 and 16184; model-point indices, step 1. Counts below. |
+| 0x00 | `index` | `int16_t` | Index into the [skeleton collision-sphere table](Chunk_29.md#collisionsphere). | 0 to 15 and 16184; collision-sphere indices, step 1. Counts below. |
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Model-point index | 67 |
-| `1` | Model-point index | 24 |
-| `2` | Model-point index | 24 |
-| `3` | Model-point index | 24 |
-| `4` | Model-point index | 19 |
-| `5` | Model-point index | 5 |
-| `6` | Model-point index | 5 |
-| `7` | Model-point index | 5 |
-| `8` | Model-point index | 1 |
-| `9` | Model-point index | 1 |
-| `10` | Model-point index | 1 |
-| `11` | Model-point index | 1 |
-| `12` | Model-point index | 1 |
-| `13` | Model-point index | 1 |
-| `14` | Model-point index | 1 |
-| `15` | Model-point index | 1 |
-| `16184` | Model-point index | 1 |
+| `0` | Collision sphere 0 in this skeleton | 67 |
+| `1` | Collision sphere 1 in this skeleton | 24 |
+| `2` | Collision sphere 2 in this skeleton | 24 |
+| `3` | Collision sphere 3 in this skeleton | 24 |
+| `4` | Collision sphere 4 in this skeleton | 19 |
+| `5` | Collision sphere 5 in this skeleton | 5 |
+| `6` | Collision sphere 6 in this skeleton | 5 |
+| `7` | Collision sphere 7 in this skeleton | 5 |
+| `8` | Collision sphere 8 in this skeleton | 1 |
+| `9` | Collision sphere 9 in this skeleton | 1 |
+| `10` | Collision sphere 10 in this skeleton | 1 |
+| `11` | Collision sphere 11 in this skeleton | 1 |
+| `12` | Collision sphere 12 in this skeleton | 1 |
+| `13` | Collision sphere 13 in this skeleton | 1 |
+| `14` | Collision sphere 14 in this skeleton | 1 |
+| `15` | Collision sphere 15 in this skeleton | 1 |
+| `16184` | Collision sphere 16184 in this skeleton | 1 |
 
 7 chunks end one 16-bit word before their declared sweep list ends; their list lengths are:
 
@@ -614,6 +660,8 @@ Endpoint index ranges are 0 to 191 for `first` and 0 to 191 for `second`, in ver
 | 1368 | 169136 | 7968 | 9 | 8 |
 
 The sweep-index value distribution counts only physically present words within the declared list span.
+For example, 0 selects the first collision sphere and 1 selects the second; these are separate from attachment points.
+The stored value 16184 has no named or special treatment in the client.
 
 ## Reading it
 
@@ -691,11 +739,11 @@ if __name__ == '__main__':
 
 ## Not known yet
 
+- Intended use of material selectors 9 through 11, whose model bytes have no defined initialization.
 - Original purpose of MaterialData.storedHeader and MaterialData.storedInterior.
 - Original purpose of IndexTriangle.attributeWord in the 0x0043 and 0x4353 commands.
 - Why 7 sweep lists lack their last declared word, and why one stored sweep index is 16184.
 - Original purpose of nonzero alignment-tail bytes.
-- Purpose of material selectors 9, 10, and 11, which do not occur in the files.
 
 ## Client functions
 

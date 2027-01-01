@@ -57,53 +57,66 @@ Those paths serve 82,790 file IDs; counting aliases again would repeat the same 
 
 ### Chunk type
 
-The client extracts `typeAndLength & 0x7F`, which accepts a seven-bit type number.
-The files contain these types:
+The client extracts `typeAndLength & 0x7F`, which accepts type numbers 0 to 127.
+Types without a dedicated class keep a generic byte payload; their users choose its interpretation by type and tag.
+The files contain the types below. The client also creates the two absent dedicated types listed with zero records:
 
 | Value | Meaning | Records |
 |---|---|---|
 | `0x00` | Group end | 97,963 |
 | `0x01` | Resource group | 97,961 |
-| `0x04` | [Chunk format](../Formats/Chunk_04.md) | 3 |
-| `0x05` | [Chunk format](../Formats/Chunk_05.md) | 335,702 |
-| `0x06` | [Chunk format](../Formats/Chunk_06.md) | 82,915 |
-| `0x07` | [Chunk format](../Formats/Chunk_07.md) | 304,571 |
-| `0x19` | [Chunk format](../Formats/Chunk_19.md) | 232,318 |
-| `0x1B` | [Chunk format](../Formats/Chunk_1B.md) | 4 |
-| `0x1C` | [Chunk format](../Formats/Chunk_1C.md) | 667 |
-| `0x1F` | [Chunk format](../Formats/Chunk_1F.md) | 72,254 |
-| `0x20` | [Chunk format](../Formats/Chunk_20.md) | 118,852 |
-| `0x21` | [Chunk format](../Formats/Chunk_21.md) | 12,577 |
-| `0x25` | [Chunk format](../Formats/Chunk_25.md) | 678 |
-| `0x29` | [Chunk format](../Formats/Chunk_29.md) | 3,367 |
-| `0x2A` | [Chunk format](../Formats/Chunk_2A.md) | 41,267 |
-| `0x2B` | [Chunk format](../Formats/Chunk_2B.md) | 130,983 |
-| `0x2E` | [Chunk format](../Formats/Chunk_2E.md) | 72,370 |
-| `0x2F` | [Chunk format](../Formats/Chunk_2F.md) | 11,979 |
-| `0x30` | [Chunk format](../Formats/Chunk_30.md) | 2,609 |
-| `0x31` | [Chunk format](../Formats/Chunk_31.md) | 1,667 |
-| `0x36` | [Chunk format](../Formats/Chunk_36.md) | 476 |
-| `0x3D` | [Chunk format](../Formats/Chunk_3D.md) | 374,382 |
-| `0x3E` | [Chunk format](../Formats/Chunk_3E.md) | 776 |
-| `0x45` | [Chunk format](../Formats/Chunk_45.md) | 20,102 |
-| `0x49` | [Chunk format](../Formats/Chunk_49.md) | 2 |
-| `0x4A` | [Chunk format](../Formats/Chunk_4A.md) | 246 |
-| `0x4D` | [Chunk format](../Formats/Chunk_4D.md) | 14 |
-| `0x4F` | [Chunk format](../Formats/Chunk_4F.md) | 14 |
-| `0x51` | [Chunk format](../Formats/Chunk_51.md) | 2 |
-| `0x53` | [Chunk format](../Formats/Chunk_53.md) | 2 |
-| `0x54` | [Chunk format](../Formats/Chunk_54.md) | 4,857 |
-| `0x59` | [Chunk format](../Formats/Chunk_59.md) | 1 |
-| `0x5B` | [Chunk format](../Formats/Chunk_5B.md) | 1 |
-| `0x5D` | [Chunk format](../Formats/Chunk_5D.md) | 6,666 |
-| `0x5E` | [Chunk format](../Formats/Chunk_5E.md) | 68 |
+| `0x04` | [Augment, Monstrosity, and skill tables](../Formats/Chunk_04.md) | 3 |
+| `0x05` | [Effect generators and particle operations](../Formats/Chunk_05.md) | 335,702 |
+| `0x06` | [Camera keys and paths](../Formats/Chunk_06.md) | 82,915 |
+| `0x07` | [Effect timelines and commands](../Formats/Chunk_07.md) | 304,571 |
+| `0x19` | [Scalar keyframe curves](../Formats/Chunk_19.md) | 232,318 |
+| `0x1B` | [Bitmap images](../Formats/Chunk_1B.md) | 4 |
+| `0x1C` | [Zone layout and terrain collision](../Formats/Chunk_1C.md) | 667 |
+| `0x1F` | [Effect geometry](../Formats/Chunk_1F.md) | 72,254 |
+| `0x20` | [Textures](../Formats/Chunk_20.md) | 118,852 |
+| `0x21` | [Textured effect animation](../Formats/Chunk_21.md) | 12,577 |
+| `0x25` | [Morph-target mesh](../Formats/Chunk_25.md) | 678 |
+| `0x29` | [Skeleton and model points](../Formats/Chunk_29.md) | 3,367 |
+| `0x2A` | [Skinned mesh](../Formats/Chunk_2A.md) | 41,267 |
+| `0x2B` | [Skeletal motion](../Formats/Chunk_2B.md) | 130,983 |
+| `0x2E` | [Zone scenery models](../Formats/Chunk_2E.md) | 72,370 |
+| `0x2F` | [Weather and lighting](../Formats/Chunk_2F.md) | 11,979 |
+| `0x30` | [Menu forms](../Formats/Chunk_30.md) | 2,609 |
+| `0x31` | [Image sets](../Formats/Chunk_31.md) | 1,667 |
+| `0x36` | [Zone boxes and interaction regions](../Formats/Chunk_36.md) | 476 |
+| `0x3D` | [Sound effect references](../Formats/Chunk_3D.md) | 374,382 |
+| `0x3E` | [Vector control points](../Formats/Chunk_3E.md) | 776 |
+| `0x45` | [Character appearance attributes](../Formats/Chunk_45.md) | 20,102 |
+| `0x49` | [Spell records](../Formats/Chunk_49.md) | 2 |
+| `0x4A` | [Ambient sound paths](../Formats/Chunk_4A.md) | 246 |
+| `0x4D` | [Quest text](../Formats/Chunk_4D.md) | 14 |
+| `0x4F` | [Mission text](../Formats/Chunk_4F.md) | 14 |
+| `0x51` | [Event-item menu strings](../Formats/Chunk_51.md) | 2 |
+| `0x53` | [Ability parameters and names](../Formats/Chunk_53.md) | 2 |
+| `0x54` | [Afterimage edge motion](../Formats/Chunk_54.md) | 4,857 |
+| `0x59` | [Furniture properties](../Formats/Chunk_59.md) | 1 |
+| `0x5B` | [Plant model table](../Formats/Chunk_5B.md) | 1 |
+| `0x5D` | [Height maps](../Formats/Chunk_5D.md) | 6,666 |
+| `0x5E` | [Radial actor blur](../Formats/Chunk_5E.md) | 68 |
+| `0x58` | Sound resource; same playback class as type 0x3D | 0 |
+| `0x5F` | Menu-help resource; preparation has no effect | 0 |
+| 0x02–0x03, 0x08–0x18, 0x1A, 0x1D–0x1E, 0x22–0x24, 0x26–0x28, 0x2C–0x2D, 0x32–0x35, 0x37–0x3C, 0x3F–0x44, 0x46–0x48, 0x4B–0x4C, 0x4E, 0x50, 0x52, 0x55–0x57, 0x5A, 0x5C, 0x60–0x7F | Generic byte payload; no dedicated resource class | 0 |
 
 ### Version and flags
 
 The version is `(typeAndLength >> 28) & 7`.
 Its stored values are:
 
-The meaning is not known. Values in the files, with the number of records: 0 (2,014,745), 1 (12,269), 2 (59), 3 (604), 4 (104), 5 (35), 6 (363), 7 (137).
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Unknown | 2,014,745 |
+| 1 | Unknown | 12,269 |
+| 2 | Unknown | 59 |
+| 3 | Unknown | 604 |
+| 4 | Unknown | 104 |
+| 5 | Unknown | 35 |
+| 6 | Unknown | 363 |
+| 7 | Unknown | 137 |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
@@ -112,6 +125,8 @@ The meaning is not known. Values in the files, with the number of records: 0 (2,
 | 31 | `0x80000000` | Disables effect attachment updates under this ancestor | 516 |
 
 Bits 26..27 are never set in the files; both are used in loaded resources.
+These are bit flags: each number is the sum of the masks of the bits that are on.
+For example, the group word `0x80000101` combines type `0x01`, two 16-byte units (`0x00000100`), version 0, and flag `0x80000000`.
 Bits 28..30 belong to the version value, rather than independent flags.
 
 ### nextResourceCell

@@ -75,7 +75,7 @@ The files contain 476 chunks in 277 physical DATs, including orphan paths. All 6
 | 0x24 | `id` | `char[4]` | Four-byte identifier; byte 0 selects the region kind. Values below. | ASCII; 6,203 distinct; byte range 0 to 122; 4 bytes; preserve all four bytes; includes NUL and space bytes. |
 | 0x28 | `secondId` | `int32_t` | Second identifier; nonzero selects z/Z and m/M records for copied marker lists and z/Z transition searches. | 0 to 2053976954 step 1 |
 | 0x2C | `mapNumber` | `int32_t` | Map number returned by m/M segment queries and used by m/M position lookup. | 0 to 640 step 1 |
-| 0x30 | `flags` | `uint32_t` | Packed material and map cell ID fields; bits below. | Per-bit counts below; all records use the same 32-bit layout. |
+| 0x30 | `flags` | `uint32_t` | Packed material and map cell ID fields, plus independent flags. | Bit flags: each number is the sum of the masks of the bits that are on. See region flag bits below. Material and map cell bits form numeric selectors. |
 | 0x34 | `firstFloor` | `int16_t` | Signed first-floor Y offset, in 1/256 scene units; world Y = position.y + value/256. | 14 values: 0; 1728; 3750; 3776; 3818; 3845; 3856; 4516; 4644; 4795; 4900; 5184; 6308; 6564 step 1 |
 | 0x36 | `secondFloor` | `int16_t` | Signed second-floor Y offset, in 1/256 scene units; world Y = position.y + value/256. | 13 values: -6105; -5849; -3801; -3673; -3520; -3392; -3301; -2345; -339; -337; -115; 0; 798 step 1 |
 | 0x38 | `tail` | `int32_t[2]` | Stored words carried by whole-record copies; no separate interpretation. | Always 0. |
@@ -97,14 +97,21 @@ The files contain 476 chunks in 277 physical DATs, including orphan paths. All 6
 | 0x00 | Unknown | 2 |
 | 0x40 (`@`) | Lift region. | 17 |
 | 0x5F (`_`) | Solid collision box. | 3846 |
-| 0x65 (`e`) | Segment-tested e/E region. | 546 |
+| 0x65 (`e`) | Return this identifier when a line crosses the box; e/E query. | 546 |
 | 0x66 (`f`) | Unknown | 119 |
 | 0x6D (`m`) | Map-selection region and position marker. | 372 |
 | 0x7A (`z`) | Zone-transition region and position marker. | 1695 |
+| 0x45 (`E`) | Return this identifier when a line crosses the box; e/E query. | 0 |
+| 0x4D (`M`) | Map-selection region and position marker. | 0 |
+| 0x5A (`Z`) | Zone-transition region and position marker. | 0 |
+| 0x53 (`S`) | Return this identifier when a line crosses the box; s/S query. | 0 |
+| 0x73 (`s`) | Return this identifier when a line crosses the box; s/S query. | 0 |
 
 The client also accepts uppercase `E`, `M`, `Z` and either `s` or `S` in the corresponding segment-query paths. None of those uppercase or s/S kinds occurs in the files. An underscore record builds a box with eight vertices, six face normals, and twelve triangles. Its grid cells are four scene units wide. When X or Z size exceeds seven, the builder samples the box footprint to find its covered cells.
 
 ### flags
+
+For example, a stored flag word `0x00000370 = 0x00000010 + 0x00000020 + 0x00000040 + 0x00000100 + 0x00000200` has bit 8 set, so its generated faces are excluded from the filtered world trace (1 records).
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
@@ -126,6 +133,7 @@ The client also accepts uppercase `E`, `M`, `Z` and either `s` or `S` in the cor
 | 2..3, 10..14, 22..31 | 0xFFC07C0C | Unknown; never set in the files. | 0 |
 
 Bits 16..20 form a five-bit map cell ID. The map uses it with the zone ID to choose coordinates and party markers. The client accepts 0 to 31.
+For example, map cell ID 3 combines masks `0x00010000 + 0x00020000`; these are the two low bits of an index, not two independent options.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -143,17 +151,28 @@ Bits 16..20 form a five-bit map cell ID. The map uses it with the zone ID to cho
 | 14 | Zone-specific map grid. | 1 |
 | 15 | Zone-specific map grid. | 2 |
 | 16 | Zone-specific map grid. | 25 |
+| 11, 12, 13, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 | Zone-specific map grid; unused cell IDs in the files. | 0 |
 
 Material occupies bits 4..7. The client sign-extends that four-bit field when storing the generated region’s material. The generated triangles retain its four low bits.
 
 | Stored material nibble | Meaning | Records |
 |---|---|---|
-| 0 | No material-specific footsteps. | 6322 |
-| 3 | Footstep material; enables footprint markers and an optional alternate sound variant. | 5 |
-| 5 | Selects material-specific footstep sounds and effects. | 196 |
-| 6 | Selects material-specific footstep sounds and effects. | 38 |
-| 7 | Selects material-specific footstep sounds and effects. | 33 |
-| 9 | Water for generated triangle hits; signed -7 in the region record. | 3 |
+| 0 | No material-specific footsteps | 6,322 |
+| 1 | Select footstep sound/effect keys using material digit 1 | 0 |
+| 2 | Select footstep sound/effect keys using material digit 2 | 0 |
+| 3 | Material-specific footsteps and footprint markers; optional alternate sound | 5 |
+| 4 | Material-specific footsteps and footprint markers | 0 |
+| 5 | Select footstep sound/effect keys using material digit 5 | 196 |
+| 6 | Select footstep sound/effect keys using material digit 6 | 38 |
+| 7 | Select footstep sound/effect keys using material digit 7 | 33 |
+| 8 | Material-specific footsteps and footprint markers | 0 |
+| 9 | Water for generated triangle hits; signed -7 in a generated region | 3 |
+| 10 | Select footstep sound/effect keys with material byte `0x3A` | 0 |
+| 11 | Select footstep sound/effect keys with material byte `0x3B` | 0 |
+| 12 | Select footstep sound/effect keys with material byte `0x3C` | 0 |
+| 13 | Select footstep sound/effect keys with material byte `0x3D` | 0 |
+| 14 | Select footstep sound/effect keys with material byte `0x3E` | 0 |
+| 15 | Select footstep sound/effect keys with material byte `0x3F` | 0 |
 
 ## Reading it
 

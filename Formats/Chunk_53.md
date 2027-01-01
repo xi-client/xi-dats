@@ -71,10 +71,10 @@ Ability values cover all 2,816 main-table records. Name values cover all 1,024 n
 | +0x04 | listIconId | uint16_t | Icon selector; below 1000 uses image set 5, otherwise image set 6 at id minus 1000 | 18 to 1085; 314 distinct values; the client accepts 65535 to select the fallback icon |
 | +0x06 | manaCost | uint16_t | MP cost, or required charge count for categories 9, 15, and 18 | 0 to 248; 70 distinct values |
 | +0x08 | sharedTimerId | uint16_t | Shared recast-timer slot | 0 to 900; 238 distinct values |
-| +0x0A | validTargets | uint16_t | Target-selection bit mask | Bits listed directly below. |
-| +0x0C | tpCost | uint16_t | Required TP | 29 values: 0, 100, 200, 250, 300, 350, 400, 450, 500, 600, 650, 700, 750, 800, 1000, 1200, 1250, 1300, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2500, 3000, 9999, 65535; 65535 occurs in the files |
+| +0x0A | validTargets | uint16_t | Target-selection bit mask | Bit flags: each number is the sum of the masks of the bits that are on. See validTargets bits below. |
+| +0x0C | tpCost | uint16_t | Minimum TP in displayed TP units: 1000 is one weapon-skill threshold. 0 needs no TP; 9999 and 65535 are literal requirements, with no sentinel shortcut. | 29 values: 0, 100, 200, 250, 300, 350, 400, 450, 500, 600, 650, 700, 750, 800, 1000, 1200, 1250, 1300, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2500, 3000, 9999, 65535; 65535 occurs in the files |
 | +0x0E | menuCategoryId | uint8_t | Nonzero opens this ability submenu | Value meanings and record counts below. |
-| +0x0F | requiredLevel | uint8_t | Minimum main-job level for menu modes that apply a level check | 14 values: 0, 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 255 |
+| +0x0F | requiredLevel | uint8_t | Minimum main-job level where the menu applies this check. 0 imposes no positive minimum; 255 is a literal level requirement. | 14 values: 0, 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 255 |
 | +0x10 | range | uint8_t | Index into target-distance table | 13 values: 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15 |
 | +0x11 | areaRange | uint8_t | Target area-radius index | 13 values: 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15 |
 | +0x12 | targetMode | uint8_t | Target-display mode; 2 selects the selected-target path | Value meanings and record counts below. |
@@ -85,23 +85,25 @@ Ability values cover all 2,816 main-table records. Name values cover all 1,024 n
 | +0x18 | tpValues[1] | int16_t | Radius adjustment at 2000 TP | -32763 to 30514; 98 distinct values |
 | +0x1A | tpValues[2] | int16_t | Radius adjustment at 3000 TP | -192 to 12830; 90 distinct values |
 | +0x1C | targetRuleKind | uint16_t | Pending-equipment and pet-target rule selector | Value meanings and record counts below. |
-| +0x1E | targetRuleSubtype | uint16_t | Rule qualifier; 6 enables the item test for rule 43 | 0 to 33159; 188 distinct values |
+| +0x1E | targetRuleSubtype | uint16_t | For targetRuleKind 43, 6 enables the pet-target item test; every other value has no effect in this test. | 0 to 33159; 188 distinct values |
 | +0x20 | unusedBody | uint8_t[2] | Stored, not used by the client | Bytes: 0 to 255; 98 distinct two-byte sequences |
-| +0x22 | targetItemId | uint16_t | Rule operand; rule 43, subtype 6 treats it as an item ID and tests 3045, 3051, 3052 | Value meanings and record counts below. |
+| +0x22 | targetItemId | uint16_t | Operand of the pet-target test; rule 43, subtype 6 compares 3045, 3051 and 3052. Other values do not force the pet target. | Value meanings and record counts below. |
 | +0x24 | unusedTail | uint8_t[11] | Stored, not used by the client | Always 0 |
 | +0x2F | endMarker | uint8_t | Stored record marker | 255 in all 2,816 records |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 0 | 0x0001 | Adds required-target flag 512 (self) | 884 |
-| 1 | 0x0002 | Adds required-target flag 256 | 134 |
-| 2 | 0x0004 | Adds required-target flag 4; Ballista also adds 8 | 32 |
-| 3 | 0x0008 | Adds required-target flag 8 | 5 |
-| 4 | 0x0010 | Adds required-target flag 1 | 5 |
-| 5 | 0x0020 | Adds required-target flag 16 | 1675 |
-| 6..15 | 0xFFC0 | Never set in the files | 0 |
+| 0 | `0x1` | Self | 884 |
+| 1 | `0x2` | Player | 134 |
+| 2 | `0x4` | Party member | 32 |
+| 3 | `0x8` | Alliance member | 5 |
+| 4 | `0x10` | NPC | 5 |
+| 5 | `0x20` | Enemy | 1,675 |
+| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
+| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 0 |
+| 8–15 | `0xFF00` | Never set, not used by the client | 0 |
 
-The client accepts bits 6 and 7 too: they add required-target flag 2; bit 7 also excludes flags 0x1800.
+For example, `5 = 0x1 + 0x4`: self or party member.
 
 ### type
 
@@ -136,52 +138,82 @@ The base period covers all charges before timer adjustments; divide the adjusted
 
 ### fallbackIconId
 
-Icon numbers in use: 16 to 65; 25 different values.
+Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+
+| Value | Meaning | Records |
+|---|---|---|
+| `16` | Image-set 5 shape; used by Punch | 16 |
+| `17` | Image-set 5 shape; used by Axe Kick | 16 |
+| `18` | Image-set 5 shape; used by Claw | 27 |
+| `19` | Image-set 5 shape; used by Rock Throw | 16 |
+| `20` | Image-set 5 shape; used by Shock Strike | 16 |
+| `21` | Image-set 5 shape; used by Barracuda Dive | 16 |
+| `22` | Image-set 5 shape; used by Healing Ruby | 34 |
+| `23` | Image-set 5 shape; used by Moonlit Charge | 32 |
+| `40` | Image-set 5 shape; used by Shijin Spiral | 58 |
+| `41` | Image-set 5 shape; used by Shadowstitch | 36 |
+| `42` | Image-set 5 shape; used by Gust Slash | 77 |
+| `43` | Image-set 5 shape; used by Ukko's Fury | 52 |
+| `44` | Image-set 5 shape; used by Shoulder Tackle | 45 |
+| `45` | Image-set 5 shape; used by Wasp Sting | 64 |
+| `46` | Image-set 5 shape; used by . | 2,162 |
+| `47` | Image-set 5 shape; used by Energy Steal | 109 |
+| `48` | Image-set 5 shape; used by Fire Shot | 1 |
+| `49` | Image-set 5 shape; used by Ice Shot | 1 |
+| `50` | Image-set 5 shape; used by Wind Shot | 1 |
+| `51` | Image-set 5 shape; used by Earth Shot | 1 |
+| `52` | Image-set 5 shape; used by Thunder Shot | 1 |
+| `53` | Image-set 5 shape; used by Water Shot | 1 |
+| `54` | Image-set 5 shape; used by Light Shot | 1 |
+| `55` | Image-set 5 shape; used by Dark Shot | 1 |
+| `65` | Image-set 5 shape; used by Fighter's Roll | 32 |
 
 ### menuCategoryId
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Use ability directly | 2800 |
-| 6 | Open submenu 6 | 1 |
-| 8 | Open submenu 8 | 1 |
-| 9 | Open submenu 9 | 1 |
-| 10 | Open submenu 10 | 1 |
-| 11 | Open submenu 11 | 1 |
-| 12 | Open submenu 12 | 1 |
-| 13 | Open submenu 13 | 1 |
-| 14 | Open submenu 14 | 1 |
-| 15 | Open submenu 15 | 1 |
-| 16 | Open submenu 16 | 1 |
-| 17 | Open submenu 17 | 1 |
-| 18 | Open submenu 18 | 1 |
-| 19 | Open submenu 19 | 1 |
-| 21 | Open submenu 21 | 1 |
-| 22 | Open submenu 22 | 1 |
-| 23 | Open submenu 23 | 1 |
+| `0` | Use ability directly | 2,800 |
+| `6` | Open Blood Pact: Rage submenu | 1 |
+| `8` | Open Phantom Roll submenu | 1 |
+| `9` | Open Quick Draw submenu | 1 |
+| `10` | Open Blood Pact: Ward submenu | 1 |
+| `11` | Open Sambas submenu | 1 |
+| `12` | Open Waltzes submenu | 1 |
+| `13` | Open Steps submenu | 1 |
+| `14` | Open Flourishes I submenu | 1 |
+| `15` | Open Stratagems submenu | 1 |
+| `16` | Open Jigs submenu | 1 |
+| `17` | Open Flourishes II submenu | 1 |
+| `18` | Open Ready submenu | 1 |
+| `19` | Open Flourishes III submenu | 1 |
+| `21` | Open Runes submenu | 1 |
+| `22` | Open Wards submenu | 1 |
+| `23` | Open Effusions submenu | 1 |
 
 ### targetMode
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Initial display mode 0 | 2362 |
-| 1 | Initial display mode 1 | 144 |
-| 2 | Use selected target; display resolves to mode 0 | 144 |
-| 3 | Initial display mode 3 | 166 |
+| `0` | Single-target display; a nonzero radius adjustment changes it to an area display | 2,362 |
+| `1` | Area display around the resolved target | 144 |
+| `2` | Use the selected-target resolution path, then single-target display | 144 |
+| `3` | Area display around the resolved target | 166 |
+
+Modes 1 and 3 produce the same area-display output. Other byte values produce no target-shape display; none occur in the files.
 
 ### cursorTargetType
 
 | Value | Meaning | Records |
 |---|---|---|
 | 0 | Use input target; display state checks target compatibility | 1324 |
-| 1 | Force self target | 427 |
-| 2 | Default to self | 86 |
+| 1 | Force self target; display state 2 for player actions or 3 for pet actions | 427 |
+| 2 | Default to self; display state 2 for player actions or 3 for pet actions | 86 |
 | 3 | Default to self; display state 2 for player actions or 3 for pet actions | 0 |
 | 4 | Default to self; display state 7 | 0 |
 | 5 | Default to self; display state 7 | 172 |
 | 6 | Use input target; display state 2 for player actions or 3 for pet actions | 23 |
-| 7 | Default to self; prefer input target | 4 |
-| 8 | Default to self; prefer input target | 2 |
+| 7 | Default to self; prefer input target; display state 2 for player actions or 3 for pet actions | 4 |
+| 8 | Default to self; prefer input target; display state 2 for player actions or 3 for pet actions | 2 |
 | 9 | Prefer input target; force self target; display state 2 for player actions or 9 for pet actions | 9 |
 | 10 | Use input target; display state 5 for player actions or 6 for pet actions | 0 |
 | 11 | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
@@ -200,6 +232,30 @@ States 2 and 5 exclude the local player's pet; states 3 and 6 include it through
 State 7 highlights living, incompatible targets. State 8 permits dead compatible party members too.
 State 9 highlights the local player and pet when living and compatible.
 Compatibility means the client accepts the entity's relationship for friendly targeting.
+
+
+Bit 7 is ignored by the highlight classifier but remains part of the target-selection byte. The client also handles these high-bit forms:
+
+| Value | Meaning | Records |
+|---|---|---|
+| `128` | Use input target; highlight depends on target compatibility | 0 |
+| `129` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `130` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `131` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `132` | Use input target; display state 7 | 0 |
+| `133` | Use input target; display state 7 | 0 |
+| `134` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `135` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `136` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `137` | Use input target; display state 2 for player actions or 9 for pet actions | 0 |
+| `138` | Use input target; display state 5 for player actions or 6 for pet actions | 0 |
+| `139` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `140` | Use input target; display state 1 | 0 |
+| `141` | Use input target; display state 7 | 0 |
+| `142` | Use input target; display state 7 | 0 |
+| `143` | Use input target; display state 8 | 0 |
+| `144` | Use input target; display state 1 | 0 |
+| `145` | Use input target; display state 1 | 0 |
 
 ### tpScalingMode
 
@@ -272,45 +328,112 @@ The client skips TP interpolation for every nonzero `tpScalingMode` value, 1 thr
 | 42 | No effect in target-display rule test | 9 |
 | 43 | Subtype 6 forces the pet target when targetItemId is 3045, 3051, or 3052 | 8 |
 
+**targetRuleSubtype outcomes**
+
+| Value | Meaning | Records |
+|---|---|---|
+| 6 | Enable the item-number test when targetRuleKind is 43 | 5 |
+| 0–5, 7–65535 | No effect in the pet-target item test | 2811 |
+
 ### targetItemId
 
-2,542 of the 2,816 records hold 0. The others hold 48 different numbers from 1 to 8794.
+The client tests this word only for `targetRuleKind = 43` and `targetRuleSubtype = 6`.
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | No effect in the pet-target item test | 2,542 |
+| `1` | No effect in the pet-target item test | 1 |
+| `2` | No effect in the pet-target item test | 3 |
+| `3` | No effect in the pet-target item test | 1 |
+| `4` | No effect in the pet-target item test | 1 |
+| `5` | No effect in the pet-target item test | 1 |
+| `6` | No effect in the pet-target item test | 1 |
+| `7` | No effect in the pet-target item test | 1 |
+| `8` | No effect in the pet-target item test | 1 |
+| `25` | No effect in the pet-target item test | 3 |
+| `35` | No effect in the pet-target item test | 1 |
+| `50` | No effect in the pet-target item test | 10 |
+| `70` | No effect in the pet-target item test | 1 |
+| `75` | No effect in the pet-target item test | 1 |
+| `99` | No effect in the pet-target item test | 1 |
+| `100` | No effect in the pet-target item test | 5 |
+| `125` | No effect in the pet-target item test | 1 |
+| `150` | No effect in the pet-target item test | 1 |
+| `198` | No effect in the pet-target item test | 1 |
+| `200` | No effect in the pet-target item test | 1 |
+| `240` | No effect in the pet-target item test | 1 |
+| `500` | No effect in the pet-target item test | 1 |
+| `522` | No effect in the pet-target item test | 1 |
+| `527` | No effect in the pet-target item test | 3 |
+| `532` | No effect in the pet-target item test | 1 |
+| `542` | No effect in the pet-target item test | 30 |
+| `557` | No effect in the pet-target item test | 4 |
+| `572` | No effect in the pet-target item test | 71 |
+| `602` | No effect in the pet-target item test | 8 |
+| `632` | No effect in the pet-target item test | 4 |
+| `692` | No effect in the pet-target item test | 4 |
+| `769` | No effect in the pet-target item test | 8 |
+| `770` | No effect in the pet-target item test | 5 |
+| `771` | No effect in the pet-target item test | 26 |
+| `773` | No effect in the pet-target item test | 51 |
+| `775` | No effect in the pet-target item test | 1 |
+| `778` | No effect in the pet-target item test | 2 |
+| `888` | No effect in the pet-target item test | 5 |
+| `1372` | No effect in the pet-target item test | 1 |
+| `2048` | No effect in the pet-target item test | 1 |
+| `2296` | No effect in the pet-target item test | 2 |
+| `2303` | No effect in the pet-target item test | 1 |
+| `2680` | No effect in the pet-target item test | 1 |
+| `3045` | Force the pet as target for rule 43, subtype 6 | 1 |
+| `3051` | Force the pet as target for rule 43, subtype 6 | 1 |
+| `3052` | Force the pet as target for rule 43, subtype 6 | 1 |
+| `4867` | No effect in the pet-target item test | 1 |
+| `6914` | No effect in the pet-target item test | 1 |
+| `8794` | No effect in the pet-target item test | 1 |
 
 ### Range selectors
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Distance-table value 0 | 1242 |
-| 2 | Distance-table value 3 | 730 |
-| 3 | Distance-table value 4 | 6 |
-| 4 | Distance-table value 5 | 37 |
-| 5 | Distance-table value 6 | 1 |
-| 6 | Distance-table value 7 | 5 |
-| 7 | Distance-table value 8 | 51 |
-| 8 | Distance-table value 10 | 152 |
-| 9 | Distance-table value 12 | 118 |
-| 10 | Distance-table value 14 | 15 |
-| 11 | Distance-table value 16 | 24 |
-| 12 | Distance-table value 20 | 122 |
-| 15 | Distance-table value 255 | 313 |
+| `0` | 0 distance units | 1,242 |
+| `1` | 1 distance units | 0 |
+| `2` | 3 distance units | 730 |
+| `3` | 4 distance units | 6 |
+| `4` | 5 distance units | 37 |
+| `5` | 6 distance units | 1 |
+| `6` | 7 distance units | 5 |
+| `7` | 8 distance units | 51 |
+| `8` | 10 distance units | 152 |
+| `9` | 12 distance units | 118 |
+| `10` | 14 distance units | 15 |
+| `11` | 16 distance units | 24 |
+| `12` | 20 distance units | 122 |
+| `13` | 25 distance units | 0 |
+| `14` | 30 distance units | 0 |
+| `15` | 255 distance units | 313 |
 
 ### Area-radius selectors
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | 0 distance units before TP scaling | 2356 |
-| 3 | 4 distance units before TP scaling | 6 |
-| 4 | 5 distance units before TP scaling | 2 |
-| 5 | 6 distance units before TP scaling | 7 |
-| 6 | 7 distance units before TP scaling | 10 |
-| 7 | 8 distance units before TP scaling | 61 |
-| 8 | 10 distance units before TP scaling | 273 |
-| 9 | 12 distance units before TP scaling | 23 |
-| 10 | 14 distance units before TP scaling | 49 |
-| 11 | 16 distance units before TP scaling | 3 |
-| 12 | 20 distance units before TP scaling | 18 |
-| 13 | 25 distance units before TP scaling | 7 |
-| 15 | 255 distance units before TP scaling | 1 |
+| `0` | 0 distance units before TP scaling | 2,356 |
+| `1` | 1 distance units before TP scaling | 0 |
+| `2` | 3 distance units before TP scaling | 0 |
+| `3` | 4 distance units before TP scaling | 6 |
+| `4` | 5 distance units before TP scaling | 2 |
+| `5` | 6 distance units before TP scaling | 7 |
+| `6` | 7 distance units before TP scaling | 10 |
+| `7` | 8 distance units before TP scaling | 61 |
+| `8` | 10 distance units before TP scaling | 273 |
+| `9` | 12 distance units before TP scaling | 23 |
+| `10` | 14 distance units before TP scaling | 49 |
+| `11` | 16 distance units before TP scaling | 3 |
+| `12` | 20 distance units before TP scaling | 18 |
+| `13` | 25 distance units before TP scaling | 7 |
+| `14` | 30 distance units before TP scaling | 0 |
+| `15` | 255 distance units before TP scaling | 1 |
+
+Area-radius indices at least 16 resolve to 0; none occur in the files.
 
 ### TP interpolation
 
@@ -331,7 +454,7 @@ An older copy of the ability table, with English names in it. 469 of its records
 | +0x03 | fallbackIconId | uint8_t | Icon number | 16 to 66; 26 different values |
 | +0x04 | manaCost | uint16_t | MP cost, or charges needed | 0 to 182; 42 different values |
 | +0x06 | sharedTimerId | uint16_t | Shared recast timer | 0 to 900; 101 different values |
-| +0x08 | validTargets | uint16_t | Who it can target, as above | 0, 1, 4, 5, 32 |
+| +0x08 | validTargets | uint16_t | Who it can target, as above | Bit flags: each number is the sum of the masks of the bits that are on. See validTargets bits below. |
 | +0x0A | name | char[37] | English name, ending in a zero byte | 476 different names, up to 18 bytes |
 | +0x2F | tail | uint8_t | End marker | Always 255 |
 
@@ -348,6 +471,56 @@ An older copy of the ability table, with English names in it. 469 of its records
 | 8 | Corsair roll | 25 |
 | 9 | Corsair quick draw shots | 8 |
 | 10 | Blood pact: ward, such as Healing Ruby | 24 |
+
+
+**AbilityNameRecord.fallbackIconId**
+
+Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+
+| Value | Meaning | Records |
+|---|---|---|
+| `16` | Image-set 5 shape; used by Punch | 16 |
+| `17` | Image-set 5 shape; used by Axe Kick | 16 |
+| `18` | Image-set 5 shape; used by Claw | 16 |
+| `19` | Image-set 5 shape; used by Rock Throw | 16 |
+| `20` | Image-set 5 shape; used by Shock Strike | 16 |
+| `21` | Image-set 5 shape; used by Barracuda Dive | 16 |
+| `22` | Image-set 5 shape; used by Healing Ruby | 128 |
+| `23` | Image-set 5 shape; used by Moonlit Charge | 32 |
+| `40` | Image-set 5 shape; used by Mighty Strikes | 19 |
+| `41` | Image-set 5 shape; used by Provoke | 11 |
+| `42` | Image-set 5 shape; used by Perfect Dodge | 30 |
+| `43` | Image-set 5 shape; used by Invincible | 10 |
+| `44` | Image-set 5 shape; used by Hundred Fists | 23 |
+| `45` | Image-set 5 shape; used by Manafont | 7 |
+| `46` | Image-set 5 shape; used by . | 618 |
+| `47` | Image-set 5 shape; used by Blood Weapon | 17 |
+| `48` | Image-set 5 shape; used by Fire Shot | 1 |
+| `49` | Image-set 5 shape; used by Ice Shot | 1 |
+| `50` | Image-set 5 shape; used by Wind Shot | 1 |
+| `51` | Image-set 5 shape; used by Earth Shot | 1 |
+| `52` | Image-set 5 shape; used by Thunder Shot | 1 |
+| `53` | Image-set 5 shape; used by Water Shot | 1 |
+| `54` | Image-set 5 shape; used by Light Shot | 1 |
+| `55` | Image-set 5 shape; used by Dark Shot | 1 |
+| `65` | Image-set 5 shape; used by Fighter's Roll | 18 |
+| `66` | Image-set 5 shape; used by . | 7 |
+
+**AbilityNameRecord.validTargets**
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Self | 375 |
+| 1 | `0x2` | Player | 0 |
+| 2 | `0x4` | Party member | 11 |
+| 3 | `0x8` | Alliance member | 0 |
+| 4 | `0x10` | NPC | 0 |
+| 5 | `0x20` | Enemy | 518 |
+| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
+| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 0 |
+| 8–15 | `0xFF00` | Never set in this table; not used by the main-table target translator | 0 |
+
+For example, `5 = 0x1 + 0x4`: self or party member.
 
 ## Reading it
 
@@ -423,6 +596,8 @@ The boot decoder applies the parameter rule. The name variant needs the separate
 | `0x1022EA80` | Resolves cursor target type to a player, pet, or input target. |
 | `0x1008F5F0` | Uses display state to choose target-area highlights. |
 | `0x1022EC20` | Resolves display state from cursor class and pet mode. |
+| `0x1022E9A0` | Converts target modes to single-target or area-display outputs. |
+| `0x10222450` | Resolves fallback and preferred icon indices to image-set shapes. |
 | `0x1009AFB0` | Converts the TP adjustment to a displayed radius. |
 | `0x10224750` | Finds a learned ability by category and ordinal. |
 | `0x10224950` | Resolves weapon-skill and pet-command names to identifiers. |

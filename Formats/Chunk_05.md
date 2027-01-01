@@ -373,41 +373,51 @@ Integer quantities use steps of 1 unless an alignment is stated. Lists and opera
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `attachment` | `uint32_t` | Actor placement and attachment selection. | 0 to 142724434; 1,941 distinct. |
-| 0x04 | `stored04` | `uint32_t` | Unknown. | 0 (332,722). |
+| 0x00 | `attachment` | `uint32_t` | Actor placement and attachment selection. | Bit flags: each number is the sum of the masks of the bits that are on; some bit ranges store selectors. See attachment bits and modes below. |
+| 0x04 | `stored04` | `uint32_t` | Stored, not used by the client. | 0 (332,722). |
 | 0x08 | `firstActor` | `uint32_t` | First actor reference slot; cleared during setup. | 0 (332,722). |
 | 0x0C | `secondActor` | `uint32_t` | Second actor reference slot; cleared during setup. | 0 (332,722). |
-| 0x10 | `firstBlend` | `float` | First scale-vector blend rate; 0 applies the new value directly. | 0 to 10; 264 distinct. |
-| 0x14 | `secondBlend` | `float` | Second scale-vector blend rate; 0 applies the new value directly. | 0 to 5; 297 distinct. |
-| 0x18 | `stored18` | `uint32_t` | Unknown. | 0 to 1113961185; 306 distinct. |
-| 0x1C | `offsetTag` | `uint32_t` | 0 disables attachment offsets; 1 finds init opcode 0x7B. | 0 (332,561); 1 (161). |
-| 0x20 | `stored20` | `uint32_t` | Unknown. | 0 to 1065353216; 5,413 distinct. |
-| 0x50 | `next` | `uint32_t` | Serialized link; copied to clones. | 0 to 57122864; 83,096 distinct. |
-| 0x54 | `areaId` | `int32_t` | Area key passed to element lighting and fog lookups. | 0 (331,972); 808547941 (22); 825259621 (673); 842036837 (54); 1059648955 (1). |
+| 0x10 | `firstBlend` | `float` | Weight for position scale: 1 + (actor dimension - 1) * weight. A stored 0 uses weight 1. | 0 to 10; 264 distinct. |
+| 0x14 | `secondBlend` | `float` | Weight for transform scale: 1 + (actor dimension - 1) * weight. A stored 0 uses weight 1. | 0 to 5; 297 distinct. |
+| 0x18 | `stored18` | `uint32_t` | Stored, not used by the client. | 0 to 1113961185; 306 distinct. |
+| 0x1C | `offsetTag` | `uint32_t` | 0 disables attachment offsets; 1 resolves init opcode 0x7B on first use; a resolved runtime value is its address. | 0 (332,561); 1 (161). |
+| 0x20 | `stored20` | `uint32_t` | Stored, not used by the client. | 0 to 1065353216; 5,413 distinct. |
+| 0x50 | `next` | `uint32_t` | Stored link copied to clones; not followed by the client. | 0 to 57122864; 83,096 distinct. |
+| 0x54 | `areaId` | `int32_t` | Key of an area lighting/fog group in [weather and lighting](Chunk_2F.md); 0 uses the zone defaults. An unmatched key also falls back to the zone. | Five keys, defined below. |
 | 0x58 | `age` | `float` | Elapsed generator frames. | 0. |
 | 0x5C | `emissionTimer` | `float` | Frames until next emission. | 0. |
 | 0x60 | `lifetime` | `float` | Generator lifetime in frames; 0 means unlimited. | 0. |
-| 0x64 | `intervalSpread` | `int16_t` | Random interval contribution in frames. | 0 to 8000; 123 distinct. |
-| 0x66 | `intervalBase` | `int16_t` | Base emission interval in frames. | 0 to 32767; 716 distinct. |
-| 0x68 | `countAndFlags` | `uint32_t` | Low 9 bits are repeat count minus one; other fields described below. | 0 to 1612255235; 299 distinct. |
-| 0x6C | `runState` | `uint16_t` | Runtime pause state; setup clears the word. | 0 to 65520; 4,096 distinct. |
-| 0x6E | `scaleFlags` | `uint8_t` | Runtime density and timing flags; setup derives them from the resource name. | 0 to 255; 167 distinct. |
-| 0x6F | `eventFlags` | `uint8_t` | Runtime special-effect flags; setup can preserve existing bits, as described below. | 0 (222,566); 1 (65,634); 2 (43,819); 3 (703). |
+| 0x64 | `intervalSpread` | `int16_t` | Exclusive random interval bound, in frames; 0 adds no random delay. | 0 to 8000; 123 distinct. |
+| 0x66 | `intervalBase` | `int16_t` | Stored interval minus one, in frames; emission adds 1 and a random integer below intervalSpread. Thus 0 emits every frame without spread. | 0 to 32767; 716 distinct. |
+| 0x68 | `countAndFlags` | `uint32_t` | Low 9 bits are repeat count minus one; other fields described below. | Bit flags: each number is the sum of the masks of the bits that are on; bits 0..8 store the repeat count. See countAndFlags bits below. |
+| 0x6C | `runState` | `uint16_t` | Runtime pause state; setup clears the word. | Bit flags: each number is the sum of the masks of the bits that are on. See Runtime flag bytes below. |
+| 0x6E | `scaleFlags` | `uint8_t` | Runtime density and timing flags; setup derives them from the resource name. | Bit flags: each number is the sum of the masks of the bits that are on. See Runtime flag bytes below. |
+| 0x6F | `eventFlags` | `uint8_t` | Runtime special-effect flags; setup can preserve existing bits, as described below. | Bit flags: each number is the sum of the masks of the bits that are on. See Runtime flag bytes below. |
 | 0x70 | `generateOffset` | `uint32_t` | Generator-update list; byte offset from chunk start. | 144 (332,711); 160 (11). |
 | 0x74 | `initOffset` | `uint32_t` | Element-creation list; byte offset from chunk start. | 148 (705); 160 (247,362); 176 (62,744); 192 (21,415); 208 (286); 224 (208); 240 (2). |
 | 0x78 | `idleOffset` | `uint32_t` | Element-update list; byte offset from chunk start. | 228 (705); 240 (16,709); 256 (13,228); 272 (19,192); 288 (27,748); 304 (32,848); 320 (42,018); 336 (30,510); 352 (29,989); 368 (25,730); 384 (22,698); 400 (15,786); 416 (15,095); 432 (10,080); 448 (8,481); 464 (8,212); 480 (7,264); 496 (4,012); 512 (1,668); 528 (596); 544 (102); 560 (45); 576 (5); 592 (1). |
 | 0x7C | `dieOffset` | `uint32_t` | Element-expiry list; byte offset from chunk start. | 232 (705); 256 (12,159); 272 (7,179); 288 (16,806); 304 (19,578); 320 (28,115); 336 (22,514); 352 (27,516); 368 (35,736); 384 (21,876); 400 (24,708); 416 (23,498); 432 (12,782); 448 (18,445); 464 (8,987); 480 (12,270); 496 (9,067); 512 (6,008); 528 (5,272); 544 (5,924); 560 (5,317); 576 (4,224); 592 (1,896); 608 (1,117); 624 (683); 640 (262); 656 (53); 672 (20); 688 (5). |
-| 0x24 | `storedVectors[0]` | `float` | Unknown. | 2 values: 0; 1. |
-| 0x28 | `storedVectors[1]` | `float` | Unknown. | 2 values: 0; 1. |
-| 0x2C | `storedVectors[2]` | `float` | Unknown. | 2 values: 0; 1. |
-| 0x30 | `storedVectors[3]` | `float` | Unknown. | 0 to 38.6087; 667 distinct. |
-| 0x34 | `storedVectors[4]` | `float` | Unknown. | 0 to 15.2941; 543 distinct. |
-| 0x38 | `storedVectors[5]` | `float` | Unknown. | 0 to 15.2941; 550 distinct. |
-| 0x3C | `storedVectors[6]` | `float` | Unknown. | 2 values: 0; 1. |
-| 0x40 | `storedVectors[7]` | `float` | Unknown. | 0 to 15.2941; 598 distinct. |
-| 0x44 | `storedVectors[8]` | `float` | Unknown. | 0 to 15.2941; 591 distinct. |
-| 0x48 | `storedVectors[9]` | `float` | Unknown. | 0 to 15.2941; 598 distinct. |
-| 0x4C | `storedVectors[10]` | `float` | Unknown. | 2 values: 0; 1. |
+| 0x24 | `storedVectors[0]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
+| 0x28 | `storedVectors[1]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
+| 0x2C | `storedVectors[2]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
+| 0x30 | `storedVectors[3]` | `float` | Stored, not used by the client. | 0 to 38.6087; 667 distinct. |
+| 0x34 | `storedVectors[4]` | `float` | Stored, not used by the client. | 0 to 15.2941; 543 distinct. |
+| 0x38 | `storedVectors[5]` | `float` | Stored, not used by the client. | 0 to 15.2941; 550 distinct. |
+| 0x3C | `storedVectors[6]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
+| 0x40 | `storedVectors[7]` | `float` | Stored, not used by the client. | 0 to 15.2941; 598 distinct. |
+| 0x44 | `storedVectors[8]` | `float` | Stored, not used by the client. | 0 to 15.2941; 591 distinct. |
+| 0x48 | `storedVectors[9]` | `float` | Stored, not used by the client. | 0 to 15.2941; 598 distinct. |
+| 0x4C | `storedVectors[10]` | `float` | Stored, not used by the client. | 2 values: 0; 1. |
+
+Area keys in the files:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Zone default lighting and fog. | 331,972 |
+| 808547941 | Area lighting/fog group named `ev10`. | 22 |
+| 825259621 | Area lighting/fog group named `ev01`. | 673 |
+| 842036837 | Area lighting/fog group named `ev02`. | 54 |
+| 1059648955 | Area lookup key `0x3F28F5BB`; zone defaults when no group matches. | 1 |
 
 ### attachment
 
@@ -415,16 +425,16 @@ The low nibble and bit 16 form placement mode. Bits 4..9 plus bit 18 select the 
 Bits 20..23 select position scaling; bits 24..27 select transform scaling. The two blend rates interpolate actor dimensions toward unit scale.
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | `0x1` | Low four bits of placement mode; combine with bit16 as mode = lowNibble + 16*bit16 | 139,379 |
-| 1 | `0x2` | Low four bits of placement mode; combine with bit16 as mode = lowNibble + 16*bit16 | 73,342 |
-| 2 | `0x4` | Low four bits of placement mode; combine with bit16 as mode = lowNibble + 16*bit16 | 11,482 |
-| 3 | `0x8` | Low four bits of placement mode; combine with bit16 as mode = lowNibble + 16*bit16 | 13,796 |
-| 4 | `0x10` | Primary entity point/matrix selector low6; bit18 supplies bit6 | 90,408 |
-| 5 | `0x20` | Primary entity point/matrix selector low6; bit18 supplies bit6 | 55,963 |
-| 6 | `0x40` | Primary entity point/matrix selector low6; bit18 supplies bit6 | 81,238 |
-| 7 | `0x80` | Primary entity point/matrix selector low6; bit18 supplies bit6 | 62,825 |
-| 8 | `0x100` | Primary entity point/matrix selector low6; bit18 supplies bit6 | 83,991 |
-| 9 | `0x200` | Primary entity point/matrix selector low6; bit18 supplies bit6 | 49,876 |
+| 0 | `0x1` | Low four bits of placement mode; combine with bit 16 as mode = low nibble + 16 * bit 16 | 139,379 |
+| 1 | `0x2` | Low four bits of placement mode; combine with bit 16 as mode = low nibble + 16 * bit 16 | 73,342 |
+| 2 | `0x4` | Low four bits of placement mode; combine with bit 16 as mode = low nibble + 16 * bit 16 | 11,482 |
+| 3 | `0x8` | Low four bits of placement mode; combine with bit 16 as mode = low nibble + 16 * bit 16 | 13,796 |
+| 4 | `0x10` | Primary entity point/matrix selector low 6 bits; bit 18 supplies bit 6 | 90,408 |
+| 5 | `0x20` | Primary entity point/matrix selector low 6 bits; bit 18 supplies bit 6 | 55,963 |
+| 6 | `0x40` | Primary entity point/matrix selector low 6 bits; bit 18 supplies bit 6 | 81,238 |
+| 7 | `0x80` | Primary entity point/matrix selector low 6 bits; bit 18 supplies bit 6 | 62,825 |
+| 8 | `0x100` | Primary entity point/matrix selector low 6 bits; bit 18 supplies bit 6 | 83,991 |
+| 9 | `0x200` | Primary entity point/matrix selector low 6 bits; bit 18 supplies bit 6 | 49,876 |
 | 10 | `0x400` | Secondary entity point/matrix selector 0..63 | 79,179 |
 | 11 | `0x800` | Secondary entity point/matrix selector 0..63 | 23,451 |
 | 12 | `0x1000` | Secondary entity point/matrix selector 0..63 | 23,315 |
@@ -432,21 +442,18 @@ Bits 20..23 select position scaling; bits 24..27 select transform scaling. The t
 | 14 | `0x4000` | Secondary entity point/matrix selector 0..63 | 59,524 |
 | 15 | `0x8000` | Secondary entity point/matrix selector 0..63 | 58,470 |
 | 16 | `0x10000` | High placement mode bit | 1,992 |
-| 17 | `0x20000` | Unknown; MergeSlotAttributes retains destination bit | 0 |
-| 18 | `0x40000` | Primary entity selector extension: adds64 | 444 |
-| 19 | `0x80000` | Unknown; MergeSlotAttributes copies source bit | 0 |
-| 20 | `0x100000` | Position inheritance scale mode, values0..15 | 875 |
-| 21 | `0x200000` | Position inheritance scale mode, values0..15 | 85 |
-| 22 | `0x400000` | Position inheritance scale mode, values0..15 | 98,689 |
-| 23 | `0x800000` | Position inheritance scale mode, values0..15 | 27,828 |
-| 24 | `0x1000000` | Transform inheritance scale mode, values0..15 | 150 |
-| 25 | `0x2000000` | Transform inheritance scale mode, values0..15 | 136 |
-| 26 | `0x4000000` | Transform inheritance scale mode, values0..15 | 101,717 |
-| 27 | `0x8000000` | Transform inheritance scale mode, values0..15 | 31,803 |
-| 28 | `0x10000000` | Unknown; MergeSlotAttributes retains destination bits | 0 |
-| 29 | `0x20000000` | Unknown; MergeSlotAttributes retains destination bits | 0 |
-| 30 | `0x40000000` | Unknown; MergeSlotAttributes retains destination bits | 0 |
-| 31 | `0x80000000` | Unknown; MergeSlotAttributes retains destination bits | 0 |
+| 18 | `0x40000` | Primary entity selector extension: adds 64 | 444 |
+| 20 | `0x100000` | Position inheritance scale mode, values 0..15 | 875 |
+| 21 | `0x200000` | Position inheritance scale mode, values 0..15 | 85 |
+| 22 | `0x400000` | Position inheritance scale mode, values 0..15 | 98,689 |
+| 23 | `0x800000` | Position inheritance scale mode, values 0..15 | 27,828 |
+| 24 | `0x1000000` | Transform inheritance scale mode, values 0..15 | 150 |
+| 25 | `0x2000000` | Transform inheritance scale mode, values 0..15 | 136 |
+| 26 | `0x4000000` | Transform inheritance scale mode, values 0..15 | 101,717 |
+| 27 | `0x8000000` | Transform inheritance scale mode, values 0..15 | 31,803 |
+| 17, 19, 28, 29, 30, 31 | `0xF00A0000` | Never set, not used by the client. | 0 |
+
+For example, `attachment = 0x11` contains masks `0x1 + 0x10`: placement mode 1, first actor point 1, second actor point 0 and unit scale modes.
 
 ### Placement modes
 
@@ -529,7 +536,7 @@ Bits 20..23 select position scaling; bits 24..27 select transform scaling. The t
 
 ### Actor point selectors
 
-Unlisted selector meanings are actor-specific point indices. Selectors 54..60 map to 126, 127, 102, 103, 104, 105 and 106 for both point and matrix selection.
+Selectors address the actor's [skeleton/model points](Chunk_29.md), whose numbering depends on the model. For example, 52 uses the footstep-effect position, and 54 maps to model point 126. In the tables, the selected actor is the actor being placed; the other actor is its aiming reference. Matrix placement modes pass selectors 48..53 directly as matrix indices instead of applying their point-position rules. Selectors 54..60 map to 126, 127, 102, 103, 104, 105 and 106 for both point and matrix selection.
 
 First actor:
 
@@ -583,19 +590,53 @@ First actor:
 | 45 | Actor point index 45 | 73 |
 | 46 | Actor point index 46 | 100 |
 | 47 | Actor point index 47 | 146 |
-| 48 | Terrain hit along actor point0 vertical segment y-1 to y+6 | 2,434 |
-| 49 | Closest primary point13..20 to secondary actor position | 58 |
-| 50 | Same as49 | 154 |
-| 51 | Closest primary point13..20 to active camera eye | 2 |
-| 52 | Primary skeleton footstepEffectPosition | 10,335 |
-| 53 | Primary skeleton currentPosition | 7,230 |
-| 54 | Primary point 126 | 410 |
-| 55 | Primary point 127 | 603 |
-| 56 | Primary point102 | 172 |
-| 57 | Primary point103 | 207 |
-| 58 | Primary point104 | 195 |
-| 59 | Primary point105 | 14 |
-| 60 | Primary point106 | 14 |
+| 48 | Terrain hit along actor point 0 vertical segment y-1 to y+6 | 2,434 |
+| 49 | Closest of selected actor points 13..20 to other actor position | 58 |
+| 50 | Same position search as 49 | 154 |
+| 51 | Closest of selected actor points 13..20 to active camera eye | 2 |
+| 52 | Selected skeleton footstep-effect position | 10,335 |
+| 53 | Selected skeleton current position | 7,230 |
+| 54 | Selected actor point 126 | 410 |
+| 55 | Selected actor point 127 | 603 |
+| 56 | Selected actor point 102 | 172 |
+| 57 | Selected actor point 103 | 207 |
+| 58 | Selected actor point 104 | 195 |
+| 59 | Selected actor point 105 | 14 |
+| 60 | Selected actor point 106 | 14 |
+| 61 | Actor point index 61 | 0 |
+| 62 | Actor point index 62 | 0 |
+| 63 | Actor point index 63 | 0 |
+| 64 | Actor point index 64 | 0 |
+| 65 | Actor point index 65 | 0 |
+| 66 | Actor point index 66 | 0 |
+| 67 | Actor point index 67 | 0 |
+| 68 | Actor point index 68 | 0 |
+| 69 | Actor point index 69 | 0 |
+| 70 | Actor point index 70 | 0 |
+| 71 | Actor point index 71 | 0 |
+| 72 | Actor point index 72 | 0 |
+| 73 | Actor point index 73 | 0 |
+| 74 | Actor point index 74 | 0 |
+| 75 | Actor point index 75 | 0 |
+| 76 | Actor point index 76 | 0 |
+| 77 | Actor point index 77 | 0 |
+| 78 | Actor point index 78 | 0 |
+| 79 | Actor point index 79 | 0 |
+| 80 | Actor point index 80 | 0 |
+| 81 | Actor point index 81 | 0 |
+| 82 | Actor point index 82 | 0 |
+| 83 | Actor point index 83 | 0 |
+| 84 | Actor point index 84 | 0 |
+| 85 | Actor point index 85 | 0 |
+| 86 | Actor point index 86 | 0 |
+| 87 | Actor point index 87 | 0 |
+| 88 | Actor point index 88 | 0 |
+| 89 | Actor point index 89 | 0 |
+| 90 | Actor point index 90 | 0 |
+| 91 | Actor point index 91 | 0 |
+| 92 | Actor point index 92 | 0 |
+| 93 | Actor point index 93 | 0 |
+| 94 | Actor point index 94 | 0 |
 | 95 | Actor point index 95 | 56 |
 | 96 | Actor point index 96 | 70 |
 | 97 | Actor point index 97 | 70 |
@@ -603,6 +644,32 @@ First actor:
 | 99 | Actor point index 99 | 49 |
 | 100 | Actor point index 100 | 77 |
 | 101 | Actor point index 101 | 77 |
+| 102 | Actor point index 102 | 0 |
+| 103 | Actor point index 103 | 0 |
+| 104 | Actor point index 104 | 0 |
+| 105 | Actor point index 105 | 0 |
+| 106 | Actor point index 106 | 0 |
+| 107 | Actor point index 107 | 0 |
+| 108 | Actor point index 108 | 0 |
+| 109 | Actor point index 109 | 0 |
+| 110 | Actor point index 110 | 0 |
+| 111 | Actor point index 111 | 0 |
+| 112 | Actor point index 112 | 0 |
+| 113 | Actor point index 113 | 0 |
+| 114 | Actor point index 114 | 0 |
+| 115 | Actor point index 115 | 0 |
+| 116 | Actor point index 116 | 0 |
+| 117 | Actor point index 117 | 0 |
+| 118 | Actor point index 118 | 0 |
+| 119 | Actor point index 119 | 0 |
+| 120 | Actor point index 120 | 0 |
+| 121 | Actor point index 121 | 0 |
+| 122 | Actor point index 122 | 0 |
+| 123 | Actor point index 123 | 0 |
+| 124 | Actor point index 124 | 0 |
+| 125 | Actor point index 125 | 0 |
+| 126 | Actor point index 126 | 0 |
+| 127 | Actor point index 127 | 0 |
 
 Second actor:
 
@@ -611,6 +678,7 @@ Second actor:
 | 0 | Actor point index 0 | 247,840 |
 | 1 | Actor point index 1 | 2,267 |
 | 2 | Actor point index 2 | 90 |
+| 3 | Actor point index 3 | 0 |
 | 4 | Actor point index 4 | 4 |
 | 5 | Actor point index 5 | 613 |
 | 6 | Actor point index 6 | 339 |
@@ -622,12 +690,17 @@ Second actor:
 | 12 | Actor point index 12 | 55 |
 | 13 | Actor point index 13 | 686 |
 | 14 | Actor point index 14 | 6 |
+| 15 | Actor point index 15 | 0 |
+| 16 | Actor point index 16 | 0 |
+| 17 | Actor point index 17 | 0 |
+| 18 | Actor point index 18 | 0 |
 | 19 | Actor point index 19 | 9 |
 | 20 | Actor point index 20 | 3 |
 | 21 | Actor point index 21 | 19,649 |
 | 22 | Actor point index 22 | 555 |
 | 23 | Actor point index 23 | 414 |
 | 24 | Actor point index 24 | 204 |
+| 25 | Actor point index 25 | 0 |
 | 26 | Actor point index 26 | 41 |
 | 27 | Actor point index 27 | 33 |
 | 28 | Actor point index 28 | 377 |
@@ -638,21 +711,34 @@ Second actor:
 | 33 | Actor point index 33 | 16 |
 | 34 | Actor point index 34 | 2 |
 | 35 | Actor point index 35 | 3 |
+| 36 | Actor point index 36 | 0 |
+| 37 | Actor point index 37 | 0 |
 | 38 | Actor point index 38 | 3 |
 | 39 | Actor point index 39 | 2 |
 | 40 | Actor point index 40 | 15 |
 | 41 | Actor point index 41 | 2 |
 | 42 | Actor point index 42 | 1 |
 | 43 | Actor point index 43 | 20,322 |
+| 44 | Actor point index 44 | 0 |
 | 45 | Actor point index 45 | 5 |
 | 46 | Actor point index 46 | 54 |
 | 47 | Actor point index 47 | 5 |
-| 48 | Terrain hit along actor point0 vertical segment y-1 to y+6 | 2,864 |
-| 49 | Closest primary point13..20 to secondary actor position | 34,528 |
-| 50 | Same as49 | 610 |
-| 51 | Closest primary point13..20 to active camera eye | 26 |
-| 54 | Primary point 126 | 3 |
-| 55 | Primary point 127 | 2 |
+| 48 | Terrain hit along actor point 0 vertical segment y-1 to y+6 | 2,864 |
+| 49 | Closest of selected actor points 13..20 to other actor position | 34,528 |
+| 50 | Same position search as 49 | 610 |
+| 51 | Closest of selected actor points 13..20 to active camera eye | 26 |
+| 52 | Selected skeleton footstep-effect position | 0 |
+| 53 | Selected skeleton current position | 0 |
+| 54 | Selected actor point 126 | 3 |
+| 55 | Selected actor point 127 | 2 |
+| 56 | Selected actor point 102 | 0 |
+| 57 | Selected actor point 103 | 0 |
+| 58 | Selected actor point 104 | 0 |
+| 59 | Selected actor point 105 | 0 |
+| 60 | Selected actor point 106 | 0 |
+| 61 | Actor point index 61 | 0 |
+| 62 | Actor point index 62 | 0 |
+| 63 | Actor point index 63 | 0 |
 
 ### Runtime flag bytes
 
@@ -663,29 +749,29 @@ runState:
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Pause generator updates. | 0 |
-| 4 | `0x10` | Unknown | 57,134 |
-| 5 | `0x20` | Unknown | 55,003 |
-| 6 | `0x40` | Unknown | 56,079 |
-| 7 | `0x80` | Unknown | 57,706 |
-| 8 | `0x100` | Unknown | 53,894 |
-| 9 | `0x200` | Unknown | 54,141 |
-| 10 | `0x400` | Unknown | 55,494 |
-| 11 | `0x800` | Unknown | 57,738 |
-| 12 | `0x1000` | Unknown | 53,254 |
-| 13 | `0x2000` | Unknown | 48,586 |
-| 14 | `0x4000` | Unknown | 45,613 |
-| 15 | `0x8000` | Unknown | 49,422 |
-| 1..3 | `0xE` | Unknown; never set in the files. | 0 |
+| 4 | `0x10` | Stored, not used by the client. | 57,134 |
+| 5 | `0x20` | Stored, not used by the client. | 55,003 |
+| 6 | `0x40` | Stored, not used by the client. | 56,079 |
+| 7 | `0x80` | Stored, not used by the client. | 57,706 |
+| 8 | `0x100` | Stored, not used by the client. | 53,894 |
+| 9 | `0x200` | Stored, not used by the client. | 54,141 |
+| 10 | `0x400` | Stored, not used by the client. | 55,494 |
+| 11 | `0x800` | Stored, not used by the client. | 57,738 |
+| 12 | `0x1000` | Stored, not used by the client. | 53,254 |
+| 13 | `0x2000` | Stored, not used by the client. | 48,586 |
+| 14 | `0x4000` | Stored, not used by the client. | 45,613 |
+| 15 | `0x8000` | Stored, not used by the client. | 49,422 |
+| 1..3 | `0xE` | Never set, not used by the client. | 0 |
 
 scaleFlags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | `0x1` | Multiply repeat field by effect density times 0.3 before adding one. | 48,487 |
+| 0 | `0x1` | Scale repeated emission by effect density * 0.3; VU sample counts of at least 20 use effect density * 0.5. | 48,487 |
 | 1 | `0x2` | Use unclamped frame delta times effect density for the emission timer. | 62,585 |
 | 2 | `0x4` | Preparation clears initial activation when set; name decoding clears this bit first. | 59,460 |
-| 3 | `0x8` | Unknown | 31,150 |
-| 4 | `0x10` | Unknown | 57,178 |
+| 3 | `0x8` | Stored, not used by the client. | 31,150 |
+| 4 | `0x10` | Stored, not used by the client. | 57,178 |
 | 5 | `0x20` | Dust-weather classification. | 46,284 |
 | 6 | `0x40` | Dry-weather classification. | 37,630 |
 | 7 | `0x80` | Suppress geometry drawing when effect density is zero. | 65,632 |
@@ -696,7 +782,9 @@ eventFlags:
 |---|---|---|---|
 | 0 | `0x1` | Special terrain-projection effect rule. | 66,337 |
 | 1 | `0x2` | Bypass reference orientation when lighting. | 44,522 |
-| 2..7 | `0xFC` | Unknown; never set in the files. | 0 |
+| 2..7 | `0xFC` | Never set, not used by the client. | 0 |
+
+For example, stored `runState = 0x30` contains `0x10 + 0x20`; setup clears both. Stored `scaleFlags = 3` contains `0x1 + 0x2`, selecting both density rules. Stored `eventFlags = 3` contains `0x1 + 0x2`, enabling both special-effect rules.
 
 ### List extents and gaps
 
@@ -748,6 +836,8 @@ Bits 0..8 hold repeat count minus one: 54 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 9; 
 
 Bits 14..27 store activation carryover in frames: 17 values: 0; 1; 6; 9; 10; 15; 20; 30; 34; 40; 41; 50; 60; 80; 100; 200; 208.
 
+For example, `countAndFlags = 0x1200` contains `0x1000 + 0x200`: activate during preparation and refresh attachment transforms; the zero repeat field emits one element per timer event.
+
 ### OperationHeader
 
 | Offset | Field | Type | Meaning | Values |
@@ -756,25 +846,29 @@ Bits 14..27 store activation carryover in frames: 17 values: 0; 1; 6; 9; 10; 15;
 | bits 0..7 | `code` | `uint32_t` bits | Opcode; 0 ends this list. | 0 to 158; 151 distinct. |
 | bits 8..12 | `words` | `uint32_t` bits | Record size in 4-byte words; nonzero operations include the header. | 13 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 14; 30. |
 | bits 13..18 | `work` | `uint32_t` bits | 4-byte-word offset from the element work-area start. | 32 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 15; 16; 17; 18; 19; 20; 21; 22; 23; 24; 25; 26; 27; 28; 29; 30; 33. |
-| bits 19..19 | `consumed` | `uint32_t` bits | Idle compiler ordering flag. | 0 (6,425,563). |
-| bits 20..31 | `stored` | `uint32_t` bits | Unknown. | 0 (6,424,084); 2 (1,479). |
+| bits 19..19 | `consumed` | `uint32_t` bits | Bit 19: the idle compiler marks a record after ordering it; clear means not yet consumed. | 0 (6,425,563); the client compiler also writes 1 (0 in the files). |
+| bits 20..31 | `stored` | `uint32_t` bits | Stored, not used by the client. | 0 (6,424,084); 2 (1,479). |
 The element work area starts immediately after its fixed class data. `work = 3` selects byte 12 of that area, not byte 12 of the chunk.
 A work vector occupies three or four floats. A curve work key stores a handle at +0, status at +4 and an initial scalar or linked-operation address at +8.
-Curve status bits 0..3 select linear (0) or eased (nonzero) sampling; bit 4 selects time of day; bits 5..13 count repeats. Zero repeats runs once.
+Curve status bits 0..3 select linear (0) or eased (1..15) sampling. For model blend-weight operations, bit 4 chooses time of day instead of lifetime progress. Bits 5..13 give the number of cycles: 0 samples the full progress including endpoint 1; 1..511 sample `(cycles * progress) mod 1`, so 1 wraps back to the first key at the endpoint. Model blend-weight curves ignore this count when bit 4 selects time of day. The visibility time-of-day curve also uses this repeat count. Other curve operations use their opcode's time source and ignore those time/repeat bits.
 Curve units follow the output: positions in model units, colors in fractions of 255, angles in half-turns converted to radians.
 A centered float random spread `r` adds a value from `[-r, r)`; a uniform float spread adds `[0, r)` for positive `r`. Integer random bounds are exclusive.
+
+The client accepts work indexes 0..63: multiply by 4 to get byte offsets 0..252 in the element work area. Index 0 is the first slot, not a missing-slot sentinel. The record size field can encode 0..31 words; nonzero opcodes use a positive size sufficient for their arguments. Terminator size bits do not change its four-byte extent.
 
 ### Operation arguments
 
 Each opcode table names its argument form. Form offsets are relative to that operation header. Values combine all operations using that form.
 Names occupy exactly four raw bytes with no terminator; spaces are significant. Cache words hold serialized values and become runtime references.
 
+A cache value of 0 means no cached handle; setup can fill it from the adjacent name. The life record also uses the runtime sentinel 1 described below. Names are raw four-byte keys rather than text strings; for example, `62 75 72 65` names curve `bure`, and `73 61 6E 6E` names spline `sann`.
+
 ### NoneOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 2,678,616 records; size in bytes: 3 values: 4; 8; 20. |
-| 0x04 | `stored04` | `uint8_t[16]` | Unknown; preserve these bytes. | 21 byte values: 0 (293,940); 1 (921); 2 (125); 3 (252); 4 (57); 5 (208); 6 (82); 7 (165); 8 (11); 9 (25); 10 (2); 11 (103); 12 (9); 13 (3); 14 (24); 15 (5); 16 (4); 17 (2); 23 (18); 30 (10); 31 (2). Counts are bytes. |
+| 0x04 | `stored04` | `uint8_t[16]` | Stored operand bytes ignored by the selected opcode; preserve any bytes inside the record extent. | 21 byte values: 0 (293,940); 1 (921); 2 (125); 3 (252); 4 (57); 5 (208); 6 (82); 7 (165); 8 (11); 9 (25); 10 (2); 11 (103); 12 (9); 13 (3); 14 (24); 15 (5); 16 (4); 17 (2); 23 (18); 30 (10); 31 (2). Counts are bytes. |
 
 ### GenerateKeyOperation
 
@@ -782,17 +876,31 @@ Names occupy exactly four raw bytes with no terminator; spaces are significant. 
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 6,468 records; size in bytes: 20. |
 | 0x04 | `cachedCurve` | `uint32_t` | Curve reference replaced with a handle while loading. | 0 (6,468). |
-| 0x08 | `curveName` | `uint8_t[4]` | Four-byte name of a type-0x19 curve. | Exactly 4 raw bytes, no terminator; byte values 48 to 122; `31 6b 33 6a` to `79 79 79 79`; 568 distinct. |
-| 0x0C | `mode` | `uint8_t` | Low nibble selects linear (0) or eased (nonzero) curve sampling. | 0 (6,104); 1 (364). |
-| 0x0D | `stored0D` | `uint8_t[3]` | Unknown; preserve these bytes. | 0. |
-| 0x10 | `firstValue` | `float` | First-key override for generate opcode 4; stored for the others. | 21 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 15; 16; 18; 20; 30; 40; 60; 90; 120; 180. |
+| 0x08 | `curveName` | `uint8_t[4]` | Four-byte name of a [keyframe curve](Chunk_19.md) (type 0x19). | Exactly 4 raw bytes, no terminator; byte values 48 to 122; `31 6b 33 6a` to `79 79 79 79`; 568 distinct. |
+| 0x0C | `mode` | `uint8_t` | Low nibble selects linear (0) or eased (nonzero) curve sampling. | Packed evaluator nibble, defined below; bits 4..7 are not used. In the files: 0 (6,104), 1 (364). |
+| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 0. |
+| 0x10 | `firstValue` | `float` | First-key override for generate opcode 4, in emissions/second; 0 starts at zero rate. Stored, not used by the other generate opcodes. | 21 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 15; 16; 18; 20; 30; 40; 60; 90; 120; 180. |
 
-Curve mode:
+The client accepts every evaluator nibble below; the high nibble has no effect.
 
 | Value | Meaning | Records |
 |---|---|---|
 | 0 | Linear. | 6,104 |
 | 1 | Quadratic ease in/out. | 364 |
+| 2 | Quadratic ease in/out. | 0 |
+| 3 | Quadratic ease in/out. | 0 |
+| 4 | Quadratic ease in/out. | 0 |
+| 5 | Quadratic ease in/out. | 0 |
+| 6 | Quadratic ease in/out. | 0 |
+| 7 | Quadratic ease in/out. | 0 |
+| 8 | Quadratic ease in/out. | 0 |
+| 9 | Quadratic ease in/out. | 0 |
+| 10 | Quadratic ease in/out. | 0 |
+| 11 | Quadratic ease in/out. | 0 |
+| 12 | Quadratic ease in/out. | 0 |
+| 13 | Quadratic ease in/out. | 0 |
+| 14 | Quadratic ease in/out. | 0 |
+| 15 | Quadratic ease in/out. | 0 |
 
 ### DistanceOperation
 
@@ -801,22 +909,24 @@ Curve mode:
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 78,285 records; size in bytes: 16. |
 | 0x04 | `farDistance` | `float` | Far clipping distance; zero uses zone draw distance. | -70 to 2200; 208 distinct position units. |
 | 0x08 | `nearDistance` | `float` | Near clipping distance. | 41 values: -9; -1; -1.3411e-07; -4.47035e-08; -3.72529e-08; 0; 3.72529e-08; 5.96046e-08; 0.0999999; 0.1; 0.3; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 14; 15; 20; 24; 30; 35; 36; 40; 45; 50; 60; 100; 110; 121; 130; 161; 400; 600 (nearby binary32 values share a rounded label) position units. |
-| 0x0C | `flags` | `uint8_t` | Bit 0 deactivates the generator when clipped. | 2 values: 0; 1. |
-| 0x0D | `stored0D` | `uint8_t[3]` | Unknown; preserve these bytes. | 0. |
+| 0x0C | `flags` | `uint8_t` | Bit 0 deactivates the generator when clipped. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Deactivate generator when clipped. | 6 |
-| 1..7 | `0xFE` | Unknown; never set in the files. | 0 |
+| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+
+For example, `flags = 1` contains `0x1`: deactivate the clipped generator.
 
 ### TrackingOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 189,811 record; size in bytes: 8. |
-| 0x04 | `flagsAndLevel` | `uint32_t` | Bit 0 tracks position, bit 1 tracks rotation; bits 2..9 are blend level /255. | 1 to 1023; 72 distinct. |
+| 0x04 | `flagsAndLevel` | `uint32_t` | Bits 0 and 1 choose translation and rotation tracking. Bits 2..9 hold a blend weight in 1/255 steps; 0 keeps the current matrix and 255 copies the attachment matrix. | Bit flags: each number is the sum of the masks of the bits that are on; some bit ranges store quantities. See the bits below. |
 
 Flags:
 
@@ -832,9 +942,11 @@ Flags:
 | 7 | `0x80` | Blend-level bit; bits 2..9 form level /255. | 188,982 |
 | 8 | `0x100` | Blend-level bit; bits 2..9 form level /255. | 189,240 |
 | 9 | `0x200` | Blend-level bit; bits 2..9 form level /255. | 188,512 |
-| 10..31 | `0xFFFFFC00` | Unknown; never set in the files. | 0 |
+| 10..31 | `0xFFFFFC00` | Never set, not used by the client. | 0 |
 
 Blend level: 48 values: 0; 10; 18; 20; 25; 35; 40; 50; 53; 55; 56; 57; 60; 64; 65; 71; 75; 79; 80; 81; 85; 88; 90; 95; 96; 100; 103; 105; 110; 113; 115; 120; 125; 128; 135; 145; 150; 155; 160; 165; 175; 185; 195; 200; 205; 240; 251; 255 1/255.
+
+For example, `flagsAndLevel = 1023` contains `0x1 + 0x2 + 0x3FC`: track position and rotation with blend level 255/255 = 1.
 
 ### BoundsOperation
 
@@ -844,33 +956,35 @@ Blend level: 48 values: 0; 10; 18; 20; 25; 35; 40; 50; 53; 55; 56; 57; 60; 64; 6
 | 0x04 | `boundsResource` | `uint32_t` | Optional bounds-vertex resource cell; 0 uses a unit box. | 0 (21,974). |
 | 0x08 | `storedName` | `uint8_t[4]` | Stored resource name. | Exactly 4 raw bytes, no terminator; byte values 0 to 0; `00 00 00 00` (21,974). |
 | 0x0C | `xyzScale` | `float[3]` | Bounding-box scale. | [0]: 0.2 to 200; 83 distinct multipliers. [1]: 0.2 to 200; 85 distinct multipliers. [2]: 0 to 200; 80 distinct multipliers. |
-| 0x18 | `flags` | `uint32_t` | Bit 1 enables depth-interval testing. | 3 values: 0; 1; 2. |
+| 0x18 | `flags` | `uint32_t` | Bit 1 tests the projected depth interval. Bit 0 has no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | `0x1` | Unknown | 45 |
+| 0 | `0x1` | Stored, not used by the client. | 45 |
 | 1 | `0x2` | Test depth interval. | 86 |
-| 2..31 | `0xFFFFFFFC` | Unknown; never set in the files. | 0 |
+| 2..31 | `0xFFFFFFFC` | Never set, not used by the client. | 0 |
+
+For example, `flags = 2` contains `0x2`: enable depth-interval testing.
 
 ### LifeOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 332,722 records; size in bytes: 48. |
-| 0x04 | `status` | `uint32_t` | Flags copied to the new element. | 0 to 2684354561; 655 distinct. |
+| 0x04 | `status` | `uint32_t` | Flags copied to the new element. | Bit flags: each number is the sum of the masks of the bits that are on. See Element flags bits below. |
 | 0x08 | `cachedResource` | `uint32_t` | Cached manager cell or map-node reference. | 0 (332,722). |
 | 0x0C | `resourceName` | `uint8_t[4]` | Four-byte resource name. | Exactly 4 raw bytes, no terminator; byte values 0 to 127; `00 00 00 00` to `7a 7a 32 62`; 9,850 distinct. |
-| 0x10 | `secondaryName` | `uint8_t[4]` | Second stored name; Unknown. | Exactly 4 raw bytes, no terminator; byte values 0 to 128; `00 00 00 00` (332,669); `00 00 00 80` (53). |
+| 0x10 | `secondaryName` | `uint8_t[4]` | Stored, not used by the client. These bytes are not a second resource lookup. | Exactly 4 raw bytes, no terminator; byte values 0 to 128; `00 00 00 00` (332,669); `00 00 00 80` (53). |
 | 0x14 | `position` | `float[3]` | Initial x, y, z position. | [0]: -4560 to 5190.2; 48,313 distinct position units. [1]: -1447.1 to 710; 39,916 distinct position units. [2]: -2200 to 1923; 47,018 distinct position units. |
-| 0x20 | `workWords` | `uint8_t` | Size of the per-element work area. | 38 values: 0; 4; 8; 12; 16; 20; 24; 28; 32; 36; 40; 44; 48; 52; 56; 60; 64; 68; 72; 76; 80; 84; 88; 92; 96; 100; 104; 108; 112; 116; 120; 124; 128; 132; 136; 144; 156; 180 4-byte words. |
-| 0x21 | `resourceType` | `int8_t` | Resource or procedural element kind. | 1 (12); 11 (227,740); 14 (56,751); 29 (1,748); 34 (3,179); 35 (1); 36 (1,293); 44 (6); 57 (1,086); 61 (15,107); 71 (16,097); 87 (9,688); 90 (7); 92 (7). |
+| 0x20 | `workWords` | `uint8_t` | Number of four-byte words allocated after the element class. A value of 4 allocates 16 bytes; 0 allocates no work area. | 38 values: 0; 4; 8; 12; 16; 20; 24; 28; 32; 36; 40; 44; 48; 52; 56; 60; 64; 68; 72; 76; 80; 84; 88; 92; 96; 100; 104; 108; 112; 116; 120; 124; 128; 132; 136; 144; 156; 180 4-byte words. |
+| 0x21 | `resourceType` | `int8_t` | Resource or procedural element kind. | Element kind, defined in the Resource type table below. |
 | 0x22 | `life` | `int16_t` | Element duration; 0 selects a one-shot generator. | -32748 to 31767; 439 distinct frames at 60 fps. |
 | 0x24 | `lifeSpread` | `int16_t` | Random amount added to duration. | 0 to 6000; 114 distinct frames at 60 fps. |
-| 0x26 | `weight` | `int16_t` | Unknown. | 0. |
-| 0x28 | `mapObject` | `uint8_t` | Nonzero selects a map-object reference. | 0 (332,716); 1 (6). |
-| 0x29 | `stored29` | `uint8_t[7]` | Unknown; preserve these bytes. | 0. |
+| 0x26 | `weight` | `int16_t` | Stored, not used by the client. | 0. |
+| 0x28 | `mapObject` | `uint8_t` | 0 resolves a resource handle cell; any nonzero byte resolves a zone-model node. See [zone geometry](Chunk_1C.md). | 0 (332,716); 1 (6); the client accepts 2..255 as the same zone-model choice (0 records). |
+| 0x29 | `stored29` | `uint8_t[7]` | Stored, not used by the client. | 0. |
 
 Element flags:
 
@@ -880,22 +994,16 @@ Element flags:
 | 1 | `0x2` | Apply scale after local rotation instead of before | 1,259 |
 | 2 | `0x4` | Camera-relative coordinates: without bit3 use view rotation only; with bit3 position is already view-space | 6,573 |
 | 3 | `0x8` | Use cached identity/source matrix; with bit2 treat position as direct view-space and enable fixed-FOV billboard path | 2,458 |
-| 4 | `0x10` | Unknown | 0 |
-| 5 | `0x20` | Unknown | 0 |
 | 6 | `0x40` | Orientation selector bit0, part of bits6..8 enum | 35,123 |
 | 7 | `0x80` | Orientation selector bit1, part of bits6..8 enum | 30,292 |
 | 8 | `0x100` | Orientation selector bit2, part of bits6..8 enum | 0 |
 | 9 | `0x200` | Use SetRotationXyz instead of default SetRotation | 39,406 |
-| 10 | `0x400` | Unknown | 0 |
-| 11 | `0x800` | Unknown | 0 |
 | 12 | `0x1000` | Enable depth-buffer writes | 9,706 |
 | 13 | `0x2000` | View-source selector bit0: with bit14 select yaw/pitch/yaw-pitch view rotation; also bypass reference orientation composition | 103 |
 | 14 | `0x4000` | View-source selector bit1: with bit13 select yaw/pitch/yaw-pitch view rotation; also bypass reference orientation composition | 12,888 |
-| 15 | `0x8000` | Unknown | 0 |
 | 16 | `0x10000` | Enable zone directional lighting | 10,613 |
 | 17 | `0x20000` | Translate reference origin to view space, then add element position as view-space offset; bypass reference orientation composition | 787 |
 | 18 | `0x40000` | Enable projected-origin viewport visibility test; passed inverted as final zone-model drawing option | 6,431 |
-| 19 | `0x80000` | Unknown | 0 |
 | 20 | `0x100000` | Select distortion model, ring or morph element. | 2,735 |
 | 21 | `0x200000` | Select lightmap/model-effect element variant. | 1,439 |
 | 22 | `0x400000` | Use depthBias alone as depth key; suppress projection depth-bias adjustment | 22,871 |
@@ -906,8 +1014,9 @@ Element flags:
 | 27 | `0x8000000` | Force depth key to depthBias-viewZ+400; suppress projection depth-bias adjustment | 15,493 |
 | 28 | `0x10000000` | Select primary texture-stage path; selects zone-model texture option and texture-alpha operation | 3,299 |
 | 29 | `0x20000000` | After lifetime expiry wait for attached resource reference count to fall to 1 before destroying element | 103 |
-| 30 | `0x40000000` | Unknown | 547 |
-| 31 | `0x80000000` | Unknown | 4,529 |
+| 30 | `0x40000000` | Stored, not used by the client. | 547 |
+| 31 | `0x80000000` | Stored, not used by the client. | 4,529 |
+| 4, 5, 10, 11, 15, 19 | `0x88C30` | Never set, not used by the client. | 0 |
 
 Orientation mode:
 
@@ -936,10 +1045,10 @@ Resource type:
 | Value | Meaning | Records |
 |---|---|---|
 | 1 | Skeleton element. | 12 |
-| 11 | Geometry model (type 0x1F). | 227,740 |
+| 11 | [Geometry model](Chunk_1F.md) (type 0x1F). | 227,740 |
 | 12 | Geometry model (type 0x1F). | 0 |
-| 14 | Frame animation (type 0x21). | 56,751 |
-| 29 | Morph mesh (type 0x25). | 1,748 |
+| 14 | [Frame animation](Chunk_21.md) (type 0x21). | 56,751 |
+| 29 | [Morph mesh](Chunk_25.md) (type 0x25). | 1,748 |
 | 31 | Geometry model (type 0x1F). | 0 |
 | 33 | Frame animation (type 0x21). | 0 |
 | 34 | Procedural distortion. | 3,179 |
@@ -948,13 +1057,17 @@ Resource type:
 | 37 | Morph mesh (type 0x25). | 0 |
 | 44 | Base effect element. | 6 |
 | 57 | Lens flare (type 0x21). | 1,086 |
-| 61 | Sound. | 15,107 |
+| 61 | [Sound](Chunk_3D.md). | 15,107 |
 | 71 | Procedural point light. | 16,097 |
 | 87 | Procedural element with no drawing. | 9,688 |
 | 90 | Disintegration. | 7 |
 | 92 | Floating text. | 7 |
 
-`cachedResource = 0` requests name resolution; 1 is the runtime sentinel for a procedural element without a resource. `mapObject = 0` means resource cell; 1 means zone-model node.
+Other signed resource-type bytes (-128..127) use the base effect-element constructor, with that type used for resource lookup (0 records outside the table).
+
+`cachedResource = 0` requests name resolution; 1 (0 records in the files) is the runtime sentinel for a procedural element without a resource. `mapObject = 0` means resource cell; any nonzero byte means zone-model node.
+
+For example, `status = 8388609` contains `0x800000 + 0x1`: retain the parent transform and draw facing the camera in orientation mode 0.
 
 ### VectorOperation
 
@@ -962,7 +1075,7 @@ Resource type:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,298,860 records; size in bytes: 2 values: 16; 20. |
 | 0x04 | `xyz` | `float[3]` | Three independent components in x, y, z order. | [0]: -1010 to 1001; 20,539 distinct units given in the opcode table. [1]: -100 to 1610; 25,085 distinct units given in the opcode table. [2]: -301 to 1010; 18,190 distinct units given in the opcode table. |
-| 0x10 | `stored10` | `uint8_t[4]` | Unknown; preserve these bytes. | 0. |
+| 0x10 | `stored10` | `uint8_t[4]` | Stored, not used by the client. | 0. |
 
 ### SphereOperation
 
@@ -971,7 +1084,7 @@ Resource type:
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 12,454 records; size in bytes: 16. |
 | 0x04 | `radiusSpread` | `float` | Random radius contribution. | 0 to 25; 167 distinct position units. |
 | 0x08 | `radiusBase` | `float` | Value added to the random radius. | 0 to 10; 97 distinct position units. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Unknown; preserve these bytes. | 0. |
+| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0. |
 
 ### SphereScaleOperation
 
@@ -989,14 +1102,14 @@ Resource type:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 422,311 record; size in bytes: 2 values: 8; 12. |
 | 0x04 | `value` | `float` | Scalar used by the selected operation. | -20000 to 50000; 13,453 distinct units given in the opcode table. |
-| 0x08 | `stored08` | `uint8_t[4]` | Unknown; preserve these bytes. | 0. |
+| 0x08 | `stored08` | `uint8_t[4]` | Stored, not used by the client. | 0. |
 
 ### ColorOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 326,034 records; size in bytes: 8. |
-| 0x04 | `rgba` | `uint8_t[4]` | Red, green, blue and alpha bytes. | 0 to 255; 254 distinct channel levels. |
+| 0x04 | `rgba` | `uint8_t[4]` | Red, green, blue and alpha bytes; 0 is zero intensity/transparent, 255 is full intensity/opaque. Final drawing also applies the blend selector. | 0 to 255; 254 distinct channel levels. |
 
 ### RandomRgbOperation
 
@@ -1004,7 +1117,7 @@ Resource type:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 28,525 records; size in bytes: 8. |
 | 0x04 | `rgbSpread` | `uint8_t[3]` | Separate upper bounds for red, green and blue increments. | 0 to 240; 79 distinct channel levels. |
-| 0x07 | `stored07` | `uint8_t` | Unknown; preserve these bytes. | 0. |
+| 0x07 | `stored07` | `uint8_t` | Stored, not used by the client. | 0. |
 
 ### RandomColorOperation
 
@@ -1012,7 +1125,7 @@ Resource type:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 7,485 records; size in bytes: 8. |
 | 0x04 | `spread` | `uint8_t` | One random increment shared by red, green and blue. | 60 values: 0; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 15; 16; 17; 18; 19; 20; 21; 22; 23; 24; 25; 26; 27; 28; 29; 30; 31; 32; 33; 35; 36; 37; 38; 40; 41; 42; 44; 45; 48; 49; 50; 54; 57; 58; 60; 62; 64; 66; 70; 75; 80; 86; 89; 90; 100; 102; 109; 120 channel levels. |
-| 0x05 | `stored05` | `uint8_t[3]` | Unknown; preserve these bytes. | 0. |
+| 0x05 | `stored05` | `uint8_t[3]` | Stored, not used by the client. | 0. |
 
 ### RatesOperation
 
@@ -1027,60 +1140,43 @@ Resource type:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 3,835 records; size in bytes: 12. |
 | 0x04 | `rgbSpread` | `int16_t[3]` | Centered random contribution to each signed color rate. | [0]: 55 values: -1024; -608; -512; -496; -448; -416; -384; -352; -336; -320; -288; -272; -256; -240; -208; -192; -160; -144; -128; -112; -96; -80; -64; -48; -32; -21; -16; -10; -5; -2; -1; 0; 1; 2; 3; 4; 5; 6; 10; 11; 16; 32; 48; 64; 80; 96; 112; 128; 144; 192; 208; 224; 240; 304; 832 1/256 channel step per frame. [1]: 58 values: -704; -576; -512; -496; -448; -432; -416; -384; -368; -336; -320; -288; -272; -256; -240; -208; -192; -176; -165; -160; -144; -128; -112; -96; -80; -64; -50; -48; -32; -16; -9; -6; -1; 0; 1; 2; 3; 5; 6; 10; 11; 16; 32; 48; 64; 80; 96; 112; 128; 144; 160; 176; 192; 224; 240; 288; 384; 544 1/256 channel step per frame. [2]: 55 values: -1024; -512; -448; -416; -384; -336; -320; -288; -272; -256; -240; -208; -192; -160; -128; -112; -96; -64; -58; -50; -48; -32; -16; -14; -10; -9; -3; -2; -1; 0; 1; 2; 3; 5; 6; 9; 10; 11; 16; 32; 48; 64; 80; 96; 112; 128; 144; 160; 192; 240; 256; 272; 288; 416; 496 1/256 channel step per frame. |
-| 0x0A | `stored0A` | `uint8_t[2]` | Unknown; preserve these bytes. | 0. |
+| 0x0A | `stored0A` | `uint8_t[2]` | Stored, not used by the client. | 0. |
 
 ### SelectorOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 116,549 records; size in bytes: 8. |
-| 0x04 | `selector` | `uint16_t` | Selects the element blend state. | 64 (15); 65 (509); 66 (1,705); 67 (54); 68 (69,477); 70 (106); 71 (12); 72 (43,121); 73 (60); 75 (1); 76 (12); 116 (1); 132 (4); 2152 (1); 5228 (2); 7780 (1); 10338 (1); 12904 (9); 15460 (1); 18020 (5); 18788 (2); 20584 (3); 23140 (4); 25700 (7); 30820 (2); 32356 (48); 32612 (5); 32616 (6); 32868 (1,354); 32872 (21). |
-| 0x06 | `stored06` | `uint8_t[2]` | Unknown; preserve these bytes. | 0. |
+| 0x04 | `selector` | `uint16_t` | Low byte selects color blending; high byte supplies alpha in modes 98, 100 and 104. | Modes and alpha-byte values below; 65535 is the draw-setup sentinel for the existing selector (0 records). |
+| 0x06 | `stored06` | `uint8_t[2]` | Stored, not used by the client. | 0. |
 
-The client also accepts these low-byte modes, which do not occur in the stored selectors:
-
-| Value | Meaning | Records |
-|---|---|---|
-| 0 | Source one, destination zero; replace the destination color. | 0 |
-| 3 | Source alpha, inverse source alpha. | 0 |
-
-Other low bytes keep the current source and destination blend factors.
-For frame effects, low byte 64 also selects texture-factor alpha.
-
-Blend selector; low byte chooses the mode, high byte supplies alpha for modes 98, 100 and 104:
+The low byte selects the blend factors below. A factor multiplies a color before the source and destination colors are combined. These counts combine both creation opcodes. The client accepts all listed modes even when their count is zero.
 
 | Value | Meaning | Records |
 |---|---|---|
-| 64 | No blend-state change. | 15 |
-| 65 | Subtractive. | 509 |
-| 66 | Subtractive. | 1,705 |
-| 67 | Subtractive. | 54 |
-| 68 | Source alpha, inverse source alpha. | 69,477 |
-| 70 | Zero, inverse source alpha. | 106 |
-| 71 | Zero, inverse source alpha. | 12 |
-| 72 | Source alpha, one. | 43,121 |
-| 73 | Source alpha, one. | 60 |
-| 75 | No blend-state change. | 1 |
-| 76 | No blend-state change. | 12 |
-| 116 | No blend-state change. | 1 |
-| 132 | No blend-state change. | 4 |
-| 2152 | Source alpha, one; twice high byte supplies alpha, capped at 255. | 1 |
-| 5228 | No blend-state change. | 2 |
-| 7780 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 1 |
-| 10338 | Subtractive; high byte supplies alpha. | 1 |
-| 12904 | Source alpha, one; twice high byte supplies alpha, capped at 255. | 9 |
-| 15460 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 1 |
-| 18020 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 5 |
-| 18788 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 2 |
-| 20584 | Source alpha, one; twice high byte supplies alpha, capped at 255. | 3 |
-| 23140 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 4 |
-| 25700 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 7 |
-| 30820 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 2 |
-| 32356 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 48 |
-| 32612 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 5 |
-| 32616 | Source alpha, one; twice high byte supplies alpha, capped at 255. | 6 |
-| 32868 | Source alpha, inverse source alpha; twice high byte supplies alpha, capped at 255. | 1,354 |
-| 32872 | Source alpha, one; twice high byte supplies alpha, capped at 255. | 21 |
+| 0 | Replace the destination color (source * 1 + destination * 0). | 0 |
+| 3 | Alpha blend (source * alpha + destination * (1-alpha)). | 0 |
+| 64 | Keep the current blend factors; frame drawing also selects texture-factor alpha. | 15 |
+| 65 | Subtract source color from destination color. | 509 |
+| 66 | Subtract source color from destination color. | 1,705 |
+| 67 | Subtract source color from destination color. | 54 |
+| 68 | Alpha blend (source * alpha + destination * (1-alpha)). | 69,477 |
+| 70 | Darken destination by 1-alpha; add no source color. | 106 |
+| 71 | Darken destination by 1-alpha; add no source color. | 12 |
+| 72 | Add source * alpha to destination; use black fog. | 43,121 |
+| 73 | Add source * alpha to destination; keep normal fog. | 60 |
+| 75 | No effect on source and destination blend factors. | 1 |
+| 76 | No effect on source and destination blend factors. | 12 |
+| 98 | Subtract source color from destination; high byte supplies alpha. | 1 |
+| 100 | Alpha blend; twice the high byte supplies alpha, capped at 255. | 1,429 |
+| 104 | Add source * alpha to destination; twice the high byte supplies alpha, capped at 255. | 40 |
+| 108 | No effect on source and destination blend factors. | 2 |
+| 116 | No effect on source and destination blend factors. | 1 |
+| 132 | No effect on source and destination blend factors. | 4 |
+
+Other low bytes keep the current source and destination blend factors (0 records beyond the default-mode rows above). The full word `65535` (`0xFFFF`) requests the element's existing selector when passed to drawing setup (0 records). Creation opcode 0x43 stores a separate selector for ground-projected model effects; base elements ignore that opcode.
+
+The alpha byte is an unsigned level from 0 to 255: 0 is transparent and 255 is opaque. For modes 100 and 104, 128..255 all give alpha 255. In the files, 14 alpha-byte values: 8, 30, 40, 50, 60, 70, 73, 80, 90, 100, 120, 126, 127, 128. Other modes ignore the high byte. For example, selector `32868 = 0x8064` means mode 100 with alpha byte 128, producing alpha 255.
 
 ### DirectionOperation
 
@@ -1093,16 +1189,18 @@ Blend selector; low byte chooses the mode, high byte supplies alpha for modes 98
 | 0x18 | `rotationZY` | `float[2]` | Z rotation followed by Y rotation. | [0]: -3.1415 to 3.1415; 1,081 distinct radians. [1]: -3.1415 to 3.1415; 872 distinct radians. |
 | 0x20 | `angle` | `float` | Base Z direction angle. | -3.1415 to 3.1415; 892 distinct radians. |
 | 0x24 | `angleSpread` | `float` | Centered random Z angle contribution. | 0 to 3.14159; 1,077 distinct radians. |
-| 0x28 | `flags` | `uint32_t` | Bit 0 uses the element matrix for the direction. | 2 values: 0; 1. |
+| 0x28 | `flags` | `uint32_t` | Bit 0 uses the element matrix for the direction. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
 | 0x2C | `subdivision` | `int16_t` | Nonzero divides azimuth into count+1 directions; zero uses random azimuth. | 0 to 110; 66 distinct steps. |
-| 0x2E | `stored2E` | `uint8_t[2]` | Unknown; preserve these bytes. | 0. |
+| 0x2E | `stored2E` | `uint8_t[2]` | Stored, not used by the client. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Use element matrix. | 8,187 |
-| 1..31 | `0xFFFFFFFE` | Unknown; never set in the files. | 0 |
+| 1..31 | `0xFFFFFFFE` | Never set, not used by the client. | 0 |
+
+For example, `flags = 1` contains `0x1`: transform the direction through the element matrix.
 
 ### KeyOperation
 
@@ -1110,8 +1208,8 @@ Flags:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 473,702 records; size in bytes: 16. |
 | 0x04 | `cachedCurve` | `uint32_t` | Curve reference replaced with a handle while loading. | 0 (473,702). |
-| 0x08 | `curveName` | `uint8_t[4]` | Four-byte name of a type-0x19 curve. | Exactly 4 raw bytes, no terminator; byte values 0 to 122; `00 00 00 00` to `7a 7a 7a 7a`; 15,660 distinct. |
-| 0x0C | `status` | `uint32_t` | Curve selection, time source and repeat count. | 0 to 16352; 89 distinct. |
+| 0x08 | `curveName` | `uint8_t[4]` | Four-byte name of a [keyframe curve](Chunk_19.md) (type 0x19). | Exactly 4 raw bytes, no terminator; byte values 0 to 122; `00 00 00 00` to `7a 7a 7a 7a`; 15,660 distinct. |
+| 0x0C | `status` | `uint32_t` | Curve selection, time source and repeat count. | Bit flags: each number is the sum of the masks of the bits that are on; some bit ranges store quantities. See the bits below. |
 
 Curve status:
 
@@ -1121,20 +1219,42 @@ Curve status:
 | 1 | `0x2` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 4 |
 | 2 | `0x4` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 4 |
 | 3 | `0x8` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 4 |
-| 4 | `0x10` | Time-of-day key. | 26 |
-| 5 | `0x20` | Repeat-count bit; bits 5..13 form a 9-bit count. | 2,374 |
-| 6 | `0x40` | Repeat-count bit; bits 5..13 form a 9-bit count. | 1,835 |
-| 7 | `0x80` | Repeat-count bit; bits 5..13 form a 9-bit count. | 1,428 |
-| 8 | `0x100` | Repeat-count bit; bits 5..13 form a 9-bit count. | 822 |
-| 9 | `0x200` | Repeat-count bit; bits 5..13 form a 9-bit count. | 1,080 |
-| 10 | `0x400` | Repeat-count bit; bits 5..13 form a 9-bit count. | 638 |
-| 11 | `0x800` | Repeat-count bit; bits 5..13 form a 9-bit count. | 399 |
-| 12 | `0x1000` | Repeat-count bit; bits 5..13 form a 9-bit count. | 367 |
-| 13 | `0x2000` | Repeat-count bit; bits 5..13 form a 9-bit count. | 46 |
-| 14..31 | `0xFFFFC000` | Unknown; never set in the files. | 0 |
+| 4 | `0x10` | Time of day for model blend-weight curves; clear uses lifetime progress. Other opcodes choose their own time source. | 26 |
+| 5 | `0x20` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 2,374 |
+| 6 | `0x40` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 1,835 |
+| 7 | `0x80` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 1,428 |
+| 8 | `0x100` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 822 |
+| 9 | `0x200` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 1,080 |
+| 10 | `0x400` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 638 |
+| 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 399 |
+| 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 367 |
+| 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 46 |
+| 14..31 | `0xFFFFC000` | Never set, not used by the client. | 0 |
 
-Evaluator nibble: 0 (389,727); 1 (83,971); 15 (4).
+The client accepts these evaluator-nibble values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Linear. | 389,727 |
+| 1 | Quadratic ease in/out. | 83,971 |
+| 2 | Quadratic ease in/out. | 0 |
+| 3 | Quadratic ease in/out. | 0 |
+| 4 | Quadratic ease in/out. | 0 |
+| 5 | Quadratic ease in/out. | 0 |
+| 6 | Quadratic ease in/out. | 0 |
+| 7 | Quadratic ease in/out. | 0 |
+| 8 | Quadratic ease in/out. | 0 |
+| 9 | Quadratic ease in/out. | 0 |
+| 10 | Quadratic ease in/out. | 0 |
+| 11 | Quadratic ease in/out. | 0 |
+| 12 | Quadratic ease in/out. | 0 |
+| 13 | Quadratic ease in/out. | 0 |
+| 14 | Quadratic ease in/out. | 0 |
+| 15 | Quadratic ease in/out. | 4 |
 Repeat count: 59 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 12; 14; 15; 16; 18; 20; 21; 24; 25; 26; 28; 30; 31; 35; 40; 41; 45; 50; 55; 56; 60; 75; 79; 80; 85; 90; 94; 95; 100; 110; 115; 120; 125; 130; 140; 150; 180; 200; 220; 225; 250; 260; 280; 300; 315; 335; 500; 511.
+
+For example, `status = 129` contains `0x1 + 0x80`.
+The evaluator nibble is 1; the stored cycle count is 4. Only opcodes that read the cycle field use that count.
 
 ### FloatAt8Operation
 
@@ -1154,8 +1274,8 @@ Other element kinds ignore this parameter.
 | 0x04 | `radii` | `float[4]` | Four ring-band radii. | [0]: 0 to 80; 68 distinct position units. [1]: 0 to 95; 112 distinct position units. [2]: 0 to 100; 106 distinct position units. [3]: 54 values: 0; 0.2; 0.5; 0.82; 0.899999; 0.9; 1; 1.02; 1.05; 1.1; 1.2; 1.3; 1.5; 1.6; 1.9; 2; 2.1; 2.42; 2.45; 2.5; 2.6; 2.71; 2.9; 3; 3.1; 3.2; 3.3; 3.7; 4; 4.7; 5; 5.99999; 10; 11; 50; 90; 108; 120 (nearby binary32 values share a rounded label) position units. |
 | 0x14 | `colors` | `uint8_t[16]` | Four red, green, blue, alpha colors. | 0 to 255; 133 distinct channel levels. |
 | 0x24 | `angularDivisions` | `int8_t` | Number of angular divisions. | 21 values: 0; 3; 6; 8; 10; 12; 15; 16; 18; 20; 23; 24; 26; 28; 30; 32; 34; 36; 40; 48; 63 segments. |
-| 0x25 | `intermediateRadii` | `int8_t` | Add 2 for layer count, capped at 4. | 3 values: 0; 1; 2 layers. |
-| 0x26 | `stored26` | `uint8_t[2]` | Unknown; preserve these bytes. | 0. |
+| 0x25 | `intermediateRadii` | `int8_t` | Number of intermediate radial layers: 0 uses two total layers, 1 uses three, 2 uses four; larger counts clamp to four total layers. | 3 values: 0; 1; 2 layers. |
+| 0x26 | `stored26` | `uint8_t[2]` | Stored, not used by the client. | 0. |
 
 ### ResourceOperation
 
@@ -1163,7 +1283,7 @@ Other element kinds ignore this parameter.
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 38,434 records; size in bytes: 12. |
 | 0x04 | `cachedResource` | `uint32_t` | Resource reference replaced with a handle while loading. | 0 (38,434). |
-| 0x08 | `resourceName` | `uint8_t[4]` | Four-byte resource name. | Exactly 4 raw bytes, no terminator; byte values 32 to 122; `30 30 30 31` to `7a 77 61 32`; 1,898 distinct. |
+| 0x08 | `resourceName` | `uint8_t[4]` | Four-byte name of a generator (type 0x05), or a [scheduler](Chunk_07.md) for die opcode 2. | Exactly 4 raw bytes, no terminator; byte values 32 to 122; `30 30 30 31` to `7a 77 61 32`; 1,898 distinct. |
 
 ### FloatPairOperation
 
@@ -1172,16 +1292,16 @@ Other element kinds ignore this parameter.
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 76,727 records; size in bytes: 2 values: 12; 16. |
 | 0x04 | `value` | `float` | Base value. | -231 to 12000; 1,779 distinct units given in the opcode table. |
 | 0x08 | `spread` | `float` | Second scalar. | -8.59999 to 3000; 305 distinct units given in the opcode table. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Unknown; preserve these bytes. | 7 values: 0; 61; 64; 128; 192; 204; 205. |
+| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 7 values: 0; 61; 64; 128; 192; 204; 205. |
 
 ### FlareOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,086 records; size in bytes: 16. |
-| 0x04 | `size` | `float` | Lens-flare size multiplier. | 15 values: 2; 5; 8; 10; 14; 20; 31; 50; 60; 70; 80; 90; 100; 150; 300. |
-| 0x08 | `screenColorRate` | `float` | Screen-coloring rate. | 19 values: 0; 0.1; 0.2; 0.22001; 0.3; 0.4; 0.5; 0.6; 0.7; 0.75 (nearby binary32 values share a rounded label). |
-| 0x0C | `rgba` | `uint8_t[4]` | Red, green, blue and alpha. | 20 values: 0; 10; 20; 30; 35; 40; 50; 60; 70; 80; 90; 100; 110; 120; 128; 130; 140; 150; 160; 170 channel levels. |
+| 0x04 | `size` | `float` | Stored value copied to the flare element; not used for drawing. | 15 values: 2; 5; 8; 10; 14; 20; 31; 50; 60; 70; 80; 90; 100; 150; 300. |
+| 0x08 | `screenColorRate` | `float` | Stored value copied to the flare element; not used for drawing. | 19 values: 0; 0.1; 0.2; 0.22001; 0.3; 0.4; 0.5; 0.6; 0.7; 0.75 (nearby binary32 values share a rounded label). |
+| 0x0C | `rgba` | `uint8_t[4]` | Screen-wash red, green, blue and alpha. If all four bytes are 0, use (128,128,128,128) instead. | 20 values: 0; 10; 20; 30; 35; 40; 50; 60; 70; 80; 90; 100; 110; 120; 128; 130; 140; 150; 160; 170 channel levels. |
 
 ### SplinePositionOperation
 
@@ -1189,16 +1309,18 @@ Other element kinds ignore this parameter.
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 646 records; size in bytes: 16. |
 | 0x04 | `cachedSpline` | `uint32_t` | Resolved type-0x3E spline reference. | 0 (646). |
-| 0x08 | `splineName` | `uint8_t[4]` | Four-byte spline resource name. | Exactly 4 raw bytes, no terminator; byte values 0 to 121; `00 00 00 00` (11); `30 38 31 37` (10); `33 70 20 20` (20); `33 70 6f 69` (97); `34 37 33 31` (8); `61 70 75 72` (1); `62 73 20 20` (51); `63 79 6f 20` (1); `65 6c 65 5f` (1); `68 69 76 31` (3); `68 69 76 32` (3); `68 70 31 33` (10); `6b 69 64 6f` (2); `6d 61 77 61` (1); `6d 64 6c 5f` (10); `6d 6a 20 20` (4); `6f 63 74 70` (15); `70 30 20 20` (4); `70 32 20 20` (2); `70 35 20 20` (9); `70 6f 69 6e` (24); `70 70 20 20` (6); `70 74 20 20` (5); `72 69 6e 67` (3); `72 6f 6b 75` (28); `73 31 70 74` (8); `73 32 70 74` (8); `73 33 70 74` (8); `73 34 70 74` (10); `73 35 70 69` (12); `73 61 6e 6e` (227); `73 65 6e 20` (8); `73 65 6e 6e` (30); `74 65 6e 6e` (1); `74 72 69 33` (1); `75 72 61 6e` (2); `76 70 6f 73` (2). |
-| 0x0C | `flags` | `uint8_t` | Bit 0 applies the element matrix. | 2 values: 0; 1. |
-| 0x0D | `stored0D` | `uint8_t[3]` | Unknown; preserve these bytes. | 0. |
+| 0x08 | `splineName` | `uint8_t[4]` | Four-byte name of a [vertex spline](Chunk_3E.md); for example, `sann` or `ring`. | Exactly 4 raw bytes, no terminator; byte values 0 to 121; `00 00 00 00` (11); `30 38 31 37` (10); `33 70 20 20` (20); `33 70 6f 69` (97); `34 37 33 31` (8); `61 70 75 72` (1); `62 73 20 20` (51); `63 79 6f 20` (1); `65 6c 65 5f` (1); `68 69 76 31` (3); `68 69 76 32` (3); `68 70 31 33` (10); `6b 69 64 6f` (2); `6d 61 77 61` (1); `6d 64 6c 5f` (10); `6d 6a 20 20` (4); `6f 63 74 70` (15); `70 30 20 20` (4); `70 32 20 20` (2); `70 35 20 20` (9); `70 6f 69 6e` (24); `70 70 20 20` (6); `70 74 20 20` (5); `72 69 6e 67` (3); `72 6f 6b 75` (28); `73 31 70 74` (8); `73 32 70 74` (8); `73 33 70 74` (8); `73 34 70 74` (10); `73 35 70 69` (12); `73 61 6e 6e` (227); `73 65 6e 20` (8); `73 65 6e 6e` (30); `74 65 6e 6e` (1); `74 72 69 33` (1); `75 72 61 6e` (2); `76 70 6f 73` (2). |
+| 0x0C | `flags` | `uint8_t` | Bit 0 applies the element matrix. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Apply element matrix. | 11 |
-| 1..7 | `0xFE` | Unknown; never set in the files. | 0 |
+| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+
+For example, `flags = 1` contains `0x1`: transform the spline offset through the element matrix.
 
 ### SplineKeyOperation
 
@@ -1206,10 +1328,10 @@ Flags:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 669 records; size in bytes: 24. |
 | 0x04 | `cachedCurve` | `uint32_t` | Curve reference. | 0 (669). |
-| 0x08 | `curveName` | `uint8_t[4]` | Four-byte curve name. | Exactly 4 raw bytes, no terminator; byte values 0 to 112; `00 00 00 00` (642); `66 31 70 6d` (5); `66 32 70 6d` (1); `6b 30 30 34` (21). |
-| 0x0C | `status` | `uint32_t` | Curve selection, time source and repeat count. | 0. |
+| 0x08 | `curveName` | `uint8_t[4]` | Four-byte name of a [keyframe curve](Chunk_19.md). | Exactly 4 raw bytes, no terminator; byte values 0 to 112; `00 00 00 00` (642); `66 31 70 6d` (5); `66 32 70 6d` (1); `6b 30 30 34` (21). |
+| 0x0C | `status` | `uint32_t` | Curve selection, time source and repeat count. | Bit flags: each number is the sum of the masks of the bits that are on; some bit ranges store quantities. See the bits below. |
 | 0x10 | `cachedSpline` | `uint32_t` | Type-0x3E spline reference. | 0 (669). |
-| 0x14 | `splineName` | `uint8_t[4]` | Four-byte spline name. | Exactly 4 raw bytes, no terminator; byte values 32 to 121; `30 31 20 20` to `77 61 30 33`; 111 distinct. |
+| 0x14 | `splineName` | `uint8_t[4]` | Four-byte name of a [vertex spline](Chunk_3E.md). | Exactly 4 raw bytes, no terminator; byte values 32 to 121; `30 31 20 20` to `77 61 30 33`; 111 distinct. |
 
 Curve status:
 
@@ -1219,20 +1341,41 @@ Curve status:
 | 1 | `0x2` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 0 |
 | 2 | `0x4` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 0 |
 | 3 | `0x8` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 0 |
-| 4 | `0x10` | Time-of-day key. | 0 |
-| 5 | `0x20` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 6 | `0x40` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 7 | `0x80` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 8 | `0x100` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 9 | `0x200` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 10 | `0x400` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 11 | `0x800` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 12 | `0x1000` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 13 | `0x2000` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 14..31 | `0xFFFFC000` | Unknown; never set in the files. | 0 |
+| 4 | `0x10` | Time of day for model blend-weight curves; clear uses lifetime progress. Other opcodes choose their own time source. | 0 |
+| 5 | `0x20` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 6 | `0x40` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 7 | `0x80` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 8 | `0x100` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 9 | `0x200` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 10 | `0x400` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 14..31 | `0xFFFFC000` | Never set, not used by the client. | 0 |
 
-Evaluator nibble: 0 (669).
+The client accepts these evaluator-nibble values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Linear. | 669 |
+| 1 | Quadratic ease in/out. | 0 |
+| 2 | Quadratic ease in/out. | 0 |
+| 3 | Quadratic ease in/out. | 0 |
+| 4 | Quadratic ease in/out. | 0 |
+| 5 | Quadratic ease in/out. | 0 |
+| 6 | Quadratic ease in/out. | 0 |
+| 7 | Quadratic ease in/out. | 0 |
+| 8 | Quadratic ease in/out. | 0 |
+| 9 | Quadratic ease in/out. | 0 |
+| 10 | Quadratic ease in/out. | 0 |
+| 11 | Quadratic ease in/out. | 0 |
+| 12 | Quadratic ease in/out. | 0 |
+| 13 | Quadratic ease in/out. | 0 |
+| 14 | Quadratic ease in/out. | 0 |
+| 15 | Quadratic ease in/out. | 0 |
 Repeat count: 0.
+
+For example, `status = 0` contains no masks; it selects linear sampling and one cycle.
 
 ### SpecularOperation
 
@@ -1242,19 +1385,21 @@ Repeat count: 0.
 | 0x04 | `lightRotation` | `float[3]` | Light rotation angles. | [0]: -3.1415 to 3.1415; 166 distinct radians. [1]: -3.1415 to 3.1415; 163 distinct radians. [2]: -3.1415 to 3.1415; 164 distinct radians. |
 | 0x10 | `textureName` | `uint8_t[4]` | Four-byte type-0x0A resource name. | Exactly 4 raw bytes, no terminator; byte values 0 to 122; `00 00 00 00` to `79 73 70 20`; 136 distinct. |
 | 0x14 | `cachedTexture` | `uint32_t` | Resolved texture resource. | 0 (4,126). |
-| 0x18 | `nearDistance` | `float` | Near distance. | 19 values: 0; 1; 3; 4; 5; 6; 10; 10.9; 15; 20; 30; 32; 40; 50; 100 (nearby binary32 values share a rounded label) position units. |
-| 0x1C | `farDistance` | `float` | Far distance. | 16 values: 0; 1.8; 10; 20; 30; 30.1; 40; 50; 60; 62.1; 100; 150; 200 (nearby binary32 values share a rounded label) position units. |
+| 0x18 | `nearDistance` | `float` | Stored distance copied to the element, not used for drawing. | 19 values: 0; 1; 3; 4; 5; 6; 10; 10.9; 15; 20; 30; 32; 40; 50; 100 (nearby binary32 values share a rounded label) position units. |
+| 0x1C | `farDistance` | `float` | Stored distance copied to the element, not used for drawing. | 16 values: 0; 1.8; 10; 20; 30; 30.1; 40; 50; 60; 62.1; 100; 150; 200 (nearby binary32 values share a rounded label) position units. |
 | 0x20 | `rgba` | `uint8_t[4]` | Red, green, blue and alpha. | 0 to 255; 152 distinct channel levels. |
-| 0x24 | `flags` | `uint32_t` | Bits 0, 1, 2 enable own light, camera rotation and clipping. | 7 values: 0; 1; 3; 4; 5; 6; 7. |
+| 0x24 | `flags` | `uint32_t` | Bit 0 uses the supplied light rotation; bit 1 additionally rotates it with the camera. Bit 2 is copied but has no effect. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
-| 0 | `0x1` | Use own light. | 4,061 |
-| 1 | `0x2` | Rotate with camera. | 3,558 |
-| 2 | `0x4` | Enable clipping. | 2,653 |
-| 3..31 | `0xFFFFFFF8` | Unknown; never set in the files. | 0 |
+| 0 | `0x1` | Use supplied light rotation and unscaled RGB tint; clear uses fixed light rotation and scales RGB by the element color. | 4,061 |
+| 1 | `0x2` | Rotate the supplied light with the camera; only applies when bit 0 is set. | 3,558 |
+| 2 | `0x4` | No effect; copied to the element but never tested. | 2,653 |
+| 3..31 | `0xFFFFFFF8` | Never set, not used by the client. | 0 |
+
+For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: use the supplied light rotation and camera rotation; bit 2 has no drawing effect.
 
 ### LineOperation
 
@@ -1271,17 +1416,17 @@ Flags:
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 16,097 records; size in bytes: 20. |
 | 0x04 | `range` | `float` | Point-light range. | -50 to 1000; 129 distinct position units. |
 | 0x08 | `power` | `float` | Point-light power. | 0 to 1000; 166 distinct multiplier. |
-| 0x0C | `rangeRatio` | `float` | Add 1 for initial range ratio. | 2 values: -1; 0 multiplier. |
-| 0x10 | `powerRatio` | `float` | Add 1 for initial power ratio. | 3 values: -1; -0.4; 0 multiplier. |
+| 0x0C | `rangeRatio` | `float` | Initial range multiplier minus one: -1 gives zero range, 0 keeps the supplied range. | 2 values: -1; 0 multiplier. |
+| 0x10 | `powerRatio` | `float` | Initial power multiplier minus one: -1 gives zero power, -0.4 gives 60%, 0 keeps the supplied power. | 3 values: -1; -0.4; 0 multiplier. |
 
 ### SoundPathOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 217 records; size in bytes: 16. |
-| 0x04 | `pathName` | `uint8_t[4]` | Four-byte type-0x4A path name. | Exactly 4 raw bytes, no terminator; byte values 32 to 122; `61 6f 6b 61` to `77 69 6e 5f`; 101 distinct. |
+| 0x04 | `pathName` | `uint8_t[4]` | Four-byte name of a [sound path](Chunk_4A.md); for example, `aoka` or `win_`. | Exactly 4 raw bytes, no terminator; byte values 32 to 122; `61 6f 6b 61` to `77 69 6e 5f`; 101 distinct. |
 | 0x08 | `cachedPath` | `uint32_t` | Resolved path resource. | 0 (217). |
-| 0x0C | `stored0C` | `uint8_t[4]` | Unknown; preserve these bytes. | 0. |
+| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0. |
 
 ### AttachOffsetsOperation
 
@@ -1297,11 +1442,11 @@ Flags:
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 6,273 records; size in bytes: 24. |
 | 0x04 | `cachedCurve` | `uint32_t` | Resolved curve reference. | 0 (6,273). |
-| 0x08 | `curveName` | `uint8_t[4]` | Four-byte curve name. | Exactly 4 raw bytes, no terminator; byte values 48 to 122; `62 75 72 65` to `7a 33 76 62`; 83 distinct. |
-| 0x0C | `status` | `uint32_t` | Curve selection, time source and repeat count. | 2 values: 0; 1. |
-| 0x10 | `initialFactor` | `float` | Initial attachment effect factor. | 38 values: 0; 0.0999981; 0.0999993; 0.0999997; 0.0999998; 0.0999999; 0.1; 0.11; 0.2; 0.3; 0.4; 0.5; 0.6; 0.7; 0.8; 0.9; 1; 1.1 (nearby binary32 values share a rounded label). |
-| 0x14 | `flags` | `uint8_t` | Attachment factor mode flags. | 8 values: 0; 1; 2; 3; 4; 5; 6; 7. |
-| 0x15 | `stored15` | `uint8_t[3]` | Unknown; preserve these bytes. | 0. |
+| 0x08 | `curveName` | `uint8_t[4]` | Four-byte name of a [keyframe curve](Chunk_19.md). | Exactly 4 raw bytes, no terminator; byte values 48 to 122; `62 75 72 65` to `7a 33 76 62`; 83 distinct. |
+| 0x0C | `status` | `uint32_t` | Curve selection, time source and repeat count. | Packed evaluator, time-source and repeat fields; see Curve status bits below. |
+| 0x10 | `initialFactor` | `float` | Multiplier selected by actor flags: 1 leaves scale unchanged. A value of 0 uses 1 when bit 0 is set, or 0.5 when bit 0 is clear and neither tested actor is controlled. | 38 values: 0; 0.0999981; 0.0999993; 0.0999997; 0.0999998; 0.0999999; 0.1; 0.11; 0.2; 0.3; 0.4; 0.5; 0.6; 0.7; 0.8; 0.9; 1; 1.1 (nearby binary32 values share a rounded label). |
+| 0x14 | `flags` | `uint8_t` | Attachment factor mode flags. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x15 | `stored15` | `uint8_t[3]` | Stored, not used by the client. | 0. |
 
 Curve status:
 
@@ -1311,19 +1456,38 @@ Curve status:
 | 1 | `0x2` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 0 |
 | 2 | `0x4` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 0 |
 | 3 | `0x8` | Evaluator selector bit; low nibble 0 is linear, nonzero is eased. | 0 |
-| 4 | `0x10` | Time-of-day key. | 0 |
-| 5 | `0x20` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 6 | `0x40` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 7 | `0x80` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 8 | `0x100` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 9 | `0x200` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 10 | `0x400` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 11 | `0x800` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 12 | `0x1000` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 13 | `0x2000` | Repeat-count bit; bits 5..13 form a 9-bit count. | 0 |
-| 14..31 | `0xFFFFC000` | Unknown; never set in the files. | 0 |
+| 4 | `0x10` | Time of day for model blend-weight curves; clear uses lifetime progress. Other opcodes choose their own time source. | 0 |
+| 5 | `0x20` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 6 | `0x40` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 7 | `0x80` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 8 | `0x100` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 9 | `0x200` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 10 | `0x400` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
+| 14..31 | `0xFFFFC000` | Never set, not used by the client. | 0 |
 
-Evaluator nibble: 0 (6,250); 1 (23).
+The client accepts these evaluator-nibble values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Linear. | 6,250 |
+| 1 | Quadratic ease in/out. | 23 |
+| 2 | Quadratic ease in/out. | 0 |
+| 3 | Quadratic ease in/out. | 0 |
+| 4 | Quadratic ease in/out. | 0 |
+| 5 | Quadratic ease in/out. | 0 |
+| 6 | Quadratic ease in/out. | 0 |
+| 7 | Quadratic ease in/out. | 0 |
+| 8 | Quadratic ease in/out. | 0 |
+| 9 | Quadratic ease in/out. | 0 |
+| 10 | Quadratic ease in/out. | 0 |
+| 11 | Quadratic ease in/out. | 0 |
+| 12 | Quadratic ease in/out. | 0 |
+| 13 | Quadratic ease in/out. | 0 |
+| 14 | Quadratic ease in/out. | 0 |
+| 15 | Quadratic ease in/out. | 0 |
 Repeat count: 0.
 
 Flags:
@@ -1333,22 +1497,26 @@ Flags:
 | 0 | `0x1` | Apply factor when a selected actor is player-controlled; clear applies factor when neither is. | 1,283 |
 | 1 | `0x2` | Skip first actor test. | 2,744 |
 | 2 | `0x4` | Skip second actor test. | 209 |
-| 3..7 | `0xF8` | Unknown; never set in the files. | 0 |
+| 3..7 | `0xF8` | Never set, not used by the client. | 0 |
+
+For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: select the player-controlled rule but skip both actor tests.
+
+For example, `status = 0` contains no masks; it selects linear sampling and one cycle.
 
 ### LightIdOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 74 records; size in bytes: 12. |
-| 0x04 | `pointLightId` | `uint32_t` | Light identifier. | 29 values: 3158636; 808479846; 825256299; 825257062; 825257072; 825259116; 825260666; 829451376; 829712236; 842033515; 842034288; 858810731; 858811504; 858861932; 858877026; 858877028; 858877029; 863267952; 875573612; 875588720; 875651442; 892365936; 896300645; 909143152; 925905260; 925920368; 959476844; 1667198064; 1886216556. |
-| 0x08 | `stored08` | `uint8_t[4]` | Unknown; preserve these bytes. | 0. |
+| 0x04 | `pointLightId` | `uint32_t` | Stored identifier copied to the element and inherited by children; not used to select or update a light. | 29 values: 3158636; 808479846; 825256299; 825257062; 825257072; 825259116; 825260666; 829451376; 829712236; 842033515; 842034288; 858810731; 858811504; 858861932; 858877026; 858877028; 858877029; 863267952; 875573612; 875588720; 875651442; 892365936; 896300645; 909143152; 925905260; 925920368; 959476844; 1667198064; 1886216556. |
+| 0x08 | `stored08` | `uint8_t[4]` | Stored, not used by the client. | 0. |
 
 ### HandleOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 7 records; size in bytes: 8. |
-| 0x04 | `resourceCell` | `uint32_t` | Resource handle supplied at runtime. | 0 (5); 33137408 (1); 34573328 (1). |
+| 0x04 | `resourceCell` | `uint32_t` | Runtime resource handle cell supplied to init opcode 0x89; 0 clears the selected work handle. A nonzero handle also supplies the following spline operation. | 0 (5); 33137408 (1); 34573328 (1). |
 
 ### OscillationOperation
 
@@ -1357,7 +1525,7 @@ Flags:
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 2,658 records; size in bytes: 16. |
 | 0x04 | `angularRate` | `float` | Sine angular rate. | -2.26886 to 10.4717; 297 distinct radians/second. |
 | 0x08 | `phase` | `float` | Sine phase. | -2.14669 to 5.23583; 264 distinct radians. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Unknown; preserve these bytes. | 0 to 250; 65 distinct. |
+| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0 to 250; 65 distinct. |
 
 ### AlphaDistanceOperation
 
@@ -1366,15 +1534,17 @@ Flags:
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 94,337 records; size in bytes: 16. |
 | 0x04 | `nearDistance` | `float` | Distance where fading begins. | -30 to 2300; 187 distinct position units. |
 | 0x08 | `farDistance` | `float` | Distance where visibility reaches zero. | -120 to 2600; 239 distinct position units. |
-| 0x0C | `flags` | `uint8_t` | Bit 0 expires the element when clipped. | 2 values: 0; 1. |
-| 0x0D | `stored0D` | `uint8_t[3]` | Unknown; preserve these bytes. | 2 values: 0; 128. |
+| 0x0C | `flags` | `uint8_t` | Bit 0 expires the element when clipped. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x0D | `stored0D` | `uint8_t[3]` | Stored, not used by the client. | 2 values: 0; 128. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Set remaining lifetime to 1 when clipped. | 103 |
-| 1..7 | `0xFE` | Unknown; never set in the files. | 0 |
+| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+
+For example, `flags = 1` contains `0x1`: expire a clipped element.
 
 ### TextureAnimationOperation
 
@@ -1396,31 +1566,67 @@ Flags:
 | 0x08 | `nearStart` | `float` | Start of fully visible region. | -600 to 1200; 72 distinct position units. |
 | 0x0C | `farStart` | `float` | End of fully visible region. | 0 to 5500; 81 distinct position units. |
 | 0x10 | `farEnd` | `float` | Start of far invisible region. | 0 to 6000; 82 distinct position units. |
-| 0x14 | `flags` | `uint8_t` | Bit 0 expires the element when clipped. | 0. |
-| 0x15 | `stored15` | `uint8_t[3]` | Unknown; preserve these bytes. | 0. |
+| 0x14 | `flags` | `uint8_t` | Bit 0 expires the element when clipped. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x15 | `stored15` | `uint8_t[3]` | Stored, not used by the client. | 0. |
 
 Flags:
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Set remaining lifetime to 1 when clipped. | 0 |
-| 1..7 | `0xFE` | Unknown; never set in the files. | 0 |
+| 1..7 | `0xFE` | Never set, not used by the client. | 0 |
+
+For example, `flags = 0` contains no masks: clipping does not set remaining lifetime to 1.
 
 ### WeekColorOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,113 records; size in bytes: 40. |
-| 0x04 | `storedHeader` | `uint32_t` | Stored word. | 0. |
-| 0x08 | `colors` | `uint8_t[32]` | Eight RGBA colors, four bytes each. | 25 values: 18; 20; 28; 30; 38; 40; 48; 50; 58; 60; 68; 70; 78; 88; 90; 98; 100; 108; 118; 128; 138; 148; 178; 188; 208 channel levels. |
+| 0x04 | `storedHeader` | `uint32_t` | Padding | always 0 |
+| 0x08 | `colors` | `uint8_t[32]` | RGBA table indexed by the game weekday (0..7); each entry replaces the element color. See weekday indexes below. | 25 values: 18; 20; 28; 30; 38; 40; 48; 50; 58; 60; 68; 70; 78; 88; 90; 98; 100; 108; 118; 128; 138; 148; 178; 188; 208 channel levels. |
+
+Weekday indexes, in table order:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Firesday | 1,113 |
+| 1 | Earthsday | 1,113 |
+| 2 | Watersday | 1,113 |
+| 3 | Windsday | 1,113 |
+| 4 | Iceday | 1,113 |
+| 5 | Lightningday | 1,113 |
+| 6 | Lightsday | 1,113 |
+| 7 | Darksday | 1,113 |
+
+The names follow the [indexed weekday and moon strings](XiString.md), tables 16 and 17. Each record contains every table entry; Records counts entries at that index, not days observed in play.
 
 ### MoonColorOperation
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,094 records; size in bytes: 56. |
-| 0x04 | `storedHeader` | `uint32_t` | Stored word. | 0. |
-| 0x08 | `colors` | `uint8_t[48]` | Twelve RGBA multipliers, four bytes each; 128 means 1. | 8 values: 0; 20; 30; 40; 60; 80; 108; 128 1/128. |
+| 0x04 | `storedHeader` | `uint32_t` | Padding | always 0 |
+| 0x08 | `colors` | `uint8_t[48]` | RGBA multiplier table indexed by the 12-step moon cycle (0..11); divide each byte by 128, so 0 removes a channel and 128 keeps it. See moon indexes below. | 8 values: 0; 20; 30; 40; 60; 80; 108; 128 1/128. |
+
+Moon indexes, in table order; each step lasts seven game days:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | New moon | 1,094 |
+| 1 | Waxing crescent, first step | 1,094 |
+| 2 | Waxing crescent, second step | 1,094 |
+| 3 | First quarter | 1,094 |
+| 4 | Waxing gibbous, first step | 1,094 |
+| 5 | Waxing gibbous, second step | 1,094 |
+| 6 | Full moon | 1,094 |
+| 7 | Waning gibbous, first step | 1,094 |
+| 8 | Waning gibbous, second step | 1,094 |
+| 9 | Last quarter | 1,094 |
+| 10 | Waning crescent, first step | 1,094 |
+| 11 | Waning crescent, second step | 1,094 |
+
+The names follow the [indexed weekday and moon strings](XiString.md), tables 16 and 17. Each record contains every table entry; Records counts entries at that index, not days observed in play.
 
 ### LinkOperation
 
@@ -1444,7 +1650,7 @@ Flags:
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 380 records; size in bytes: 16. |
 | 0x04 | `roll` | `float` | Rotation added per depth unit. | 15 values: 0.00226886; 0.00418867; 0.0174528; 0.0523583; 0.05755; 0.0750028; 0.0872639; 0.0924556; 0.174528; 0.523583 (nearby binary32 values share a rounded label) radians per depth unit. |
 | 0x08 | `offset` | `float` | Fixed rotation offset. | 4 values: -0.0523583; 0; 0.157075; 0.174528 radians. |
-| 0x0C | `stored0C` | `uint8_t[4]` | Unknown; preserve these bytes. | 0. |
+| 0x0C | `stored0C` | `uint8_t[4]` | Stored, not used by the client. | 0. |
 
 ### DepthScaleOperation
 
@@ -1462,7 +1668,7 @@ Flags:
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 6,273 records; size in bytes: 2 values: 12; 16. |
 | 0x04 | `nearRange` | `float` | Start of camera-distance fade. | 43 values: -4; 0; 0.4; 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 15; 16; 17; 18; 20; 21; 22; 30; 31; 35; 38; 40; 41; 42; 50; 60; 80; 90; 100; 101; 120; 200; 300; 400; 998 (nearby binary32 values share a rounded label) position units. |
 | 0x08 | `farRange` | `float` | End of camera-distance fade. | 41 values: 1; 6; 8; 9; 10; 11; 12; 13; 14; 15; 16; 17; 18; 19; 20; 21; 22; 24; 25; 26; 30; 31; 35; 39; 40; 45; 50; 55; 60; 65; 70; 80; 100; 120; 150; 200; 300; 500; 600; 1000; 1010 position units. |
-| 0x0C | `shakeRatio` | `float` | Camera-shake ratio; present only when size is 4 words. | 0 to 0.015; 204 distinct. |
+| 0x0C | `shakeRatio` | `float` | Camera-shake multiplier; 0 disables shake. Present only when size is 4 words. | 0 to 0.015; 204 distinct. |
 
 ### FlashOperation
 
@@ -1473,9 +1679,9 @@ Flags:
 | 0x08 | `farRange` | `float` | Far camera distance. | 6 to 1000; 81 distinct position units. |
 | 0x0C | `centerNear` | `float` | Near projected center threshold. | 10 values: 0; 100; 921; 3140; 4000; 4090.93; 4096; 4141; 4235; 4540.9 squared projected distance. |
 | 0x10 | `centerFar` | `float` | Far projected center threshold. | 10 values: 4910; 14791.5; 23753.8; 54260; 54710; 65017; 65536; 65610; 65710; 355536 squared projected distance. |
-| 0x14 | `penaltyRate` | `float` | Screen-wash penalty multiplier. | 6 values: 0; 0.1; 0.3; 0.5; 1 (nearby binary32 values share a rounded label). |
-| 0x18 | `flags` | `uint8_t` | Player-bonus status. | 4 values: 0; 1; 2; 4. |
-| 0x19 | `stored19` | `uint8_t[3]` | Unknown; preserve these bytes. | 0. |
+| 0x14 | `penaltyRate` | `float` | Screen-wash multiplier selected by actor flags. A value of 0 uses 1 when bit 0 is set, or 0.5 when bit 0 is clear and neither tested actor is controlled. | 6 values: 0; 0.1; 0.3; 0.5; 1 (nearby binary32 values share a rounded label). |
+| 0x18 | `flags` | `uint8_t` | Player-bonus status. | Bit flags: each number is the sum of the masks of the bits that are on. See Flags bits below. |
+| 0x19 | `stored19` | `uint8_t[3]` | Stored, not used by the client. | 0. |
 
 Flags:
 
@@ -1484,9 +1690,11 @@ Flags:
 | 0 | `0x1` | Apply penalty to player-controlled actors; clear applies it to other actors. | 496 |
 | 1 | `0x2` | Skip first actor test. | 3 |
 | 2 | `0x4` | Skip second actor test. | 1 |
-| 3..7 | `0xF8` | Unknown; never set in the files. | 0 |
+| 3..7 | `0xF8` | Never set, not used by the client. | 0 |
 
 For `FlashOperation`, let `d = max(-viewZ, 1)`, `px = focalLength*viewX/d`, and `py = -focalLength*viewY/d`. The center test uses `px*px + py*py`, in squared focal-length units.
+
+For example, `flags = 4` contains `0x4`: skip the second actor test; the player-controlled penalty bit is clear.
 
 ### SchedulerLinkOperation
 
@@ -1892,10 +2100,10 @@ if __name__ == "__main__":
 
 ## Not known yet
 
-- Meanings of the stored header words and vectors that the loader skips.
+- Intended authoring meanings of stored header words, vectors and operation bytes that the client does not use.
 - Intended use of serialized next-link and area-key values that resemble memory addresses or text.
-- Meanings of remaining element and attachment flag bits marked Unknown.
-- Meaning of the life record secondary name, weight and unused suffix bytes.
+- Intended authoring meanings of the unused life-record secondary name, weight, element bits 30..31 and specular clipping bit.
+- Intended purpose of the flare size and screen-color-rate values, which are copied but not used for drawing.
 - Meaning of nonzero bytes in operation gaps.
 - How idle opcode 0x51 receives its runtime generator handle.
 - Physical length represented by one position unit in each effect coordinate space.
@@ -1975,6 +2183,16 @@ if __name__ == "__main__":
 | `0x1005E250` | Sets generator lifetime. |
 | `0x1018C1A0` | Activates eligible weather generators. |
 | `0x1003E9A0` | Selects texture stages from element flags. |
+| `0x10052FB0` | Stores the separate ground-projection blend selector. |
+| `0x10052D50` | Stores the frame lightmap selector. |
+| `0x100412B0` | Applies specular light and camera rotation bits. |
+| `0x10041160` | Applies specular color and texture; does not use the clipping bit or distances. |
+| `0x10063D70` | Applies density bit 0 to VU sample counts. |
+| `0x1018D450` | Returns the weekday color-table index. |
+| `0x1018D4A0` | Returns the moon color-table index. |
+| `0x100549D0` | Draws lens-flare sprites and the screen wash; uses a default tint when all four color bytes are zero. |
+| `0x1018A080` | Finds the named lighting/fog area, falling back to the zone. |
+| `0x1018D060` | Selects zone-default or keyed directional lighting. |
 
 ## Files
 

@@ -114,7 +114,7 @@ The files contain 2,609 chunks in 20 physical DAT files. File-ID aliases of one 
 | 0x0E | `minX` | `int16_t` | Horizontal correction used by frame compensation or button mouse hit testing. | `-256`; `-160`; `-86`; `0`; `1`; `26`; `465`; `480` layout pixels; integer step 1. |
 | 0x10 | `minY` | `int16_t` | Vertical correction used by frame compensation or button mouse hit testing. | `-224`; `-20`; `-8`; `0`; `5`; `8`; `28`; `32`; `34`; `155`; `242` layout pixels; integer step 1. |
 | 0x12 | `storedOpenAnim` | `uint8_t` | Stored, not used by the client. | `0` (2,609) |
-| 0x13 | `anchor` | `uint8_t` | Screen-edge anchoring mode; values below. | 0, 1, 2, 3; record counts below. |
+| 0x13 | `anchor` | `uint8_t` | Screen-edge anchoring mode. | 0–3 in the files; meanings and counts directly below. |
 | 0x14 | `resourceCount` | `uint8_t` | Number of image references. | `1`; `2`; `6`; `7` references. |
 | 0x15 | `helpLength` | `uint8_t` | ASCII help-ID length, excluding its terminator. | `0`; `1`; `2`; `3`; `4` bytes. |
 | 0x16 | `titleLength` | `uint8_t` | ASCII title-ID length, excluding its terminator. | `0`; `1`; `2`; `3` bytes. |
@@ -127,6 +127,7 @@ The files contain 2,609 chunks in 20 physical DAT files. File-ID aliases of one 
 | `1` | Add screen-right minus 512 to X | 929 |
 | `2` | Add screen-bottom minus 448 to Y | 566 |
 | `3` | Apply both right and bottom adjustments | 84 |
+| `4–255` | No edge adjustment | 0 |
 
 `skipAnchorOnRestore`:
 
@@ -173,18 +174,19 @@ Record padding: `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `8`; `10`; `12`; `15` by
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `kind` | `int16_t` | Image selection condition; kind 6 also supplies the frame cursor. | All values and counts immediately below. |
-| 0x02 | `number` | `int16_t` | Index into the named image set’s shape table. | 0 to 858 shape indices; integer step 1. |
+| 0x02 | `number` | `int16_t` | Zero-based index into the named [image set](Chunk_31.md)’s shape table. | 0 to 858 shapes; integer step 1; 0 selects the first shape. |
 | 0x04 | `name` | `char[16]` | Image-set lookup name; spaces are significant. | ASCII; 16 bytes, space padded; 36 distinct names, all listed below. |
 
 | Value | Meaning | Records |
 |---|---|---|
 | `0` | Applies in every control state | 16,021 |
-| `1` | Control state 1 | 105 |
-| `2` | Control state 7 | 15 |
-| `3` | Control state 3 | 75 |
-| `4` | Control state 5 | 1,434 |
-| `5` | Control state 9 | 15 |
+| `1` | Pressed-button appearance (state 1, held for two updates) | 105 |
+| `2` | Unknown; selected only by control state 7 | 15 |
+| `3` | Selected-button appearance (state 3) | 75 |
+| `4` | Saved default-button appearance (state 5); restored after pressing or deselection | 1,434 |
+| `5` | Unknown; selected only by control state 9 | 15 |
 | `6` | Other control states; frame cursor source | 2,019 |
+| `7–32767`, `-32768–-1` | No matching control state; skipped during shape selection | 0 |
 
 | Name | Meaning | Records |
 |---|---|---|
@@ -229,7 +231,7 @@ Names beginning `menu    frames`, `menu    comwin`, or `menu    key1top` are rep
 
 ### Help and title strings
 
-These are ASCII decimal IDs rather than displayed text. An empty string or a negative ID supplies no text. Help IDs select menu-text table 14; title IDs select table 13. Each ID occupies exactly its declared byte length followed by a zero byte.
+These are ASCII decimal IDs rather than displayed text. Their tables use [DMsg rows](DMsg.md). An empty string or a negative ID supplies no text. Help IDs select menu-text table 14; title IDs select table 13. Each ID occupies exactly its declared byte length followed by a zero byte.
 
 | String | Distinct strings | Length excluding terminator |
 |---|---|---|
@@ -296,6 +298,7 @@ if __name__ == "__main__":
 
 ## Not known yet
 
+- Player-facing meaning of appearance kinds 2 and 5 (control states 7 and 9).
 - Original meanings of storedPrevious and storedNext, which contain nonzero data.
 - Original roles of the stored control byte, storedCheck, storedOpenAnim, and storedCommandLength.
 

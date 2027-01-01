@@ -53,6 +53,9 @@ Those bytes total 4,264,204: `133252 * 32 + 5 * 28`.
 | `+0x1C` | `entityNumber` | `uint32_t` | Full server ID. Exact lookup compares all bits; target-index lookup compares `entityNumber & 0x3FF`. | `0x0` to `0x1408376`; 132,799 distinct values; integer IDs, no byte alignment. Zero occurs 328 times. |
 
 The first record of every regular table is `none`, with entity number 0 (327 records).
+Zero is the placeholder ID for that name; lookup compares it by the same rules as other IDs.
+For example, one `Moogle` row has full ID `0x0110A19D` and target index `0x19D` (413).
+Keep the full ID when changing a name: other zones can reuse that short target index.
 The first match in file order wins in both lookup forms.
 
 ### EmptyNameTable

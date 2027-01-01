@@ -86,7 +86,7 @@ Positions use model-coordinate units and binary32 precision rather than a fixed 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `stored` | `uint16_t` | Stored, not used by the client. | `1` (671) |
-| 0x02 | `influencesAndAlpha` | `uint8_t` | Bits 0..6: signed target count; bit 7: alpha test. | Target counts: `2` (461); `3` (138); `4` (45); `5` (27). |
+| 0x02 | `influencesAndAlpha` | `uint8_t` | Bits 0..6: signed target count; bit 7: alpha test. | Packed count and alpha-test flag: targets `2` (461), `3` (138), `4` (45), `5` (27); bit 7 adds mask `0x80`. |
 | 0x03 | `indexOffsetHigh` | `int8_t` | Signed upper byte of the position-index byte offset. | `0` (663); `1` (8) |
 | 0x04 | `positionRows` | `int16_t` | Position rows per target. | 4 to 1606 |
 | 0x06 | `normalRows` | `int16_t` | Packed-normal rows per target. | 4 to 3120 |
@@ -101,6 +101,9 @@ Positions use model-coordinate units and binary32 precision rather than a fixed 
 | 7 | 0x80 | Enable alpha test; keep alpha greater than 96. | 12 |
 
 Bit 7 is clear in 659 chunks.
+For example, stored `130 = 2 + 0x80`: blend two targets and enable alpha testing. It occurs in 11 chunks.
+Bits 0..6 together encode the count; they are not independent flags.
+A count at most 0 selects the weight fallback and contributes no target rows (0 records in the files).
 The client sign-extends the low seven target-count bits; the installed target counts are 2 through 5.
 The client normalizes the supplied weights by their sum, then forms weighted sums of position and normal rows independently.
 If the sum is below the smallest positive normal float, the client sets the weight of the target with the largest saved selection weight to 1.
@@ -125,12 +128,13 @@ Texture resolution replaces the first four key bytes with a texture pointer.
 | 0 | Stored, not used by the client. | 406,233 |
 | 1 | Stored, not used by the client. | 4 |
 | 2 | Stored, not used by the client. | 62 |
+| 3 | Stored, not used by the client. | 0 |
 
 ### RowIndex
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `row` | `uint16_t` | Zero-based source row, selected separately for position and normal. | Position: 0 to 1605; normal: 0 to 3119. |
+| 0x00 | `row` | `uint16_t` | Zero-based source row, selected separately for position and normal. | Position: 0 to 1605; normal: 0 to 3119. Index 0 selects the first row of each target; 1 selects the second. |
 
 Every position index is less than `positionRows`; every normal index is less than `normalRows`.
 
@@ -140,7 +144,7 @@ Every position index is less than `positionRows`; every normal index is less tha
 |---|---|---|---|---|
 | 0x00 | `bgra` | `uint32_t` | Packed color 0xAARRGGBB. | B, G, R: 0 to 255; A: 0 to 128; word: 0 to 2164240817. |
 
-With the resource texture, drawing doubles each color channel and saturates at 255.
+A channel value of 0 contributes no color or opacity. With the resource texture, 128 reaches full intensity because drawing doubles each color channel and saturates at 255.
 When a distortion caller supplies its own texture, drawing uses the stored color without doubling.
 
 ### TextureCoordinates

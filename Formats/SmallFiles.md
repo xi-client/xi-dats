@@ -136,35 +136,37 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0 | entryId | uint8_t | Blue Magic entry identifier | 0 to 255, each once; equals record index. |
-| 1 | pointCost | uint8_t | Points used by the equipped spell | 0 (18), 1 (17), 2 (41), 3 (60), 4 (46), 5 (26), 6 (14), 7 (4), 8 (8), 255 (22) |
-| 2 | helpTextIndex | uint8_t | Help text index; client subtracts one | 0 to 255, each once. |
+| 0 | entryId | uint8_t | Blue Magic spell index: add 512 for its [spell-table ID](Chunk_49.md). | 0 to 255, each once; equals record index; index 1 selects spell 513 (Venom Shell). |
+| 1 | pointCost | uint8_t | Points used by the equipped spell; 0 excludes the row from the equipment list. | 0 (18), 1 (17), 2 (41), 3 (60), 4 (46), 5 (26), 6 (14), 7 (4), 8 (8), 255 (22) points. 255 is also an ordinary point cost. |
+| 2 | helpTextIndex | uint8_t | One-based index into the Blue Magic help text; the client subtracts one. | 0 to 255, each once; 0 requests index -1 and supplies no help text. |
 | 3 | spellFilterId | uint8_t | Spell filter category; label is menu text table 12, row 0x3E + spellFilterId. | 18 values, 1 to 19. |
 | 4 | unused | uint8_t | Stored, not used by the client | 67 distinct values, 1 to 255. |
-| 5 | secondaryLabelIndex | uint8_t | Secondary label index; client adds 0x52 | 0 (193), 1 (63) |
+| 5 | secondaryLabelIndex | uint8_t | Spell damage category, read from [DMsg](DMsg.md) menu table 12 at row 0x52 + index | 0 = Magical (193); 1 = Physical (63) |
 
 ### BlueMagicRecord.spellFilterId
 
 | Value | Meaning | Records |
 |---|---|---|
-| `1` | Filter category | 12 |
-| `2` | Filter category | 13 |
-| `3` | Filter category | 15 |
-| `4` | Filter category | 13 |
-| `5` | Filter category | 25 |
-| `6` | Filter category | 14 |
-| `7` | Filter category | 10 |
-| `8` | Filter category | 14 |
-| `9` | Filter category | 24 |
-| `10` | Filter category | 17 |
-| `11` | Filter category | 12 |
-| `12` | Filter category | 6 |
-| `13` | Filter category | 2 |
-| `14` | Filter category | 56 |
-| `16` | Filter category | 6 |
-| `17` | Filter category | 4 |
-| `18` | Filter category | 3 |
-| `19` | Filter category | 10 |
+| `0` | No category filter when selected in the menu | 0 |
+| `1` | Aquans family | 12 |
+| `2` | Amorphs family | 13 |
+| `3` | Arcana family | 15 |
+| `4` | Undead family | 13 |
+| `5` | Vermin family | 25 |
+| `6` | Demons family | 14 |
+| `7` | Dragons family | 10 |
+| `8` | Birds family | 14 |
+| `9` | Beasts family | 24 |
+| `10` | Plantoids family | 17 |
+| `11` | Lizards family | 12 |
+| `12` | Luminians family | 6 |
+| `13` | Luminions family | 2 |
+| `14` | Beastmen family | 56 |
+| `15` | Elementals family | 0 |
+| `16` | Empty family | 6 |
+| `17` | Vorageans family | 4 |
+| `18` | Archaics family | 3 |
+| `19` | Elementals family | 10 |
 
 ### JobPointRecord
 
@@ -191,6 +193,34 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 | 3 | unusedTail | uint8_t | Stored, not used by the client | Always 0. |
 | 4 | upgradeIds | uint16_t[32] | Upgrade record IDs for this job | 221 distinct values, 0 to 713; 0 fills unused slots. |
 
+`JobPointGroup.jobId` uses the [job-name table](DMsg.md). Values in the files:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | No job category | 10 |
+| 1 | Warrior | 1 |
+| 2 | Monk | 1 |
+| 3 | White Mage | 1 |
+| 4 | Black Mage | 1 |
+| 5 | Red Mage | 1 |
+| 6 | Thief | 1 |
+| 7 | Paladin | 1 |
+| 8 | Dark Knight | 1 |
+| 9 | Beastmaster | 1 |
+| 10 | Bard | 1 |
+| 11 | Ranger | 1 |
+| 12 | Samurai | 1 |
+| 13 | Ninja | 1 |
+| 14 | Dragoon | 1 |
+| 15 | Summoner | 1 |
+| 16 | Blue Mage | 1 |
+| 17 | Corsair | 1 |
+| 18 | Puppetmaster | 1 |
+| 19 | Dancer | 1 |
+| 20 | Scholar | 1 |
+| 21 | Geomancer | 1 |
+| 22 | Rune Fencer | 1 |
+
 ### AlterEgoGroup
 
 | Offset | Field | Type | Meaning | Values |
@@ -203,18 +233,18 @@ Files 88 and 89 hold merit definitions and category limits. [Merit definitions a
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Child record index; 0 also fills unused slots | 117 |
-| `8` | Child record index; 0 also fills unused slots | 1 |
-| `9` | Child record index; 0 also fills unused slots | 1 |
-| `10` | Child record index; 0 also fills unused slots | 1 |
-| `11` | Child record index; 0 also fills unused slots | 1 |
-| `12` | Child record index; 0 also fills unused slots | 1 |
-| `13` | Child record index; 0 also fills unused slots | 1 |
-| `14` | Child record index; 0 also fills unused slots | 1 |
-| `15` | Child record index; 0 also fills unused slots | 1 |
-| `16` | Child record index; 0 also fills unused slots | 1 |
-| `17` | Child record index; 0 also fills unused slots | 1 |
-| `18` | Child record index; 0 also fills unused slots | 1 |
+| 0 | Unused slot; no child upgrade | 117 |
+| `8` | Max HP | 1 |
+| `9` | Max MP | 1 |
+| `10` | STR | 1 |
+| `11` | DEX | 1 |
+| `12` | VIT | 1 |
+| `13` | AGI | 1 |
+| `14` | INT | 1 |
+| `15` | MND | 1 |
+| `16` | CHR | 1 |
+| `17` | Combat Skills | 1 |
+| `18` | Magic Skills | 1 |
 
 ### RequirementRecord
 
@@ -236,7 +266,7 @@ IDs 100407–100429 contain the same table. IDs 100430–100437 contain zeros; e
 | 0 | key | uint16_t | Entry key used for search and grouping | 0 to 111, each once; equals row index. |
 | 2 | primaryTextId | uint16_t | Localized row label | 0 to 222, step 2; equals 2 × key. |
 | 4 | secondaryTextId | uint16_t | Localized help label | 1 to 223, step 2; equals 2 × key + 1. |
-| 6 | groupKey | uint16_t | Parent group key | 0 (52), 4 (25), 23 (22), 38 (13) |
+| 6 | groupKey | uint16_t | Parent group key: zero is a top-level emote. | 0 = top level (52); 4 = bell notes (25); 23 = job emotes (22); 38 = chair poses (13). These keys select rows in this same file. |
 | 8 | command | char[16] | Slash command without leading slash | ASCII, NUL terminated, zero padded; 52 distinct values, 0 to 9 bytes. |
 | 24 | arguments | char[8] | Text appended after command | ASCII, NUL terminated, zero padded; 60 distinct values, 0 to 3 bytes. |
 
@@ -244,123 +274,123 @@ IDs 100407–100429 contain the same table. IDs 100430–100437 contain zeros; e
 
 | Value | Meaning | Records |
 |---|---|---|
-| `(empty)` | Slash command | 4 |
-| `aim` | Slash command | 1 |
-| `amazed` | Slash command | 1 |
-| `angry` | Slash command | 1 |
-| `bell` | Slash command | 25 |
-| `blush` | Slash command | 1 |
-| `bow` | Slash command | 1 |
-| `cheer` | Slash command | 1 |
-| `clap` | Slash command | 1 |
-| `comfort` | Slash command | 1 |
-| `cry` | Slash command | 1 |
-| `dance` | Slash command | 1 |
-| `dance1` | Slash command | 1 |
-| `dance2` | Slash command | 1 |
-| `dance3` | Slash command | 1 |
-| `dance4` | Slash command | 1 |
-| `doubt` | Slash command | 1 |
-| `doze` | Slash command | 1 |
-| `fume` | Slash command | 1 |
-| `goodbye` | Slash command | 1 |
-| `grin` | Slash command | 1 |
-| `huh` | Slash command | 1 |
-| `hurray` | Slash command | 1 |
-| `jobemote` | Slash command | 22 |
-| `joy` | Slash command | 1 |
-| `jump` | Slash command | 1 |
-| `kneel` | Slash command | 1 |
-| `laugh` | Slash command | 1 |
-| `muted` | Slash command | 1 |
-| `no` | Slash command | 1 |
-| `panic` | Slash command | 1 |
-| `point` | Slash command | 1 |
-| `poke` | Slash command | 1 |
-| `praise` | Slash command | 1 |
-| `psych` | Slash command | 1 |
-| `salute` | Slash command | 1 |
-| `shocked` | Slash command | 1 |
-| `sigh` | Slash command | 1 |
-| `sit` | Slash command | 1 |
-| `sitchair` | Slash command | 13 |
-| `slap` | Slash command | 1 |
-| `smile` | Slash command | 1 |
-| `stagger` | Slash command | 1 |
-| `stare` | Slash command | 1 |
-| `sulk` | Slash command | 1 |
-| `surprised` | Slash command | 1 |
-| `think` | Slash command | 1 |
-| `toss` | Slash command | 1 |
-| `upset` | Slash command | 1 |
-| `wave` | Slash command | 1 |
-| `welcome` | Slash command | 1 |
-| `yes` | Slash command | 1 |
+| `(empty)` | No command; opens a group | 4 |
+| `aim` | Run `/aim` with this row’s argument | 1 |
+| `amazed` | Run `/amazed` with this row’s argument | 1 |
+| `angry` | Run `/angry` with this row’s argument | 1 |
+| `bell` | Run `/bell` with this row’s argument | 25 |
+| `blush` | Run `/blush` with this row’s argument | 1 |
+| `bow` | Run `/bow` with this row’s argument | 1 |
+| `cheer` | Run `/cheer` with this row’s argument | 1 |
+| `clap` | Run `/clap` with this row’s argument | 1 |
+| `comfort` | Run `/comfort` with this row’s argument | 1 |
+| `cry` | Run `/cry` with this row’s argument | 1 |
+| `dance` | Run `/dance` with this row’s argument | 1 |
+| `dance1` | Run `/dance1` with this row’s argument | 1 |
+| `dance2` | Run `/dance2` with this row’s argument | 1 |
+| `dance3` | Run `/dance3` with this row’s argument | 1 |
+| `dance4` | Run `/dance4` with this row’s argument | 1 |
+| `doubt` | Run `/doubt` with this row’s argument | 1 |
+| `doze` | Run `/doze` with this row’s argument | 1 |
+| `fume` | Run `/fume` with this row’s argument | 1 |
+| `goodbye` | Run `/goodbye` with this row’s argument | 1 |
+| `grin` | Run `/grin` with this row’s argument | 1 |
+| `huh` | Run `/huh` with this row’s argument | 1 |
+| `hurray` | Run `/hurray` with this row’s argument | 1 |
+| `jobemote` | Run `/jobemote` with this row’s argument | 22 |
+| `joy` | Run `/joy` with this row’s argument | 1 |
+| `jump` | Run `/jump` with this row’s argument | 1 |
+| `kneel` | Run `/kneel` with this row’s argument | 1 |
+| `laugh` | Run `/laugh` with this row’s argument | 1 |
+| `muted` | Run `/muted` with this row’s argument | 1 |
+| `no` | Run `/no` with this row’s argument | 1 |
+| `panic` | Run `/panic` with this row’s argument | 1 |
+| `point` | Run `/point` with this row’s argument | 1 |
+| `poke` | Run `/poke` with this row’s argument | 1 |
+| `praise` | Run `/praise` with this row’s argument | 1 |
+| `psych` | Run `/psych` with this row’s argument | 1 |
+| `salute` | Run `/salute` with this row’s argument | 1 |
+| `shocked` | Run `/shocked` with this row’s argument | 1 |
+| `sigh` | Run `/sigh` with this row’s argument | 1 |
+| `sit` | Run `/sit` with this row’s argument | 1 |
+| `sitchair` | Run `/sitchair` with this row’s argument | 13 |
+| `slap` | Run `/slap` with this row’s argument | 1 |
+| `smile` | Run `/smile` with this row’s argument | 1 |
+| `stagger` | Run `/stagger` with this row’s argument | 1 |
+| `stare` | Run `/stare` with this row’s argument | 1 |
+| `sulk` | Run `/sulk` with this row’s argument | 1 |
+| `surprised` | Run `/surprised` with this row’s argument | 1 |
+| `think` | Run `/think` with this row’s argument | 1 |
+| `toss` | Run `/toss` with this row’s argument | 1 |
+| `upset` | Run `/upset` with this row’s argument | 1 |
+| `wave` | Run `/wave` with this row’s argument | 1 |
+| `welcome` | Run `/welcome` with this row’s argument | 1 |
+| `yes` | Run `/yes` with this row’s argument | 1 |
 
 ### EmoteRecord.arguments
 
 | Value | Meaning | Records |
 |---|---|---|
-| `(empty)` | Command argument | 53 |
-| `1` | Command argument | 1 |
-| `10` | Command argument | 1 |
-| `11` | Command argument | 1 |
-| `12` | Command argument | 1 |
-| `2` | Command argument | 1 |
-| `3` | Command argument | 1 |
-| `4` | Command argument | 1 |
-| `5` | Command argument | 1 |
-| `6` | Command argument | 1 |
-| `7` | Command argument | 1 |
-| `8` | Command argument | 1 |
-| `9` | Command argument | 1 |
-| `A3` | Command argument | 1 |
-| `A3+` | Command argument | 1 |
-| `A4` | Command argument | 1 |
-| `A4+` | Command argument | 1 |
-| `B3` | Command argument | 1 |
-| `B4` | Command argument | 1 |
-| `C3` | Command argument | 1 |
-| `C3+` | Command argument | 1 |
-| `C4` | Command argument | 1 |
-| `C4+` | Command argument | 1 |
-| `C5` | Command argument | 1 |
-| `D3` | Command argument | 1 |
-| `D3+` | Command argument | 1 |
-| `D4` | Command argument | 1 |
-| `D4+` | Command argument | 1 |
-| `E3` | Command argument | 1 |
-| `E4` | Command argument | 1 |
-| `F3` | Command argument | 1 |
-| `F3+` | Command argument | 1 |
-| `F4` | Command argument | 1 |
-| `F4+` | Command argument | 1 |
-| `G3` | Command argument | 1 |
-| `G3+` | Command argument | 1 |
-| `G4` | Command argument | 1 |
-| `G4+` | Command argument | 1 |
-| `blm` | Command argument | 1 |
-| `blu` | Command argument | 1 |
-| `brd` | Command argument | 1 |
-| `bst` | Command argument | 1 |
-| `cor` | Command argument | 1 |
-| `dnc` | Command argument | 1 |
-| `drg` | Command argument | 1 |
-| `drk` | Command argument | 1 |
-| `geo` | Command argument | 1 |
-| `mnk` | Command argument | 1 |
-| `nin` | Command argument | 1 |
-| `pld` | Command argument | 1 |
-| `pup` | Command argument | 1 |
-| `rdm` | Command argument | 1 |
-| `rng` | Command argument | 1 |
-| `run` | Command argument | 1 |
-| `sam` | Command argument | 1 |
-| `sch` | Command argument | 1 |
-| `smn` | Command argument | 1 |
-| `thf` | Command argument | 1 |
-| `war` | Command argument | 1 |
-| `whm` | Command argument | 1 |
+| `(empty)` | No extra command argument | 53 |
+| `1` | Chair pose 1 for `/sitchair` | 1 |
+| `10` | Chair pose 10 for `/sitchair` | 1 |
+| `11` | Chair pose 11 for `/sitchair` | 1 |
+| `12` | Chair pose 12 for `/sitchair` | 1 |
+| `2` | Chair pose 2 for `/sitchair` | 1 |
+| `3` | Chair pose 3 for `/sitchair` | 1 |
+| `4` | Chair pose 4 for `/sitchair` | 1 |
+| `5` | Chair pose 5 for `/sitchair` | 1 |
+| `6` | Chair pose 6 for `/sitchair` | 1 |
+| `7` | Chair pose 7 for `/sitchair` | 1 |
+| `8` | Chair pose 8 for `/sitchair` | 1 |
+| `9` | Chair pose 9 for `/sitchair` | 1 |
+| `A3` | Bell pitch A3 for `/bell`; digit names the octave | 1 |
+| `A3+` | Bell pitch A3 sharp for `/bell`; digit names the octave | 1 |
+| `A4` | Bell pitch A4 for `/bell`; digit names the octave | 1 |
+| `A4+` | Bell pitch A4 sharp for `/bell`; digit names the octave | 1 |
+| `B3` | Bell pitch B3 for `/bell`; digit names the octave | 1 |
+| `B4` | Bell pitch B4 for `/bell`; digit names the octave | 1 |
+| `C3` | Bell pitch C3 for `/bell`; digit names the octave | 1 |
+| `C3+` | Bell pitch C3 sharp for `/bell`; digit names the octave | 1 |
+| `C4` | Bell pitch C4 for `/bell`; digit names the octave | 1 |
+| `C4+` | Bell pitch C4 sharp for `/bell`; digit names the octave | 1 |
+| `C5` | Bell pitch C5 for `/bell`; digit names the octave | 1 |
+| `D3` | Bell pitch D3 for `/bell`; digit names the octave | 1 |
+| `D3+` | Bell pitch D3 sharp for `/bell`; digit names the octave | 1 |
+| `D4` | Bell pitch D4 for `/bell`; digit names the octave | 1 |
+| `D4+` | Bell pitch D4 sharp for `/bell`; digit names the octave | 1 |
+| `E3` | Bell pitch E3 for `/bell`; digit names the octave | 1 |
+| `E4` | Bell pitch E4 for `/bell`; digit names the octave | 1 |
+| `F3` | Bell pitch F3 for `/bell`; digit names the octave | 1 |
+| `F3+` | Bell pitch F3 sharp for `/bell`; digit names the octave | 1 |
+| `F4` | Bell pitch F4 for `/bell`; digit names the octave | 1 |
+| `F4+` | Bell pitch F4 sharp for `/bell`; digit names the octave | 1 |
+| `G3` | Bell pitch G3 for `/bell`; digit names the octave | 1 |
+| `G3+` | Bell pitch G3 sharp for `/bell`; digit names the octave | 1 |
+| `G4` | Bell pitch G4 for `/bell`; digit names the octave | 1 |
+| `G4+` | Bell pitch G4 sharp for `/bell`; digit names the octave | 1 |
+| `blm` | Black Mage animation for `/jobemote` | 1 |
+| `blu` | Blue Mage animation for `/jobemote` | 1 |
+| `brd` | Bard animation for `/jobemote` | 1 |
+| `bst` | Beastmaster animation for `/jobemote` | 1 |
+| `cor` | Corsair animation for `/jobemote` | 1 |
+| `dnc` | Dancer animation for `/jobemote` | 1 |
+| `drg` | Dragoon animation for `/jobemote` | 1 |
+| `drk` | Dark Knight animation for `/jobemote` | 1 |
+| `geo` | Geomancer animation for `/jobemote` | 1 |
+| `mnk` | Monk animation for `/jobemote` | 1 |
+| `nin` | Ninja animation for `/jobemote` | 1 |
+| `pld` | Paladin animation for `/jobemote` | 1 |
+| `pup` | Puppetmaster animation for `/jobemote` | 1 |
+| `rdm` | Red Mage animation for `/jobemote` | 1 |
+| `rng` | Ranger animation for `/jobemote` | 1 |
+| `run` | Rune Fencer animation for `/jobemote` | 1 |
+| `sam` | Samurai animation for `/jobemote` | 1 |
+| `sch` | Scholar animation for `/jobemote` | 1 |
+| `smn` | Summoner animation for `/jobemote` | 1 |
+| `thf` | Thief animation for `/jobemote` | 1 |
+| `war` | Warrior animation for `/jobemote` | 1 |
+| `whm` | White Mage animation for `/jobemote` | 1 |
 
 ### WeatherLookup and WeatherSlot
 
@@ -373,6 +403,63 @@ Event opcode 0x72 copies the three stored bytes into work values 2, 3, and 4, in
 In file 7032, bytes 100–255 are 0. In file 7036, bytes 200–255 are 0.
 
 The pattern number only picks a row: file 7032 uses 0 to 37 and file 7036 uses 0 to 51.
+
+| Value | Meaning | Records in 7032 | Records in 7036 |
+|---|---|---|---|
+| 0 | Weather schedule at byte 0 in the matching pattern file | 158 | 75 |
+| 1 | Weather schedule at byte 6,480 in the matching pattern file | 2 | 2 |
+| 2 | Weather schedule at byte 12,960 in the matching pattern file | 2 | 3 |
+| 3 | Weather schedule at byte 19,440 in the matching pattern file | 1 | 3 |
+| 4 | Weather schedule at byte 25,920 in the matching pattern file | 1 | 2 |
+| 5 | Weather schedule at byte 32,400 in the matching pattern file | 2 | 10 |
+| 6 | Weather schedule at byte 38,880 in the matching pattern file | 2 | 2 |
+| 7 | Weather schedule at byte 45,360 in the matching pattern file | 3 | 3 |
+| 8 | Weather schedule at byte 51,840 in the matching pattern file | 1 | 2 |
+| 9 | Weather schedule at byte 58,320 in the matching pattern file | 4 | 4 |
+| 10 | Weather schedule at byte 64,800 in the matching pattern file | 8 | 4 |
+| 11 | Weather schedule at byte 71,280 in the matching pattern file | 6 | 3 |
+| 12 | Weather schedule at byte 77,760 in the matching pattern file | 3 | 5 |
+| 13 | Weather schedule at byte 84,240 in the matching pattern file | 4 | 14 |
+| 14 | Weather schedule at byte 90,720 in the matching pattern file | 1 | 2 |
+| 15 | Weather schedule at byte 97,200 in the matching pattern file | 7 | 3 |
+| 16 | Weather schedule at byte 103,680 in the matching pattern file | 2 | 3 |
+| 17 | Weather schedule at byte 110,160 in the matching pattern file | 10 | 2 |
+| 18 | Weather schedule at byte 116,640 in the matching pattern file | 1 | 3 |
+| 19 | Weather schedule at byte 123,120 in the matching pattern file | 3 | 2 |
+| 20 | Weather schedule at byte 129,600 in the matching pattern file | 5 | 6 |
+| 21 | Weather schedule at byte 136,080 in the matching pattern file | 2 | 6 |
+| 22 | Weather schedule at byte 142,560 in the matching pattern file | 5 | 1 |
+| 23 | Weather schedule at byte 149,040 in the matching pattern file | 1 | 5 |
+| 24 | Weather schedule at byte 155,520 in the matching pattern file | 1 | 19 |
+| 25 | Weather schedule at byte 162,000 in the matching pattern file | 1 | 6 |
+| 26 | Weather schedule at byte 168,480 in the matching pattern file | 3 | 13 |
+| 27 | Weather schedule at byte 174,960 in the matching pattern file | 2 | 1 |
+| 28 | Weather schedule at byte 181,440 in the matching pattern file | 1 | 5 |
+| 29 | Weather schedule at byte 187,920 in the matching pattern file | 1 | 1 |
+| 30 | Weather schedule at byte 194,400 in the matching pattern file | 3 | 1 |
+| 31 | Weather schedule at byte 200,880 in the matching pattern file | 1 | 5 |
+| 32 | Weather schedule at byte 207,360 in the matching pattern file | 2 | 1 |
+| 33 | Weather schedule at byte 213,840 in the matching pattern file | 1 | 1 |
+| 34 | Weather schedule at byte 220,320 in the matching pattern file | 2 | 1 |
+| 35 | Weather schedule at byte 226,800 in the matching pattern file | 1 | 1 |
+| 36 | Weather schedule at byte 233,280 in the matching pattern file | 2 | 1 |
+| 37 | Weather schedule at byte 239,760 in the matching pattern file | 1 | 1 |
+| 38 | Weather schedule at byte 246,240 in the matching pattern file | 0 | 1 |
+| 39 | Weather schedule at byte 252,720 in the matching pattern file | 0 | 4 |
+| 40 | Weather schedule at byte 259,200 in the matching pattern file | 0 | 6 |
+| 41 | Weather schedule at byte 265,680 in the matching pattern file | 0 | 3 |
+| 42 | Weather schedule at byte 272,160 in the matching pattern file | 0 | 1 |
+| 43 | Weather schedule at byte 278,640 in the matching pattern file | 0 | 4 |
+| 44 | Weather schedule at byte 285,120 in the matching pattern file | 0 | 1 |
+| 45 | Weather schedule at byte 291,600 in the matching pattern file | 0 | 1 |
+| 46 | Weather schedule at byte 298,080 in the matching pattern file | 0 | 2 |
+| 47 | Weather schedule at byte 304,560 in the matching pattern file | 0 | 1 |
+| 48 | Weather schedule at byte 311,040 in the matching pattern file | 0 | 1 |
+| 49 | Weather schedule at byte 317,520 in the matching pattern file | 0 | 6 |
+| 50 | Weather schedule at byte 324,000 in the matching pattern file | 0 | 2 |
+| 51 | Weather schedule at byte 330,480 in the matching pattern file | 0 | 1 |
+
+Going by the values, schedule 0 starts with Sunshine/Clouds/none in file 7033 and Sunshine/Clouds/none in file 7037. Zero selects this first schedule; it does not mean “no weather”.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|

@@ -90,7 +90,7 @@ File-ID aliases count separately throughout this page.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[10]` | File identifier. | ASCII `XISTRING` and two zero bytes; one distinct value; 91 headers. |
-| 0x0A | `majorVersion` | `int16_t` | Selects the twelve-byte entry layout for versions 2 or greater. | `2` (91). |
+| 0x0A | `majorVersion` | `int16_t` | Selects the twelve-byte entry layout for versions 2 or greater. | `2` = twelve-byte entries (91 files); values 3 to 32767 use the same layout (0 files). Values -32768 to 1 use four-byte legacy entries (0 files). |
 | 0x0C | `minorVersion` | `int16_t` | Minor format version; stored, not used by the client. | `0` (91). |
 | 0x0E | `characterCode` | `char[16]` | Encoding-name slot; stored, not used by the client. | ASCII; 0 bytes; 1 distinct value. NUL-terminated and zero-padded to 16 bytes. `""` (91). |
 | 0x1E | `padding` | `uint8_t[2]` | Padding. | Always 0. |
@@ -166,7 +166,7 @@ Every stored control uses `FA 40`.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `tag` | `uint8_t` | 1: one-based parameter reference. 2: seven-bit literal. 3: fourteen-bit literal. | `1` (504); `2` (0); `3` (238). |
+| 0x00 | `tag` | `uint8_t` | 1: one-based parameter reference. 2: seven-bit literal. 3: fourteen-bit literal. | `1` = parameter reference (504); `2` = seven-bit literal (0); `3` = fourteen-bit literal (238). Other bytes decode no value and consume no bytes (0 operands). |
 | 0x01 | `payload` | `uint8_t[1 or 2]` | Tag 1/2: low seven bits of one byte. Tag 3: low seven bits of two bytes, low group first. | Stored bytes: 7 values: 128, 129, 130, 131, 132, 138, 140 byte units; multiples of 1. Tag 1 parameter index: 4 values: 1, 2, 3, 4 argument indices; multiples of 1. Tag 3 literal: 5 values: 0, 1, 3, 10, 12 integer units; multiples of 1. The client accepts tag-2 literals from 0 to 127; none occur in the files. |
 
 For a packed two-byte integer, `value = (first & 0x7F) + ((second & 0x7F) << 7)`.
@@ -177,8 +177,20 @@ Parameter reference 1 selects the first integer argument, not the first replacem
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `indexByte` | `uint8_t` | Low seven bits select an entry in string slot 0. | Stored bytes: `128` (2); `129` (2); `130` (2); `131` (2); `133` (24); `134` (6). Decoded entry indices: `0` (2); `1` (2); `2` (2); `3` (2); `5` (24); `6` (6). |
+| 0x00 | `indexByte` | `uint8_t` | Low seven bits select an entry in string slot 0; bit 7 is ignored. | Stored bytes: 128, 129, 130, 131, 133, 134. Decoded entries and meanings follow. |
 | 0x01 | `storedByte` | `uint8_t` | Stored, not used by the client. | `129` (38). |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Going by the values, format a number of hours. | 2 |
+| 1 | Going by the values, format a number of minutes. | 2 |
+| 2 | Going by the values, format a number of seconds. | 2 |
+| 3 | Going by the values, format a number of days. | 2 |
+| 4 | Going by the values, select a possessive word: his, her, or their in English. | 0 |
+| 5 | Going by the values, print a number with at least two digits, adding a leading zero below 10. | 24 |
+| 6 | Going by the values, select a month abbreviation; English uses Jan. through Dec. for 1 through 12 and dummy for 0. | 6 |
+
+The client accepts indices 0 to 127, each naming that slot’s entry; the loaded slot supplies their text.
 
 All 38 stored nested calls pass one EncodedValue argument.
 The client takes the required count from the selected slot-0 entry’s `parameterCount`.
@@ -210,6 +222,10 @@ The selector is zero-based. A selector below zero or at least `choiceCount` skip
 | 1 | English singular: omit article. German: genitive case. | 1 |
 | 2 | English singular: omit article. German: dative case; accepted by the client. | 0 |
 | 3 | English singular: omit article. German: accusative case. | 1 |
+
+Item IDs refer to [item information](ItemInfo.md); for example, ID 4096 is Fire Crystal.
+Replacement-string index 0 selects the first string supplied by the caller; index 1 selects the second.
+Integer parameter references instead start at 1, as described above.
 
 English uses singular text for quantity 1, otherwise plural text.
 For an English singular, grammar 0 adds `a` or `an`; any nonzero grammar value omits that article.

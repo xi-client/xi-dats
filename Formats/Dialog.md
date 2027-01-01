@@ -219,9 +219,16 @@ For negative `x`, the pixel offset is `−176 − trunc(x × width / 100)`.
 For negative `y`, it is `−32 − trunc(y × height / 100)`.
 The menu anchor is added after this conversion.
 
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Open the death/recovery prompt when the local player is the target. | 3 |
+| 1 | Open the confirmation prompt when the local player is the target. | 0 |
+| 2 to 255 | No effect. | 0 |
+
 #### Motion index: simple control `17`
 
-The client accepts indices `0..21`. Each tag selects an actor action scheduler.
+The client accepts indices `0..21`. Each tag selects an actor action scheduler: a named sequence of actor actions.
+The four-character names below identify those sequences; index 0 selects `exp0`, for example.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -365,19 +372,70 @@ These values count decoded `B` operands; reference tags retain their slot number
 
 | Operand | Stored values and occurrences |
 |---|---|
-| DE noun form, tags 32/34 | `0` × 127,154; `1` × 7,769; `2` × 3,831 |
-| DE plural flag, tags 3A..3D | `0` × 681; `1` × 37; `2` × 13 |
-| DE determiner number, tags 40..45 | `0` × 26; `1` × 3; `2` × 2 |
-| DE DAT-row selector, tag 4A | `0` × 9; `1` × 1 |
-| FR item number, tag 22 | `0` × 107,858; `1` × 3,306 |
-| FR dictionary number, tag 24 | `0` × 58; `1` × 1,353; `2` × 15,693 |
-| FR ignored B, tag 27 | `2` × 876 |
-| FR DAT-row selector, tag 2D | `0` × 8; `1` × 1 |
+| DE noun form, tags 32/34 | `0` = singular × 127,154; `1` = plural × 7,769; `2` = selected noun text × 3,831 |
+| DE plural flag, tags 3A..3D | `0` = singular × 681; `1` = plural × 37; `2` = plural × 13 |
+| DE determiner number, tags 40..45 | `0` = singular × 26; `1` = plural × 3; `2` = noun-selected number × 2 |
+| DE DAT-row selector, tag 4A | `0` = singular × 9; `1` = plural × 1 |
+| FR item number, tag 22 | `0` = singular × 107,858; `1` = plural × 3,306 |
+| FR dictionary number, tag 24 | `0` = singular × 58; `1` = plural × 1,353; `2` = selected noun text × 15,693 |
+| FR ignored B, tag 27 | `2` = Stored, not used by the client × 876 |
+| FR DAT-row selector, tag 2D | `0` = singular × 8; `1` = plural × 1 |
 | Shared quest group, tag 81 | `6` × 4; `7` × 384 |
 | Shared mission group, tag 83 | `5` × 2,823; `7` × 64; `8` × 64 |
 
 Quest groups index the eleven quest tables (`0..10`); mission groups index the fifteen mission tables (`0..14`).
+The following category names are the localized menu headings.
+
+Quest-group operand, tag `81`:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | San d'Oria quest labels. | 0 |
+| 1 | Bastok quest labels. | 0 |
+| 2 | Windurst quest labels. | 0 |
+| 3 | Jeuno quest labels. | 0 |
+| 4 | Other Areas quest labels. | 0 |
+| 5 | Outlands quest labels. | 0 |
+| 6 | Aht Urhgan quest labels. | 4 |
+| 7 | Crystal War quest labels. | 384 |
+| 8 | Abyssea quest labels. | 0 |
+| 9 | Adoulin quest labels. | 0 |
+| 10 | Coalition quest labels. | 0 |
+
+Mission-group operand, tag `83`:
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | San d'Oria mission labels. | 0 |
+| 1 | Bastok mission labels. | 0 |
+| 2 | Windurst mission labels. | 0 |
+| 3 | Rise of the Zilart mission labels. | 0 |
+| 4 | Chains of Promathia mission labels. | 0 |
+| 5 | Assault mission labels. | 2,823 |
+| 6 | Treasures of Aht Urhgan mission labels. | 0 |
+| 7 | Campaign mission labels. | 64 |
+| 8 | Wings of the Goddess mission labels. | 64 |
+| 9 | Seekers of Adoulin mission labels. | 0 |
+| 10 | Rhapsodies of Vana'diel mission labels. | 0 |
+| 11 | The Voracious Resurgence mission labels. | 0 |
+| 12 | A Crystalline Prophecy mission labels. | 0 |
+| 13 | A Moogle Kupo d'Etat mission labels. | 0 |
+| 14 | A Shantotto Ascension mission labels. | 0 |
+
 Quest labels omit one leading `+`; mission labels omit leading underscores.
+
+
+For German tag `3E` and French tag `28`, the variant chooses a text form from the same DAT row:
+
+| Value | Meaning | Literal operands in the files |
+|---|---|---|
+| 0 | First form: German text field 1 and gender field 0; French text field 2 with gender/elision fields 0 and 1. | 0 |
+| Any nonzero signed 16-bit value | Second form: German text field 3 and gender field 2; French text field 5 with gender/elision fields 3 and 4. | 0 |
+
+Japanese and English use field 0 regardless of this variant.
+All 758 German and 759 French variant operands are parameter references; their values come from the caller.
+For French tag `2A`, zero selects text field 3 and any nonzero value selects field 4 of the localized selection row.
+No French `2A` control occurs in the files; the stored tag `2A` controls are English and have different operands.
 
 ### Extended controls: `7F selector …`
 
@@ -445,9 +503,25 @@ A game day lasts 3,456 real seconds; server-clock zero gives game year 886, mont
 | `7F FB` | 2 | none | Stop copying character bytes to the auxiliary buffer | 346 |
 | `7F FC` | 2 | none | Copy the first byte of each ordinary character to the auxiliary buffer | 346 |
 
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Keep inserted text unchanged. | 0 |
+| 1 | Uppercase the first character of inserted text. | 80,728 |
+| 2 | Uppercase every inserted character. | 26 |
+| 3 | Lowercase every inserted character. | 2 |
+| 4 | Alternate uppercase and lowercase, starting uppercase. | 0 |
+| 5 to 255 | Keep inserted text unchanged. | 0 |
+
 `7F 80` affects the next text insertion that uses case conversion, then resets to mode 0.
 It does not change literal text already stored in the message.
 Modes `0` and `5..255` leave characters unchanged; alternating mode 4 starts with uppercase.
+
+`7F 87` and `7F 88` take an actor selector:
+
+| Value | Meaning | `7F 87` records | `7F 88` records |
+|---|---|---|---|
+| 0 | Source actor. | 904 | 359 |
+| 1 to 255 | Target actor; only 1 occurs in the files. | 734 | 505 |
 
 `7F 88` uses options `0 = ordinary noun`, `1 = proper noun` for non-player entities.
 For a present entity whose server id has a zero high byte, it selects option 99.
@@ -512,9 +586,243 @@ The renderer obtains colours from the client's colour tables and configuration.
 | `1F D0` | 2 | message kind 208; configured chat colour 89, default `#6050A0` | 180 |
 | `1F D6` | 2 | message kind 214; configured chat colour 110, default `#00CC00` | 6 |
 
+Additional selectors handled by the colour tables have no occurrences in the files:
+
+| Sequence | Bytes | Meaning | Occurrences |
+|---|---|---|---|
+| `1E 41` | 2 | Configured chat colour 65, default `#101010`. | 0 |
+| `1E 42` | 2 | Configured chat colour 66, default `#808080`. | 0 |
+| `1E 43` | 2 | Configured chat colour 67, default `#404040`. | 0 |
+| `1E 44` | 2 | Configured chat colour 68, default `#A02C34`. | 0 |
+| `1E 45` | 2 | Configured chat colour 69, default `#808010`. | 0 |
+| `1E 46` | 2 | Configured chat colour 70, default `#405080`. | 0 |
+| `1E 47` | 2 | Configured chat colour 71, default `#3050F0`. | 0 |
+| `1E 48` | 2 | Configured chat colour 72, default `#701090`. | 0 |
+| `1E 49` | 2 | Configured chat colour 73, default `#A040A0`. | 0 |
+| `1E 4A` | 2 | Configured chat colour 74, default `#808080`. | 0 |
+| `1E 4B` | 2 | Configured chat colour 75, default `#A0A0A0`. | 0 |
+| `1E 4C` | 2 | Configured chat colour 76, default `#FF2020`. | 0 |
+| `1E 4D` | 2 | Configured chat colour 77, default `#A08080`. | 0 |
+| `1E 4E` | 2 | Configured chat colour 78, default `#686840`. | 0 |
+| `1E 4F` | 2 | Configured chat colour 79, default `#00C000`. | 0 |
+| `1E 50` | 2 | Configured chat colour 80, default `#70F070`. | 0 |
+| `1E 51` | 2 | Configured chat colour 81, default `#5020FF`. | 0 |
+| `1E 52` | 2 | Configured chat colour 82, default `#20C0A0`. | 0 |
+| `1E 53` | 2 | Configured chat colour 83, default `#10C040`. | 0 |
+| `1E 54` | 2 | Configured chat colour 84, default `#808080`. | 0 |
+| `1E 55` | 2 | Configured chat colour 85, default `#A07060`. | 0 |
+| `1E 56` | 2 | Configured chat colour 86, default `#A040A0`. | 0 |
+| `1E 57` | 2 | Configured chat colour 87, default `#20C0A0`. | 0 |
+| `1E 58` | 2 | Configured chat colour 88, default `#50FF60`. | 0 |
+| `1E 59` | 2 | Configured chat colour 89, default `#6050A0`. | 0 |
+| `1E 5A` | 2 | Configured chat colour 90, default `#A0D0D0`. | 0 |
+| `1E 5B` | 2 | Configured chat colour 91, default `#808080`. | 0 |
+| `1E 5C` | 2 | Configured chat colour 92, default `#6090C0`. | 0 |
+| `1E 5D` | 2 | Configured chat colour 93, default `#A0302C`. | 0 |
+| `1E 5E` | 2 | Configured chat colour 94, default `#808080`. | 0 |
+| `1E 5F` | 2 | Configured chat colour 95, default `#808080`. | 0 |
+| `1E 60` | 2 | Configured chat colour 96, default `#808050`. | 0 |
+| `1E 61` | 2 | Configured chat colour 97, default `#808080`. | 0 |
+| `1E 62` | 2 | Configured chat colour 98, default `#90C0F0`. | 0 |
+| `1E 63` | 2 | Configured chat colour 99, default `#C08080`. | 0 |
+| `1E 64` | 2 | Configured chat colour 100, default `#808080`. | 0 |
+| `1E 65` | 2 | Configured chat colour 101, default `#808080`. | 0 |
+| `1E 66` | 2 | Configured chat colour 102, default `#A08040`. | 0 |
+| `1E 67` | 2 | Configured chat colour 103, default `#707070`. | 0 |
+| `1E 68` | 2 | Configured chat colour 104, default `#808010`. | 0 |
+| `1E 69` | 2 | Configured chat colour 105, default `#C060D0`. | 0 |
+| `1E 6A` | 2 | Configured chat colour 106, default `#F0F050`. | 0 |
+| `1E 6B` | 2 | Configured chat colour 107, default `#F0F050`. | 0 |
+| `1E 6C` | 2 | Configured chat colour 108, default `#A06050`. | 0 |
+| `1E 6D` | 2 | Configured chat colour 109, default `#80571F`. | 0 |
+| `1E 6E` | 2 | Configured chat colour 110, default `#00CC00`. | 0 |
+| `1E 6F` | 2 | Configured chat colour 111, default `#00CC00`. | 0 |
+| `1E 70` | 2 | Configured chat colour 112, default `#FF80A0`. | 0 |
+| `1E 71` | 2 | Configured chat colour 113, default `#FF80A0`. | 0 |
+| `1E 8F` | 2 | Configured chat colour 143, default `#802060`. | 0 |
+| `1F 01` | 2 | Message kind 1; configured chat colour 84, default `#808080`. | 0 |
+| `1F 02` | 2 | Message kind 2; configured chat colour 85, default `#A07060`. | 0 |
+| `1F 03` | 2 | Message kind 3; configured chat colour 108, default `#A06050`. | 0 |
+| `1F 04` | 2 | Message kind 4; configured chat colour 86, default `#A040A0`. | 0 |
+| `1F 05` | 2 | Message kind 5; configured chat colour 87, default `#20C0A0`. | 0 |
+| `1F 06` | 2 | Message kind 6; configured chat colour 88, default `#50FF60`. | 0 |
+| `1F 07` | 2 | Message kind 7; configured chat colour 89, default `#6050A0`. | 0 |
+| `1F 08` | 2 | Message kind 8; configured chat colour 105, default `#C060D0`. | 0 |
+| `1F 0B` | 2 | Message kind 11; configured chat colour 108, default `#A06050`. | 0 |
+| `1F 0C` | 2 | Message kind 12; configured chat colour 86, default `#A040A0`. | 0 |
+| `1F 10` | 2 | Message kind 16; configured chat colour 105, default `#C060D0`. | 0 |
+| `1F 11` | 2 | Message kind 17; configured chat colour 90, default `#A0D0D0`. | 0 |
+| `1F 12` | 2 | Message kind 18; configured chat colour 90, default `#A0D0D0`. | 0 |
+| `1F 14` | 2 | Message kind 20; configured chat colour 99, default `#C08080`. | 0 |
+| `1F 15` | 2 | Message kind 21; configured chat colour 103, default `#707070`. | 0 |
+| `1F 16` | 2 | Message kind 22; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F 17` | 2 | Message kind 23; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F 18` | 2 | Message kind 24; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F 19` | 2 | Message kind 25; configured chat colour 99, default `#C08080`. | 0 |
+| `1F 1A` | 2 | Message kind 26; configured chat colour 103, default `#707070`. | 0 |
+| `1F 1B` | 2 | Message kind 27; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F 1C` | 2 | Message kind 28; configured chat colour 93, default `#A0302C`. | 0 |
+| `1F 1D` | 2 | Message kind 29; configured chat colour 97, default `#808080`. | 0 |
+| `1F 1E` | 2 | Message kind 30; configured chat colour 92, default `#6090C0`. | 0 |
+| `1F 1F` | 2 | Message kind 31; configured chat colour 92, default `#6090C0`. | 0 |
+| `1F 20` | 2 | Message kind 32; configured chat colour 99, default `#C08080`. | 0 |
+| `1F 21` | 2 | Message kind 33; configured chat colour 103, default `#707070`. | 0 |
+| `1F 22` | 2 | Message kind 34; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F 23` | 2 | Message kind 35; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F 24` | 2 | Message kind 36; configured chat colour 69, default `#808010`. | 0 |
+| `1F 25` | 2 | Message kind 37; configured chat colour 78, default `#686840`. | 0 |
+| `1F 26` | 2 | Message kind 38; configured chat colour 68, default `#A02C34`. | 0 |
+| `1F 27` | 2 | Message kind 39; configured chat colour 76, default `#FF2020`. | 0 |
+| `1F 28` | 2 | Message kind 40; configured chat colour 99, default `#C08080`. | 0 |
+| `1F 29` | 2 | Message kind 41; configured chat colour 103, default `#707070`. | 0 |
+| `1F 2A` | 2 | Message kind 42; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F 2C` | 2 | Message kind 44; configured chat colour 66, default `#808080`. | 0 |
+| `1F 32` | 2 | Message kind 50; configured chat colour 104, default `#808010`. | 0 |
+| `1F 33` | 2 | Message kind 51; configured chat colour 104, default `#808010`. | 0 |
+| `1F 34` | 2 | Message kind 52; configured chat colour 104, default `#808010`. | 0 |
+| `1F 35` | 2 | Message kind 53; configured chat colour 78, default `#686840`. | 0 |
+| `1F 36` | 2 | Message kind 54; configured chat colour 66, default `#808080`. | 0 |
+| `1F 37` | 2 | Message kind 55; configured chat colour 104, default `#808010`. | 0 |
+| `1F 38` | 2 | Message kind 56; configured chat colour 94, default `#808080`. | 0 |
+| `1F 39` | 2 | Message kind 57; configured chat colour 95, default `#808080`. | 0 |
+| `1F 3A` | 2 | Message kind 58; configured chat colour 104, default `#808010`. | 0 |
+| `1F 3B` | 2 | Message kind 59; configured chat colour 96, default `#808050`. | 0 |
+| `1F 3C` | 2 | Message kind 60; configured chat colour 100, default `#808080`. | 0 |
+| `1F 3D` | 2 | Message kind 61; configured chat colour 101, default `#808080`. | 0 |
+| `1F 3E` | 2 | Message kind 62; configured chat colour 104, default `#808010`. | 0 |
+| `1F 3F` | 2 | Message kind 63; configured chat colour 102, default `#A08040`. | 0 |
+| `1F 40` | 2 | Message kind 64; configured chat colour 100, default `#808080`. | 0 |
+| `1F 41` | 2 | Message kind 65; configured chat colour 101, default `#808080`. | 0 |
+| `1F 42` | 2 | Message kind 66; configured chat colour 104, default `#808010`. | 0 |
+| `1F 43` | 2 | Message kind 67; configured chat colour 102, default `#A08040`. | 0 |
+| `1F 44` | 2 | Message kind 68; configured chat colour 102, default `#A08040`. | 0 |
+| `1F 45` | 2 | Message kind 69; configured chat colour 102, default `#A08040`. | 0 |
+| `1F 46` | 2 | Message kind 70; configured chat colour 97, default `#808080`. | 0 |
+| `1F 47` | 2 | Message kind 71; configured chat colour 103, default `#707070`. | 0 |
+| `1F 48` | 2 | Message kind 72; configured chat colour 103, default `#707070`. | 0 |
+| `1F 51` | 2 | Message kind 81; configured chat colour 94, default `#808080`. | 0 |
+| `1F 52` | 2 | Message kind 82; configured chat colour 95, default `#808080`. | 0 |
+| `1F 53` | 2 | Message kind 83; configured chat colour 104, default `#808010`. | 0 |
+| `1F 54` | 2 | Message kind 84; configured chat colour 97, default `#808080`. | 0 |
+| `1F 55` | 2 | Message kind 85; configured chat colour 104, default `#808010`. | 0 |
+| `1F 56` | 2 | Message kind 86; configured chat colour 100, default `#808080`. | 0 |
+| `1F 57` | 2 | Message kind 87; configured chat colour 101, default `#808080`. | 0 |
+| `1F 58` | 2 | Message kind 88; configured chat colour 104, default `#808010`. | 0 |
+| `1F 59` | 2 | Message kind 89; configured chat colour 103, default `#707070`. | 0 |
+| `1F 5B` | 2 | Message kind 91; configured chat colour 100, default `#808080`. | 0 |
+| `1F 5C` | 2 | Message kind 92; configured chat colour 101, default `#808080`. | 0 |
+| `1F 5D` | 2 | Message kind 93; configured chat colour 104, default `#808010`. | 0 |
+| `1F 5E` | 2 | Message kind 94; configured chat colour 103, default `#707070`. | 0 |
+| `1F 64` | 2 | Message kind 100; configured chat colour 104, default `#808010`. | 0 |
+| `1F 65` | 2 | Message kind 101; configured chat colour 94, default `#808080`. | 0 |
+| `1F 66` | 2 | Message kind 102; configured chat colour 95, default `#808080`. | 0 |
+| `1F 67` | 2 | Message kind 103; configured chat colour 104, default `#808010`. | 0 |
+| `1F 68` | 2 | Message kind 104; configured chat colour 97, default `#808080`. | 0 |
+| `1F 69` | 2 | Message kind 105; configured chat colour 104, default `#808010`. | 0 |
+| `1F 6A` | 2 | Message kind 106; configured chat colour 100, default `#808080`. | 0 |
+| `1F 6B` | 2 | Message kind 107; configured chat colour 101, default `#808080`. | 0 |
+| `1F 6C` | 2 | Message kind 108; configured chat colour 104, default `#808010`. | 0 |
+| `1F 6D` | 2 | Message kind 109; configured chat colour 103, default `#707070`. | 0 |
+| `1F 6E` | 2 | Message kind 110; configured chat colour 104, default `#808010`. | 0 |
+| `1F 6F` | 2 | Message kind 111; configured chat colour 100, default `#808080`. | 0 |
+| `1F 70` | 2 | Message kind 112; configured chat colour 101, default `#808080`. | 0 |
+| `1F 71` | 2 | Message kind 113; configured chat colour 104, default `#808010`. | 0 |
+| `1F 72` | 2 | Message kind 114; configured chat colour 103, default `#707070`. | 0 |
+| `1F 7D` | 2 | Message kind 125; configured chat colour 68, default `#A02C34`. | 0 |
+| `1F 7E` | 2 | Message kind 126; configured chat colour 68, default `#A02C34`. | 0 |
+| `1F 80` | 2 | Message kind 128; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 82` | 2 | Message kind 130; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 84` | 2 | Message kind 132; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 85` | 2 | Message kind 133; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 86` | 2 | Message kind 134; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 87` | 2 | Message kind 135; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 89` | 2 | Message kind 137; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 8B` | 2 | Message kind 139; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 8C` | 2 | Message kind 140; configured chat colour 106, default `#F0F050`. | 0 |
+| `1F 8F` | 2 | Message kind 143; configured chat colour 91, default `#808080`. | 0 |
+| `1F 90` | 2 | Message kind 144; configured chat colour 91, default `#808080`. | 0 |
+| `1F 91` | 2 | Message kind 145; configured chat colour 91, default `#808080`. | 0 |
+| `1F 93` | 2 | Message kind 147; configured chat colour 91, default `#808080`. | 0 |
+| `1F 94` | 2 | Message kind 148; configured chat colour 91, default `#808080`. | 0 |
+| `1F 95` | 2 | Message kind 149; configured chat colour 91, default `#808080`. | 0 |
+| `1F 96` | 2 | Message kind 150; configured chat colour 91, default `#808080`. | 0 |
+| `1F 98` | 2 | Message kind 152; configured chat colour 91, default `#808080`. | 0 |
+| `1F 99` | 2 | Message kind 153; configured chat colour 91, default `#808080`. | 0 |
+| `1F 9A` | 2 | Message kind 154; configured chat colour 69, default `#808010`. | 0 |
+| `1F 9B` | 2 | Message kind 155; configured chat colour 69, default `#808010`. | 0 |
+| `1F 9C` | 2 | Message kind 156; configured chat colour 69, default `#808010`. | 0 |
+| `1F 9D` | 2 | Message kind 157; configured chat colour 66, default `#808080`. | 0 |
+| `1F 9E` | 2 | Message kind 158; configured chat colour 79, default `#00C000`. | 0 |
+| `1F 9F` | 2 | Message kind 159; configured chat colour 69, default `#808010`. | 0 |
+| `1F A0` | 2 | Message kind 160; configured chat colour 67, default `#404040`. | 0 |
+| `1F A2` | 2 | Message kind 162; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F A3` | 2 | Message kind 163; configured chat colour 99, default `#C08080`. | 0 |
+| `1F A4` | 2 | Message kind 164; configured chat colour 103, default `#707070`. | 0 |
+| `1F A5` | 2 | Message kind 165; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F A6` | 2 | Message kind 166; configured chat colour 78, default `#686840`. | 0 |
+| `1F A7` | 2 | Message kind 167; configured chat colour 76, default `#FF2020`. | 0 |
+| `1F A8` | 2 | Message kind 168; configured chat colour 104, default `#808010`. | 0 |
+| `1F A9` | 2 | Message kind 169; configured chat colour 104, default `#808010`. | 0 |
+| `1F AA` | 2 | Message kind 170; configured chat colour 102, default `#A08040`. | 0 |
+| `1F AB` | 2 | Message kind 171; configured chat colour 104, default `#808010`. | 0 |
+| `1F AC` | 2 | Message kind 172; configured chat colour 104, default `#808010`. | 0 |
+| `1F AD` | 2 | Message kind 173; configured chat colour 103, default `#707070`. | 0 |
+| `1F AE` | 2 | Message kind 174; configured chat colour 101, default `#808080`. | 0 |
+| `1F AF` | 2 | Message kind 175; configured chat colour 100, default `#808080`. | 0 |
+| `1F B0` | 2 | Message kind 176; configured chat colour 101, default `#808080`. | 0 |
+| `1F B1` | 2 | Message kind 177; configured chat colour 104, default `#808010`. | 0 |
+| `1F B2` | 2 | Message kind 178; configured chat colour 100, default `#808080`. | 0 |
+| `1F B3` | 2 | Message kind 179; configured chat colour 104, default `#808010`. | 0 |
+| `1F B4` | 2 | Message kind 180; configured chat colour 104, default `#808010`. | 0 |
+| `1F B5` | 2 | Message kind 181; configured chat colour 103, default `#707070`. | 0 |
+| `1F B6` | 2 | Message kind 182; configured chat colour 101, default `#808080`. | 0 |
+| `1F B7` | 2 | Message kind 183; configured chat colour 100, default `#808080`. | 0 |
+| `1F B8` | 2 | Message kind 184; configured chat colour 103, default `#707070`. | 0 |
+| `1F B9` | 2 | Message kind 185; configured chat colour 99, default `#C08080`. | 0 |
+| `1F BA` | 2 | Message kind 186; configured chat colour 103, default `#707070`. | 0 |
+| `1F BB` | 2 | Message kind 187; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F BC` | 2 | Message kind 188; configured chat colour 98, default `#90C0F0`. | 0 |
+| `1F BD` | 2 | Message kind 189; configured chat colour 102, default `#A08040`. | 0 |
+| `1F BE` | 2 | Message kind 190; configured chat colour 91, default `#808080`. | 0 |
+| `1F BF` | 2 | Message kind 191; configured chat colour 66, default `#808080`. | 0 |
+| `1F C9` | 2 | Message kind 201; configured chat colour 81, default `#5020FF`. | 0 |
+| `1F CC` | 2 | Message kind 204; configured chat colour 79, default `#00C000`. | 0 |
+| `1F CD` | 2 | Message kind 205; configured chat colour 88, default `#50FF60`. | 0 |
+| `1F CE` | 2 | Message kind 206; configured chat colour 107, default `#F0F050`. | 0 |
+| `1F CF` | 2 | Message kind 207; configured chat colour 70, default `#405080`. | 0 |
+| `1F D1` | 2 | Message kind 209; configured chat colour 81, default `#5020FF`. | 0 |
+| `1F D2` | 2 | Message kind 210; configured chat colour 87, default `#20C0A0`. | 0 |
+| `1F D3` | 2 | Message kind 211; configured chat colour 109, default `#80571F`. | 0 |
+| `1F D4` | 2 | Message kind 212; configured chat colour 109, default `#80571F`. | 0 |
+| `1F D5` | 2 | Message kind 213; configured chat colour 110, default `#00CC00`. | 0 |
+| `1F D7` | 2 | Message kind 215; configured chat colour 111, default `#00CC00`. | 0 |
+| `1F D8` | 2 | Message kind 216; configured chat colour 111, default `#00CC00`. | 0 |
+| `1F D9` | 2 | Message kind 217; configured chat colour 110, default `#00CC00`. | 0 |
+| `1F DA` | 2 | Message kind 218; configured chat colour 111, default `#00CC00`. | 0 |
+| `1F DB` | 2 | Message kind 219; configured chat colour 112, default `#FF80A0`. | 0 |
+| `1F DC` | 2 | Message kind 220; configured chat colour 112, default `#FF80A0`. | 0 |
+| `1F DD` | 2 | Message kind 221; configured chat colour 113, default `#FF80A0`. | 0 |
+| `1F DE` | 2 | Message kind 222; configured chat colour 113, default `#FF80A0`. | 0 |
+
 For `1E`, the client also accepts selectors `17..255` as configured chat-colour numbers.
-Unassigned chat-colour numbers use grey `#808080`.
+Unassigned chat-colour numbers use grey `#808080`; none occur in `1E` controls.
+Message kinds absent from the table also use grey `#808080`; none occur in `1F` controls.
 `1F` accepts message kinds `0..255`; their colours come from the message-kind table and configuration.
+
+For byte selectors naming a parameter, `00` means the first parameter, `01` the second, and so on.
+These are array indexes, not the value that will be printed or the spell/item ID.
+For instance, `11 01` inserts the spell whose ID is in E[1]; see [event scripts](ZoneEvents.md) for those supplied parameters.
+For simple `18`, nonzero values match the party member number; for simple `19`, values 0 to 19 select stored party slots.
+Simple `19` values 20 to 255 insert no name (5 controls in the files: 20 once and 39 four times).
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | First saved event name. | 16,890 |
+| 1 | Second saved event name. | 1,236 |
+| 2 | Third saved event name. | 1,091 |
+| 3 | Fourth saved event name. | 732 |
+| 4 | Source actor name. | 0 |
+| 5 | Target actor name. | 0 |
 
 ### Observed raw arguments
 
@@ -637,7 +945,23 @@ These counts cover operands inside `01` controls, including grammar selectors an
 | `E9` | reference slot 41 | 141 |
 | `EA` | reference slot 42 | 10 |
 | `EB` | reference slot 43 | 2 |
+| `EC` | reference slot 44: M[4] | 0 |
 | `ED` | reference slot 45 | 1,444 |
+| `EE` | reference slot 46: source grammatical gender | 0 |
+| `EF` | reference slot 47: target grammatical gender | 0 |
+
+The tag byte has two independent high bits and a six-bit selector:
+
+| Bits | Mask | Meaning | Operands with bit set |
+|---|---|---|---|
+| 0 to 5 | `0x3F` | Reference-slot index when bit 6 is set; otherwise inline form 1 for B or 2 for W. | Not independent flags |
+| 6 | `0x40` | Read a referenced parameter instead of an inline literal. | 889,502 |
+| 7 | `0x80` | Ignored by the byte and word decoders; set on every stored tag. | 2,357,236 |
+
+For example, stored tag `C1` is `0x80 + 0x40 + 1`: ignored high bit, parameter-reference bit, and slot 1 (E[1]).
+Inline tag `81` is `0x80 + 1`: inline byte form, followed by its two payload groups.
+The byte decoder returns 255 for other inline forms; the word decoder returns -1 for inline forms other than 2.
+Only slots 0 to 47 have assigned parameter pointers. Slots 48 to 63 have no assigned meaning and do not occur in the files.
 
 Inline literal values range from 0 to 28,469; there are 254 distinct values.
 Reference slots actually used are listed above; slots 44, 46 and 47 have zero occurrences.
@@ -836,6 +1160,10 @@ The control walk reaches a standalone terminator for every entry without crossin
 | `0x10230A40` | Selects a quest label and skips one leading plus sign |
 | `0x1025AF70` | Formats explicit German indefinite articles, kein- forms and welch- forms |
 | `0x1025B0C0` | Renders queued German articles, quantifiers and noun forms |
+| `0x1012B250` | Maps message kinds to their configured line colours. |
+| `0x1012B280` | Resolves configured colour numbers, with a grey fallback. |
+| `0x1022EEB0` | Loads mission-label tables and associates their category names. |
+| `0x10230AE0` | Loads all eleven quest-label tables. |
 
 ## Files
 

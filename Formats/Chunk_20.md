@@ -107,7 +107,7 @@ File-ID aliases count once.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `flags` | `uint8_t` | Variant and optional compressed-image selection. | `1` (209); `5` (20); `129` (246); `161` (98,549); `177` (5,469); bits below. |
+| 0x00 | `flags` | `uint8_t` | Variant and optional compressed-image selection. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below; bits 4..6 together form the variant selector. |
 | 0x01 | `key` | `char[16]` | Exact texture-registry key; first eight bytes are group, last eight are name. | 47,889 distinct values; fixed 16 bytes, space padding, no terminator; byte range 32 to 148; ASCII names and non-ASCII byte names occur. |
 | 0x11 | `headerSize` | `uint32_t` | Stored bitmap header size; reader advances a fixed 40 bytes. | 40 bytes in every chunk. |
 | 0x15 | `width` | `uint32_t` | Image width. | 2, 8, 16, 32, 64, 128, 256, 512, 1024 pixels; powers of two. |
@@ -119,7 +119,13 @@ File-ID aliases count once.
 | 0x29 | `xPixelsPerMeter` | `uint32_t` | Stored horizontal bitmap resolution. | 0 pixels per metre in every chunk. |
 | 0x2D | `yPixelsPerMeter` | `uint32_t` | Stored vertical bitmap resolution. | 0 pixels per metre in every chunk. |
 | 0x31 | `colorsUsed` | `uint32_t` | Stored bitmap palette count; indexed depth determines actual count. | 0 in every chunk. |
-| 0x35 | `outputFormat` | `uint32_t` | Palette entry width and uncompressed upload format. | `16` (380); `32` (104,113); client also accepts 24. |
+| 0x35 | `outputFormat` | `uint32_t` | Palette entry width and uncompressed upload format. | Formats and counts immediately below. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 16 | 16-bit A1R5G5B5 pixels or palette entries; raw-image compression uses DXT1. | 380 |
+| 24 | 24-bit BGR pixels or three-byte palette spacing; upload uses 32-bit A8R8G8B8, and raw-image compression uses DXT3. | 0 |
+| 32 | 32-bit BGRA pixels or palette entries; raw-image compression uses DXT3. | 104,113 |
 
 The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not used by the bitmap texture reader.
 
@@ -127,13 +133,14 @@ The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not 
 |---|---|---|---|
 | 0 | `0x01` | Stored, not used by the client. | 104,493 |
 | 2 | `0x04` | Stored, not used by the client. | 20 |
-| 4 | `0x10` | Variant bit 0 | 5,469 |
-| 5 | `0x20` | Variant bit 1 | 104,018 |
+| 4 | `0x10` | Adds 1 to the variant selector. | 5,469 |
+| 5 | `0x20` | Adds 2 to the variant selector. | 104,018 |
 | 7 | `0x80` | Enable optional compressed-image selection | 104,264 |
-| 6 | `0x40` | Variant bit 2; never set in the files. | 0 |
-| 1, 3 | `0x0A` | Stored, not used by the client; never set in the files. | 0 |
+| 6 | `0x40` | Adds 4 to the variant selector; never set in the files. | 0 |
+| 1, 3 | `0x0A` | Never set, not used by the client. | 0 |
 
 Bits 4 through 6 form one integer selector, not three independent switches.
+For example, `161 = 0x01 + 0x20 + 0x80`: stored bit 0, variant 2, and compressed-image selection.
 
 | Variant | Meaning | Records |
 |---|---|---|
@@ -205,11 +212,11 @@ The switch and threshold are runtime settings, not stored fields.
 | Marker bytes | Meaning | Records |
 |---|---|---|
 | `00 00 00 00` | No compressed image | 1 |
-| `1TXD` | DXT1 | 374 |
-| `3TXD` | DXT3 | 98,420 |
-| `2TXD` | No image selection by this reader. | 0 |
-| `4TXD` | No image selection by this reader. | 0 |
-| `5TXD` | No image selection by this reader. | 0 |
+| `1TXD` | DXT1: 4-by-4 blocks with color and optional one-bit transparency. | 374 |
+| `3TXD` | DXT3: 4-by-4 blocks with color and four-bit alpha per pixel. | 98,420 |
+| `2TXD` | No effect on image selection. | 0 |
+| `4TXD` | No effect on image selection. | 0 |
+| `5TXD` | No effect on image selection. | 0 |
 
 5,469 raw variant-3 chunks have no complete marker after their pixels.
 

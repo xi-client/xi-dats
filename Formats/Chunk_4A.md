@@ -103,12 +103,56 @@ Positions and radii share the zone's coordinate units.
 | 0x08 | `z` | `float` | Node Z position. | -1112.73 to 780.094 zone units; 2536 distinct values |
 | 0x0C | `radius` | `float` | Endpoint radius, interpolated along a rail. Also used as uniform scale by the geometry drawing routine. | -0.725 to 108.95 zone units; 531 distinct values; negative values occur |
 | 0x10 | `reserved10` | `uint32_t[2]` | Padding. | Always 0 |
-| 0x18 | `storedWord18` | `uint32_t` | Stored, not used by the client. | 42 distinct values, listed directly below |
+| 0x18 | `storedWord18` | `uint32_t` | Stored, not used by the client. | 42 distinct stored values, listed directly below; no runtime unit. |
 | 0x1C | `storedWord1C` | `uint32_t` | Stored, not used by the client. | 0 in 4,016 nodes; 1 in 12 |
 
 **storedWord18**
 
-The meaning is not known. The files hold 42 different values, from `0` to `4078`. The most common, with the number of records: `0` (3,919), `2047` (43), `256` (7), `2046` (6), `1020` (4), `3072` (4), `4078` (4), `201` (2).
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Stored, not used by the client | 3,919 |
+| `57` | Stored, not used by the client | 1 |
+| `72` | Stored, not used by the client | 1 |
+| `90` | Stored, not used by the client | 1 |
+| `155` | Stored, not used by the client | 1 |
+| `201` | Stored, not used by the client | 2 |
+| `256` | Stored, not used by the client | 7 |
+| `293` | Stored, not used by the client | 1 |
+| `321` | Stored, not used by the client | 1 |
+| `387` | Stored, not used by the client | 1 |
+| `390` | Stored, not used by the client | 1 |
+| `424` | Stored, not used by the client | 1 |
+| `446` | Stored, not used by the client | 1 |
+| `465` | Stored, not used by the client | 2 |
+| `572` | Stored, not used by the client | 1 |
+| `658` | Stored, not used by the client | 2 |
+| `692` | Stored, not used by the client | 1 |
+| `796` | Stored, not used by the client | 1 |
+| `1020` | Stored, not used by the client | 4 |
+| `1023` | Stored, not used by the client | 1 |
+| `1024` | Stored, not used by the client | 1 |
+| `2046` | Stored, not used by the client | 6 |
+| `2047` | Stored, not used by the client | 43 |
+| `2048` | Stored, not used by the client | 2 |
+| `3072` | Stored, not used by the client | 4 |
+| `3299` | Stored, not used by the client | 1 |
+| `3403` | Stored, not used by the client | 1 |
+| `3404` | Stored, not used by the client | 1 |
+| `3523` | Stored, not used by the client | 1 |
+| `3592` | Stored, not used by the client | 1 |
+| `3593` | Stored, not used by the client | 1 |
+| `3630` | Stored, not used by the client | 2 |
+| `3649` | Stored, not used by the client | 1 |
+| `3671` | Stored, not used by the client | 1 |
+| `3774` | Stored, not used by the client | 1 |
+| `3802` | Stored, not used by the client | 1 |
+| `3894` | Stored, not used by the client | 2 |
+| `3940` | Stored, not used by the client | 1 |
+| `4005` | Stored, not used by the client | 1 |
+| `4023` | Stored, not used by the client | 1 |
+| `4038` | Stored, not used by the client | 1 |
+| `4078` | Stored, not used by the client | 4 |
+
 
 ### PathRail
 
@@ -117,13 +161,13 @@ The meaning is not known. The files hold 42 different values, from `0` to `4078`
 | 0x00 | `firstNodeAndFlags` | `uint32_t` | Low 24 bits select first node; high byte is stored and ignored by the client. | Node index 0 to 144, integer step, always below this chunk’s node count; high-byte bits directly below |
 | 0x04 | `secondNodeAndFlags` | `uint32_t` | Low 24 bits select second node; high byte is stored and ignored by the client. | Node index 0 to 144, integer step, always below this chunk’s node count; high byte always 0 |
 
-The first endpoint's high byte is 0 in 3,215 rails, 1 in 244, and 3 in 2.
+The first endpoint's high byte contains bit flags: each number is the sum of the masks of the bits that are on. It is 0 in 3,215 rails, 1 in 244, and 3 in 2. For example, high byte `3 = 0x1 + 0x2` stores word masks `0x01000000 + 0x02000000`; both are ignored.
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---:|
 | 24 | `0x01000000` | Stored, not used by the client | 246 |
 | 25 | `0x02000000` | Stored, not used by the client | 2 |
-| 26–31 | `0xFC000000` | Never set in the files | 0 |
+| 26–31 | `0xFC000000` | Never set, not used by the client | 0 |
 
 The client masks both endpoint words with `0x00FFFFFF` before indexing nodes.
 For each nonzero-length rail, the client finds the closest axis point and subtracts the interpolated radius from its distance.

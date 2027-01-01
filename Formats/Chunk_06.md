@@ -71,31 +71,34 @@ Their payloads contain 10,213,856 bytes.
 
 **`placement` values**
 
+The word packs separate selectors, whose meanings are listed under Placement selectors.
+For example, `337 = 0x151` selects placement 1 (first actor yaw and point) and first element 21.
+
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Packed placement and attachment selectors. | 82,746 |
-| `1` | Packed placement and attachment selectors. | 29 |
-| `15` | Packed placement and attachment selectors. | 1 |
-| `16` | Packed placement and attachment selectors. | 13 |
-| `32` | Packed placement and attachment selectors. | 3 |
-| `33` | Packed placement and attachment selectors. | 2 |
-| `80` | Packed placement and attachment selectors. | 1 |
-| `113` | Packed placement and attachment selectors. | 1 |
-| `337` | Packed placement and attachment selectors. | 50 |
-| `353` | Packed placement and attachment selectors. | 1 |
-| `368` | Packed placement and attachment selectors. | 6 |
-| `401` | Packed placement and attachment selectors. | 1 |
-| `1024` | Packed placement and attachment selectors. | 1 |
-| `1075` | Packed placement and attachment selectors. | 1 |
-| `2080` | Packed placement and attachment selectors. | 4 |
-| `2081` | Packed placement and attachment selectors. | 18 |
-| `2083` | Packed placement and attachment selectors. | 9 |
-| `3088` | Packed placement and attachment selectors. | 1 |
-| `3120` | Packed placement and attachment selectors. | 1 |
-| `3121` | Packed placement and attachment selectors. | 12 |
-| `3122` | Packed placement and attachment selectors. | 1 |
-| `3123` | Packed placement and attachment selectors. | 8 |
-| `3126` | Packed placement and attachment selectors. | 5 |
+| 0 | Placement 0; first element 0; second element 0 | 82,746 |
+| 1 | Placement 1; first element 0; second element 0 | 29 |
+| 15 | Placement 15; first element 0; second element 0 | 1 |
+| 16 | Placement 0; first element 1; second element 0 | 13 |
+| 32 | Placement 0; first element 2; second element 0 | 3 |
+| 33 | Placement 1; first element 2; second element 0 | 2 |
+| 80 | Placement 0; first element 5; second element 0 | 1 |
+| 113 | Placement 1; first element 7; second element 0 | 1 |
+| 337 | Placement 1; first element 21; second element 0 | 50 |
+| 353 | Placement 1; first element 22; second element 0 | 1 |
+| 368 | Placement 0; first element 23; second element 0 | 6 |
+| 401 | Placement 1; first element 25; second element 0 | 1 |
+| 1024 | Placement 0; first element 0; second element 1 | 1 |
+| 1075 | Placement 3; first element 3; second element 1 | 1 |
+| 2080 | Placement 0; first element 2; second element 2 | 4 |
+| 2081 | Placement 1; first element 2; second element 2 | 18 |
+| 2083 | Placement 3; first element 2; second element 2 | 9 |
+| 3088 | Placement 0; first element 1; second element 3 | 1 |
+| 3120 | Placement 0; first element 3; second element 3 | 1 |
+| 3121 | Placement 1; first element 3; second element 3 | 12 |
+| 3122 | Placement 2; first element 3; second element 3 | 1 |
+| 3123 | Placement 3; first element 3; second element 3 | 8 |
+| 3126 | Placement 6; first element 3; second element 3 | 5 |
 
 ### CameraHeader
 
@@ -104,7 +107,7 @@ Their payloads contain 10,213,856 bytes.
 | 0x00 | `attachment` | `AttachmentHeader` | Common actor placement descriptor. | Exactly 16 bytes; fields above. |
 | 0x10 | `keyCount` | `uint8_t` | Number of stored camera states. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `21`, `26`, `27`, `28`, `33`, `36`, `39`, `41`, `57`, `60`; keys. |
 | 0x11 | `attachmentBlend` | `uint8_t` | Blend of attachment matrix toward its current actor placement on each update; divide by 255. | `0`, `1`, `10`, `20`, `30`, `40`, `46`, `60`, `100`, `255`; 1/255 steps. |
-| 0x12 | `flags` | `uint16_t` | Extra endpoint and curve-sampling controls. | `0`, `2`, `4`, `6`, `8`, `12`, `32`, `34`, `40`. |
+| 0x12 | `flags` | `uint16_t` | Extra endpoint and curve-sampling controls. | Bit flags: each number is the sum of the masks of the bits that are on. See camera flag bits below. |
 | 0x14 | `curveMode` | `int32_t` | Built-in easing mode 0..4; other values name a type-0x19 curve. | 11 distinct values in the files. |
 | 0x18 | `curveCache` | `uint32_t` | Runtime handle for the external easing curve. | `0`. |
 | 0x1C | `storedTail` | `uint32_t` | Stored, not used by the client. | `0`. |
@@ -116,7 +119,9 @@ Their payloads contain 10,213,856 bytes.
 | 3 | `0x0008` | Prepend active camera state. | 889 |
 | 4 | `0x0010` | Reserve a final key; a two-key transition fills it from the target camera. | 0 |
 | 5 | `0x0020` | Sample external easing curve with spline interpolation; clear uses linear interpolation. | 8 |
-| 0, 6..15 | `0xFFC1` | Never set in the files. | 0 |
+| 0, 6..15 | `0xFFC1` | Never set, not used by the client. | 0 |
+
+For example, `flags = 40 = 0x0008 + 0x0020` prepends the active camera state and samples an external easing curve as a spline (1 chunk).
 
 Effective key count is stored keyCount plus one for each of bits 3 and 4.
 One effective key applies immediately only when transition duration is zero.
@@ -124,17 +129,17 @@ Two effective keys interpolate directly; more than two build spline channels.
 
 | Mode | Easing at normalized progress t | Records |
 |---|---|---|
-| `0` | t | 22,296 |
-| `1` | sin(t × π/2) | 54,577 |
-| `2` | 1 − cos(t × π/2) | 879 |
-| `3` | sin(πt)/2 through midpoint; 1 − sin(πt)/2 afterward | 8 |
-| `4` | (1 − cos(πt))/2 | 5,146 |
-| `808464491` | Type-0x19 resource name, as four little-endian bytes | 2 |
-| `808464761` | Type-0x19 resource name, as four little-endian bytes | 1 |
-| `808530297` | Type-0x19 resource name, as four little-endian bytes | 3 |
-| `808661369` | Type-0x19 resource name, as four little-endian bytes | 1 |
-| `808726649` | Type-0x19 resource name, as four little-endian bytes | 1 |
-| `1798385763` | Type-0x19 resource name, as four little-endian bytes | 1 |
+| `0` | Constant speed: t | 22,296 |
+| `1` | Slow down toward the end: sin(t × π/2) | 54,577 |
+| `2` | Speed up from the start: 1 − cos(t × π/2) | 879 |
+| `3` | Slow at the midpoint: sin(πt)/2 through midpoint; 1 − sin(πt)/2 afterward | 8 |
+| `4` | Smooth start and finish: (1 − cos(πt))/2 | 5,146 |
+| `808464491` | Easing curve `k000` in a [keyframe resource](Chunk_19.md) | 2 |
+| `808464761` | Easing curve `y100` in a [keyframe resource](Chunk_19.md) | 1 |
+| `808530297` | Easing curve `y110` in a [keyframe resource](Chunk_19.md) | 3 |
+| `808661369` | Easing curve `y130` in a [keyframe resource](Chunk_19.md) | 1 |
+| `808726649` | Easing curve `y040` in a [keyframe resource](Chunk_19.md) | 1 |
+| `1798385763` | Easing curve `c01k` in a [keyframe resource](Chunk_19.md) | 1 |
 
 ### CameraKey
 
@@ -204,13 +209,43 @@ Bits 17 and 28..31 retain the destination attachment state when descriptors merg
 | First scale | 20..23 | `0` (82,915) |
 | Second scale | 24..27 | `0` (82,915) |
 
-Element selectors normally request that numbered skeleton element.
-Selector 48 finds terrain below element 0.
-Selectors 49 and 50 choose the nearest of elements 13..20 to the other actor.
-Selector 51 uses the camera eye as that reference.
-Selector 52 selects footstep position; 53 selects current actor position.
-Selectors 54..60 map to element indices 126, 127, 102, 103, 104, 105, and 106.
+| Element selector | Meaning | First selector records | Second selector records |
+|---|---|---|---|
+| 0 | Numbered skeleton element 0 | 82,777 | 82,854 |
+| 1 | Numbered skeleton element 1 | 14 | 2 |
+| 2 | Numbered skeleton element 2 | 36 | 31 |
+| 3 | Numbered skeleton element 3 | 28 | 28 |
+| 5 | Numbered skeleton element 5 | 1 | 0 |
+| 7 | Numbered skeleton element 7 | 1 | 0 |
+| 21 | Numbered skeleton element 21 | 50 | 0 |
+| 22 | Numbered skeleton element 22 | 1 | 0 |
+| 23 | Numbered skeleton element 23 | 6 | 0 |
+| 25 | Numbered skeleton element 25 | 1 | 0 |
+| 48 | Terrain surface beneath element 0 | 0 | 0 |
+| 49 | Nearest of elements 13–20 to the other actor | 0 | 0 |
+| 50 | Nearest of elements 13–20 to the other actor | 0 | 0 |
+| 51 | Nearest of elements 13–20 to the camera eye | 0 | 0 |
+| 52 | Footstep effect position | 0 | 0 |
+| 53 | Current actor position | 0 | 0 |
+| 54 | Skeleton element 126 | 0 | 0 |
+| 55 | Skeleton element 127 | 0 | 0 |
+| 56 | Skeleton element 102 | 0 | 0 |
+| 57 | Skeleton element 103 | 0 | 0 |
+| 58 | Skeleton element 104 | 0 | 0 |
+| 59 | Skeleton element 105 | 0 | 0 |
+| 60 | Skeleton element 106 | 0 | 0 |
+| Other values 0–127 | Numbered skeleton element; second selector is limited to 0–63 | 0 | 0 |
+
+Element numbers index the actor’s [skeleton](Chunk_29.md), rather than a global list of body-part names.
+
 Scale selectors and the preserved selector flags are zero in these camera files.
+Camera placement does not apply scale selectors.
+
+| Scale selector | Meaning for cameras | First selector records | Second selector records |
+|---|---|---|---|
+| 0 | No effect | 82915 | 82915 |
+| 1–15 | No effect | 0 | 0 |
+Selector bit 19 is copied when attachments merge; it has no separate use in camera placement.
 
 ## Reading it
 
@@ -246,7 +281,7 @@ for b in chunks(sys.argv[1], 6):
 
 - Original purpose of unused transition flag bits 1 and 2.
 - Original role of saved keyframe, focus, and trailing key words.
-- Meaning of placement selector flag 19.
+- Original purpose of placement selector flag 19, which is copied but not tested in camera placement.
 
 ## Client functions
 

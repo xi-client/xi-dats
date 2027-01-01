@@ -71,8 +71,14 @@ Three stored lines exceed one block; line parsing continues across those block b
 | `END` | Close the named section. | 98 |
 | `DISP` | Set a slot display condition. | 22 |
 | `UP` | Link a source node’s branch to a target node. | 43 |
+| `IGNORE` | Disable a named attribute. | 0 |
+| `GOTO` | Set a slot navigation condition. | 0 |
+| `DOWN` | Link mode 0: keep the destination but omit this branch from nonzero-link traversal. | 0 |
+| `HIDE` | Link mode 2: keep the destination without making an otherwise hidden slot visible. | 0 |
+| `SLOTnn` | Add slot nn, putting its decimal number after SLOT. | 0 |
+| `SUBSLOT` | Add an enabled or disabled child entry to a question input slot. | 0 |
 
-The client also accepts `IGNORE`, `GOTO`, `DOWN`, `HIDE`, `SLOTnn`, and question-node `SUBSLOT`; these spellings do not occur in this file.
+`SUBSLOT` applies to question nodes. None of these additional spellings occur in the file.
 
 ### Section identifiers
 
@@ -84,6 +90,9 @@ The client also accepts `IGNORE`, `GOTO`, `DOWN`, `HIDE`, `SLOTnn`, and question
 | variable | `linkId` | decimal token | Identifier after `DEF LINK`. | `1` (1); `2` (1); `3` (1); `4` (1); `5` (1); `6` (1); `7` (1); `8` (1); `9` (1); `10` (1); `11` (1); `12` (1); `13` (1); `14` (1); `15` (1); `16` (1); `17` (1); `18` (1); `19` (1); `20` (1); `21` (1); `22` (1); `23` (1); `24` (1); `25` (1); `26` (1); `27` (1); `28` (1); `29` (1); `30` (1); `31` (1); `32` (1); `33` (1); `34` (1); `35` (1); `36` (1); `37` (1); `38` (1); `39` (1); `40` (1); `41` (1); `42` (1); `43` (1). |
 
 Node IDs identify browser pages; a slot is a choice or input field on one page.
+Going by the values, node 0 is the root page and node 3 is the general GM-call question page.
+Link IDs name link records, while sourceId and targetId refer to these node IDs.
+Slot IDs are local: slot 1 means the first named choice on that particular node.
 `END NODE` closes either node kind, `END LINK` closes a link, and `END DATASET` closes the outer section.
 
 ### Node text
@@ -119,9 +128,10 @@ The client stores each name in at most fifteen six-bit characters; these names a
 | `GMREPORT.STUCK` | Mark a stuck-character report. | 2 |
 | `EXEC.RESCUE` | Request character rescue. | 1 |
 | `GMREPORT.BLOCK` | Mark a blocking report. | 1 |
+| `EXEC.LOGOUT` | Request logout. | 0 |
+| `EXEC.POLEXIT` | Return to PlayOnline. | 0 |
+| `GMREPORT.NOTICE` | Mark a notice report. | 0 |
 
-The client also registers `EXEC.LOGOUT`, `EXEC.POLEXIT`, and `GMREPORT.NOTICE`; none occur in this file.
-They request logout, return to PlayOnline, and a notice report, respectively.
 Attribute tokens in the file use ASCII without padding: 11 to 19 bytes; 9 distinct values.
 
 ### Slots
@@ -148,6 +158,11 @@ Question-node `SLOTnn` selects localized text as `SLOT` does.
 `dataId` is a positive decimal identifier. `Disable` disables it; other state tokens enable it.
 The client uses one text token here, without language selection. No subslots occur in this file.
 
+| Value | Meaning | Records |
+|---|---|---|
+| Disable | Disable this subslot. | 0 |
+| Enable (and other state text) | Enable this subslot. | 0 |
+
 ### Conditions
 
 `DISP slotId "field.subfield" "type:comparison" "value"` controls whether a slot is displayed.
@@ -160,6 +175,25 @@ The client uses one text token here, without language selection. No subslots occ
 | variable | `typeComparison` | quoted token | Stored type and comparison operator. | ASCII; 4 bytes; 2 distinct values; no padding. `S:eq` (20); `S:ne` (2). |
 | variable | `value` | quoted token | Value to compare. | ASCII; 2 to 4 bytes; 4 distinct values; no padding. `ps2` (8); `win` (9); `on` (4); `none` (1). |
 
+Condition type, before the colon:
+
+| Value | Meaning | Records |
+|---|---|---|
+| S | Compare attribute and value as byte strings. | 22 |
+| I | Parse attribute and value as decimal integers, then compare. | 0 |
+| F | No comparison result: always false. | 0 |
+
+Comparison operator, after the colon:
+
+| Value | Meaning | Records |
+|---|---|---|
+| eq | Equal. | 20 |
+| ne | Unequal. | 2 |
+| lt | Attribute is less than the value. | 0 |
+| le | Attribute is at most the value. | 0 |
+| gt | Attribute is greater than the value. | 0 |
+| ge | Attribute is at least the value. | 0 |
+
 The client parses types `S` (text), `I` (decimal integer), and `F` (float).
 Only `S` and `I` evaluate comparisons; every `F` condition returns false.
 It accepts comparisons `eq`, `ne`, `lt`, `le`, `gt`, and `ge`: equal, unequal, less, at most, greater, and at least.
@@ -167,6 +201,15 @@ Compare the selected attribute against the stored value: `lt` means the attribut
 Text comparisons use byte-string order; integer comparisons parse decimal text.
 Split the selector at its first period and the type/operator at its first colon.
 The file uses only text equality and inequality.
+
+Stored comparison values:
+
+| Value | Meaning | Records |
+|---|---|---|
+| ps2 | Going by the values, the PlayStation 2 platform name. | 8 |
+| win | Windows platform name returned by this client. | 9 |
+| on | The enabled/in-field state returned by GAME.INFIELD. | 4 |
+| none | Going by the values, a placeholder platform name; the equality condition hides this choice on Windows (`win`). | 1 |
 
 ### Links
 
@@ -179,8 +222,15 @@ The file uses only text equality and inequality.
 
 The stored form is `UP branchId sourceId targetId`.
 The client also accepts `UP branchId@sourceId targetId`, with the same arguments for `DOWN` and `HIDE`.
-`UP` marks a navigable link; `HIDE` marks a hidden link; `DOWN` stores link mode zero.
+
+| Value | Meaning | Records |
+|---|---|---|
+| UP | Mode 1: traversable link; makes its slot available even if the slot is hidden. | 43 |
+| DOWN | Mode 0: stores a destination, excluded from nonzero-link traversal. | 0 |
+| HIDE | Mode 2: traversable link, but does not override a hidden slot’s visibility. | 0 |
+
 Link records are resolved against node and slot IDs after the dataset is read.
+A branchId of 0 attaches to the node itself instead of a slot (0 links in the file).
 
 ## Reading it
 

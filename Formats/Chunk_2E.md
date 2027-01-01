@@ -78,7 +78,7 @@ The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,
 |---|---|---|---|---|
 | 0x00 | `storedPrefix` | `uint8_t[3]` | Versions 0..4: signature. Version 5: unsigned 24-bit little-endian payload length in bytes, excluding final alignment. | Versions 0..4: ASCII `MMB`; version 5: 60 to 728684 bytes, followed by 0 to 12 alignment bytes in multiples of 4. |
 | 0x03 | `version` | `uint8_t` | Model storage version. | Version counts below. |
-| 0x04 | `kind` | `uint8_t` | Vertex layout and primitive path; kinds below. | 0 (623); 1 (70,781); 2 (966) |
+| 0x04 | `kind` | `uint8_t` | Vertex layout and primitive path; kinds below. | 0 (623); 1 (70,781); 2 (966); the client also handles 3 (0). |
 | 0x05 | `scrambleKey` | `uint8_t` | Version 5: key that undoes the scrambling; see [Unscrambling](#unscrambling). Older versions: not used. | 0 to 255 |
 | 0x06 | `swapMarker` | `uint16_t` | Version 5: `0xFFFF` means 8-byte blocks were also swapped. Older versions: not used. | 0 to 65535; only `0xFFFF` has an effect |
 | 0x08 | `storedTag` | `char[8]` | Stored text tag; no separate use in the model readers. | Short ASCII tag, zero padded; 44 different tags, or empty |
@@ -98,14 +98,14 @@ The numbers cover all 72,370 models in 1,274 DAT files, after unscrambling: 181,
 |---|---|---|---|---|
 | 0x00 | `partCount` | `int32_t` | Number of sequential parts. | 1 to 35 parts |
 | 0x04 | `bounds` | `float[6]` | Bounding box of this group, in the same order as the model's own `bounds`. The client copies it but does not use it. | Same as the model box in 63,563 of 73,961 groups |
-| 0x1C | `storedLast` | `uint32_t` | Unknown. The client copies it but does not use it. | 0 to 15531 |
+| 0x1C | `storedLast` | `uint32_t` | Stored, not used by the client. | 0 to 15531 |
 
 ### ModelPart
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `textureName` | `char[16]` | Texture resource name. | 6,548 different names; ASCII, 16 bytes, space padded |
-| 0x10 | `vertexCountFlags` | `uint32_t` | Low 28 bits count vertices; high four bits control drawing. | Vertices: 1 to 13641. High four bits: see [vertexCountFlags](#vertexcountflags) |
+| 0x00 | `textureName` | `char[16]` | Exact key of a [texture resource](Chunk_20.md); all 16 bytes take part in matching. | 6,548 different names; ASCII, 16 bytes, space padded |
+| 0x10 | `vertexCountFlags` | `uint32_t` | Low 28 bits count vertices; high four bits control drawing. | Vertices: 1 to 13641. High four bits are bit flags: each number is the sum of the masks of the bits that are on. See [vertexCountFlags bits](#vertexcountflags) |
 
 ### StaticVertex
 
@@ -158,8 +158,10 @@ Four empty models store `(2000000, -2000000)` for all three bounds pairs and hav
 | 0 | Static vertex layout; triangle list. | 623 |
 | 1 | Static vertex layout; triangle strip. | 70781 |
 | 2 | Morph vertex layout; triangle list. | 966 |
+| 3 | Static vertices on the shader path; primitive count is indexCount minus 2, with initial triangle-list primitive selection. | 0 |
 
-The client also handles kind 3. Its primitive-count arithmetic uses `indexCount - 2`, while its initial primitive-type selection uses a triangle list. No stored kind 3 occurs in the files. A kind-1 model can be promoted to kind 3 when the shader path is available.
+A kind-1 model can be promoted to kind 3 in memory when the shader path is available.
+Kind 2 adds `positionDelta * morphFraction` to each base position: fraction 0 keeps the base, and fraction 1 adds the full displacement.
 
 ### vertexCountFlags
 
@@ -169,6 +171,9 @@ The client also handles kind 3. Its primitive-count arithmetic uses `indexCount 
 | 29 | 0x20000000 | Disable face culling: both sides are drawn. | 15,301 |
 | 30 | 0x40000000 | Stored, not used by the client after copying. | 21 |
 | 31 | 0x80000000 | Enable alpha blending. | 41,992 |
+
+For example, the stored high-flag portion `0xA0000000 = 0x20000000 + 0x80000000` draws both faces with alpha blending.
+The low 28 bits still give the vertex count; they are not independent flags.
 
 Index padding is always two zero bytes when present. The final alignment tail has 4 values: 0; 4; 8; 12 bytes. Tail byte values range from 0 to 255.
 

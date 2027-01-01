@@ -43,32 +43,60 @@ All three words encode type `0x01` and a two-unit length; the other bits are des
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | serializedFileState | uint32_t | Unknown | 17 values |
+| +0x00 | serializedFileState | uint32_t | Unknown | 17 values; listed immediately below |
 | +0x04 | resourceId | uint32_t | Initial resource ID; the loader replaces this in a loaded root with its requested file ID or a transient registration ID | 23 values |
 | +0x08 | searchGeneration | uint32_t | Marks the last tree search that visited this group | 21 values |
 | +0x0C | groupEndCell | uint32_t | Initial handle-cell value; tree construction replaces this with the matching end record's handle | 11 values; these are not file offsets |
 
 **serializedFileState**
 
-The meaning is not known. Values in the files, with the number of records: `0x00000000` (63,180), `0x0000001B` (1), `0x01F1547C` (1), `0x01FC8A44` (94), `0x02E84768` (1), `0x0745F014` (1), `0x10000000` (165), `0x20000000` (21,765), `0x40000000` (917), `0x40000001` (3), `0x50000000` (1), `0x60000000` (4,537), `0x6F6F543B` (2), `0x80000000` (2), `0xA0000000` (6,850), `0xC0000000` (436), `0xE0000000` (5).
+Values in the files, with the number of records: `0x00000000` (63,180), `0x0000001B` (1), `0x01F1547C` (1), `0x01FC8A44` (94), `0x02E84768` (1), `0x0745F014` (1), `0x10000000` (165), `0x20000000` (21,765), `0x40000000` (917), `0x40000001` (3), `0x50000000` (1), `0x60000000` (4,537), `0x6F6F543B` (2), `0x80000000` (2), `0xA0000000` (6,850), `0xC0000000` (436), `0xE0000000` (5).
 
 **resourceId**
 
-The meaning is not known. Values in the files, with the number of records: `0x00000000` (97,844), `0x00000065` (1), `0x0000006B` (1), `0x0000006C` (1), `0x0000006E` (1), `0x00000FC4` (94), `0x003B736C` (2), `0x01EF8754` (1), `0x074613F0` (1), `0x14000000` (1), `0x16000000` (1), `0x18000000` (1), `0x19000000` (1), `0x1B000000` (2), `0x1D000000` (1), `0x1E000000` (1), `0x1F000000` (1), `0x40000000` (1), `0x4000007F` (1), `0x4EE84860` (1), `0x52000000` (1), `0x54000000` (1), `0x56000000` (1).
+The loader replaces this initial value in a loaded root. Values in the files, with the number of records: `0x00000000` (97,844), `0x00000065` (1), `0x0000006B` (1), `0x0000006C` (1), `0x0000006E` (1), `0x00000FC4` (94), `0x003B736C` (2), `0x01EF8754` (1), `0x074613F0` (1), `0x14000000` (1), `0x16000000` (1), `0x18000000` (1), `0x19000000` (1), `0x1B000000` (2), `0x1D000000` (1), `0x1E000000` (1), `0x1F000000` (1), `0x40000000` (1), `0x4000007F` (1), `0x4EE84860` (1), `0x52000000` (1), `0x54000000` (1), `0x56000000` (1).
 
 **searchGeneration**
 
 | Value | Meaning | Records |
 |---|---|---|
 | `0x00000000` | No search generation recorded | 97,848 |
-| 20 other values | Unknown | 113 |
+| `0x00000009` | Unknown | 1 |
+| `0x0000002F` | Unknown | 2 |
+| `0x00A237B0` | Unknown | 1 |
+| `0x00E70A50` | Unknown | 1 |
+| `0x00E90140` | Unknown | 1 |
+| `0x00EAABC0` | Unknown | 1 |
+| `0x00EC3310` | Unknown | 1 |
+| `0x00F09C50` | Unknown | 1 |
+| `0x0100E000` | Unknown | 93 |
+| `0x0107D250` | Unknown | 1 |
+| `0x010A4F0C` | Unknown | 1 |
+| `0x010A77F8` | Unknown | 1 |
+| `0x014A237C` | Unknown | 1 |
+| `0x01F15A68` | Unknown | 1 |
+| `0x021F7610` | Unknown | 1 |
+| `0x0290C4F4` | Unknown | 1 |
+| `0x02BE33E8` | Unknown | 1 |
+| `0x02BE398C` | Unknown | 1 |
+| `0x02E84988` | Unknown | 1 |
+| `0x035AACDC` | Unknown | 1 |
 
 **groupEndCell**
 
 | Value | Meaning | Records |
 |---|---|---|
 | `0x00000000` | No end handle recorded | 97,858 |
-| `0x008F3130`, `0x00A29130`, `0x00F8B31C`, `0x0108E318`, `0x010A1688`, `0x010A4F0C`, `0x010A77F8`, `0x020B032C`, `0x414D0412`, `0xE0000080` | Unknown | 103 |
+| `0x008F3130` | Unknown | 1 |
+| `0x00A29130` | Unknown | 1 |
+| `0x00F8B31C` | Unknown | 1 |
+| `0x0108E318` | Unknown | 1 |
+| `0x010A1688` | Unknown | 1 |
+| `0x010A4F0C` | Unknown | 1 |
+| `0x010A77F8` | Unknown | 1 |
+| `0x020B032C` | Unknown | 1 |
+| `0x414D0412` | Unknown | 1 |
+| `0xE0000080` | Unknown | 94 |
 
 The loader copies these words to the loaded group at object offsets `+0x30` through `+0x3C`.
 Searches compare `searchGeneration` with their current generation number and follow `groupEndCell` to skip a visited subtree.

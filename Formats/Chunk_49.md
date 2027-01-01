@@ -84,26 +84,26 @@ the second covers all 768 short records. Array value counts count array elements
 | `+0x00` | `spellId` | `int16_t` | Spell action id; equals record index. | 0 to 1,023; 1,024 distinct values |
 | `+0x02` | `category` | `int16_t` | Magic menu category. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` |
 | `+0x04` | `element` | `uint16_t` | Going by the values, element of the spell. Not used by the client. | Values below. |
-| `+0x06` | `targetInfo` | `uint16_t` | Target-selection mask. | Bits below. |
+| `+0x06` | `targetInfo` | `uint16_t` | Target-selection mask. | Bit flags: each number is the sum of the masks of the bits that are on. See targetInfo bits below. |
 | `+0x08` | `skill` | `uint16_t` | Going by the values, magic skill the spell uses. Not used by the client. | Values below. |
 | `+0x0A` | `magicPointCost` | `uint16_t` | Base MP cost. | 0 to 666 MP; 221 distinct values |
-| `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout: stored value × 20 ticks = value / 3 seconds. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
-| `+0x0D` | `recastTime` | `uint8_t` | Recast duration: stored value × 15 ticks = value / 4 seconds. | 0 to 240 integer duration units; 86 distinct values |
+| `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout in thirds of a second; 0 means zero duration. Example: 12 = 4 seconds. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
+| `+0x0D` | `recastTime` | `uint8_t` | Recast duration in quarter seconds; 0 means zero duration. Example: 240 = 60 seconds. | 0 to 240 integer duration units; 86 distinct values |
 | `+0x0E` | `useLevel` | `uint16_t[24]` | Job requirement words indexed by job id; main job can use job points when its jobPointMask bit is set. | 1 to 65,535 level or job points; 65535 is unavailable; 102 distinct values |
 | `+0x3E` | `sortIndex` | `uint16_t` | Order in the spell list. | 0 to 973; 952 distinct values |
 | `+0x40` | `fallbackIconId` | `uint16_t` | Fallback icon resource index. | Values below. |
-| `+0x42` | `preferredIconId` | `uint16_t` | Preferred icon; 65535 selects fallback. | 16 to 65,535; 372 distinct values |
-| `+0x44` | `requirements` | `uint8_t` | Job and status requirements, MP-cost rules, and special area display. | Bits below. |
+| `+0x42` | `preferredIconId` | `uint16_t` | Preferred icon in menu image set 5 below 1000, or image set 6 at value − 1000; 65535 selects fallback. For example, Cure uses shape 86. | 16 to 65,535; 372 distinct values |
+| `+0x44` | `requirements` | `uint8_t` | Job and status requirements, MP-cost rules, and special area display. | Bit flags: each number is the sum of the masks of the bits that are on. See requirements bits below. |
 | `+0x45` | `range` | `uint8_t` | Index into the action distance table. | Values below. |
 | `+0x46` | `areaRange` | `uint8_t` | Index for the area display radius. | Values below. |
 | `+0x47` | `areaShapeType` | `uint8_t` | Targeting area mode. | Values below. |
 | `+0x48` | `cursorTargetType` | `uint8_t` | Target-cursor classification. | Values below. |
 | `+0x49` | `unusedInterior` | `uint8_t[3]` | Stored, not used by the client. | `0` |
-| `+0x4C` | `areaFlags` | `uint32_t` | Packed area overrides and spell classifications. | Bits below. |
+| `+0x4C` | `areaFlags` | `uint32_t` | Area overrides and three packed classification codes. | Independent flag masks add together; bits 0–2, 3–6 and 7–22 are packed codes. See areaFlags bits below. |
 | `+0x50` | `unusedBodyHead` | `uint8_t[3]` | Stored, not used by the client. | 0 to 255; 185 distinct values |
-| `+0x53` | `chargeThresholdBase` | `uint8_t` | Area-radius base for category 7; threshold limit is `3 * base + 3`, or `9 * base + 3` under status 508. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `22`, `25`, `31`, `34`, `42`, `43`, `44` |
+| `+0x53` | `chargeThresholdBase` | `uint8_t` | Geomancy area-radius input in distance units: threshold is 3 × value + 3, or 9 × value + 3 under status 508; 0 gives threshold 3. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `22`, `25`, `31`, `34`, `42`, `43`, `44` |
 | `+0x54` | `unusedBodyTail` | `uint8_t[8]` | Stored, not used by the client. | 0 to 255; 197 distinct values |
-| `+0x5C` | `jobPointMask` | `uint32_t` | One bit per job id; select job-point requirement instead of job level. | Bits below. |
+| `+0x5C` | `jobPointMask` | `uint32_t` | One bit per job id; select job-point requirement instead of job level. | Bit flags: each number is the sum of the masks of the bits that are on. See jobPointMask bits below. |
 | `+0x60` | `unusedTail` | `uint8_t[3]` | Stored, not used by the client. | Always 0 |
 | `+0x63` | `endMarker` | `uint8_t` | Stored record marker. | 255 in all 1,024 records |
 
@@ -140,57 +140,59 @@ the second covers all 768 short records. Array value counts count array elements
 
 ### fallbackIconId
 
+Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Icon resource index | 78 |
-| 1 | Icon resource index | 20 |
-| 2 | Icon resource index | 30 |
-| 3 | Icon resource index | 19 |
-| 4 | Icon resource index | 16 |
-| 5 | Icon resource index | 21 |
-| 6 | Icon resource index | 124 |
-| 7 | Icon resource index | 8 |
-| 8 | Icon resource index | 22 |
-| 9 | Icon resource index | 25 |
-| 10 | Icon resource index | 22 |
-| 11 | Icon resource index | 22 |
-| 12 | Icon resource index | 22 |
-| 13 | Icon resource index | 30 |
-| 14 | Icon resource index | 4 |
-| 15 | Icon resource index | 49 |
-| 16 | Icon resource index | 2 |
-| 17 | Icon resource index | 2 |
-| 18 | Icon resource index | 3 |
-| 19 | Icon resource index | 2 |
-| 20 | Icon resource index | 2 |
-| 21 | Icon resource index | 2 |
-| 22 | Icon resource index | 132 |
-| 23 | Icon resource index | 5 |
-| 24 | Icon resource index | 12 |
-| 25 | Icon resource index | 6 |
-| 26 | Icon resource index | 9 |
-| 27 | Icon resource index | 7 |
-| 28 | Icon resource index | 3 |
-| 29 | Icon resource index | 7 |
-| 30 | Icon resource index | 3 |
-| 31 | Icon resource index | 5 |
-| 32 | Icon resource index | 15 |
-| 33 | Icon resource index | 10 |
-| 34 | Icon resource index | 11 |
-| 35 | Icon resource index | 15 |
-| 36 | Icon resource index | 13 |
-| 37 | Icon resource index | 7 |
-| 38 | Icon resource index | 38 |
-| 39 | Icon resource index | 4 |
-| 56 | Icon resource index | 16 |
-| 57 | Icon resource index | 8 |
-| 58 | Icon resource index | 26 |
-| 59 | Icon resource index | 13 |
-| 60 | Icon resource index | 9 |
-| 61 | Icon resource index | 18 |
-| 62 | Icon resource index | 24 |
-| 63 | Icon resource index | 23 |
-| 64 | Icon resource index | 60 |
+| `0` | Image-set 5 shape; used by Barblizzard | 78 |
+| `1` | Image-set 5 shape; used by Paralyze | 20 |
+| `2` | Image-set 5 shape; used by Blink | 30 |
+| `3` | Image-set 5 shape; used by Stoneskin | 19 |
+| `4` | Image-set 5 shape; used by Barwater | 16 |
+| `5` | Image-set 5 shape; used by Aquaveil | 21 |
+| `6` | Image-set 5 shape; used by Cure | 124 |
+| `7` | Image-set 5 shape; used by Voidstorm | 8 |
+| `8` | Image-set 5 shape; used by Fire | 22 |
+| `9` | Image-set 5 shape; used by Blizzard | 25 |
+| `10` | Image-set 5 shape; used by Aero | 22 |
+| `11` | Image-set 5 shape; used by Stone | 22 |
+| `12` | Image-set 5 shape; used by Thunder | 22 |
+| `13` | Image-set 5 shape; used by Water | 30 |
+| `14` | Image-set 5 shape; used by Meteor | 4 |
+| `15` | Image-set 5 shape; used by Comet | 49 |
+| `16` | Image-set 5 shape; used by Fire Spirit | 2 |
+| `17` | Image-set 5 shape; used by Ice Spirit | 2 |
+| `18` | Image-set 5 shape; used by Air Spirit | 3 |
+| `19` | Image-set 5 shape; used by Earth Spirit | 2 |
+| `20` | Image-set 5 shape; used by Thunder Spirit | 2 |
+| `21` | Image-set 5 shape; used by Water Spirit | 2 |
+| `22` | Image-set 5 shape; used by Light Spirit | 132 |
+| `23` | Image-set 5 shape; used by Dark Spirit | 5 |
+| `24` | Image-set 5 shape; used by Katon: Ichi | 12 |
+| `25` | Image-set 5 shape; used by Hyoton: Ichi | 6 |
+| `26` | Image-set 5 shape; used by Monomi: Ichi | 9 |
+| `27` | Image-set 5 shape; used by Doton: Ichi | 7 |
+| `28` | Image-set 5 shape; used by Raiton: Ichi | 3 |
+| `29` | Image-set 5 shape; used by Aisha: Ichi | 7 |
+| `30` | Image-set 5 shape; used by Yain: Ichi | 3 |
+| `31` | Image-set 5 shape; used by Kurayami: Ichi | 5 |
+| `32` | Image-set 5 shape; used by Valor Minuet | 15 |
+| `33` | Image-set 5 shape; used by Scop's Operetta | 10 |
+| `34` | Image-set 5 shape; used by Sheepfoe Mambo | 11 |
+| `35` | Image-set 5 shape; used by Knight's Minne | 15 |
+| `36` | Image-set 5 shape; used by Sword Madrigal | 13 |
+| `37` | Image-set 5 shape; used by Devotee Serenade | 7 |
+| `38` | Image-set 5 shape; used by Foe Requiem | 38 |
+| `39` | Image-set 5 shape; used by Light Carol | 4 |
+| `56` | Image-set 5 shape; used by Self-Destruct | 16 |
+| `57` | Image-set 5 shape; used by Ice Break | 8 |
+| `58` | Image-set 5 shape; used by Refueling | 26 |
+| `59` | Image-set 5 shape; used by Metallic Body | 13 |
+| `60` | Image-set 5 shape; used by Blitzstrahl | 9 |
+| `61` | Image-set 5 shape; used by Venom Shell | 18 |
+| `62` | Image-set 5 shape; used by Pollen | 24 |
+| `63` | Image-set 5 shape; used by MP Drainkiss | 23 |
+| `64` | Image-set 5 shape; used by Screwdriver | 60 |
 
 ### range
 
@@ -238,23 +240,25 @@ the second covers all 768 short records. Array value counts count array elements
 
 | Value | Meaning | Records |
 |---|---|---|
-| 0 | Single target | 699 |
-| 1 | Area around target | 209 |
-| 2 | Cone | 31 |
-| 3 | Area around caster | 85 |
+| `0` | Single-target display; a nonzero radius adjustment changes it to an area display | 699 |
+| `1` | Area display around the resolved target | 209 |
+| `2` | Use selected-target resolution, then single-target display; going by the values, cone spells | 31 |
+| `3` | Area display around the resolved target; going by the values, caster-centered spells | 85 |
+
+Modes 1 and 3 produce the same area-display output; the cursor class determines the center. Other byte values produce no target-shape display; none occur in the files.
 
 ### cursorTargetType
 
 | Value | Meaning | Records |
 |---|---|---|
 | 0 | Use input target; display state checks target compatibility | 8 |
-| 1 | Force self target | 283 |
-| 2 | Default to self | 122 |
-| 3 | Default to self | 10 |
+| 1 | Force self target; display state 2 | 283 |
+| 2 | Default to self; display state 2 | 122 |
+| 3 | Default to self; display state 2 | 10 |
 | 4 | Default to self; display state 7 | 0 |
 | 5 | Default to self; display state 7 | 99 |
 | 6 | Use input target; display state 2 for player actions or 3 for pet actions | 56 |
-| 7 | Default to self; prefer input target | 5 |
+| 7 | Default to self; prefer input target; display state 2 | 5 |
 | 8 | Default to self; prefer input target; display state 2 for player actions or 3 for pet actions | 0 |
 | 9 | Prefer input target; force self target; display state 2 for player actions or 9 for pet actions | 0 |
 | 10 | Use input target; display state 5 for player actions or 6 for pet actions | 22 |
@@ -274,6 +278,30 @@ States 2 and 5 exclude the local player's pet; states 3 and 6 include it through
 State 7 highlights living, incompatible targets. State 8 permits dead compatible party members too.
 State 9 highlights the local player and pet when living and compatible.
 Compatibility means the client accepts the entity's relationship for friendly targeting.
+
+
+Bit 7 is ignored by the highlight classifier but remains part of the target-selection byte. The client also handles these high-bit forms:
+
+| Value | Meaning | Records |
+|---|---|---|
+| `128` | Use input target; highlight depends on target compatibility | 0 |
+| `129` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `130` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `131` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `132` | Use input target; display state 7 | 0 |
+| `133` | Use input target; display state 7 | 0 |
+| `134` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `135` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `136` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `137` | Use input target; display state 2 for player actions or 9 for pet actions | 0 |
+| `138` | Use input target; display state 5 for player actions or 6 for pet actions | 0 |
+| `139` | Use input target; display state 2 for player actions or 3 for pet actions | 0 |
+| `140` | Use input target; display state 1 | 0 |
+| `141` | Use input target; display state 7 | 0 |
+| `142` | Use input target; display state 7 | 0 |
+| `143` | Use input target; display state 8 | 0 |
+| `144` | Use input target; display state 1 | 0 |
+| `145` | Use input target; display state 1 | 0 |
 
 ### category
 
@@ -296,19 +324,19 @@ category 7 for the separate area-radius display, and categories 1, 4, and 6 for 
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 0 | `0x1` | Self. | 512 |
-| 1 | `0x2` | Player. | 8 |
-| 2 | `0x4` | Party member. | 97 |
-| 3 | `0x8` | Alliance member. | 36 |
-| 4 | `0x10` | NPC. | 36 |
-| 5 | `0x20` | Enemy. | 520 |
-| 6 | `0x40` | Adds required-target flag 2 without excluding target flags. | 0 |
-| 7 | `0x80` | Dead target. | 6 |
-| 8–15 | `0xFF00` | Never set in the files; no effect in the target-mask translation | 0 |
+| 0 | `0x1` | Self | 512 |
+| 1 | `0x2` | Player | 8 |
+| 2 | `0x4` | Party member | 97 |
+| 3 | `0x8` | Alliance member | 36 |
+| 4 | `0x10` | NPC | 36 |
+| 5 | `0x20` | Enemy | 520 |
+| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
+| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 6 |
+| 8–15 | `0xFF00` | Never set, not used by the client | 0 |
 
-The client accepts bit 6 even though no installed spell uses it. Bit 7 adds required-target flag 2 and excludes flags `0x1800`.
-Target names follow xi-tinkerer. Before casting, the client can expand mask 1 to mask 5
-for category 5 with status 409, or category 7 with status 584 and requirement bit 5 clear.
+For example, `5 = 0x1 + 0x4`: self or party member.
+
+Before casting, the client can expand mask 1 to mask 5 for category 5 with status 409, or category 7 with status 584 and requirement bit 5 clear.
 
 ### requirements
 
@@ -320,52 +348,147 @@ for category 5 with status 409, or category 7 with status 584 and requirement bi
 | 3 | `0x8` | Scholar requires status 377; the normal spell list requires Scholar as main job. | 2 |
 | 4 | `0x10` | Main-job check requires Monstrosity job 23 or status 79. | 1 |
 | 5 | `0x20` | Requires Geomancer main job; enables the separate area-radius display for category 7. | 30 |
-| 6 | `0x40` | Area elemental spells of the `-ra` family, such as Fira and Thundara II | 18 |
-| 7 | `0x80` | Only Death and spell 893 | 2 |
+| 6 | `0x40` | Stored, not used by the client. Going by the values, marks the `-ra` elemental spells, such as Fira and Thundara II | 18 |
+| 7 | `0x80` | Stored, not used by the client. Going by the values, marks Death and spell 893 | 2 |
+
+For example, `6 = 0x2 + 0x4`: the requirements of each set bit apply together.
 
 ### areaFlags
 
+This word mixes independent flags with three packed codes. Within each code, add the listed contributions; do not treat its bits as independent spell properties.
+
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 0 | `0x1` | Unknown; on about half of all spells, from Cure to blue magic | 553 |
-| 1 | `0x2` | Unknown; blue magic such as Cocoon, Metallic Body and Pollen, plus a few unused records | 26 |
-| 7 | `0x80` | Part of the number in mask `0x7FFF80`; meaning unknown | 478 |
-| 8 | `0x100` | Part of the number in mask `0x7FFF80`; meaning unknown | 351 |
-| 9 | `0x200` | Part of the number in mask `0x7FFF80`; meaning unknown | 236 |
-| 10 | `0x400` | Part of the number in mask `0x7FFF80`; meaning unknown | 129 |
-| 11 | `0x800` | Part of the number in mask `0x7FFF80`; meaning unknown | 261 |
-| 23 | `0x800000` | Status 366 changes targeting to area mode 1 and range index 8. | 74 |
-| 24 | `0x1000000` | Status 367 changes targeting to area mode 1 and range index 8. | 27 |
-| 25 | `0x2000000` | Spell that Addendum: White or Addendum: Black gives a Scholar, such as Paralyna, Raise II, Fire V and Break | 29 |
-| 26 | `0x4000000` | Unknown; only spells 478 and 502 | 2 |
-| 27 | `0x8000000` | Only Meteor | 1 |
-| 28 | `0x10000000` | Geomancy spell placed in the world: the 30 `Geo-` spells | 30 |
-| 29 | `0x20000000` | Status 519 reduces the area range index by 4, with a minimum of 1. | 18 |
-| 30 | `0x40000000` | Only Death and spell 893 | 2 |
-| 2–6, 12–22, 31 | — | Never set in the files | 0 |
+| 0 | `0x1` | Contributes 1 to the low three-bit code; any nonzero code prevents Convergence from removing the area for blue magic | 553 |
+| 1 | `0x2` | Contributes 2 to the low three-bit code; any nonzero code prevents Convergence from removing the area for blue magic | 26 |
+| 2 | `0x4` | Contributes 4 to the low three-bit code; any nonzero code prevents Convergence from removing the area for blue magic | 0 |
+| 3 | `0x8` | Contributes 1 to the four-bit code in bits 3–6; codes 0–7 permit Convergence to remove the area when bits 0–2 are zero | 0 |
+| 4 | `0x10` | Contributes 2 to the four-bit code in bits 3–6; codes 0–7 permit Convergence to remove the area when bits 0–2 are zero | 0 |
+| 5 | `0x20` | Contributes 4 to the four-bit code in bits 3–6; codes 0–7 permit Convergence to remove the area when bits 0–2 are zero | 0 |
+| 6 | `0x40` | Contributes 8 to the four-bit code in bits 3–6; codes 0–7 permit Convergence to remove the area when bits 0–2 are zero | 0 |
+| 7 | `0x80` | Contributes 1 to the code in bits 7–22; code 4 enables the white-magic area override | 478 |
+| 8 | `0x100` | Contributes 2 to the code in bits 7–22; code 4 enables the white-magic area override | 351 |
+| 9 | `0x200` | Contributes 4 to the code in bits 7–22; code 4 enables the white-magic area override | 236 |
+| 10 | `0x400` | Contributes 8 to the code in bits 7–22; code 4 enables the white-magic area override | 129 |
+| 11 | `0x800` | Contributes 16 to the code in bits 7–22; code 4 enables the white-magic area override | 261 |
+| 12 | `0x1000` | Contributes 32 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 13 | `0x2000` | Contributes 64 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 14 | `0x4000` | Contributes 128 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 15 | `0x8000` | Contributes 256 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 16 | `0x10000` | Contributes 512 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 17 | `0x20000` | Contributes 1024 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 18 | `0x40000` | Contributes 2048 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 19 | `0x80000` | Contributes 4096 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 20 | `0x100000` | Contributes 8192 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 21 | `0x200000` | Contributes 16384 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 22 | `0x400000` | Contributes 32768 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
+| 23 | `0x800000` | Accession changes the display to an area around the target with radius index 8 | 74 |
+| 24 | `0x1000000` | Manifestation changes the display to an area around the target with radius index 8 | 27 |
+| 25 | `0x2000000` | Stored, not used by the client. Going by the values, marks spells granted by Addendum: White or Addendum: Black | 29 |
+| 26 | `0x4000000` | Stored, not used by the client. Going by the values, marks spells 478 and 502 | 2 |
+| 27 | `0x8000000` | Stored, not used by the client. Going by the values, marks Meteor | 1 |
+| 28 | `0x10000000` | Stored, not used by the client. Going by the values, marks the 30 Geo- spells | 30 |
+| 29 | `0x20000000` | With status 519, reduce area-radius index by 4, with minimum 1 | 18 |
+| 30 | `0x40000000` | Stored, not used by the client. Going by the values, marks Death and spell 893 | 2 |
+| 31 | `0x80000000` | Never set, not used by the client | 0 |
 
-Bits 0–2 and 3–6 form groups used by status 355 for category-6 targeting.
-Mask `0x7FFF80` is compared with `0x200` by category-1 targeting rules.
+For example, stored word `0x02800201 = 0x02000000 + 0x00800000 + 0x200 + 0x1`: the Addendum and Accession flags, code 4 in bits 7–22, and low code 1. The white-magic override applies with Divine Seal and learned ability 1093, or an equipped mode-1 item. It selects area mode 1 and radius index 8.
 
-The radius threshold table is `0, 1, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 25, 30, 255`.
-For category 7, the client selects the last entry at most the threshold limit, using index 0 when none qualifies.
-The selected index replaces `areaRange`. Requirement bit 5 also enables the separate area-radius display.
+For category 7, the radius threshold table is `0, 1, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 25, 30, 255`. The client selects the last entry at most `3 * chargeThresholdBase + 3`, or `9 * chargeThresholdBase + 3` under status 508, using index 0 when none qualifies. That index replaces `areaRange`.
+
+
+**Bits 0–2 code**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Permit Convergence to remove the blue-magic area when the bits 3–6 code is at most 7 | 445 |
+| `1` | Keep the blue-magic area under Convergence | 553 |
+| `2` | Keep the blue-magic area under Convergence | 26 |
+| `3` | Keep the blue-magic area under Convergence | 0 |
+| `4` | Keep the blue-magic area under Convergence | 0 |
+| `5` | Keep the blue-magic area under Convergence | 0 |
+| `6` | Keep the blue-magic area under Convergence | 0 |
+| `7` | Keep the blue-magic area under Convergence | 0 |
+
+**Bits 3–6 code**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 1,024 |
+| `1` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 0 |
+| `2` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 0 |
+| `3` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 0 |
+| `4` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 0 |
+| `5` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 0 |
+| `6` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 0 |
+| `7` | Permit Convergence to remove the blue-magic area when bits 0–2 are zero | 0 |
+| `8` | Keep the blue-magic area under Convergence | 0 |
+| `9` | Keep the blue-magic area under Convergence | 0 |
+| `10` | Keep the blue-magic area under Convergence | 0 |
+| `11` | Keep the blue-magic area under Convergence | 0 |
+| `12` | Keep the blue-magic area under Convergence | 0 |
+| `13` | Keep the blue-magic area under Convergence | 0 |
+| `14` | Keep the blue-magic area under Convergence | 0 |
+| `15` | Keep the blue-magic area under Convergence | 0 |
+
+**Bits 7–22 code**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | No effect in the white-magic area override | 257 |
+| `1` | No effect in the white-magic area override | 151 |
+| `2` | No effect in the white-magic area override | 15 |
+| `3` | No effect in the white-magic area override | 190 |
+| `4` | Enable the white-magic area override | 7 |
+| `6` | No effect in the white-magic area override | 79 |
+| `7` | No effect in the white-magic area override | 32 |
+| `8` | No effect in the white-magic area override | 3 |
+| `9` | No effect in the white-magic area override | 3 |
+| `11` | No effect in the white-magic area override | 6 |
+| `12` | No effect in the white-magic area override | 13 |
+| `13` | No effect in the white-magic area override | 4 |
+| `14` | No effect in the white-magic area override | 1 |
+| `15` | No effect in the white-magic area override | 2 |
+| `16` | No effect in the white-magic area override | 150 |
+| `17` | No effect in the white-magic area override | 8 |
+| `18` | No effect in the white-magic area override | 4 |
+| `19` | No effect in the white-magic area override | 1 |
+| `20` | No effect in the white-magic area override | 1 |
+| `28` | No effect in the white-magic area override | 16 |
+| `29` | No effect in the white-magic area override | 60 |
+| `31` | No effect in the white-magic area override | 21 |
 
 ### jobPointMask
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
-| 3 | `0x8` | Require job points for job id 3. | 2 |
-| 4 | `0x10` | Require job points for job id 4. | 8 |
-| 5 | `0x20` | Require job points for job id 5. | 11 |
-| 7 | `0x80` | Require job points for job id 7. | 1 |
-| 8 | `0x100` | Require job points for job id 8. | 2 |
-| 10 | `0x400` | Require job points for job id 10. | 8 |
-| 13 | `0x2000` | Require job points for job id 13. | 1 |
-| 20 | `0x100000` | Require job points for job id 20. | 16 |
-| 21 | `0x200000` | Require job points for job id 21. | 13 |
-| 22 | `0x400000` | Require job points for job id 22. | 1 |
-| 0–2, 6, 9, 11–12, 14–19, 23–31 | — | Never set in the files | 0 |
+| 1 | `0x2` | Require spent job points for Warrior instead of its job level | 0 |
+| 2 | `0x4` | Require spent job points for Monk instead of its job level | 0 |
+| 3 | `0x8` | Require spent job points for White Mage instead of its job level | 2 |
+| 4 | `0x10` | Require spent job points for Black Mage instead of its job level | 8 |
+| 5 | `0x20` | Require spent job points for Red Mage instead of its job level | 11 |
+| 6 | `0x40` | Require spent job points for Thief instead of its job level | 0 |
+| 7 | `0x80` | Require spent job points for Paladin instead of its job level | 1 |
+| 8 | `0x100` | Require spent job points for Dark Knight instead of its job level | 2 |
+| 9 | `0x200` | Require spent job points for Beastmaster instead of its job level | 0 |
+| 10 | `0x400` | Require spent job points for Bard instead of its job level | 8 |
+| 11 | `0x800` | Require spent job points for Ranger instead of its job level | 0 |
+| 12 | `0x1000` | Require spent job points for Samurai instead of its job level | 0 |
+| 13 | `0x2000` | Require spent job points for Ninja instead of its job level | 1 |
+| 14 | `0x4000` | Require spent job points for Dragoon instead of its job level | 0 |
+| 15 | `0x8000` | Require spent job points for Summoner instead of its job level | 0 |
+| 16 | `0x10000` | Require spent job points for Blue Mage instead of its job level | 0 |
+| 17 | `0x20000` | Require spent job points for Corsair instead of its job level | 0 |
+| 18 | `0x40000` | Require spent job points for Puppetmaster instead of its job level | 0 |
+| 19 | `0x80000` | Require spent job points for Dancer instead of its job level | 0 |
+| 20 | `0x100000` | Require spent job points for Scholar instead of its job level | 16 |
+| 21 | `0x200000` | Require spent job points for Geomancer instead of its job level | 13 |
+| 22 | `0x400000` | Require spent job points for Rune Fencer instead of its job level | 1 |
+| 23 | `0x800000` | Require spent job points for Monstrosity instead of its job level | 0 |
+| 0 | `0x1` | Require spent job points for unused job slot 0; never set in the files | 0 |
+| 24–31 | `0xFF000000` | Never set, not used by the client with the defined jobs | 0 |
+
+For example, `8 = 0x8` selects White Mage (job 3).
 
 When the main job bit is set, availability requires level 99 or higher and enough spent job points.
 Otherwise either the main or support job level can satisfy its `useLevel` word.
@@ -412,9 +535,9 @@ An older copy of the same table, with English names in it. Its fields mean the s
 |---|---|---|---|---|
 | `+0x00` | `spellId` | `uint16_t` | Spell number; equals the record index. | 0 to 767 |
 | `+0x02` | `category` | `uint16_t` | Magic menu category. | Values below. |
-| `+0x04` | `element` | `uint16_t` | Element, as above. | 0, 1, 2, 3, 4, 5, 6, 7, 15 |
-| `+0x06` | `targetInfo` | `uint16_t` | Who the spell can target, as above. | 1, 5, 29, 32, 63, 157 |
-| `+0x08` | `skill` | `uint16_t` | Going by the values, 1 marks blue-magic records; other numbers follow the long table. | 1, 32, 33, 34, 35, 36, 37, 38, 39, 40 |
+| `+0x04` | `element` | `uint16_t` | Element, as above. | Element meanings and separate short-table counts below. |
+| `+0x06` | `targetInfo` | `uint16_t` | Who the spell can target, as above. | Bit flags: each number is the sum of the masks of the bits that are on. See targetInfo bits below. |
+| `+0x08` | `skill` | `uint16_t` | Going by the values, 1 marks blue-magic records; other numbers follow the long table. | Skill meanings and separate short-table counts below. |
 | `+0x0A` | `magicPointCost` | `uint16_t` | MP cost. | 0 to 674; 158 different values |
 | `+0x0C` | `castTime` | `uint8_t` | Casting time, in the same unit as above. | 0 to 80; 54 different values |
 | `+0x0D` | `recastTime` | `uint8_t` | Recast time in quarter seconds. | 0 to 240; 101 different values |
@@ -435,6 +558,115 @@ An older copy of the same table, with English names in it. Its fields mean the s
 | 4 | Ninjutsu | 36 |
 | 5 | Song | 144 |
 | 6 | Blue magic | 256 |
+
+
+**ShortSpellRecord.fallbackIconId**
+
+Indices select shapes in menu image set 5, described by [image sets](Chunk_21.md). The examples identify records that use each shape.
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Image-set 5 shape; used by Barblizzard | 166 |
+| `1` | Image-set 5 shape; used by Paralyze | 9 |
+| `2` | Image-set 5 shape; used by Blink | 15 |
+| `3` | Image-set 5 shape; used by Stoneskin | 7 |
+| `4` | Image-set 5 shape; used by Barwater | 6 |
+| `5` | Image-set 5 shape; used by Aquaveil | 9 |
+| `6` | Image-set 5 shape; used by Cure | 88 |
+| `8` | Image-set 5 shape; used by Fire | 16 |
+| `9` | Image-set 5 shape; used by Blizzard | 15 |
+| `10` | Image-set 5 shape; used by Aero | 16 |
+| `11` | Image-set 5 shape; used by Stone | 15 |
+| `12` | Image-set 5 shape; used by Thunder | 15 |
+| `13` | Image-set 5 shape; used by Water | 23 |
+| `14` | Image-set 5 shape; used by (magic 244) | 1 |
+| `15` | Image-set 5 shape; used by Meteor | 43 |
+| `16` | Image-set 5 shape; used by Fire Spirit | 18 |
+| `17` | Image-set 5 shape; used by Ice Spirit | 3 |
+| `18` | Image-set 5 shape; used by Air Spirit | 3 |
+| `19` | Image-set 5 shape; used by Earth Spirit | 3 |
+| `20` | Image-set 5 shape; used by Thunder Spirit | 3 |
+| `21` | Image-set 5 shape; used by Water Spirit | 3 |
+| `22` | Image-set 5 shape; used by Light Spirit | 3 |
+| `23` | Image-set 5 shape; used by Dark Spirit | 4 |
+| `24` | Image-set 5 shape; used by Katon: Ichi | 16 |
+| `25` | Image-set 5 shape; used by Hyoton: Ichi | 7 |
+| `26` | Image-set 5 shape; used by Huton: Ichi | 10 |
+| `27` | Image-set 5 shape; used by Doton: Ichi | 7 |
+| `28` | Image-set 5 shape; used by Raiton: Ichi | 4 |
+| `29` | Image-set 5 shape; used by Suiton: Ichi | 7 |
+| `30` | Image-set 5 shape; used by (magic 484) | 1 |
+| `31` | Image-set 5 shape; used by Kurayami: Ichi | 4 |
+| `32` | Image-set 5 shape; used by Valor Minuet | 13 |
+| `33` | Image-set 5 shape; used by Scop's Operetta | 10 |
+| `34` | Image-set 5 shape; used by Sheepfoe Mambo | 11 |
+| `35` | Image-set 5 shape; used by Knight's Minne | 14 |
+| `36` | Image-set 5 shape; used by Sword Madrigal | 13 |
+| `37` | Image-set 5 shape; used by Devotee Serenade | 7 |
+| `38` | Image-set 5 shape; used by Foe Requiem | 48 |
+| `39` | Image-set 5 shape; used by Light Carol | 4 |
+| `40` | Image-set 5 shape; used by (magic 494) | 1 |
+| `41` | Image-set 5 shape; used by (magic 495) | 1 |
+| `42` | Image-set 5 shape; used by (magic 496) | 1 |
+| `43` | Image-set 5 shape; used by (magic 497) | 1 |
+| `44` | Image-set 5 shape; used by (magic 498) | 1 |
+| `45` | Image-set 5 shape; used by (magic 499) | 1 |
+| `46` | Image-set 5 shape; used by (magic 500) | 1 |
+| `47` | Image-set 5 shape; used by (magic 501) | 1 |
+| `56` | Image-set 5 shape; used by Self-Destruct | 8 |
+| `57` | Image-set 5 shape; used by Ice Break | 6 |
+| `58` | Image-set 5 shape; used by Refueling | 12 |
+| `59` | Image-set 5 shape; used by Metallic Body | 8 |
+| `60` | Image-set 5 shape; used by Blitzstrahl | 4 |
+| `61` | Image-set 5 shape; used by Venom Shell | 6 |
+| `62` | Image-set 5 shape; used by Pollen | 12 |
+| `63` | Image-set 5 shape; used by MP Drainkiss | 11 |
+| `64` | Image-set 5 shape; used by Screwdriver | 33 |
+
+**ShortSpellRecord.element**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Fire | 278 |
+| `1` | Ice | 29 |
+| `2` | Wind | 43 |
+| `3` | Earth | 32 |
+| `4` | Lightning | 24 |
+| `5` | Water | 35 |
+| `6` | Light | 283 |
+| `7` | Dark | 43 |
+| `15` | No element | 1 |
+
+**ShortSpellRecord.skill**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `1` | Going by the values, blue magic | 256 |
+| `32` | Divine magic | 25 |
+| `33` | Healing magic | 24 |
+| `34` | Enhancing magic | 98 |
+| `35` | Enfeebling magic | 50 |
+| `36` | Elemental magic | 80 |
+| `37` | Dark magic | 23 |
+| `38` | Summoning magic | 32 |
+| `39` | Ninjutsu | 36 |
+| `40` | Singing | 144 |
+
+**ShortSpellRecord.targetInfo**
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x1` | Self | 295 |
+| 1 | `0x2` | Player | 7 |
+| 2 | `0x4` | Party member | 65 |
+| 3 | `0x8` | Alliance member | 30 |
+| 4 | `0x10` | NPC | 30 |
+| 5 | `0x20` | Enemy | 480 |
+| 6 | `0x40` | Require target state 2 without excluding other target states | 0 |
+| 7 | `0x80` | Dead target; require target state 2 and exclude states in mask 0x1800 | 5 |
+| 8–15 | `0xFF00` | Never set in this table; not used by the long-table target translator | 0 |
+
+For example, `5 = 0x1 + 0x4`: self or party member.
 
 ## Reading it
 
@@ -479,7 +711,8 @@ for path in ("ROM/118/114.DAT", "ROM/118/116.DAT"):
 ## Not known yet
 
 - Which client path uses file 83 and its short records?
-- What does the client do with requirement bits 6 and 7, and what do area-flag bits 0, 1 and 7 to 22 mean?
+- Original purpose of requirement bits 6 and 7, which are stored without client reads.
+- Original names of the areaFlags classification codes beyond their target-display behavior.
 - How does the nominal casting time relate to the client bar timeout?
 
 ## Client functions
@@ -510,6 +743,7 @@ for path in ("ROM/118/114.DAT", "ROM/118/116.DAT"):
 | `0x1022EA80` | Resolves the cursor class to an input, self, or pet target. |
 | `0x1008F5F0` | Uses display state to choose target-area highlights. |
 | `0x1022EC20` | Converts cursor class and pet mode to display state. |
+| `0x1022E9A0` | Converts target modes to single-target or area-display outputs. |
 | `0x101E0DF0` | Reads spell icons while rebuilding blue-magic list rows. |
 | `0x101E1420` | Reads blue-magic job requirement word. |
 | `0x101E14F0` | Reads blue-magic job requirement word. |

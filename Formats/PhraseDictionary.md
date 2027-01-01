@@ -61,7 +61,7 @@ The values cover all five files, 244 group headers, and 14,474 phrase records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `type` | `uint8_t` | First byte of the packed completion identifier. | `2` (206); `4` (38). |
+| 0x00 | `type` | `uint8_t` | Selects a phrase family and how its text is resolved. | Type meanings and both group/phrase counts follow the PhraseId table. |
 | 0x01 | `language` | `uint8_t` | 1: Japanese; 2: English; 3: German; 4: French. | `1` (80); `2` (80); `3` (42); `4` (42). |
 | 0x02 | `groupId` | `uint8_t` | Category number; matches its phrases. | `1` (6); `2` (6); `3` (6); `4` (6); `5` (6); `6` (6); `7` (6); `8` (6); `9` (6); `10` (6); `11` (6); `12` (6); `13` (6); `14` (6); `15` (6); `16` (6); `17` (6); `18` (6); `19` (6); `20` (6); `21` (6); `22` (6); `23` (6); `24` (6); `25` (6); `26` (6); `27` (6); `28` (6); `29` (6); `30` (6); `31` (6); `32` (6); `33` (6); `34` (6); `35` (6); `36` (6); `37` (6); `38` (6); `39` (4); `40` (4); `41` (4); `42` (4). |
 | 0x03 | `wordId` | `uint8_t` | Zero identifies the category itself. | `0` (244). |
@@ -125,13 +125,48 @@ The client copies the name and reading only through their first NUL.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `type` | `uint8_t` | First byte of the packed completion identifier. | `2` (12,607); `4` (1,867). |
+| 0x00 | `type` | `uint8_t` | Selects a phrase family and how its text is resolved. | Type meanings and counts follow this table. |
 | 0x01 | `language` | `uint8_t` | Same language numbering as the group header. | `1` (4,552); `2` (4,552); `3` (2,685); `4` (2,685). |
 | 0x02 | `groupId` | `uint8_t` | Category number from the parent group. | `1` (118); `2` (72); `3` (88); `4` (48); `5` (178); `6` (114); `7` (120); `8` (1,088); `9` (18); `10` (42); `11` (150); `12` (288); `13` (1,122); `14` (114); `15` (56); `16` (124); `17` (312); `18` (66); `19` (96); `20` (1,344); `21` (94); `22` (116); `23` (30); `24` (242); `25` (120); `26` (150); `27` (1,014); `28` (174); `29` (462); `30` (1,268); `31` (1,182); `32` (454); `33` (1,194); `34` (76); `35` (82); `36` (558); `37` (96); `38` (688); `39` (372); `40` (280); `41` (52); `42` (212). |
 | 0x03 | `wordId` | `uint8_t` | One-based phrase number within its category. | 1 to 244 ID units; multiples of 1. |
 
-The type byte participates in category matching; both 2 and 4 occur in the files.
-The client also loads type-1 groups regardless of their language byte; none occur in the files.
+For committed dictionary groups, category lookup matches `groupId`; it does not distinguish types 2 and 4.
+Type matching is used for extra categories built at runtime.
+The type byte is an enum, not a set of flags.
+
+| Value | Meaning | Group headers | Phrase records |
+|---|---|---|---|
+| 0 | Select a dictionary category; an entirely zero identifier requests all completion categories. | 0 | 0 |
+| 1 | Dictionary category loaded regardless of its language byte. | 0 | 0 |
+| 2 | Select a stored dictionary category and phrase by category/word number. | 206 | 12,607 |
+| 3 | Select a dictionary category; the default category request uses type 3, English, Greetings. | 0 | 0 |
+| 4 | Select a stored dictionary category and phrase by category/word number. | 38 | 1,867 |
+| 5 | Select a dictionary category by category/word number. | 0 | 0 |
+| 6 | Inline text when used in a chat phrase marker; no auto-translate signs or colours are added. | 0 | 0 |
+| 7 | Resolve item name at ID `256 * groupId + wordId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 8 | Resolve item name at ID 0. One stored text field, including in Japanese and French. | 0 | 0 |
+| 9 | Resolve item name at ID `wordId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 10 | Resolve item name at ID `256 * groupId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 11 | Resolve item name at ID `256 * groupId + wordId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 12 | Resolve item name at ID 0. One stored text field, including in Japanese and French. | 0 | 0 |
+| 13 | Resolve item name at ID `wordId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 14 | Resolve item name at ID `256 * groupId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 15 | Resolve item name at ID `256 * groupId + wordId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 16 | Resolve item name at ID 0. One stored text field, including in Japanese and French. | 0 | 0 |
+| 17 | Resolve item name at ID `wordId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 18 | Resolve item name at ID `256 * groupId`. One stored text field, including in Japanese and French. | 0 | 0 |
+| 19 | Resolve localized dictionary text at ID `256 * groupId + wordId`. Uses the dictionary-name completion family. | 0 | 0 |
+| 20 | Resolve localized dictionary text at ID 0. Uses the dictionary-name completion family. | 0 | 0 |
+| 21 | Resolve localized dictionary text at ID `wordId`. Uses the dictionary-name completion family. | 0 | 0 |
+| 22 | Resolve localized dictionary text at ID `256 * groupId`. Uses the dictionary-name completion family. | 0 | 0 |
+| 23 to 255 | Use the localized dictionary family with lookup ID 0; no additional ID-decoding case. | 0 | 0 |
+
+A resolved ID of zero uses the family’s cached category label when available.
+For types below 7, `wordId = 0` selects the category label, while 1 selects its first phrase.
+For example, category 1 is Greetings and category 27 is Spells, as listed above.
+The language byte chooses record parsing as well as localization: 1 is Japanese (two fields),
+2 English (one), 3 German (one), and 4 French (two, with optional alternate matches).
+Other language bytes use the one-field parser; none occur in the files.
 
 ### PhraseRecord
 
@@ -147,6 +182,8 @@ Japanese and French records contain both length-prefixed fields. English and Ger
 The client also accepts types 7 through 18 as direct text with only one field, including in Japanese and French.
 No stored record uses those types.
 
+Types outside 7 to 18 resolve inline references; unknown kind letters keep the original text.
+
 An inline reference starts with `@`, then a kind letter and a hexadecimal number.
 The client resolves `A` through menu name table 20 or 21, `C` through spell names, `J` through table 18, `M` through table 19, and `Y` through ability names.
 The number is the entry index; these names come from [DMsg](DMsg.md) and other text tables.
@@ -158,11 +195,13 @@ Inline references use the following kind letters:
 
 | Value | Meaning | Records |
 |---|---|---|
-| `A` | Menu table 20 for Japanese/English or forced English; table 21 for other German/French text. | 1,352 |
+| `A` | Zone name from menu table 20 for Japanese/English or forced English; short zone name from table 21 for other German/French text. | 1,352 |
 | `C` | Spell-name entry. | 1,702 |
-| `J` | Menu table 18 entry. | 124 |
-| `M` | Menu table 19 entry; accepted by the client. | 0 |
+| `J` | Job name from menu table 18. | 124 |
+| `M` | Region name from menu table 19; accepted by the client. | 0 |
 | `Y` | Ability command-name entry. | 3,592 |
+
+For example, `@J1` names job 1, Warrior; its hexadecimal suffix is the job entry number.
 
 Reference indices in the files: 1 to 1633 entry IDs; multiples of 1.
 
@@ -211,7 +250,7 @@ if __name__ == '__main__':
 
 ## Not known yet
 
-- Original names of identifier types 2 and 4.
+- Why stored types 2 and 4 differ; their category and phrase lookups are the same.
 - A client load route for file 33185.
 
 ## Client functions
@@ -231,6 +270,9 @@ Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAAB
 | `0x101BBC90` | Resolves inline @ references to display text. |
 | `0x101BC500` | Selects a word variant by its packed identifier. |
 | `0x101BD150` | Uses category identifiers and readings to select completion results. |
+| `0x101BD7C0` | Resolves phrase identifiers to category text, item names, or localized dictionary text. |
+| `0x101BC730` | Matches committed category IDs, then runtime category types. |
+| `0x101ADCA0` | Expands chat phrase markers; type 6 copies inline text. |
 
 ## Files
 

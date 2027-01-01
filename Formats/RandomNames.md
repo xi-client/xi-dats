@@ -35,6 +35,7 @@ The values cover all eight files and 288,629 records.
 | 0x00 | `name` | `char[16]` | A name or a word used to make a name. | Lowercase ASCII; 0 to 14 bytes; 238,316 distinct values. NUL-terminated and zero-padded to 16 bytes. |
 
 The two empty records are the final records of files 31750 and 31751.
+An empty record contributes no letters; those two records lie outside the client’s selection counts.
 Other records contain 2 to 14 letters.
 The client selects from 1,410 prefixes and 981 suffixes in those two files, excluding their final empty records.
 For the first six lists, the client’s record counts match their complete file lengths divided by 16.

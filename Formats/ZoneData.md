@@ -40,7 +40,7 @@ The numbers cover all 531,342 chunks in 296 physical zone DATs, represented by 3
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `name` | `char[4]` | Resource identifier; group names select directories and payload names identify resources. | ASCII; 56,525 distinct; byte range 0 to 127; 4 bytes; spaces and NUL bytes remain significant. |
-| 0x04 | `typeLengthFlags` | `uint32_t` | Packed type, complete chunk length, and resource flags; bit layout below. | 128 to 2147487109; decoded chunk byte lengths: 16 to 8269536; multiples of 16. |
+| 0x04 | `typeLengthFlags` | `uint32_t` | Packed type, complete chunk length, and resource flags; bit layout below. The [shared type list](../Basics/ResourceContainer.md#chunk-type) also gives types accepted outside zone files. | 128 to 2147487109; decoded chunk byte lengths: 16 to 8269536; multiples of 16. |
 | 0x08 | `parentSlot` | `uint32_t` | Runtime parent-handle slot. | Always 0 on disk. |
 | 0x0C | `nextSlot` | `uint32_t` | Runtime registry-link slot. | Always 0 on disk. |
 
@@ -50,7 +50,7 @@ The numbers cover all 531,342 chunks in 296 physical zone DATs, represented by 3
 |---|---|---|---|
 | 0..6 | 0x0000007F | Resource type. | Types and counts below. |
 | 7..25 | 0x03FFFF80 | Whole-chunk length in 16-byte units. | Multiply by 16; includes the 16-byte header. |
-| 26..31 | 0xFC000000 | Resource flags. | Per-bit counts below. |
+| 26..31 | 0xFC000000 | Resource flags. | Bit flags: each number is the sum of the masks of the bits that are on. See resource flag bits below. |
 
 | Bit | Mask | Meaning | Chunks set |
 |---|---|---|---|
@@ -58,27 +58,35 @@ The numbers cover all 531,342 chunks in 296 physical zone DATs, represented by 3
 | 27 | 0x08000000 | Runtime registration latch. | 0 |
 | 31 | 0x80000000 | Disable ordinary generator attachment updates beneath this ancestor. | 183 |
 
-Bits 28..30 form a three-bit descriptor version, mask `0x70000000`. The files use 0 in 521,828 chunks and 1 in 9,514 chunks; bits 29..30 are never set.
+Bits 28..30 form a three-bit descriptor version, mask `0x70000000`. The files use 0 in 521,828 chunks and 1 in 9,514 chunks; bits 29..30 are never set. The version meanings are Unknown.
+
+| Version | Meaning | Chunks |
+|---|---|---|
+| 0 | Unknown | 521,828 |
+| 1 | Unknown | 9,514 |
+| 2–7 | Unknown | 0 |
+
+For example, `0x80000101` means a type-1 group with 32 total bytes, version 0, and flag 31 set.
 
 | Type | Contents | Chunks | Files |
 |---|---|---|---|
 | 0x00 | [Group end](Chunk_00.md) | 14768 | 296 |
 | 0x01 | [Group](Chunk_01.md) | 14767 | 296 |
-| 0x05 | [Type 0x05](Chunk_05.md) | 128886 | 296 |
-| 0x06 | [Type 0x06](Chunk_06.md) | 86 | 31 |
-| 0x07 | [Type 0x07](Chunk_07.md) | 18622 | 243 |
-| 0x19 | [Type 0x19](Chunk_19.md) | 31704 | 295 |
+| 0x05 | [Effect generators and particle operations](Chunk_05.md) | 128886 | 296 |
+| 0x06 | [Camera keys and paths](Chunk_06.md) | 86 | 31 |
+| 0x07 | [Effect timelines and commands](Chunk_07.md) | 18622 | 243 |
+| 0x19 | [Scalar keyframe curves](Chunk_19.md) | 31704 | 295 |
 | 0x1C | [Zone layout and terrain collision](Chunk_1C.md) | 312 | 296 |
-| 0x1F | [Type 0x1F](Chunk_1F.md) | 2863 | 153 |
-| 0x20 | [Type 0x20](Chunk_20.md) | 14359 | 296 |
-| 0x21 | [Type 0x21](Chunk_21.md) | 2253 | 252 |
-| 0x25 | [Type 0x25](Chunk_25.md) | 334 | 107 |
+| 0x1F | [Effect geometry](Chunk_1F.md) | 2863 | 153 |
+| 0x20 | [Textures](Chunk_20.md) | 14359 | 296 |
+| 0x21 | [Textured effect animation](Chunk_21.md) | 2253 | 252 |
+| 0x25 | [Morph-target mesh](Chunk_25.md) | 334 | 107 |
 | 0x2E | [Zone models](Chunk_2E.md) | 55430 | 296 |
 | 0x2F | [Weather and lighting](Chunk_2F.md) | 9514 | 296 |
 | 0x36 | [Interaction regions and box collision](Chunk_36.md) | 452 | 254 |
-| 0x3D | [Type 0x3D](Chunk_3D.md) | 236319 | 295 |
-| 0x3E | [Type 0x3E](Chunk_3E.md) | 431 | 75 |
-| 0x4A | [Type 0x4A](Chunk_4A.md) | 242 | 123 |
+| 0x3D | [Sound effect references](Chunk_3D.md) | 236319 | 295 |
+| 0x3E | [Vector control points](Chunk_3E.md) | 431 | 75 |
+| 0x4A | [Ambient sound paths](Chunk_4A.md) | 242 | 123 |
 
 ### Zone selection
 
@@ -129,7 +137,7 @@ if depth:
 
 ## Not known yet
 
-- None for the shared chunk-header layout; payload-specific gaps are listed on their individual pages.
+- Purpose of the shared descriptor version values; payload-specific gaps are listed on their individual pages.
 
 ## Client functions
 

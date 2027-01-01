@@ -53,7 +53,7 @@ The files contain 125,094 chunks in 16,090 physical DAT files. File-ID aliases o
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `version` | `uint8_t` | Format version. | `0` (125,094) |
+| 0x00 | `version` | `uint8_t` | Format version; 0 is the defined motion layout. | `0` (125,094); nonzero versions only trigger a diagnostic. |
 | 0x01 | `initialized` | `uint8_t` | Runtime preparation latch; the client sets it to 1 after fixups. | `0` (125,094) |
 | 0x02 | `boneCount` | `int16_t` | Number of motion-bone records. | 1 to 120 records; integer step 1. |
 | 0x04 | `keyCount` | `int16_t` | Keys per animated scalar channel, before preparation. | 1 to 501 key positions; integer step 1. |
@@ -71,7 +71,7 @@ For resource IDs 49442, 50189, and 49449, preparation replaces scale values equa
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `bone` | `int32_t` | Target skeleton-bone index. | 0 to 119 indices; integer step 1. |
+| 0x00 | `bone` | `int32_t` | Index into the [skeleton Bone array](Chunk_29.md#bone); 0 selects its root bone. | 0 to 119 indices; integer step 1. |
 | 0x04 | `rotationChannel` | `uint32_t[4]` | Per-component pool offsets; zero uses constants. Bit 31 is a hold-back flag. | 0 to 194460 4-byte words from payload +0x0A; nonzero spans fit in the pool. |
 | 0x14 | `rotationConstant` | `float[4]` | Quaternion component used when its channel index is zero. | X: -0.999732 to 1; Y: -1 to 1; Z: -1 to 1; W: -1 to 1 unitless. |
 | 0x24 | `translationChannel` | `uint32_t[3]` | Per-component pool offsets; zero uses constants. Bit 31 is a hold-back flag. | 0 to 195153 4-byte words from payload +0x0A; nonzero spans fit in the pool. |
@@ -81,10 +81,17 @@ For resource IDs 49442, 50189, and 49449, preparation replaces scale values equa
 
 | Channel | Bit | Mask | Meaning | Components set |
 |---|---|---|---|---|
-| Rotation | 31 | `0x80000000` | Hold back this bone when playback mode is nonzero. | 5,259,480 |
-| Translation | 31 | `0x80000000` | In replacement sampling, X suppresses translation when mode is nonzero. | 0 |
+| Rotation X/Y/Z/W | 31 | `0x80000000` | Hold back this bone when playback mode is nonzero; details below. | 5,259,480 total; 1,314,870 per component |
+| Translation X | 31 | `0x80000000` | Suppress all translation during replacement sampling when playback mode is nonzero; scale still plays. | 0 |
+| Translation Y/Z | 31 | `0x80000000` | No effect; cleared before the pool offset is used. | 0 |
 
-The low 31 bits of rotation/translation words are offsets, not flags. In replacement sampling, a flagged rotation resets rotation/translation/scale to identity/zero/one for modes below 5. Modes 5 and above return with components already written left in place. Blend sampling instead mixes toward the partial quaternion, zero translation, and unit scale for modes below 5; modes 5 and above return without changing the pose. Translation and scale use linear interpolation. Rotation uses quaternion interpolation, then blends by motion weight when combining motions. Bone zero ends with unit scale on a completed sample.
+The low 31 bits of rotation/translation words are offsets, not flags.
+For a flagged constant channel, `0x80000000 = 0x80000000 + 0`: the flag is set and the zero offset selects its constant.
+This combination occurs in the files. Playback mode 0 ignores the hold-back flags.
+Translation-X bit 31 has no effect during blend sampling. In replacement sampling, a flagged rotation resets rotation/translation/scale to identity/zero/one for modes below 5. Modes 5 and above return with components already written left in place. Blend sampling instead mixes toward the partial quaternion, zero translation, and unit scale for modes below 5; modes 5 and above return without changing the pose. Translation and scale use linear interpolation. Rotation uses quaternion interpolation, then blends by motion weight when combining motions. Bone zero ends with unit scale on a completed sample.
+
+Scale 0 collapses an axis; 1 keeps its size; negative scales reverse its direction.
+A translation of 0 adds no displacement. A quaternion uses four numbers to represent a rotation; `(0, 0, 0, 1)` is the identity rotation.
 
 ### ScalarKey
 

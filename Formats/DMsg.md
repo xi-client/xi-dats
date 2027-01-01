@@ -85,8 +85,8 @@ All 82,737,608 bytes belong to these parts: header: 19,904, directory: 2,346,048
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[8]` | File identifier. | ASCII `d_msg` followed by three zero bytes; 311 headers; one distinct value. |
-| 0x08 | `version` | `uint16_t` | Stored layout version. | `1` (311). |
-| 0x0A | `complement` | `uint16_t` | 0: body bytes stored directly. 1: complement every directory and row byte with XOR 0xFF. | `0` (24); `1` (287). |
+| 0x08 | `version` | `uint16_t` | Selects byte order or the runtime reference layout. | `1` in all 311 files; client-handled layouts follow. |
+| 0x0A | `complement` | `uint16_t` | 0: body bytes stored directly. 1: complement every directory and row byte with XOR 0xFF. | `0` = plain body (24); `1` = XOR 0xFF (287). Other uint16_t values leave the body unchanged (0 files). |
 | 0x0C | `format` | `uint16_t` | Standard typed-row format. | `3` (311). |
 | 0x0E | `formatHigh` | `uint16_t` | High word of format selector. | `0` (311). |
 | 0x10 | `word10` | `uint32_t` | Stored, not used by the client. | `3` (311). |
@@ -99,6 +99,12 @@ All 82,737,608 bytes belong to these parts: header: 19,904, directory: 2,346,048
 | 0x2C | `word2c` | `uint32_t` | Stored, not used by the client. | `1` (311). |
 | 0x30 | `reserved` | `uint8_t[14]` | Padding. | Always 0. |
 | 0x3E | `packedSubentryStride` | `uint16_t` | Number of references per row in the runtime version-16 representation. | 0 in all 311 stored headers. |
+
+| Value | Meaning | Records |
+|---|---|---|
+| 1 | Little-endian typed rows, as stored in the files. | 311 |
+| 16 | Runtime text-reference array; offsets and lengths replace typed rows. | 0 |
+| Other uint16_t values | Typed rows with multibyte fields converted from big-endian byte order. | 0 |
 
 The indexed files have `indexSize == rowCount * 8` and `rowStride == 0`.
 The fixed files have `indexSize == 0` and `dataSize == rowCount * rowStride`.
@@ -125,7 +131,7 @@ The first row starts at relative offset 0. Rows follow one another with no gaps 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `offset` | `uint32_t` | Payload start relative to this row. | 12 to 304 bytes; multiples of 4. |
-| 0x04 | `type` | `uint32_t` | 0: text payload. 1: unsigned integer payload. | `0` (631,337); `1` (170,349). |
+| 0x04 | `type` | `uint32_t` | 0: text payload. 1: unsigned integer payload. | `0` = text (631,337); `1` = unsigned integer (170,349). Other values have no text result and no payload byte-order conversion (0 fields). |
 
 The first payload starts at `4 + 8 * fieldCount`. Payloads follow descriptor order without gaps.
 The next descriptor offset bounds a payload; the row end bounds the last payload.
@@ -134,7 +140,7 @@ The next descriptor offset bounds a payload; the row end bounds the last payload
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `kind` | `uint16_t` | Text payload marker. | 1 in all 631,337 text fields. |
+| 0x00 | `kind` | `uint16_t` | Selects the NUL-terminated text layout. | `1` = text at payload + 28 (631,337 fields); other uint16_t values return no text (0 fields). |
 | 0x02 | `reserved` | `uint8_t[26]` | Padding. | Always 0. |
 | 0x1C | `text` | `char[]` | Text through its first NUL byte. | Client Shift-JIS based text with formatting controls; 0 to 710 bytes; 98,212 distinct values. One NUL terminator, then zero padding. |
 | variable | `padding` | `uint8_t[]` | Padding after the text terminator; always zero. | 0 to 727 bytes; multiples of 1. |
@@ -152,6 +158,9 @@ The next descriptor offset bounds a payload; the row end bounds the last payload
 |---|---|---|---|---|
 | 0x00 | `offset` | `uint32_t` | Text start relative to byte 0x40 of the converted buffer. | 0 for a filtered field; otherwise a byte offset after all references. |
 | 0x04 | `length` | `uint32_t` | Text length excluding NUL; zero returns the empty-text fallback. | Runtime byte count; absent from stored files. |
+
+Row and field indexes are zero-based: row 0 is the first entry, and field 0 is its first descriptor.
+The table gives the row number its meaning; for example, the skill-name rows described below belong to particular skills.
 
 Version 16 is built in memory for ability and spell text.
 It copies the header and stores one eight-byte reference per field, followed by text aligned to four bytes.

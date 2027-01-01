@@ -71,9 +71,9 @@ Values cover 14 chunks in two files, 984 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | key | uint32_t | Record identifier | 0 to 850; 189 distinct values |
-| +0x04 | firstStringOffset | uint32_t | First string | 1216 to 33904; 895 distinct values; payload-relative bytes, multiple of 4 |
-| +0x08 | secondStringOffset | uint32_t | Second string | 1240 to 33920; 901 distinct values; payload-relative bytes, multiple of 4 |
+| +0x00 | key | uint32_t | Going by the values, key of the title within this category; 0 is The New Frontier in the Zilart category; 101 is Ancient Flames Beckon in Chains of Promathia. Zero can name a real entry. | 0 to 850; 189 distinct values |
+| +0x04 | firstStringOffset | uint32_t | Going by the values, title text; payload-relative byte offset. | 1216 to 33904; 895 distinct values; payload-relative bytes, multiple of 4 |
+| +0x08 | secondStringOffset | uint32_t | Going by the values, internal label, such as SD Mission 0 or BS Mission 0; payload-relative byte offset. | 1240 to 33920; 901 distinct values; payload-relative bytes, multiple of 4 |
 | +0x0C | firstListOffset | uint32_t | Description-line list | 504 to 9156; 625 distinct values; payload-relative bytes, multiple of 4 |
 | +0x10 | secondListOffset | uint32_t | Note-line list | 520 to 9200; 632 distinct values; payload-relative bytes, multiple of 4 |
 
@@ -144,7 +144,7 @@ String rotation and the string-group layout: [xi-tinkerer](https://github.com/In
 
 ## Not known yet
 
-- Exact mapping between record identifiers and quest, mission, or item identifiers.
+- Mapping from category-local text keys to the current quest or mission identifiers.
 - Which screen uses each table, and when it requests these files.
 
 ## Client functions

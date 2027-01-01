@@ -55,18 +55,36 @@ Their payloads contain 64,765,248 bytes.
 
 **`stored07` values**
 
-The meaning is not known. Values in the files, with the number of records: `0` (371,515), `10` (113), `20` (1,893), `25` (34), `30` (203), `40` (624).
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Unknown | 371,515 |
+| 10 | Unknown | 113 |
+| 20 | Unknown | 1,893 |
+| 25 | Unknown | 34 |
+| 30 | Unknown | 203 |
+| 40 | Unknown | 624 |
 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 31 | `0x80000000` | One-shot lifetime handling | 5,437 |
 
+Bit 31 is a flag: each number is the sum of its length bits and the masks of the flags that are on.
+Set bit 31 makes the sound element report active even when its generator does not request one-shot lifetime handling.
+Clear bit 31 leaves that activity result to the generator.
 Bits 0..30 encode a byte count, rather than independent flags.
+For example, stored control `0x8000003C = 0x80000000 + 0x0000003C` means 60 bytes and bit 31 set (1 chunks).
 The stored sound length is a multiple of 4.
 Payload length equals that count rounded up to 16 bytes.
 The alignment tail has 0, 4, 8, or 12 bytes; 4721 chunks have nonzero alignment bytes.
 
 Sound numbers 2239 and 2063 share a duplicate-play guard; stopping either clears it.
+
+| Sound ID | Meaning | Records |
+|---|---|---|
+| 2063 | Share one playback latch; another play is suppressed while it is set | 71 |
+| 2239 | Share one playback latch; another play is suppressed while it is set | 4 |
+
+Other sound IDs use ordinary numbered playback. The ID selects an audio-manager sound effect, rather than a byte offset in this chunk.
 
 ### Remaining payload
 

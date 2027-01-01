@@ -12,7 +12,7 @@
 
 This table selects the model shown for a growing Mog House plant.
 The room loads it beside the [furniture properties](Chunk_59.md).
-A row selects the plant kind; a column selects its growth step.
+A row selects the plant kind; a column selects its growth step. The model numbers use the same resource mapping as [furniture](Chunk_59.md#modelnumber).
 
 ## Layout
 
@@ -96,11 +96,11 @@ Values cover one chunk in one file: one header, eight rows, and 96 model-number 
 | 243 | Plant model; resource 33170 | 1 |
 | 244 | Plant model; resource 33171 | 1 |
 | 245 | Plant model; resource 33172 | 1 |
-| 999 | No plant model | 16 |
+| 999 | No plant model; skip model loading | 16 |
 
 Each row starts immediately after the preceding row. Columns 0 and 1 contain 999 in all eight rows.
 The client selects row `seedNumber - 1` and column `growthStep` from inventory attributes.
-A negative row selects row 0. All model numbers other than 999 in this file are below 256,
+A negative row selects row 0. The shared resource mapping also accepts signed model numbers below 0 as `modelNumber + 32927`; none occur in this table. All model numbers other than 999 in this file are below 256,
 so their resource id is `modelNumber + 32927`.
 
 ## Reading it

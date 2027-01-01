@@ -70,6 +70,13 @@ After merging, 86,124 IDs point to 51,587 distinct existing DAT paths; 23,577 ID
 | 7 | Volume `ROM7` | 66 |
 | 8 | Volume `ROM8` | 67 |
 | 9 | Volume `ROM9` | 608 |
+| 10 | Volume `ROM10`; accepted when that table pair is present | 0 |
+| 11 | Volume `ROM11`; accepted when that table pair is present | 0 |
+| 12 | Volume `ROM12`; accepted when that table pair is present | 0 |
+| 13 | Volume `ROM13`; accepted when that table pair is present | 0 |
+| 14–255 | `ROMn` path number in a merged byte; no added-pair merge for these volumes | 0 |
+
+The merged volume byte also permits 14 to 255 as `ROMn` path numbers; none occurs in the files. Added pairs are merged only for volumes 2 to 13.
 
 ### Alternate modes
 

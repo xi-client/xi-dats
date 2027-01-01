@@ -71,9 +71,9 @@ Values cover 14 chunks in two files, 1809 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | key | uint32_t | Record identifier | 0 to 220; 220 distinct values |
-| +0x04 | firstStringOffset | uint32_t | First string | 5768 to 34232; 1604 distinct values; payload-relative bytes, multiple of 4 |
-| +0x08 | secondStringOffset | uint32_t | Second string | 5788 to 34252; 1600 distinct values; payload-relative bytes, multiple of 4 |
+| +0x00 | key | uint32_t | Going by the values, key of the title within this category; 5 is In a Pickle in the Windurst category; 0 is Crest of Davoi in Jeuno. Zero can name a real entry. | 0 to 220; 220 distinct values |
+| +0x04 | firstStringOffset | uint32_t | Going by the values, title text; payload-relative byte offset. | 5768 to 34232; 1604 distinct values; payload-relative bytes, multiple of 4 |
+| +0x08 | secondStringOffset | uint32_t | Going by the values, internal label, such as JN Quest 0 or SD Mission 0; payload-relative byte offset. | 5788 to 34252; 1600 distinct values; payload-relative bytes, multiple of 4 |
 | +0x0C | firstListOffset | uint32_t | Description-line list | 2024 to 9872; 1075 distinct values; payload-relative bytes, multiple of 4 |
 | +0x10 | secondListOffset | uint32_t | Note-line list | 2060 to 9884; 1077 distinct values; payload-relative bytes, multiple of 4 |
 
@@ -144,7 +144,7 @@ String rotation and the string-group layout: [xi-tinkerer](https://github.com/In
 
 ## Not known yet
 
-- Exact mapping between record identifiers and quest, mission, or item identifiers.
+- Mapping from category-local text keys to the current quest or mission identifiers.
 - Which screen uses each table, and when it requests these files.
 
 ## Client functions

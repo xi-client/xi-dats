@@ -46,12 +46,15 @@ The values cover both index/text pairs: 340 index slots and 266 help records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `commandId` | `uint16_t` | Identifier associated with this help record; zero in padding slots. | 0 to 315 ID units; multiples of 1. |
+| 0x00 | `commandId` | `uint16_t` | Command identifier associated with the paired usage text; zero in padding slots. | 0 to 315 ID units; multiples of 1. |
 | 0x02 | `offset` | `uint16_t` | Byte offset from the start of the paired text file. | 0 to 24728 bytes; multiples of 1. |
 | 0x04 | `length` | `uint16_t` | Complete record length, including final NUL. | 0 to 460 bytes; multiples of 1. |
 
 Each index is 1,020 bytes: 133 populated entries, then 37 all-zero slots.
 The two indexes contain the same identifier sequence.
+Going by the values, ID 1 describes `/say`, ID 138 describes `/?`, and ID 293 describes `/ver`.
+These are command identifiers rather than text-record indices: the first record has ID 138.
+A zero offset means the start of the text file; zero length occurs only in unused index slots.
 Identifiers 61, 80, 100, 102, and 119 each occur twice in each index.
 Each first offset is zero; later offsets equal the previous offset plus length.
 The final populated entry ends exactly at the paired text file’s end.

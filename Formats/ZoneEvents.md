@@ -119,6 +119,19 @@ The block-header total includes both count headers and the bytecode-size word.
 | `0x7FFFFFF3` | Party slot 3 in the current zone | 10 |
 | `0x7FFFFFF4` | Party slot 4 in the current zone | 10 |
 | `0x7FFFFFF5` | Party slot 5 in the current zone | 10 |
+| `0x7FFFFFC0` | Local player | 0 |
+| `0x7FFFFFC6` | Alliance member selector 10 | 0 |
+| `0x7FFFFFC7` | Alliance member selector 11 | 0 |
+| `0x7FFFFFC8` | Alliance member selector 12 | 0 |
+| `0x7FFFFFC9` | Alliance member selector 13 | 0 |
+| `0x7FFFFFCA` | Alliance member selector 14 | 0 |
+| `0x7FFFFFCB` | Alliance member selector 15 | 0 |
+| `0x7FFFFFCC` | Alliance member selector 20 | 0 |
+| `0x7FFFFFCD` | Alliance member selector 21 | 0 |
+| `0x7FFFFFCE` | Alliance member selector 22 | 0 |
+| `0x7FFFFFCF` | Alliance member selector 23 | 0 |
+| `0x7FFFFFD0` | Alliance member selector 24 | 0 |
+| `0x7FFFFFD1` | Alliance member selector 25 | 0 |
 
 The client also accepts `0x7FFFFFC0` for the local player (0 blocks).
 It accepts `0x7FFFFFC6..0x7FFFFFCB` for alliance selectors 10..15 and `0x7FFFFFCC..0x7FFFFFD1` for selectors 20..25 (0 blocks each).
@@ -187,6 +200,8 @@ String reads copy 16 bytes and set the last byte to zero; reference operands ret
 String destinations accept local IDs `0x00..0x3F`, zone IDs `0x1000..0x104F`, memorized IDs `0x1100..0x112F`, and additional zone IDs `0x1700..0x170F`.
 Numeric writes accept the four work arrays and event position/heading IDs `0x7F00..0x7F03`; other special IDs are read-only.
 `A` is a four-byte actor reference; `D` is a four-byte immediate integer or four-character tag.
+For tags, decode the word as four little-endian bytes: `0x6E69616D` is `main`, `0x6E65706F` is `open`, and `0x736F6C63` is `clos`.
+Action tags select [timeline actions](Chunk_07.md); motion tags select [motion resources](Chunk_2B.md).
 Inside instructions, `0x7FFFFFF8` means the current event actor and `0x7FFFFFF9` means the local player.
 Other instruction actor references with a zero top byte also select the current event actor; ordinary server IDs have a nonzero top byte.
 `P` is a two-byte bytecode-relative address; `U` is a one-byte immediate; `I` is an unused two-byte word.
@@ -721,6 +736,49 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xDA` | — | 3 | `+1 V` destination: `0x0` (1), `0xC` (1) | Store configuration value 67 | 2 |
 | `0xDB..0xFF` | — | 1 opcode byte; no cursor advance | None | End current request | 0 |
 
+| Opcode | Selector at +1 | Cursor advance in bytes | Arguments | Meaning | Records |
+|---|---|---|---|---|---|
+| `0x1F` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x31` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x43` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x46` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
+| `0x47` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x59` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x5A` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x5C` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x5F` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x60` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
+| `0x71` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x72` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x75` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x79` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x7A` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x7E` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x87` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x88` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x8C` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0x9D` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xA6` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xA7` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xAB` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xAC` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xAE` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xAF` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB0` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB1` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB2` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB3` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
+| `0xB4` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB6` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB7` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xBF` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xC2` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
+| `0xC4` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xCC` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xD3` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xD4` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xD8` | Other selectors | 6 | No additional operands | No effect; advance 6 bytes | 0 |
+
 For opcode `0x60`, other selectors have no effect and advance two bytes.
 For `0xB3`, other selectors have no effect and advance two bytes.
 For `0xC2`, other selectors have no effect and advance two bytes.
@@ -769,9 +827,30 @@ Body and head turn-rate values in `0x59` use 100 for the normal rate; zero also 
 Opcode `0x97` sets wind power to `(base + random_integer % width) * 0.0025` during the active wind phase.
 All 179 instructions read base 0 and width 1, so their active wind power is zero.
 
+
+
+The `0xAE/03` mouth-motion selector resolves to these values; its word is a variable ID, not the selector itself.
+
+| Value | Meaning | Records |
+|---|---|---|
+| 0 | Use mouth-motion tag `mou4` | 0 |
+| 1 | Use mouth-motion tag `kut4` | 61 |
+| All other signed 32-bit values | No effect | 0 |
+
+Opcode `0xAC/04` ORs the following resolved flag bits into the actor’s existing placement flags.
+These are bit flags: each number is the sum of the masks of the bits that are on.
+All four stored operands resolve to zero, so they leave the flags unchanged.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x00000001` | Hold NPC network position updates; allow server-position restoration when event mode bit 15 is set | 0 |
+| 1 | `0x00000002` | Stored in actor placement flags; no separate effect | 0 |
+| 2–31 | `0xFFFFFFFC` | Ignored by this opcode; never set in its stored values | 0 |
+
 ### Local event-mode flags
 
 Opcode `0x38` reads a work value, sets bit 13, and stores the low 16 bits.
+These are bit flags: each number is the sum of the masks of the bits that are on. See local event-mode flag bits below.
 These flags combine with the server's event flags while the event runs.
 All 6,163 operands read reference values directly. Counts below include the forced bit 13.
 
@@ -795,8 +874,12 @@ All 6,163 operands read reference values directly. Counts below include the forc
 | 15 | `0x8000` | Restore entities from server positions when the event ends | 1 |
 
 Bits 5, 6, 9, 12 and 14 are never set by these stored operands.
+For example, `0x0013 = 0x0001 + 0x0002 + 0x0010` restores the player position and hides outside players and NPCs; the opcode also sets `0x2000`.
 
 ### Immediate flag bits
+
+Bit flags: each number is the sum of the masks of the bits that are on. See command bits below.
+For example, opcode `0x22` with byte `1 = 0x01` hides the actor; byte 0 shows it.
 
 These commands copy bit 0 of their byte at +1. A clear bit reverses the named setting.
 Ground-height correction keeps an actor on the terrain below it.
@@ -814,6 +897,7 @@ Ground-height correction keeps an actor on the terrain below it.
 | `0x94` | 0 | `0x01` | Disable screen culling | 15,541 |
 | `0xA4` | 0 | `0x01` | Force actor alpha to 1 | 384 |
 | `0xA5` | 0 | `0x01` | Hide actor shadow | 319 |
+| `0x59/05` (+6) | 0 | `0x01` | Disable actor ground-height correction | 2,431 |
 | All commands above | 1..7 | `0xFE` | No effect; never set in these operands | 0 |
 
 For `0x20`, byte 0 releases player control and byte 1 locks it; both occur in the files.
@@ -831,7 +915,65 @@ Opcode `0xB4/14` uses image pixels for its center, rather than world coordinates
 Its scale multiplies the map's default scale; its rate controls progress per frame at 60 fps.
 The transition mode's low seven bits select 0 to hold, 1 for constant progress, 2 to slow down, or 3 to speed up.
 Other low-seven-bit values hold progress. Bit 7 also starts a fade to zero alpha.
+
+| Low-seven-bit mode | Meaning | Records |
+|---|---|---|
+| 0 | Hold the current progress | 0 |
+| 1 | Advance at constant speed | 387 |
+| 2 | Slow toward the target | 4 |
+| 3 | Speed up toward the target | 0 |
+| 4–127 | Hold the current progress | 0 |
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 7 | `0x80` | Start fading the map to transparent | 70 |
+
+The mode word combines a numeric selector and a flag. For example, `129 = 0x01 + 0x80` advances at constant speed while fading out (70 instructions).
 A nonpositive rate applies the target center and scale immediately.
+
+### Query choice masks
+
+Opcodes `0x24`, `0xD4/00`, and `0xD4/02` use the same disabled-choice mask.
+Bit flags: each number is the sum of the masks of the bits that are on. See query choice bits below.
+Counts cover 48,472 operands that directly read reference values across all files; 23,065 operands read mutable work values, whose mask depends on the event.
+Choices are numbered from zero in their [dialog message](Dialog.md). Set bits omit choices; they do not create a grey menu entry.
+
+| Bit | Mask | Meaning | Records with bit set |
+|---|---|---|---|
+| 0 | `0x00000001` | Omit choice 0 (the first choice) | 47 |
+| 1 | `0x00000002` | Omit choice 1 (the 2th choice) | 49 |
+| 2 | `0x00000004` | Omit choice 2 (the 3th choice) | 83 |
+| 3 | `0x00000008` | Omit choice 3 (the 4th choice) | 28 |
+| 4 | `0x00000010` | Omit choice 4 (the 5th choice) | 26 |
+| 5 | `0x00000020` | Omit choice 5 (the 6th choice) | 24 |
+| 6 | `0x00000040` | Omit choice 6 (the 7th choice) | 18 |
+| 7 | `0x00000080` | Omit choice 7 (the 8th choice) | 11 |
+| 8 | `0x00000100` | Omit choice 8 (the 9th choice) | 12 |
+| 9 | `0x00000200` | Omit choice 9 (the 10th choice) | 14 |
+| 10 | `0x00000400` | Omit choice 10 (the 11th choice) | 131 |
+| 11 | `0x00000800` | Omit choice 11 (the 12th choice) | 28 |
+| 12 | `0x00001000` | Omit choice 12 (the 13th choice) | 9 |
+| 13 | `0x00002000` | Omit choice 13 (the 14th choice) | 9 |
+| 14 | `0x00004000` | Omit choice 14 (the 15th choice) | 5 |
+| 15 | `0x00008000` | Omit choice 15 (the 16th choice) | 1 |
+| 16 | `0x00010000` | Omit choice 16 (the 17th choice) | 4 |
+| 17 | `0x00020000` | Omit choice 17 (the 18th choice) | 1 |
+| 18 | `0x00040000` | Omit choice 18 (the 19th choice) | 1 |
+| 19 | `0x00080000` | Omit choice 19 (the 20th choice) | 1 |
+| 20 | `0x00100000` | Omit choice 20 (the 21th choice) | 1 |
+| 21 | `0x00200000` | Omit choice 21 (the 22th choice) | 1 |
+| 22 | `0x00400000` | Omit choice 22 (the 23th choice) | 3 |
+| 23 | `0x00800000` | Omit choice 23 (the 24th choice) | 3 |
+| 24 | `0x01000000` | Omit choice 24 (the 25th choice) | 0 |
+| 25 | `0x02000000` | Omit choice 25 (the 26th choice) | 0 |
+| 26 | `0x04000000` | Omit choice 26 (the 27th choice) | 0 |
+| 27 | `0x08000000` | Omit choice 27 (the 28th choice) | 0 |
+| 28 | `0x10000000` | Omit choice 28 (the 29th choice) | 0 |
+| 29 | `0x20000000` | Omit choice 29 (the 30th choice) | 0 |
+| 30 | `0x40000000` | Omit choice 30 (the 31th choice) | 1 |
+| 31 | `0x80000000` | Omit choice 31 and every later choice; signed shifts keep the sign bit set | 0 |
+
+For example, stored mask `3 = 0x1 + 0x2` omits each choice whose bit is set (3 direct-reference operands).
 
 ### Sound group masks
 
@@ -846,7 +988,8 @@ Opcode `0x69` resolves its counted group-mask operands through a reference value
 | 4 | `0x10` | Chat-cue gain | 26 |
 | 5..31 | `0xFFFFFFE0` | No effect; never set in these operands | 0 |
 
-Mask values: `0x1` (52), `0x2` (17), `0x4` (39), `0x5` (35), `0x6` (2), `0x7` (39), `0x8` (80), `0xF` (5), `0x10` (2), `0x1F` (24).
+Bit flags: each number is the sum of the masks of the bits that are on. See sound group bits above.
+For example, `0x1F = 0x01 + 0x02 + 0x04 + 0x08 + 0x10` selects all defined masks (24 instructions); bit 4 includes chat-cue gain.
 
 Opcode `0x6A` resolves its counted group-mask operands through a reference value (586 instructions).
 
@@ -859,7 +1002,8 @@ Opcode `0x6A` resolves its counted group-mask operands through a reference value
 | 4 | `0x10` | No effect | 9 |
 | 5..31 | `0xFFFFFFE0` | No effect; never set in these operands | 0 |
 
-Mask values: `0x1` (42), `0x2` (4), `0x3` (5), `0x4` (22), `0x5` (49), `0x6` (77), `0x7` (29), `0x8` (55), `0xF` (294), `0x1E` (5), `0x1F` (4).
+Bit flags: each number is the sum of the masks of the bits that are on. See sound group bits above.
+For example, `0x1F = 0x01 + 0x02 + 0x04 + 0x08 + 0x10` selects all defined masks (4 instructions); bit 4 has no effect on fades.
 
 Opcode `0x6A` scales volume by 0.001 before starting the fade.
 

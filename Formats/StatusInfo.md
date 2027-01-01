@@ -60,13 +60,13 @@ Values cover 5,120 records in eight files; each file contains 640 records.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x000 | `recordId` | `uint16_t` | Stored effect number; file lookup uses the requested record index. | 0 to 639; step 1; 638 distinct values. |
-| 0x002 | `canCancel` | `uint8_t` | Nonzero allows cancellation from the status menu. | 0, 1. |
-| 0x003 | `expiryMarker` | `uint8_t` | 255 hides countdown and imminent-expiry highlighting; other values allow both. | 0, 1, 255. |
+| 0x002 | `canCancel` | `uint8_t` | Nonzero allows cancellation from the status menu. | 0 = cannot cancel (2,884 records); 1 = can cancel (2,236). The client accepts every nonzero byte as can cancel. |
+| 0x003 | `expiryMarker` | `uint8_t` | 255 hides countdown and imminent-expiry highlighting; other values allow both. | 0 (2,288), 1 (4), 255 (2,828); every value except 255 permits countdown and expiry highlight. |
 | 0x004 | `fieldCount` | `uint16_t` | Number of packed text fields. | 1. |
 | 0x006 | `padding06` | `uint16_t` | Padding | always 0 |
 | 0x008 | `textOffset` | `uint32_t` | Text payload offset relative to record +4; payload begins at record +0x10. | 12 bytes. |
-| 0x00C | `fieldType` | `uint32_t` | 0 selects text. | 0. |
-| 0x010 | `textKind` | `uint16_t` | 1 selects text after the 28-byte payload header. | 1. |
+| 0x00C | `fieldType` | `uint32_t` | 0 selects a text payload; other values produce no text through this accessor. | 0 in all 5,120 records. |
+| 0x010 | `textKind` | `uint16_t` | 1 selects text after the 28-byte payload header; other values produce no text through this accessor. | 1 in all 5,120 records. |
 | 0x012 | `padding12` | `uint8_t[26]` | Padding | always 0 |
 | 0x02C | `description` | `char[596]` | NUL-terminated Shift-JIS game text; zero-filled after its terminator. | 0 to 155 bytes before NUL; step 1; 145 distinct values. 2,061 distinct byte strings. |
 | 0x280 | `iconLength` | `uint32_t` | Number of icon image bytes, excluding subsequent zero-fill. | 1081, 1337, 2105, 4153 bytes. |
@@ -95,28 +95,61 @@ Other records store their own index as recordId.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `format` | `uint8_t` | Texture mode byte: bit 7 enables the trailing compression-tag path; bits 4–6 select the texture mode. | 145. |
+| 0x00 | `format` | `uint8_t` | Low nibble stored; bits 4–6 select the texture path; bit 7 enables compression-tag lookup. | 145 = 0x01 + 0x10 + 0x80 in all 5,120 images; selector and flag bits below. |
 | 0x01 | `name` | `char[16]` | 16-byte texture-cache key, padded with spaces; not a NUL-terminated filename. | 401 distinct 16-byte keys; space-padded ASCII. |
 | 0x11 | `headerSize` | `uint32_t` | Size of the bitmap-style header after the key. | 40. |
 | 0x15 | `width` | `uint32_t` | Image width. | 16, 32 pixels. |
 | 0x19 | `height` | `uint32_t` | Image height. | 16, 32 pixels. |
 | 0x1D | `planes` | `uint16_t` | Bitmap plane count. | 1. |
-| 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | 8, 32 bits. |
+| 0x1F | `bitCount` | `uint16_t` | Bits per source pixel; 8 uses palette indices and 32 stores direct color. | 8 and 32 in the files; accepted depths and counts below. |
 | 0x21 | `compression` | `uint32_t` | Bitmap compression word. | 0. |
 | 0x25 | `imageSize` | `uint32_t` | Stored bitmap image-size word. | 0. |
 | 0x29 | `xPixelsPerMeter` | `uint32_t` | Bitmap horizontal density word. | 0. |
 | 0x2D | `yPixelsPerMeter` | `uint32_t` | Bitmap vertical density word. | 0. |
 | 0x31 | `colorsUsed` | `uint32_t` | Bitmap color-count word. | 0. |
-| 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | 32 bits. |
-
-`format` bits; counts include every record in this struct.
+| 0x35 | `outputFormat` | `uint32_t` | Output color depth; also sets palette entry size. | 32 in every image; accepted palette depths and counts below. |
 
 | Bit | Mask | Meaning | Records with bit set |
 |---|---|---|---|
 | 0 | `0x1` | Stored, not used by the client | 5,120 |
-| 4 | `0x10` | Texture selection mode 1 | 5,120 |
-| 7 | `0x80` | Check the trailing compression tag | 5,120 |
-| 1–3, 5–6 | — | Never set in the files | 0 |
+| 4 | `0x10` | Contributes 1 to the texture-path selector | 5,120 |
+| 5 | `0x20` | Contributes 2 to the texture-path selector | 0 |
+| 6 | `0x40` | Contributes 4 to the texture-path selector | 0 |
+| 7 | `0x80` | Enable compression-tag lookup; clear uses the raw pixels | 5,120 |
+| 1–3 | `0x0E` | Never set, not used by the client | 0 |
+
+For example, `145 = 0x01 + 0x10 + 0x80`: stored bit 0, selector 1, and compression-tag lookup enabled.
+
+**format bits 4–6: texture-path selector**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `0` | Bitmap pixels and optional palette | 0 |
+| `1` | Bitmap pixels and optional palette, same as selector 0 | 5,120 |
+| `2` | Explicit compression tag before the pixels | 0 |
+| `3` | Read an extra four-byte texture-kind word, then bitmap pixels and optional palette | 0 |
+| `4` | No effect after copying image metadata | 0 |
+| `5` | No effect after copying image metadata | 0 |
+| `6` | No effect after copying image metadata | 0 |
+| `7` | No effect after copying image metadata | 0 |
+
+**bitCount: source pixel depth**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `4` | Two palette indices per byte; 16 palette entries | 0 |
+| `8` | One palette index per byte; 256 palette entries | 858 |
+| `16` | Two-byte direct-color pixels | 0 |
+| `24` | Three-byte direct-color pixels | 0 |
+| `32` | Four-byte direct-color pixels | 4,262 |
+
+**outputFormat: palette or output color depth**
+
+| Value | Meaning | Records |
+|---|---|---|
+| `16` | Two bytes per palette entry; 16-bit output | 0 |
+| `24` | Three bytes per palette entry; 24-bit output | 0 |
+| `32` | Four bytes per palette entry; 32-bit output | 5,120 |
 
 Palette entries follow the 57-byte icon header for 8-bit images: 256 entries of four bytes each.
 Pixel bytes follow the palette, or immediately follow the header for 32-bit images.

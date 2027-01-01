@@ -51,8 +51,8 @@ Their payloads contain 183,216 bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `pointCount` | `int32_t` | Number of control-point rows. | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `28`, `29`, `30`, `31`, `32`, `33`, `34`, `36`, `38`, `39`, `40`, `41`, `42`, `45`, `46`, `51`, `58`, `61`, `404`; points. |
-| 0x04 | `splineCache` | `uint32_t` | Runtime cache pointer; cleared during preparation. | `0`. |
-| 0x08 | `referenceCount` | `uint32_t` | Live users of the interpolation cache. | `0`. |
+| 0x04 | `splineCache` | `uint32_t` | Runtime cache pointer; cleared during preparation. | `0` = no interpolation cache stored in the file. |
+| 0x08 | `referenceCount` | `uint32_t` | Live users of the interpolation cache. | `0` users stored in every file; reaching 0 at runtime releases the cache. |
 | 0x0C | `storedTail` | `uint32_t` | Stored, not used by the client. | `0`. |
 
 ### Point
@@ -65,6 +65,8 @@ Their payloads contain 183,216 bytes.
 | 0x0C | `w` | `float` | Homogeneous position component: 1 makes a four-component matrix transform treat the row as a point; XYZ spline construction omits it. | `1`. |
 
 All point floats are finite; no NaN or infinity occurs.
+A point index selects `index % pointCount`: for a path with 4 points, index 4 selects point 0 again.
+W = 1 lets a matrix translation move the point; W = 0 would describe a direction, but no stored point uses it.
 
 ## Reading it
 

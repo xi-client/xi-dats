@@ -38,7 +38,7 @@ Values cover 1,024 records in one chunk and one file.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| `+0x00` | `placementFlags` | `uint16_t` | Placement and model-update flags. | Bits below. |
+| `+0x00` | `placementFlags` | `uint16_t` | Placement and model-update flags. | Bit flags: each number is the sum of the masks of the bits that are on. See placementFlags bits below. |
 | `+0x02` | `modelNumber` | `uint16_t` | Model number used by furniture resource lookup. | 0 to 511 and 3,584 to 4,095; one record per number |
 | `+0x04` | `x` | `uint8_t` | Horizontal footprint along X before rotation. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`; grid cells |
 | `+0x05` | `z` | `uint8_t` | Horizontal footprint along Z before rotation. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`; grid cells |
@@ -52,19 +52,21 @@ Values cover 1,024 records in one chunk and one file.
 | 1 | `0x2` | Can support other furnishings. | 94 |
 | 2 | `0x4` | Can stand on another furnishing. | 227 |
 | 3 | `0x8` | Update the model from inventory attributes. | 10 |
-| 4–15 | — | Never set in the files | 0 |
+| 4–15 | `0xFFF0` | Never set, not used by the client | 0 |
+
+For example, `12 = 0x4 + 0x8`: the rules for each set bit apply together.
 
 ### modelNumber
 
 The client accepts these model-number ranges. The file contains 1,024 distinct numbers from 0 to 4,095.
 
-| Model number | Resource id |
-|---|---|
-| 0 to 255 | modelNumber + 32,927 |
-| 256 to 511 | modelNumber + 51,183 |
-| 512 to 3,583 | 0 |
-| 3,584 to 4,095 | modelNumber + 59,227 |
-| 4,096 and above | 32,927 |
+| Model number | Resource id | Records |
+|---|---|---|
+| 0 to 255 | modelNumber + 32,927 | 256 |
+| 256 to 511 | modelNumber + 51,183 | 256 |
+| 512 to 3,583 | No resource (0) | 0 |
+| 3,584 to 4,095 | modelNumber + 59,227 | 512 |
+| 4,096 to 65,535 | Fallback resource 32,927 | 0 |
 
 The constructor uses numbers 264 to 299 for skeleton furniture actors.
 For ordinary furniture models it sets collision X/Z extents to `x × 0.6` and `z × 0.6`,

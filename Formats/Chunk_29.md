@@ -86,7 +86,7 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `version` | `uint8_t` | Format version. | `0` (2,963) |
+| 0x00 | `version` | `uint8_t` | Format version; 0 is the defined skeleton layout. | `0` (2,963); nonzero versions only trigger a diagnostic. |
 | 0x01 | `padding` | `uint8_t` | Padding. | Always 0. |
 | 0x02 | `boneCount` | `uint16_t` | Number of bones, indexed from zero. | 2 to 120 bones; integer step 1. |
 
@@ -94,7 +94,7 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `parent` | `uint8_t` | Parent bone index; bone zero is its own parent. | 0 to 117 indices; each non-root parent precedes its child. |
+| 0x00 | `parent` | `uint8_t` | Index into this chunk’s Bone array; bone zero is the root and its own parent. | 0 to 117 indices; each non-root parent precedes its child. |
 | 0x01 | `stored` | `uint8_t` | Stored, not used by the client. | `0` (96,815); `1` (75,304) |
 | 0x02 | `rotation` | `float[4]` | Resting local quaternion, ordered x, y, z, w. | Each component: -1 to 1; unitless. |
 | 0x12 | `translation` | `float[3]` | Resting local translation added to the motion pose. | X: -23.1809 to 24.5874; Y: -20 to 16.4944; Z: -20 to 23.8797 model units. |
@@ -110,11 +110,13 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `bone` | `int16_t` | Bone whose matrix transforms this attachment point. | 0 to 118 bone indices; integer step 1. In 12 chunks, 32 records contain an index greater than or equal to `boneCount`. |
+| 0x00 | `bone` | `int16_t` | Index into this chunk’s Bone array; its matrix transforms this attachment point. Bone 0 uses the root transform. | 0 to 118 bone indices; integer step 1. In 12 chunks, 32 records contain an index greater than or equal to `boneCount`. |
 | 0x02 | `rotation` | `float[3]` | Local X, then Y, then Z rotations. | All three components are 0 radians (0 degrees). |
 | 0x0E | `translation` | `float[3]` | Local offset before applying the bone matrix. | X: -4 to 8; Y: -8 to 5.19; Z: -8 to 6 model units. |
 
 Point indices act as model keys. Gaze tracking uses points 3 and 4 for its direction and keys 3 and 7 to select joints.
+Bone indices have no universal anatomical names: each skeleton supplies its own hierarchy.
+For example, parent 0 attaches a bone to the root; parent 1 attaches it to Bone record 1.
 
 ### Bounds
 
@@ -143,7 +145,7 @@ The full suffix has 189,440 sphere slots: 189,251 filler slots and 189 defined r
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `bone` | `int16_t` | Bone transforming the sphere center. | All defined indices and counts immediately below; filler is eighteen 0xCD bytes. |
+| 0x00 | `bone` | `int16_t` | Index into this chunk’s Bone array; its matrix transforms the collision-sphere center. | All defined indices and counts immediately below; filler is eighteen 0xCD bytes. |
 | 0x02 | `radius` | `float` | Sphere radius. | `0.08`; `0.1`; `0.11`; `0.13`; `0.14`; `0.15`; `0.16`; `0.17`; `0.18`; `0.19`; `0.2`; `0.22`; `0.23`; `0.25`; `0.28`; `0.3`; `0.32`; `0.33`; `0.34`; `0.35`; `0.36`; `0.39`; `0.4`; `0.41`; `0.45`; `0.5`; `0.55`; `0.71`; `0.72`; `1` model units. |
 | 0x06 | `offset` | `float[3]` | Sphere center relative to its bone. | X: `-0.18`; `-0.12`; `-0.06`; `-0.03`; `0`; `0.02`; `0.03`; `0.05`; `0.06`; `0.07`; `0.08`; `0.1`; `0.13`; `0.14`; `0.15`; `0.16`; `0.18`; `0.2`; `0.21`; `0.22`; `0.23`; `0.24`; `0.25`; `0.29`; `0.33`; `0.37`; `0.42`; `0.5`; `0.65`; Y: `-3.35`; `-3.28`; `-3.27`; `-3.24`; `-2.97`; `-2.89`; `-2.84`; `-2.81`; `-2.57`; `-2.49`; `-2.39`; `-2.16`; `-2.06`; `-1.93`; `-1.91`; `-1.73`; `-0.46`; `-0.19`; `-0.18`; `-0.15`; `-0.13`; `-0.03`; `-0.02`; `0`; `0.01`; `0.02`; `0.04`; `0.05`; `0.06`; `0.07`; `0.08`; `0.09`; `0.1`; `0.12`; `0.17`; `0.2`; `0.21`; `0.26`; `0.29`; `0.33`; `0.38`; `0.39`; `0.41`; `0.55`; `0.87`; `1.21`; `1.32`; `1.76`; `2.23`; Z: `-0.42`; `-0.32`; `-0.16`; `-0.15`; `-0.08`; `-0.05`; `-0.04`; `-0.03`; `-0.02`; `-0.01`; `0`; `0.01`; `0.02`; `0.03`; `0.04`; `0.05`; `0.18`; `0.28`; `0.29`; `0.3`; `0.42` model units. |
 

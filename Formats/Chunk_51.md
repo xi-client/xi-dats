@@ -59,9 +59,9 @@ Values cover 2 chunks in two files, 1916 records.
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | key | uint32_t | Record identifier | 0 to 2047; 958 distinct values |
-| +0x04 | firstStringOffset | uint32_t | First string | 46368 to 191992; 1893 distinct values; payload-relative bytes, multiple of 4 |
-| +0x08 | secondStringOffset | uint32_t | Second string | 46384 to 191996; 1888 distinct values; payload-relative bytes, multiple of 4 |
+| +0x00 | key | uint32_t | Going by the values, key-item text key; the English key-0 row gives article examples, and 811 is Replay Debugger. | 0 to 2047; 958 distinct values |
+| +0x04 | firstStringOffset | uint32_t | Going by the values, Japanese item name or English article; payload-relative byte offset. | 46368 to 191992; 1893 distinct values; payload-relative bytes, multiple of 4 |
+| +0x08 | secondStringOffset | uint32_t | Going by the values, English item name in the English table; payload-relative byte offset. | 46384 to 191996; 1888 distinct values; payload-relative bytes, multiple of 4 |
 | +0x0C | firstListOffset | uint32_t | Description-line list | 19184 to 50052; 1803 distinct values; payload-relative bytes, multiple of 4 |
 | +0x10 | secondListOffset | uint32_t | Note-line list | 19192 to 50076; 1804 distinct values; payload-relative bytes, multiple of 4 |
 
@@ -69,6 +69,16 @@ Values cover 2 chunks in two files, 1916 records.
 |---|---|---|---|---|
 | +0x00 | count | uint32_t | Number of following offsets | First list: 12 values: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12; second list: always 1 |
 | +0x04 | offsets | uint32_t[count] | String locations | First list: 46404 to 192108; 8250 distinct values; second list: 46412 to 192120; 1901 distinct values; payload-relative bytes, multiple of 4 |
+
+Going by the values, English first-string articles are:
+
+| Value | Meaning | Records |
+|---|---|---|
+| `a` | Indefinite singular article before a consonant sound | 658 |
+| `a/an/the/some` | Article examples in the key-0 row | 1 |
+| `an` | Indefinite singular article before a vowel sound | 73 |
+| `some` | Indefinite plural or mass article | 33 |
+| `the` | Definite article | 193 |
 
 Each string slot has these fields:
 
@@ -132,7 +142,7 @@ String rotation and the string-group layout: [xi-tinkerer](https://github.com/In
 
 ## Not known yet
 
-- Exact mapping between record identifiers and quest, mission, or item identifiers.
+- Mapping between these older text keys and the current key-item list.
 - How the event-item menu uses the resolved string-group records.
 
 ## Client functions
