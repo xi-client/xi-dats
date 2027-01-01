@@ -9,7 +9,7 @@ What you can find here:
   * [Basics](/Basics): how the client turns a file ID into a DAT file, and the container that most DAT files share.
   * [Formats](/Formats/README.md): one page per format, listed by subject: models, zones, effects, sounds, items, text, events. Each page says what the data is for, lays out every field, lists the values each field can have, and shows how to read it.
   * [Catalog](/Catalog): every file the client's index tables point to, with its ID, path, size and format, plus the files in the install's other data folders.
-  * [Tables](/Tables): data read out of the DAT files, such as the [storage slip lists](/Tables/StorageSlips.md), and a [comparison with the names FFXIDat uses](/Tables/FFXIDatNames.md).
+  * [Tables](/Tables): data read out of the DAT files, such as the [storage slip lists](/Tables/StorageSlips.md); [which files hold each race's models and animations](/Tables/ActorResourceFiles.md); and a [comparison with the names FFXIDat uses](/Tables/FFXIDatNames.md).
   * [Unused](/Unused.md): files on disk that no file ID points to.
   * [References](/References.md): other public projects that read these files.
 

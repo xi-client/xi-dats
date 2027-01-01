@@ -193,6 +193,9 @@ For example, `0x8000` reads reference value 0, rather than the integer 32,768.
 | `0x7F80`, `0x7F81`, `0x7F82`, `0x7F83` | Local player X, Y, Z in thousandths, and heading in 1/4096 turns |
 | `0x7F86`, `0x7F87`, `0x7F88`, `0x7F8A`, `0x7F8B` | Local player job, race, level, server ID, and gender |
 
+Event start clears shared zone slots 0, 1, and 16..95.
+That reset leaves slots 2..15 unchanged.
+
 The event entity's job and level come from the player only when that entity is the local player; otherwise they are 0 and 1.
 A special variable outside those defined fields reads as zero.
 Work strings use four consecutive local or shared 32-bit slots.
@@ -227,6 +230,11 @@ Opcode `0x15` stores an integer quotient, truncated toward zero; a zero divisor 
 A waiting instruction retains its cursor until it completes; the table gives its encoded length, including the opcode and selector.
 
 ### Instruction table
+
+Yielding ends the current VM run. It does not require the instruction cursor to stay in place.
+For example, `0xB5` mode 0 advances four bytes and yields.
+An unsupported `0xB1` selector leaves the cursor unchanged without yielding.
+That path can repeat within the same VM run.
 
 A count is a distinct instruction start within a block, counted again in each file containing that block.
 Paths begin at every event offset and follow both sides of explicit branches, direct calls, and return continuations.
@@ -477,7 +485,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0x87` | `0x00` | 2 | None | Request world-pass price | 3 |
 | `0x87` | `0x01` | 2 | None | Wait for world-pass response | 6 |
 | `0x87` | `0x02` | 2 | None | Request world-pass purchase | 3 |
-| `0x88` | Mode byte | By selector | Packed fields in the selector rows | Confirm world pass purchase | 12 |
+| `0x88` | Mode byte | By selector | Packed fields in the selector rows | Request or buy a friend pass | 12 |
 | `0x88` | `0x00` | 2 | None | Request friend-pass price | 3 |
 | `0x88` | `0x01` | 2 | None | Wait for friend-pass response | 6 |
 | `0x88` | `0x02` | 2 | None | Request friend-pass purchase | 3 |
@@ -769,6 +777,7 @@ Rows with zero records describe operations the client accepts but these paths do
 | `0xB2` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xB3` | Other selectors | 2 | No additional operands | No effect; advance 2 bytes | 0 |
 | `0xB4` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
+| `0xB5` | Other modes | 0 | No additional operands | Hold the instruction cursor and yield | 0 |
 | `0xB6` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xB7` | Other selectors | 0 | No additional operands | No effect; hold the instruction cursor | 0 |
 | `0xBF` | Other selectors | 0 | `+2 W` read and discarded | Discard the resolved value; hold the instruction cursor | 0 |
@@ -783,9 +792,11 @@ For opcode `0x60`, other selectors have no effect and advance two bytes.
 For `0xB3`, other selectors have no effect and advance two bytes.
 For `0xC2`, other selectors have no effect and advance two bytes.
 For `0xD8`, other selectors have no effect and advance six bytes.
-For other mode-selected opcodes, an unlisted selector holds the cursor, except `0x46`, which advances two bytes.
+Other unlisted selectors hold the cursor, except `0x46`, which advances two bytes, and `0x7E`.
+For `0x7E` selectors 9..255, an unwritten stack word supplies the cursor advance.
+That advance has no fixed value.
 Selectors `0xB1/03` and `/04` read only their two-byte opcode/selector prefix and leave the cursor unchanged.
-Opcode `0xB5` accepts mode 0; other modes hold its cursor.
+Opcode `0xB5` mode 0 advances four bytes and yields. Other modes hold its cursor and yield.
 Opcodes `0xA8` and `0xB9` accept modes 0 and 1; other modes have no effect at the same encoded length.
 Opcode `0xAD` uses low-nibble values 0..9 only when its high nibble is zero; other values have no effect.
 Opcode `0x72/00` has four encoded bytes; a read-queue failure skips ten bytes to pass the following weather-read instruction.
@@ -1103,7 +1114,13 @@ if __name__ == "__main__":
 | `1000..1999` | `56881 + selector` |
 | `2000..65535` | `65611 + selector` |
 
-Subzone numbers 1000..1299 select event-file number `subzone + 1000`.
+First choose a 16-bit event-file selector.
+Subzone numbers 1000..1299 take precedence and select `subzone + 1000`.
+Otherwise, matching primary and alternate selectors use the primary selector.
+Different selectors use `alternate + 1000`, reduced to 16 bits.
+Both event data and event messages use this selected number.
+For different selectors, an alternate value `X` below 1000 gives event file ID `57881 + X`.
+The matching English message file ID is `57945 + X`; the subzone override must be absent.
 The selected file is read as plain event data; the separate event-message buffer has its own decoding path.
 Packet reference: [XiPackets](https://github.com/atom0s/XiPackets) packet `0x0032`, AGPL-3.0.
 

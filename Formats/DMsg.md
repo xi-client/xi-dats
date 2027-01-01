@@ -173,6 +173,24 @@ Preserve its bytes when editing; ordinary Shift-JIS decoders do not interpret th
 
 Two English files hold skill names. In file 55692, row `255 + skill number` is the name for skills 1 to 12, 22 to 27 and 30 to 45. Skills 22, 23 and 24 are the automaton skills Melee, Ranged and Magic. File 55686 has Guarding Skill in row 222 and Evasion Skill in row 224.
 
+### Named English tables
+
+These rows use the same DMsg layout. Field numbers start at zero.
+
+| File ID | Table | Row and fields |
+|---|---|---|
+| 55686 | Merit labels and help | Row `2 * id` holds the label; row `2 * id + 1` holds help, both in field 0. The [merit definitions](MeritTable.md) distinguish categories from individual merits. |
+| 55689 | Pankration display labels | Field 0 holds the text for the requested row index. Row 1 is `Main Job: Warrior`. |
+| 55690 | Monster-family text | Going by the values, field 0 is singular and field 1 is plural. Row 1 contains `crab` and `crabs`. |
+| 55692 | Augment text | Going by the values, row indexes select formatting templates in field 0. Row 1 contains `{FIR}%+d `. |
+| 55695 | Key-item text | Going by the values, numeric field 0 is the item ID and numeric field 1 is its category. Fields 4, 5, and 6 hold its singular name, plural name, and description. |
+
+File 55690 has 512 rows; 428 contain only `.` placeholders.
+File 55689 has 4,096 rows; 2,424 contain `.` placeholders.
+Keep these slots when using row indexes.
+File 55692 has 2,048 rows. Row 0 contains a newline; only row 1022 is empty.
+In file 55695, the numeric ID differs from the physical row number in 3,332 of 3,340 rows.
+
 ## Reading it
 
 1. Read the header and choose indexed or fixed rows from `indexSize`.
@@ -415,13 +433,13 @@ Addresses identify the unpacked client image with SHA-256 `34A639904248B761AAAAB
 | 55682 | `ROM/351/85.DAT` | Mount help | English |
 | 55683 | `ROM/384/121.DAT` | HP/MP and parameter labels | English |
 | 55685 | `ROM/166/116.DAT` | Blue magic help | English |
-| 55686 | `ROM/169/75.DAT` | HP/MP and parameter labels | English |
+| 55686 | `ROM/169/75.DAT` | Merit category and merit labels with paired help; includes skill and parameter labels | English |
 | 55687 | `ROM/173/89.DAT` | Command help | English |
 | 55688 | `ROM/187/69.DAT` | Chocobo-race labels | English |
-| 55689 | `ROM/187/70.DAT` | Job and character labels | English |
+| 55689 | `ROM/187/70.DAT` | Pankration display labels | English |
 | 55690 | `ROM/188/38.DAT` | Monster-family names | English |
 | 55691 | `ROM/219/86.DAT` | Moblin Maze Mongers rune help | English |
-| 55692 | `ROM/220/58.DAT` | Element and augment labels | English |
+| 55692 | `ROM/220/58.DAT` | Going by the values, augment text templates and skill labels | English |
 | 55693 | `ROM/311/74.DAT` | Companion speech | English |
 | 55694 | `ROM/314/62.DAT` | Job labels | English |
 | 55695 | `ROM/175/35.DAT` | Key-item names and descriptions | English |

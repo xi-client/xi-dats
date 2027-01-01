@@ -132,7 +132,8 @@ For example, `5 = 0x1 + 0x4`: self or party member.
 | 23 | Rune Fencer effusion: Swipe, Lunge, Gambit, Rayke | 4 |
 
 Charge counts use the matching main or support job level. Categories 9 and 15 use Corsair and Scholar, respectively.
-For category 18, the client tests Beastmaster as main job or Scholar as support job.
+For category 18, the recast display tests Beastmaster as main job or Scholar as support job.
+The ability-menu usability check instead tests Beastmaster as support job.
 The category-15 formula uses integer division that truncates toward zero.
 The base period covers all charges before timer adjustments; divide the adjusted period by the charge count for one charge.
 

@@ -37,6 +37,9 @@ struct NamedPathEntry {     // 8 bytes; entry i starts at file offset i * 8
 The client loads the root pair first, then considers additional pairs in ascending order from volume 2 through 13.
 For a volume `n`, it replaces both arrays' entry `i` only when `VTABLEn[i] == n`.
 An additional table's zero marker leaves the earlier entry intact.
+If an added volume has no `FTABLEn.DAT`, the client skips that volume and still checks later volumes.
+If its FTABLE is present, its VTABLE must supply as many bytes as the root VTABLE.
+A missing VTABLE or a shorter read makes table loading fail.
 
 The alternate named-path mode reads separate tables supplied by startup configuration.
 Each entry is eight bytes: a 32-bit byte offset from the table start to a null-terminated path,
