@@ -113,7 +113,7 @@ The files contain 2,609 chunks in 20 physical DAT files. File-ID aliases of one 
 | 0x0C | `height` | `int16_t` | Height of the frame or button. | 2 to 768 layout pixels; integer step 1. |
 | 0x0E | `minX` | `int16_t` | Horizontal correction used by frame compensation or button mouse hit testing. | `-256`; `-160`; `-86`; `0`; `1`; `26`; `465`; `480` layout pixels; integer step 1. |
 | 0x10 | `minY` | `int16_t` | Vertical correction used by frame compensation or button mouse hit testing. | `-224`; `-20`; `-8`; `0`; `5`; `8`; `28`; `32`; `34`; `155`; `242` layout pixels; integer step 1. |
-| 0x12 | `storedOpenAnim` | `uint8_t` | Going by its original name (`openAnim`), this is the opening-animation selector. | `0` (2,609) |
+| 0x12 | `storedOpenAnim` | `uint8_t` | Going by its original name (`openAnim`), this is the opening-animation selector. The client does not use this byte. | `0` (2,609) |
 | 0x13 | `anchor` | `uint8_t` | Screen-edge anchoring mode. | 0–3 in the files; meanings and counts directly below. |
 | 0x14 | `resourceCount` | `uint8_t` | Number of image references. | `1`; `2`; `6`; `7` references. |
 | 0x15 | `helpLength` | `uint8_t` | ASCII help-ID length, excluding its terminator. | `0`; `1`; `2`; `3`; `4` bytes. |
@@ -154,15 +154,15 @@ Record padding: `0`; `1`; `2`; `3`; `4`; `5`; `6`; `7`; `15` bytes; always zero-
 | 0x0E | `minX` | `int16_t` | Horizontal correction used by frame compensation or button mouse hit testing. | `-168`; `-16`; `-12`; `-10`; `-7`; `-2`; `-1`; `0`; `9`; `13`; `14`; `17`; `19`; `22`; `24`; `26`; `27`; `28`; `31`; `34`; `36` layout pixels; integer step 1. |
 | 0x10 | `minY` | `int16_t` | Vertical correction used by frame compensation or button mouse hit testing. | `-4`; `-3`; `-2`; `-1`; `0`; `2`; `4`; `6` layout pixels; integer step 1. |
 | 0x12 | `number` | `int16_t` | One-based selection number matched by navigation and command lookup. | 1 to 87 selection IDs; integer step 1. |
-| 0x14 | `storedCheck` | `uint8_t` | Going by its original name (`chkDD`), this is a check byte. | `0` (13,412). |
-| 0x15 | `storedPrevious` | `uint8_t` | Going by its original name (`jpBefore`), this is the previous navigation jump target. | 0 to 255. |
-| 0x16 | `storedNext` | `uint8_t` | Going by its original name (`jpNext`), this is the next navigation jump target. | 0 to 255. |
+| 0x14 | `storedCheck` | `uint8_t` | Going by its original name (`chkDD`), this is a check byte. The client does not use this byte. | `0` (13,412). |
+| 0x15 | `storedPrevious` | `uint8_t` | Going by its original name (`jpBefore`), this is the previous navigation jump target. The client does not use this byte. | 0 to 255. |
+| 0x16 | `storedNext` | `uint8_t` | Going by its original name (`jpNext`), this is the next navigation jump target. The client does not use this byte. | 0 to 255. |
 | 0x17 | `up` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x18 | `down` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x19 | `right` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x1A | `left` | `int8_t` | Directional next-selection result; passed to the menu input handler. | -1 to 87 selection IDs; -1 suppresses the move, 0 requests selection 0. |
 | 0x1B | `resourceCount` | `uint8_t` | Number of image references. | `1`; `2`; `3` references. |
-| 0x1C | `storedCommandLength` | `uint8_t` | Going by its original name (`commandLen`), this is the command-string length. | `0` (13,412) |
+| 0x1C | `storedCommandLength` | `uint8_t` | Going by its original name (`commandLen`), this is the command-string length. The client ignores it and leaves the button command unset. | `0` (13,412) |
 | 0x1D | `helpLength` | `uint8_t` | ASCII help-ID length, excluding terminator. | `0`; `1`; `2`; `3`; `4` bytes. |
 | 0x1E | `titleLength` | `uint8_t` | ASCII title-ID length, excluding terminator. | `0`; `1`; `2`; `3` bytes. |
 | 0x1F | `padding` | `uint8_t` | Padding. | Always 0. |

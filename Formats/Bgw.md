@@ -81,7 +81,7 @@ Pan attenuation and conversion to the device's decibel scale follow.
 
 An already active matching track ID normally leaves playback alone.
 ID 1024 allows replacement even when the current ID matches; it has no saved-position slot.
-Other IDs outside 0..1023 also start without a saved position.
+IDs above 1024 do not start a track.
 For example, `sound/win/music/data/music227.bgw` stores ID 256.
 The ID is not a title string.
 
@@ -228,7 +228,7 @@ def read_header(path):
         raise ValueError("Invalid file bounds")
     if h["channels"] not in (1, 2) or h["length"] <= 0:
         raise ValueError("Invalid channels or length")
-    if h["loop"] < -1 or h["loop"] >= h["length"]:
+    if h["loop"] >= h["length"]:
         raise ValueError("Invalid loop")
     return h, data
 

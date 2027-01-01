@@ -909,7 +909,7 @@ Their payloads contain 50,793,200 bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `placement` | `uint32_t` | Attachment word copied into the resource during loading. Preserve it. | `0` (304,571); no placement override. |
-| 0x04 | `storedValue` | `uint32_t` | Attachment word copied into the resource during loading. Preserve it. | `0` (304,571). |
+| 0x04 | `storedValue` | `uint32_t` | Stored attachment word copied during loading; the client never reads the copy. Preserve it when editing. | `0` (304,571). |
 | 0x08 | `firstReference` | `uint32_t` | First actor reference; cleared during load, then given by the task caller. | `0` = no stored actor reference (304,571). |
 | 0x0C | `secondReference` | `uint32_t` | Second actor reference; cleared during load, then given by the task caller. | `0` = no stored actor reference (304,571). |
 
@@ -939,7 +939,7 @@ Game-clock fields use 60 ticks per game second, 3600 per game minute, and 216000
 | Control bit | Mask | Meaning | Main records set | Initialization records set | End records set |
 |---|---|---|---|---|---|
 | 21 | `0x00200000` | Padding (bits 19..30); ignored when reading the opcode and record length. | 3,369 | 3,383 | 3,392 |
-| 31 | `0x80000000` | Going by its original name (`error_yet`), this marks an error already reported. Ignored when reading the opcode and record length. | 0 | 14 | 9 |
+| 31 | `0x80000000` | Going by its original name (`error_yet`), this is an error marker. Ignored when reading the opcode and record length. | 0 | 14 | 9 |
 | 13..20, 22..30 | `0x7FDFE000` | Bits 13..18 are the original `work` field; bits 19..30 are padding. Ignored when reading the opcode and record length. | 0 | 0 | 0 |
 
 For example, control `0x00200100` contains opcode `0x00`, length `1 * 4 = 4` bytes, and flag mask `0x00200000`.
@@ -974,7 +974,7 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | Opcode | Meaning | Records | Length in bytes | Wait in frames | Duration in frames |
 |---|---|---|---|---|---|
 | `0x00` | End command list | 304,571 | `8`. | `0`, `29`. | `0`, `29`. |
-| `0x01` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 304,571 | `8`. | 0 to 5804; 232 distinct values; step 1. | `0`, `1`, `2`, `10`, `16`, `20`, `24`, `30`, `36`, `46`, `49`, `50`, `60`, `68`, `76`, `80`, `82`, `100`, `103`, `108`, `109`, `112`, `116`, `120`, `125`, `130`, `140`, `160`, `180`, `188`, `192`, `198`, `200`, `208`, `220`, `222`, `228`, `230`, `232`, `244`, `250`, `256`, `280`, `288`, `296`, `341`, `348`, `388`, `392`, `440`, `480`, `600`, `989`, `1800`. |
+| `0x01` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 304,571 | `8`. | 0 to 5804; 232 distinct values; step 1. | `0`, `1`, `2`, `10`, `16`, `20`, `24`, `30`, `36`, `46`, `49`, `50`, `60`, `68`, `76`, `80`, `82`, `100`, `103`, `108`, `109`, `112`, `116`, `120`, `125`, `130`, `140`, `160`, `180`, `188`, `192`, `198`, `200`, `208`, `220`, `222`, `228`, `230`, `232`, `244`, `250`, `256`, `280`, `288`, `296`, `341`, `348`, `388`, `392`, `440`, `480`, `600`, `989`, `1800`. |
 | `0x02` | Start effect generator | 208,999 | `16`. | -1819 to 28785; 643 distinct values; step 1. | -224 to 14980; 632 distinct values; step 1. |
 | `0x03` | Start child timeline | 147,295 | `16`. | -1020 to 16536; 429 distinct values; step 1. | 0 to 1050; 101 distinct values; step 1. |
 | `0x04` | Start camera transition | 81,521 | `24`. | 0 to 20089; 1,323 distinct values; step 1. | 0 to 20089; 1,268 distinct values; step 1. |
@@ -1024,14 +1024,14 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x30` | Start child timeline for each battle target | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x31` | Battle-target block marker; no direct effect | 2,795 | `8`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`. | `0`, `28`, `30`, `40`. |
 | `0x32` | Advance battle target and jump to next target block | 4,639 | `8`. | 0 to 314; 244 distinct values; step 1. | `0`, `30`. |
-| `0x33` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x34` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x35` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 1 | `8`. | `0`. | `0`. |
-| `0x36` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x37` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 3 | `8`. | `0`, `5`. | `0`. |
-| `0x38` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 2 | `8`. | `5`. | `0`. |
-| `0x39` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 3 | `12`, `16`. | `0`. | `0`. |
-| `0x3A` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x33` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x34` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x35` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 1 | `8`. | `0`. | `0`. |
+| `0x36` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x37` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 3 | `8`. | `0`, `5`. | `0`. |
+| `0x38` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 2 | `8`. | `5`. | `0`. |
+| `0x39` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 3 | `12`, `16`. | `0`. | `0`. |
+| `0x3A` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x3B` | Start retained child timeline | 12,909 | `16`. | `0`, `1`, `76`, `600`, `752`. | `0`. |
 | `0x3C` | Start actor-resource child timeline | 1,112 | `16`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`, `9`, `10`, `11`, `12`, `15`, `16`, `17`, `18`, `19`, `20`, `22`, `24`, `25`, `26`, `29`, `30`, `34`, `40`, `82`, `110`. | `0`, `108`. |
 | `0x3D` | Choose random branch when expansion bit zero is available | 8,017 | `8`. | `0`, `1`. | `0`. |
@@ -1048,12 +1048,12 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x48` | Ramp generated element value | 49 | `16`. | `0`, `1`, `4`, `8`, `9`, `10`, `15`, `28`, `37`, `40`, `42`, `60`, `67`, `124`, `230`. | `0`, `12`, `14`, `20`, `25`, `28`, `30`, `40`, `47`, `49`, `50`, `52`, `59`, `60`, `67`, `80`, `154`, `180`, `310`, `330`, `528`, `600`, `915`. |
 | `0x49` | Ramp generated element value on peer | 8 | `16`. | `0`, `16`, `19`, `26`, `76`. | `0`, `4`, `15`, `16`, `40`, `72`. |
 | `0x4A` | Play sound at second actor when controlled actor | 4 | `32`. | `1`. | `0`. |
-| `0x4B` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4C` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4D` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4E` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x4F` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x50` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 11,757 | `8`. | `0`, `1`. | `0`. |
+| `0x4B` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4C` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4D` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4E` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x4F` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x50` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 11,757 | `8`. | `0`, `1`. | `0`. |
 | `0x51` | Fade frame-overlay color | 22 | `12`. | `0`, `10`, `30`, `50`, `60`, `70`, `100`, `120`, `150`, `188`, `300`, `7808`. | `30`, `50`, `60`, `70`, `100`, `120`, `150`, `180`, `200`, `300`. |
 | `0x52` | Fork timeline inside recurring game-clock window | 517 | `24`. | `0`, `5`, `10`, `20`, `30`, `50`, `80`, `300`, `325`, `7430`. | `0`. |
 | `0x53` | Find nearest battle target | 2,475 | `32`. | 0 to 324; 189 distinct values; step 1. | `0`, `80`. |
@@ -1070,26 +1070,26 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x5E` | Apply actor blowback | 410 | `24`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `30`, `31`, `32`, `33`, `34`, `35`, `37`, `38`, `39`, `42`, `44`, `45`, `46`, `52`, `54`, `56`, `60`, `62`, `64`, `66`, `69`, `73`, `74`, `108`, `114`, `153`, `192`. | `0`, `9`, `15`. |
 | `0x5F` | Kill all tasks belonging to child timeline | 6,211 | `16`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `14`, `15`, `16`, `17`, `18`, `20`, `21`, `22`, `25`, `28`, `30`, `31`, `32`, `35`, `36`, `37`, `38`, `40`, `41`, `45`, `46`, `47`, `50`, `58`, `60`, `65`, `70`, `75`, `77`, `78`, `80`, `87`, `90`, `94`, `100`, `107`, `120`, `123`, `130`, `159`, `160`, `180`, `187`, `190`, `200`, `208`, `300`, `389`, `530`, `560`, `601`. | `0`, `20`, `28`, `148`, `160`. |
 | `0x60` | Play direct sound and retain playback handle | 6,989 | `32`. | 0 to 840; 257 distinct values; step 1. | `0`, `30`, `42`, `60`, `90`, `165`, `180`, `761`. |
-| `0x61` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x61` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x62` | Turn first actor toward second in steps | 214 | `12`. | `10`, `275`, `300`. | `35`, `300`. |
-| `0x63` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x63` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x64` | Conditional fork | 11,557 | `8`. | `0`. | `0`. |
 | `0x65` | Conditional fork | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x66` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x66` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x67` | Finish conditional branch task | 11,398 | `8`. | `0`. | `0`. |
-| `0x68` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x68` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x69` | Begin nested conditional block; no direct effect | 26,058 | `8`. | `0`, `1`. | `0`. |
 | `0x6A` | Finish conditional block task | 26,058 | `8`. | `0`. | `0`. |
 | `0x6B` | Evaluate expression | 34,669 | `12`, `16`. | `0`. | `0`. |
-| `0x6C` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0x6D` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x6C` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0x6D` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0x6E` | Set actor movement scale | 86 | `12`. | `48`, `90`. | `72`, `120`. |
 | `0x6F` | Fade generated point-light power ratio | 753 | `20`. | `0`, `1`, `10`, `20`, `30`, `32`, `35`, `40`, `41`, `50`, `51`, `52`, `55`, `57`, `60`, `61`, `63`, `66`, `70`, `71`, `80`, `89`, `99`, `100`, `111`, `120`, `130`, `150`, `156`, `164`, `193`, `200`, `230`, `260`, `281`, `292`, `301`, `305`, `400`. | `0`, `1`, `10`, `20`, `30`, `32`, `33`, `34`, `35`, `37`, `38`, `39`, `40`, `45`, `49`, `50`, `51`, `52`, `54`, `55`, `56`, `59`, `60`, `61`, `62`, `63`, `66`, `68`, `71`, `73`, `74`, `76`, `81`, `90`, `100`, `120`, `124`, `130`, `150`, `160`, `200`, `220`, `221`, `234`, `240`, `248`, `250`, `252`, `253`, `259`, `262`, `264`, `266`, `267`, `275`, `281`, `292`, `300`, `305`, `400`. |
 | `0x70` | Fade generated point-light range ratio | 438 | `20`. | `0`, `1`, `2`, `30`, `40`, `47`, `50`, `70`, `200`. | `0`, `1`, `5`, `6`, `10`, `20`, `30`, `40`, `50`. |
 | `0x71` | Dispatch battle message | 83 | `12`. | `0`, `80`, `85`, `90`, `91`, `95`, `107`. | `0`. |
 | `0x72` | Fade screen-wash color | 776 | `12`. | 0 to 7733; 85 distinct values; step 1. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`, `9`, `10`, `12`, `14`, `15`, `16`, `18`, `19`, `20`, `24`, `27`, `28`, `29`, `30`, `33`, `35`, `39`, `40`, `45`, `47`, `50`, `54`, `60`, `70`, `75`, `80`, `83`, `90`, `100`, `120`, `130`, `155`, `180`, `200`, `230`, `250`, `260`, `300`, `383`, `600`. |
 | `0x73` | Execute child timeline | 2,259 | `20`. | 0 to 1240; 83 distinct values; step 1. | `0`, `105`. |
-| `0x74` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 6 | `20`. | `0`, `288`, `365`. | `300`, `380`, `700`, `730`. |
+| `0x74` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 6 | `20`. | `0`, `288`, `365`. | `300`, `380`, `700`, `730`. |
 | `0x75` | Refresh weapon resource or slot state | 3,268 | `16`. | `0`, `1`, `3`, `4`, `5`, `6`, `7`, `8`, `10`, `11`, `13`, `15`, `18`, `22`, `25`, `26`, `30`, `38`, `39`, `40`, `43`, `44`, `46`, `50`, `51`, `52`, `57`, `60`, `67`, `76`, `82`, `85`, `86`, `90`, `96`, `104`, `112`, `115`, `120`, `128`, `151`, `155`, `245`, `294`, `352`, `1197`. | `0`, `1`, `10`, `15`, `20`, `38`, `56`, `58`, `60`, `86`, `100`, `103`, `110`, `112`, `120`, `124`, `125`, `128`, `156`, `174`, `182`, `195`, `215`, `290`, `420`, `615`. |
 | `0x76` | Start selected weapon-kind timeline | 88 | `12`. | `0`. | `0`. |
 | `0x77` | Start selected peer weapon-kind timeline | 111 | `12`. | `0`, `1`. | `0`. |
@@ -1135,7 +1135,7 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0x9F` | Set name-position skeleton element | 32 | `12`. | `0`. | `0`. |
 | `0xA0` | Fade first actor color and apply final color | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0xA1` | Fade second actor color and apply final color | 1 | `16`. | `8`. | `8`. |
-| `0xA2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. Presence of this opcode also blocks automatic actorless start through CanStartWithoutActors. | 32 | `8`. | `0`, `1`. | `0`. |
+| `0xA2` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. Its presence also prevents the timeline from starting automatically without actors. | 32 | `8`. | `0`, `1`. | `0`. |
 | `0xA3` | Update weapon resource or slot state | 1,691 | `16`. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `11`, `12`, `16`, `17`, `20`, `22`, `25`, `27`, `28`, `30`, `32`, `34`, `35`, `38`, `40`, `42`, `45`, `50`, `52`, `55`, `63`, `64`, `66`, `68`, `70`, `71`, `74`, `75`, `85`, `92`, `93`, `95`, `102`, `115`, `123`, `136`, `139`, `146`, `176`, `184`, `189`, `207`, `241`, `300`. | `0`, `84`, `90`, `96`, `156`. |
 | `0xA4` | Set run motion tag | 468 | `12`. | `0`, `1`, `2`, `4`, `7`, `10`, `15`, `17`, `18`, `62`, `67`, `86`. | `0`. |
 | `0xA5` | Set walk motion tag | 470 | `12`. | `0`, `1`, `4`, `5`, `10`, `16`, `17`, `22`, `25`, `30`. | `0`. |
@@ -1169,66 +1169,66 @@ The client accepts all byte opcodes; values 0xC4..0xFF have no effect and occur 
 | `0xC1` | Enable background lighting | 0 | No records in the files. | No records in the files. | No records in the files. |
 | `0xC2` | Enable doll-chain motion lookup | 1 | `12`. | `0`. | `0`. |
 | `0xC3` | Set orbit tilt and bind first actor by same bytes as name | 2 | `12`. | `0`. | `0`. |
-| `0xC4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xC9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCD` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xCF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD0` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD1` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD3` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xD9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDD` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xDF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE0` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE1` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE3` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xE9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xED` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xEF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF0` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF1` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF2` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF3` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF4` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF5` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF6` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF7` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF8` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xF9` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFA` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFB` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFC` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFD` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFE` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
-| `0xFF` | No command action: dispatcher returns 0 through its default arm. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC4` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC5` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC6` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC7` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC8` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xC9` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCA` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCB` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCC` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCD` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCE` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xCF` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD0` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD1` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD2` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD3` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD4` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD5` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD6` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD7` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD8` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xD9` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDA` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDB` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDC` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDD` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDE` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xDF` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE0` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE1` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE2` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE3` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE4` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE5` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE6` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE7` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE8` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xE9` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEA` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEB` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEC` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xED` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEE` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xEF` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF0` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF1` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF2` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF3` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF4` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF5` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF6` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF7` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF8` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xF9` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFA` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFB` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFC` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFD` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFE` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
+| `0xFF` | No command action. Signed wait still affects timeline timing; encoded size selects the next record. | 0 | No records in the files. | No records in the files. | No records in the files. |
 
 ### Command fields
 
@@ -2334,8 +2334,8 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 
 | Value | Meaning | Records |
 |---|---|---|
-| `68` | Going by the values, 68 selects ordinary alpha blending: source * source alpha + destination * (1 - source alpha). Copied into the actor's environment-map blend setting. | 57 |
-| `72` | Going by the values, 72 selects additive blending: source * source alpha + destination. Copied into the actor's environment-map blend setting. | 44 |
+| `68` | Going by the values, 68 selects ordinary alpha blending: source * source alpha + destination * (1 - source alpha). Stored in the actor’s environment-map blend setting, but that setting does not change drawing: the overlay always uses source * source alpha + destination. | 57 |
+| `72` | Going by the values, 72 selects additive blending: source * source alpha + destination. Stored in the actor’s environment-map blend setting, but that setting does not change drawing: the overlay always uses source * source alpha + destination. | 44 |
 
 #### 0x55: Drive second environment-map control with packed argument
 
@@ -2377,8 +2377,8 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 
 | Value | Meaning | Records |
 |---|---|---|
-| `68` | Going by the values, 68 selects ordinary alpha blending: source * source alpha + destination * (1 - source alpha). Copied into the actor's environment-map blend setting. | 67 |
-| `72` | Going by the values, 72 selects additive blending: source * source alpha + destination. Copied into the actor's environment-map blend setting. | 7 |
+| `68` | Going by the values, 68 selects ordinary alpha blending: source * source alpha + destination * (1 - source alpha). Stored in the actor’s environment-map blend setting, but that setting does not change drawing: the overlay always uses source * source alpha + destination. | 67 |
+| `72` | Going by the values, 72 selects additive blending: source * source alpha + destination. Stored in the actor’s environment-map blend setting, but that setting does not change drawing: the overlay always uses source * source alpha + destination. | 7 |
 
 #### 0x56: Run timed actions for battle targets
 
@@ -3370,7 +3370,7 @@ The client stores the low 16 bits and replaces bits 12..15 with slot 8 during th
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `Command` | Common control, wait, and duration. | Exactly 8 bytes; common fields above. |
-| 0x08 | `value` | `uint32_t` | Value passed to actor method slot 64. The method leaves actor state unchanged for every actor class. | No records in the files. |
+| 0x08 | `value` | `uint32_t` | No effect; the client ignores this value for every actor type. | No records in the files. |
 | variable | `storedBytes` | `uint8_t[]` | Retained bytes at +0x0C through encoded record end. The client copies these bytes but does not use them. Preserve them. This opcode has no records in the files; these bytes can follow its named arguments in a longer record. | No records in the files. |
 
 #### 0x98: Set appearance selector
@@ -3433,7 +3433,7 @@ A negative model scale selects the actor's automatic height/render scale (0 reco
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Suppress generator starts; clear allows them. | 162 |
-| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into render.visibilityFlags.generatorStartSuppressed. These bits do not change the stored switch value. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into the switch that suppresses generator starts. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3697,7 +3697,7 @@ This opcode requires the second actor to exist, but applies the rotation to the 
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Restore default motion tags on actor build; clear keeps current tags. | 4 |
-| 1..7 | `0xFE` | Input bits discarded when the setter stores only argument bit 0 into render.visibilityFlags.restoreDefaultMotionsOnActorBuild. These bits do not change the stored switch value. | 0 |
+| 1..7 | `0xFE` | Input bits discarded when the setter stores only argument bit 0 into the switch that restores default motions when the actor model is built. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -3771,18 +3771,18 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 
 | Value | Meaning | Records |
 |---|---|---|
-| `0` | Require mask `0x00000001` in both expansion masks. | 0 |
-| `1` | Require mask `0x00000002` in both expansion masks. | 1 |
-| `2` | Require mask `0x00000004` in both expansion masks. | 1 |
-| `3` | Require mask `0x00000008` in both expansion masks. | 1 |
-| `4` | Require mask `0x00000010` in both expansion masks. | 0 |
-| `5` | Require mask `0x00000020` in both expansion masks. | 0 |
-| `6` | Require mask `0x00000040` in both expansion masks. | 0 |
-| `7` | Require mask `0x00000080` in both expansion masks. | 0 |
-| `8` | Require mask `0x00000100` in both expansion masks. | 0 |
-| `9` | Require mask `0x00000200` in both expansion masks. | 0 |
-| `10` | Require mask `0x00000400` in both expansion masks. | 0 |
-| `11` | Require mask `0x00000800` in both expansion masks. | 0 |
+| `0` | Base game: require mask `0x00000001` in both expansion masks. | 0 |
+| `1` | Rise of the Zilart: require mask `0x00000002` in both expansion masks. | 1 |
+| `2` | Chains of Promathia: require mask `0x00000004` in both expansion masks. | 1 |
+| `3` | Treasures of Aht Urhgan: require mask `0x00000008` in both expansion masks. | 1 |
+| `4` | Wings of the Goddess: require mask `0x00000010` in both expansion masks. | 0 |
+| `5` | A Crystalline Prophecy: require mask `0x00000020` in both expansion masks. | 0 |
+| `6` | A Moogle Kupo d'Etat: require mask `0x00000040` in both expansion masks. | 0 |
+| `7` | A Shantotto Ascension: require mask `0x00000080` in both expansion masks. | 0 |
+| `8` | Vision of Abyssea: require mask `0x00000100` in both expansion masks. | 0 |
+| `9` | Scars of Abyssea: require mask `0x00000200` in both expansion masks. | 0 |
+| `10` | Heroes of Abyssea: require mask `0x00000400` in both expansion masks. | 0 |
+| `11` | Seekers of Adoulin: require mask `0x00000800` in both expansion masks. | 0 |
 | `12` | Require mask `0x00001000` in both expansion masks. | 0 |
 | `13` | Require mask `0x00002000` in both expansion masks. | 0 |
 | `14` | Require mask `0x00004000` in both expansion masks. | 0 |
@@ -3803,6 +3803,10 @@ The ordinary indexes point into the model's [128-point array](Chunk_29.md); poin
 | `29` | Require mask `0x20000000` in both expansion masks. | 0 |
 | `30` | Require mask `0x40000000` in both expansion masks. | 0 |
 | `31` | Require mask `0x80000000` in both expansion masks. | 0 |
+
+The client's mission menu names bits 0 to 7 and 11.
+The names of bits 8 to 10 come from the login settings of [LandSandBoat](https://github.com/LandSandBoat/server) (GPL-3.0).
+Bits 12 to 31 have no expansion.
 
 #### 0xB0: Cancel tasks owned by camera
 
@@ -3870,7 +3874,7 @@ Special sound names `shit` and `skaz` first try a name whose first byte is ASCII
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x00000001` | Enable weapon-slot refresh; clear disables it. | 3 |
-| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into weaponSlotRefreshEnabled. These bits do not change the stored switch value. | 0 |
+| 1..31 | `0xFFFFFFFE` | Input bits discarded when the setter stores only argument bit 0 into the weapon-slot refresh switch. These bits do not change the stored switch value. | 0 |
 
 | Total | Bits it contains | Records |
 |---|---|---|
@@ -4146,12 +4150,6 @@ for b in chunks(sys.argv[1], 7):
             p += length
             assert p + 4 <= len(b)
 ```
-
-## Not known yet
-
-- Which appearance names match slot-0 variants, equipment model numbers and race banks outside 1..8?
-- Which expansions do the expansion-mask bits name?
-- How does the environment-map blend setting affect drawing?
 
 ## Files
 

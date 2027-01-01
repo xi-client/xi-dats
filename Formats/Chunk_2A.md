@@ -19,7 +19,7 @@ It works with a [skeleton](Chunk_29.md), [motion](Chunk_2B.md), and [textures](C
 
 All integers are little-endian; every `float` is an IEEE 754 binary32 value.
 Offsets start at the payload, after the shared 16-byte [chunk header](../Basics/ResourceContainer.md).
-Each section offset counts 2-byte words from the payload start, not from its own table entry.
+Each section offset counts 2-byte words from the payload start, not from its own table entry. When moving loaded mesh storage, the client changes the six section pointers back to word offsets, then restores them at the new location.
 A section count also counts 2-byte words; it is not a byte count or a count of vertices.
 
 ```cpp
@@ -465,7 +465,7 @@ Bits 8..14 and low-byte bits 1..3 do not affect texture or material control sele
 Only texture controls use bit 0; it is never set on disk. Material controls ignore that bit.
 Triangle lists store three indices per triangle. A strip shares the previous two vertices and alternates winding.
 The `0x0043` and `0x4353` commands contribute indices to cloth normal construction; the draw paths step over them.
-The client processes the primary command stream and any nonempty secondary stream.
+Ordinary drawing and cloth-normal construction use the primary command stream.
 The on-disk textured records interleave indices and UV data per triangle or strip vertex; they are not separate index and UV arrays.
 
 ### TextureCommand

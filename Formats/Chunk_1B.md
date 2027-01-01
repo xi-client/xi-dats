@@ -122,7 +122,7 @@ The bitmap metadata fields at 0x11, 0x1D, and 0x21 through 0x34 are stored, not 
 | 4 | Two 16-color palette indexes per byte; high nibble first. | 0 |
 | 8 | One 256-color palette index per byte. | 4 |
 | 16 | Little-endian A1R5G5B5 pixels: one alpha bit and five bits per color. | 0 |
-| 24 | Blue, green, red bytes; fully solid. | 0 |
+| 24 | Blue, green, red bytes; conversion to 32-bit output supplies alpha 128. | 0 |
 | 32 | Blue, green, red, alpha bytes. | 0 |
 
 `outputFormat` selects raw output:

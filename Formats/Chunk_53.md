@@ -70,7 +70,7 @@ Ability values cover all 2,816 main-table records. Name values cover all 1,024 n
 | +0x03 | fallbackIconId | uint8_t | Icon used when the configured icon mode selects the fallback | Value meanings and record counts below. |
 | +0x04 | listIconId | uint16_t | Icon selector; below 1000 uses image set 5, otherwise image set 6 at id minus 1000 | 18 to 1085; 314 distinct values; the client accepts 65535 to select the fallback icon |
 | +0x06 | manaCost | uint16_t | MP cost, or required charge count for categories 9, 15, and 18 | 0 to 248; 70 distinct values |
-| +0x08 | sharedTimerId | uint16_t | Shared recast-timer slot; abilities with the same slot share a countdown and charge count | 0 to 900; 238 distinct values |
+| +0x08 | sharedTimerId | uint16_t | Shared recast-timer slot. Its countdown is used to calculate recast time and available charges; charge capacity and recharge period also depend on ability category and job level. | 0 to 900; 238 distinct values |
 | +0x0A | validTargets | uint16_t | Target-selection bit mask | Bit flags: each number is the sum of the masks of the bits that are on. See validTargets bits below. |
 | +0x0C | tpCost | uint16_t | Minimum TP in displayed TP units: 1000 is one weapon-skill threshold. 0 needs no TP; 9999 and 65535 are literal requirements, with no sentinel shortcut. | 29 values: 0, 100, 200, 250, 300, 350, 400, 450, 500, 600, 650, 700, 750, 800, 1000, 1200, 1250, 1300, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2500, 3000, 9999, 65535; 65535 occurs in the files |
 | +0x0E | menuCategoryId | uint8_t | Nonzero opens this ability submenu | Value meanings and record counts below. |

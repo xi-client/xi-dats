@@ -108,7 +108,7 @@ File-ID aliases count once.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `flags` | `uint8_t` | Variant and optional compressed-image selection. | Bit flags: each number is the sum of the masks of the bits that are on. See the bits below; bits 4..6 together form the variant selector. |
-| 0x01 | `key` | `char[16]` | Exact texture-registry key; first eight bytes are group, last eight are name. | 52,098 distinct values; fixed 16 bytes, space padding, no terminator; byte range 32 to 148; ASCII names and non-ASCII byte names occur. |
+| 0x01 | `key` | `char[16]` | Exact texture-registry key; first eight bytes are group, last eight are name. Going by the values, the non-ASCII names use Shift-JIS-compatible bytes for full-width Latin letters. | 52,098 distinct values; fixed 16 bytes, space padding, no terminator; byte range 32 to 148; preserve the exact bytes. |
 | 0x11 | `headerSize` | `uint32_t` | Header length in bytes. Texture reader advances a fixed 40-byte metadata block. | 40 bytes in every chunk. |
 | 0x15 | `width` | `uint32_t` | Image width. | 2, 8, 16, 32, 64, 128, 256, 512, 1024 pixels; powers of two. |
 | 0x19 | `height` | `uint32_t` | Image height. | 1, 8, 16, 32, 64, 128, 256, 512, 1024, 2048 pixels; powers of two. |
@@ -371,11 +371,6 @@ def read_dat(path, emit=print):
 if __name__ == '__main__':
     read_dat(sys.argv[1])
 ```
-
-
-## Not known yet
-
-- Which text encoding was used to write non-ASCII texture keys?
 
 ## Files
 

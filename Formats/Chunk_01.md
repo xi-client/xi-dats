@@ -43,7 +43,7 @@ All three words encode type `0x01` and a two-unit length; the other bits are des
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| +0x00 | storedFileState | uint32_t | Saved file state; its original field names describe reference count (bits 0..19), auto-delete (20), scheduler loading (21), read complete (22), search nesting (23..27), and file type (28..31). The client keeps live reference counts and search state separately. | 17 values; listed immediately below |
+| +0x00 | storedFileState | uint32_t | Saved reference, loading and file-type state. The client keeps live reference counts and search state separately. | 17 values; listed immediately below |
 | +0x04 | resourceId | uint32_t | Initial resource ID; the loader replaces this in a loaded root with its requested file ID or a transient registration ID | 23 values |
 | +0x08 | searchGeneration | uint32_t | Marks the last tree search that visited this group | 21 values |
 | +0x0C | groupEndCell | uint32_t | Initial handle-cell value; tree construction replaces this with the matching end record's handle | 11 values; these are not file offsets |
@@ -107,7 +107,7 @@ Tree construction replaces this saved link with the matching group end’s handl
 | `0x414D0412` | 1 |
 | `0xE0000080` | 94 |
 
-The loader copies these words into the loaded group at memory offsets `+0x30` through `+0x3C`.
+The loader copies all four payload words into the loaded group. Searches then update the search number and end link.
 Going by the values, some groups retain saved state from memory.
 Searches compare `searchGeneration` with their current generation number and follow `groupEndCell` to skip a visited subtree.
 A registration ID identifies a loaded resource; named-file loads allocate successive negative IDs instead of DAT file IDs.

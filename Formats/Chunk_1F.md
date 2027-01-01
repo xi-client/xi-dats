@@ -123,7 +123,7 @@ Modes 5 and 6 share the packed layout; mode 7 also permits the zero-texture over
 Modes outside 5..7 use the fixed prefix, including the stored mode 3.
 
 Releasing the geometry frees its vertex buffer and clears both initialization latches.
-Effect and world transforms determine the displayed scale of model coordinates.
+Effect and world transforms determine the displayed scale of model coordinates. This chunk defines no fixed conversion to metres.
 
 ### GroupCount
 

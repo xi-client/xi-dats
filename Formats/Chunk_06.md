@@ -65,7 +65,7 @@ Their payloads contain 10,213,856 bytes.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `placement` | `uint32_t` | Packed placement and attachment selectors. | 23 distinct values in the files. |
-| 0x04 | `storedValue` | `uint32_t` | Stored attachment word copied into the loaded attachment record; preserve it when editing. | `0`. |
+| 0x04 | `storedValue` | `uint32_t` | Stored attachment word copied during loading; the client never reads the copy. Preserve it when editing. | `0`. |
 | 0x08 | `firstReference` | `uint32_t` | First actor reference; cleared during load. | `0`. |
 | 0x0C | `secondReference` | `uint32_t` | Second actor reference; cleared during load. | `0`. |
 
@@ -175,6 +175,7 @@ Bits 10..15 select the second actor element.
 Bits 20..23 and 24..27 hold first and second scale selectors; camera placement does not use them.
 Going by its original name (`sub_attach_point`), bit 19 belongs to the original four-bit secondary attachment-point selector.
 Bits 17 and 28..31 retain the destination attachment state when descriptors merge.
+Modes 22..27 use the first actor’s target as the second actor when a target exists; otherwise they keep the second actor.
 
 | Value | Meaning | Records |
 |---|---|---|
@@ -200,7 +201,7 @@ Bits 17 and 28..31 retain the destination attachment state when descriptors merg
 | 19 | Second actor point 2 with Y offset 0.18. | 0 |
 | 20 | Zone map transform. | 0 |
 | 21 | Zone map rotation without translation. | 0 |
-| 22 | Look from first selected point to the first actor’s target (mode 3). | 0 |
+| 22 | Look from first selected point to the selected point on the first actor’s target (mode 3). | 0 |
 | 23 | First actor yaw at its target’s selected point (mode 4). | 0 |
 | 24 | First actor target’s yaw at first selected point (mode 5). | 0 |
 | 25 | Look from first actor target’s selected point to first selected point (mode 6). | 0 |
@@ -282,11 +283,6 @@ for b in chunks(sys.argv[1], 6):
     for i in range(n):
         print(i, struct.unpack_from('<9fhhII', b, 32 + 48*i))
 ```
-
-
-## Not known yet
-
-- What does the attachment header’s `storedValue` mean?
 
 ## Files
 

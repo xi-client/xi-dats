@@ -374,7 +374,7 @@ Integer quantities use steps of 1 unless an alignment is stated. Lists and opera
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `attachment` | `uint32_t` | Actor placement and attachment selection. | Bit flags: each number is the sum of the masks of the bits that are on; some bit ranges store selectors. See attachment bits and modes below. |
-| 0x04 | `stored04` | `uint32_t` | Attachment descriptor value copied when the generator loads. Preserve it. | 0 (332,722). |
+| 0x04 | `stored04` | `uint32_t` | Stored attachment word copied during loading; the client never reads the copy. Preserve it when editing. | 0 (332,722). |
 | 0x08 | `firstActor` | `uint32_t` | First actor reference slot; cleared during setup. | 0 (332,722). |
 | 0x0C | `secondActor` | `uint32_t` | Second actor reference slot; cleared during setup. | 0 (332,722). |
 | 0x10 | `firstBlend` | `float` | Weight for position scale: 1 + (actor dimension - 1) * weight. A stored 0 uses weight 1. | 0 to 10; 264 distinct. |
@@ -451,8 +451,8 @@ Bits 20..23 select position scaling; bits 24..27 select transform scaling. The t
 | 25 | `0x2000000` | Transform inheritance scale mode, values 0..15 | 136 |
 | 26 | `0x4000000` | Transform inheritance scale mode, values 0..15 | 101,717 |
 | 27 | `0x8000000` | Transform inheritance scale mode, values 0..15 | 31,803 |
-| 19 | `0x80000` | Going by its original name (`sub_attach_point`), this belongs to the attachment-point field spanning bits 16..19. Attachment inheritance copies bit 19 from the source. Unknown. | 0 |
-| 17, 28..31 | `0xF0020000` | Bit 17 belongs to the original `sub_attach_point` field; bits 28..31 have no original field name. Attachment inheritance keeps these destination bits. Unknown. | 0 |
+| 19 | `0x80000` | Going by its original name (`sub_attach_point`), this belongs to the attachment-point field spanning bits 16..19. Attachment inheritance copies bit 19 from the source. These bits have no separate placement or scale effect. | 0 |
+| 17, 28..31 | `0xF0020000` | Bit 17 belongs to the original `sub_attach_point` field; bits 28..31 have no original field name. Attachment inheritance keeps these destination bits. These bits have no separate placement or scale effect. | 0 |
 
 For example, `attachment = 0x11` contains masks `0x1 + 0x10`: placement mode 1, first actor point 1, second actor point 0 and unit scale modes.
 
@@ -783,7 +783,7 @@ eventFlags:
 |---|---|---|---|
 | 0 | `0x1` | Special terrain-projection effect rule. | 66,337 |
 | 1 | `0x2` | Bypass reference orientation when lighting. | 44,522 |
-| 2..7 | `0xFC` | Unknown; preserve these bits. | 0 |
+| 2..7 | `0xFC` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, stored `runState = 0x30` contains `0x10 + 0x20`; setup clears both. Stored `scaleFlags = 3` contains `0x1 + 0x2`, selecting both density rules. Stored `eventFlags = 3` contains `0x1 + 0x2`, enabling both special-effect rules.
 
@@ -848,7 +848,7 @@ For example, `countAndFlags = 0x1200` contains `0x1000 + 0x200`: activate during
 | bits 8..12 | `words` | `uint32_t` bits | Record size in 4-byte words; nonzero operations include the header. | 13 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 10; 12; 14; 30. |
 | bits 13..18 | `work` | `uint32_t` bits | 4-byte-word offset from the element work-area start. | 32 values: 0; 1; 2; 3; 4; 5; 6; 7; 8; 9; 10; 11; 12; 13; 14; 15; 16; 17; 18; 19; 20; 21; 22; 23; 24; 25; 26; 27; 28; 29; 30; 33. |
 | bits 19..19 | `consumed` | `uint32_t` bits | Bit 19: the idle compiler marks a record after ordering it; clear means not yet consumed. | 0 (6,425,563); the client compiler also writes 1 (0 in the files). |
-| bits 20..31 | `stored` | `uint32_t` bits | The original names mark bits 19..30 as padding and bit 31 (`error_yet`) as a warning already reported. The compiler uses bit 19 separately to mark a consumed operation. | 0 (6,424,084); 2 (1,479). |
+| bits 20..31 | `stored` | `uint32_t` bits | The original names mark bits 19..30 as padding and bit 31 (`error_yet`) as an error marker. The compiler uses bit 19 separately to mark a consumed operation. | 0 (6,424,084); 2 (1,479). |
 The element work area starts immediately after its fixed class data. `work = 3` selects byte 12 of that area, not byte 12 of the chunk.
 A work vector occupies three or four floats. A curve work key stores a handle at +0, status at +4 and an initial scalar or linked-operation address at +8.
 Curve status bits 0..3 select linear (0) or eased (1..15) sampling. For model blend-weight operations, bit 4 chooses time of day instead of lifetime progress. Bits 5..13 give the number of cycles: 0 samples the full progress including endpoint 1; 1..511 sample `(cycles * progress) mod 1`, so 1 wraps back to the first key at the endpoint. Model blend-weight curves ignore this count when bit 4 selects time of day. The visibility time-of-day curve also uses this repeat count. Other curve operations use their opcode's time source and ignore those time/repeat bits.
@@ -918,7 +918,7 @@ Flags:
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Deactivate generator when clipped. | 6 |
-| 1..7 | `0xFE` | Unknown; preserve these bits. | 0 |
+| 1..7 | `0xFE` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, `flags = 1` contains `0x1`: deactivate the clipped generator.
 
@@ -943,7 +943,7 @@ Flags:
 | 7 | `0x80` | Blend-level bit; bits 2..9 form level /255. | 188,982 |
 | 8 | `0x100` | Blend-level bit; bits 2..9 form level /255. | 189,240 |
 | 9 | `0x200` | Blend-level bit; bits 2..9 form level /255. | 188,512 |
-| 10..31 | `0xFFFFFC00` | Unknown; preserve these bits. | 0 |
+| 10..31 | `0xFFFFFC00` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 Blend level: 48 values: 0; 10; 18; 20; 25; 35; 40; 50; 53; 55; 56; 57; 60; 64; 65; 71; 75; 79; 80; 81; 85; 88; 90; 95; 96; 100; 103; 105; 110; 113; 115; 120; 125; 128; 135; 145; 150; 155; 160; 165; 175; 185; 195; 200; 205; 240; 251; 255 1/255.
 
@@ -965,7 +965,7 @@ Flags:
 |---|---|---|---|
 | 0 | `0x1` | Going by its original name (`clip_then_deactive`), this requests deactivation when clipped. Bounds testing uses bit 1. | 45 |
 | 1 | `0x2` | Test depth interval. | 86 |
-| 2..31 | `0xFFFFFFFC` | Unknown; preserve these bits. | 0 |
+| 2..31 | `0xFFFFFFFC` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, `flags = 2` contains `0x2`: enable depth-interval testing.
 
@@ -1166,14 +1166,14 @@ The low byte selects the blend factors below. A factor multiplies a color before
 | 71 | Darken destination by 1-alpha; add no source color. | 12 |
 | 72 | Add source * alpha to destination; use black fog. | 43,121 |
 | 73 | Add source * alpha to destination; keep normal fog. | 60 |
-| 75 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 1 |
-| 76 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 12 |
+| 75 | Keeps the current source-color and background-color blend factors. Other drawing settings still apply. | 1 |
+| 76 | Keeps the current source-color and background-color blend factors. Other drawing settings still apply. | 12 |
 | 98 | Subtract source * alpha from destination; high byte supplies alpha. | 1 |
 | 100 | Alpha blend; twice the high byte supplies alpha, capped at 255. | 1,429 |
 | 104 | Add source * alpha to destination; twice the high byte supplies alpha, capped at 255. | 40 |
-| 108 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 2 |
-| 116 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 1 |
-| 132 | Keeps the previously set D3DRS_SRCBLEND and D3DRS_DESTBLEND factors. The selector reaches the blend-setup switch default; other drawing state setup still runs. | 4 |
+| 108 | Keeps the current source-color and background-color blend factors. Other drawing settings still apply. | 2 |
+| 116 | Keeps the current source-color and background-color blend factors. Other drawing settings still apply. | 1 |
+| 132 | Keeps the current source-color and background-color blend factors. Other drawing settings still apply. | 4 |
 
 Other low bytes keep the current source and destination blend factors (0 records beyond the default-mode rows above). The full word `65535` (`0xFFFF`) requests the element's existing selector when passed to drawing setup (0 records). Creation opcode 0x43 stores a separate selector for ground-projected model effects; base elements ignore that opcode.
 
@@ -1230,7 +1230,7 @@ Curve status:
 | 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 399 |
 | 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 367 |
 | 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 46 |
-| 14..31 | `0xFFFFC000` | Unknown; preserve these bits. | 0 |
+| 14..31 | `0xFFFFC000` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 The client accepts these evaluator-nibble values:
 
@@ -1300,8 +1300,8 @@ Other element kinds ignore this parameter.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `header` | `OperationHeader` | Opcode, length and work slot. | 1,086 records; size in bytes: 16. |
-| 0x04 | `size` | `float` | Original light-radius parameter for flare visibility testing: a world-space radius projected onto the screen. The client copies it to the flare element during creation. | 15 values: 2; 5; 8; 10; 14; 20; 31; 50; 60; 70; 80; 90; 100; 150; 300. |
-| 0x08 | `screenColorRate` | `float` | Original screen-coloring multiplier: visibility power times center falloff times this rate scales the screen wash. The client copies it to the flare element during creation. | 19 values: 0; 0.1; 0.2; 0.22001; 0.3; 0.4; 0.5; 0.6; 0.7; 0.75 (nearby binary32 values share a rounded label). |
+| 0x04 | `size` | `float` | The original format used this as a light radius for flare visibility. This client copies the value but ignores it when drawing; the visibility box is one-sixteenth of the viewport width and height. | 15 values: 2; 5; 8; 10; 14; 20; 31; 50; 60; 70; 80; 90; 100; 150; 300. |
+| 0x08 | `screenColorRate` | `float` | Going by its original name (`screen_coloring_rate`), this is a screen-wash multiplier. The client copies the value but does not use it when drawing. | 19 values: 0; 0.1; 0.2; 0.22001; 0.3; 0.4; 0.5; 0.6; 0.7; 0.75 (nearby binary32 values share a rounded label). |
 | 0x0C | `rgba` | `uint8_t[4]` | Screen-wash red, green, blue and alpha. If all four bytes are 0, use (128,128,128,128) instead. | 20 values: 0; 10; 20; 30; 35; 40; 50; 60; 70; 80; 90; 100; 110; 120; 128; 130; 140; 150; 160; 170 channel levels. |
 
 ### SplinePositionOperation
@@ -1319,7 +1319,7 @@ Flags:
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Apply element matrix. | 11 |
-| 1..7 | `0xFE` | Unknown; preserve these bits. | 0 |
+| 1..7 | `0xFE` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, `flags = 1` contains `0x1`: transform the spline offset through the element matrix.
 
@@ -1352,7 +1352,7 @@ Curve status:
 | 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
-| 14..31 | `0xFFFFC000` | Unknown; preserve these bits. | 0 |
+| 14..31 | `0xFFFFC000` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 The client accepts these evaluator-nibble values:
 
@@ -1398,7 +1398,7 @@ Flags:
 | 0 | `0x1` | Use given light rotation and unscaled RGB tint; clear uses fixed light rotation and scales RGB by the element color. | 4,061 |
 | 1 | `0x2` | Rotate the given light with the camera; only applies when bit 0 is set. | 3,558 |
 | 2 | `0x4` | Going by its original name (`on_clip`), this requests clipping. Copied to the specular element; the client does not use it for drawing. | 2,653 |
-| 3..31 | `0xFFFFFFF8` | Unknown; preserve these bits. | 0 |
+| 3..31 | `0xFFFFFFF8` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: use the given light rotation and camera rotation; bit 2 has no drawing effect.
 
@@ -1467,7 +1467,7 @@ Curve status:
 | 11 | `0x800` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 12 | `0x1000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
 | 13 | `0x2000` | Cycle-count bit; bits 5..13 give cycles: 0 samples full progress, 1..511 wrap cycles * progress modulo 1. | 0 |
-| 14..31 | `0xFFFFC000` | Unknown; preserve these bits. | 0 |
+| 14..31 | `0xFFFFC000` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 The client accepts these evaluator-nibble values:
 
@@ -1498,7 +1498,7 @@ Flags:
 | 0 | `0x1` | Apply factor when a selected actor is player-controlled; clear applies factor when neither is. | 1,283 |
 | 1 | `0x2` | Skip first actor test. | 2,744 |
 | 2 | `0x4` | Skip second actor test. | 209 |
-| 3..7 | `0xF8` | Unknown; preserve these bits. | 0 |
+| 3..7 | `0xF8` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, `flags = 7` contains `0x1 + 0x2 + 0x4`: select the player-controlled rule but skip both actor tests.
 
@@ -1543,7 +1543,7 @@ Flags:
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Set remaining lifetime to 1 when clipped. | 103 |
-| 1..7 | `0xFE` | Unknown; preserve these bits. | 0 |
+| 1..7 | `0xFE` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, `flags = 1` contains `0x1`: expire a clipped element.
 
@@ -1575,7 +1575,7 @@ Flags:
 | Bit | Mask | Meaning | Records set |
 |---|---|---|---|
 | 0 | `0x1` | Set remaining lifetime to 1 when clipped. | 0 |
-| 1..7 | `0xFE` | Unknown; preserve these bits. | 0 |
+| 1..7 | `0xFE` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For example, `flags = 0` contains no masks: clipping does not set remaining lifetime to 1.
 
@@ -1693,7 +1693,7 @@ Flags:
 | 0 | `0x1` | Apply penalty to player-controlled actors; clear applies it to other actors. | 496 |
 | 1 | `0x2` | Skip first actor test. | 3 |
 | 2 | `0x4` | Skip second actor test. | 1 |
-| 3..7 | `0xF8` | Unknown; preserve these bits. | 0 |
+| 3..7 | `0xF8` | No effect; the client does not use these bits. Preserve them when editing. | 0 |
 
 For `FlashOperation`, let `d = max(-viewZ, 1)`, `px = focalLength*viewX/d`, and `py = -focalLength*viewY/d`. The center test uses `px*px + py*py`, in squared focal-length units.
 
@@ -1996,7 +1996,7 @@ Codes 159..255 have no effect in this list; none occur in the files.
 | `0x4E` | `WeekColorOperation` | Set color from weekday table; interpolate during first 3600 game ticks with rotated channel pairing Eight RGBA uint8[4] records @+8, stride 4; +4 header tail; record channels R/G/B/A @+0/+1/+2/+3; values 0..255; first-hour crossfade previous A/R/G/B to current R/G/B/A. | 1,113 |
 | `0x4F` | `MoonColorOperation` | Multiply color by moon-phase table values divided by 128; interpolate during first 3600 game ticks Twelve RGBA uint8[4] records @+8, stride 4; +4 header tail; record R/G/B/A @+0/+1/+2/+3; 128 = multiplier 1. | 1,094 |
 | `0x50` | `NoneOperation` | Scale visibility by owning weather combiner effect alpha. No immediate operands read. | 9,215 |
-| `0x51` | `LinkOperation` | Continue with the linked generator's idle list. The handle-cell pointer used while the game runs is at +4. | 0 |
+| `0x51` | `LinkOperation` | Continue with the linked generator's idle list. The handle-cell pointer used while the game runs is at +4. Loading does not fill it. | 0 |
 | `0x52` | `NoneOperation` | No effect in idle evaluator | 0 |
 | `0x53` | `OcclusionOperation` | Test projected box occlusion or scale visibility by box probe coverage float size @+4: equal xyz box scale; float viewAlphaRate @+8: zero selects binary visibility, otherwise coverage multiplier. | 3,999 |
 | `0x54` | `NoneOperation` | Integrate unseeded lifetime curve into texture U; modulo 2. Uses the selected work slot. | 775 |
@@ -2054,7 +2054,7 @@ A loaded generator is a template for active copies, called clones. A clone copie
 4. For each operation, extract code, word count and work index. Read arguments using that list and opcode.
 5. Stop each list at code 0. Preserve bytes between lists and after the last terminator.
 
-Eight inter-list gaps contain 18 nonzero bytes. Nonzero final tails also occur in `ROM/0/85.DAT` and `ROM/0/86.DAT`. Keep all gap and tail bytes.
+Nine inter-list gaps contain 18 nonzero bytes. Nonzero final tails also occur in `ROM/0/85.DAT` and `ROM/0/86.DAT`. Keep all gap and tail bytes. The client skips them.
 
 This complete sample takes a Resource DAT path and prints all four lists.
 
@@ -2104,12 +2104,6 @@ if __name__ == "__main__":
         print(repr(name), {key: [(op, work) for op, work, args in value]
                            for key, value in lists.items()})
 ```
-
-## Not known yet
-
-- What do the nonzero gap and final-tail bytes mean?
-- How is the generator handle for idle opcode 0x51 filled?
-- What do the unnamed operation bytes and flag bits change?
 
 ## Files
 

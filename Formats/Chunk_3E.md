@@ -65,7 +65,7 @@ Their payloads contain 183,216 bytes.
 | 0x0C | `w` | `float` | Homogeneous position component: 1 makes a four-component matrix transform treat the row as a point; XYZ spline construction omits it. | `1`. |
 
 All point floats are finite; no NaN or infinity occurs.
-The first point also sets bounds and the starting position of an effect generator.
+Generator bounds tests can read the first eight points as box corners. They can also add the first point as an offset when positioning the box.
 A point index selects `index % pointCount`: for a path with 4 points, index 4 selects point 0 again.
 W = 1 lets a matrix translation move the point; W = 0 would describe a direction, but no stored point uses it.
 

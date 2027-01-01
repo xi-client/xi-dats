@@ -80,7 +80,7 @@ Every SeWave file gives 48000 Hz. The reader passes the resulting rate to the au
 The volume curve has 128 entries: 0 means silence, 127 means full level.
 Entries 0, 1 and 127 give internal levels 0, 2340 and 4096.
 Normally the requested effect level controls audible volume; flag 0x80 selects the stored volume for voice selection.
-The initial audible level still comes from the requested level, as do subsequent volume ramps.
+Without flag 0x20, the initial audible level comes from the requested level. A new flag-0x20 voice fades from volume-curve entry 1 to that requested level over 150 updates.
 The stored byte can therefore differ from the audible level.
 Of the 962 files with flag 0x80, 959 store volume 0, two store 67, and one stores 201, outside the defined curve.
 Other stored bytes above 127 also fall outside that curve; they do not define additional volume settings.
@@ -102,7 +102,7 @@ The selection weight decides which voice can be replaced; it is separate from au
 | 2 | 0x04 | Replacement group 4. | 29 |
 | 3 | 0x08 | Replacement group 8; holds voice-selection weight at 20000 through volume changes. | 9 |
 | 4 | 0x10 | Replacement group 16. | 22 |
-| 5 | 0x20 | Reuse a voice with matching soundId; crossfade matching-runtime-group voices over 150 updates. New voice uses runtime group 0x40. | 224 |
+| 5 | 0x20 | Reuse a playing voice marked 0x40 when soundId matches. Fade other voices marked 0x40 out over 150 updates; a new voice fades in and receives flag 0x40. | 224 |
 | 6 | 0x40 | Replacement group 64; target of flag-0x20 reuse/fades; holds selection weight through volume changes. | 4 |
 | 7 | 0x80 | Use stored-volume selection weight and clear runtime flags; overrides 0x20 selection/setup weight. | 962 |
 
@@ -260,7 +260,7 @@ def read_header(path):
         raise ValueError("Invalid file bounds")
     if h["channels"] not in (1, 2) or h["length"] <= 0:
         raise ValueError("Invalid channels or length")
-    if h["loop"] < -1 or h["loop"] >= h["length"]:
+    if h["loop"] >= h["length"]:
         raise ValueError("Invalid loop")
     return h, data
 

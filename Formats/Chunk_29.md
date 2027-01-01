@@ -110,7 +110,7 @@ The files contain 2,963 chunks in 2,940 physical DAT files. File-ID aliases of o
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `bone` | `int16_t` | Index into this chunk’s Bone array; its matrix transforms this attachment point. Bone 0 uses the root transform. | 0 to 118 bone indices; integer step 1. In 12 chunks, 32 records contain an index greater than or equal to `boneCount`. |
+| 0x00 | `bone` | `int16_t` | Index into this chunk’s Bone array; its matrix transforms this attachment point. Bone 0 uses the root transform. | 0 to 118 bone indices; integer step 1. In 12 chunks, 32 records contain an index greater than or equal to `boneCount`; the client uses it as it is, without a check. |
 | 0x02 | `rotation` | `float[3]` | Local X, then Y, then Z rotations. | All three components are 0 radians (0 degrees). |
 | 0x0E | `translation` | `float[3]` | Local offset before applying the bone matrix. | X: -4 to 8; Y: -8 to 5.19; Z: -8 to 6 model units. |
 
@@ -253,10 +253,6 @@ def read_dat(path, output=print):
 if __name__ == "__main__":
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-- Which bones should the out-of-range attachment indices select?
 
 ## Files
 

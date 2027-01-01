@@ -65,7 +65,7 @@ On preparation, the client subtracts one from a nonzero `keyCount` and uses the 
 
 ### Preparation changes
 
-For resource IDs 49442, 50189, and 49449, preparation replaces scale values equal to 10.5 with -5.5. The animated-key loop covers the decremented count; constant scales are also eligible. Certain player motion resources also gain translation-channel-X bit 31 when rotation XYZ constants or scanned keys and referenced translation keys are all zero. These scans cover only the first `keyCount - 1` keys and ignore translation constants. The eligible descriptor families have upper words `0x316C`, `0x316D`, or `0x3170`; resource ranges are the mapped entries 8-15 and 436-443 of table 0, and 8-15 of table 1. These are changes to the loaded copy.
+For resource IDs 49442, 50189, and 49449, preparation replaces scale values equal to 10.5 with -5.5. The animated-key loop covers the decremented count; constant scales are also eligible. Certain player motion resources also gain translation-channel-X bit 31 when rotation XYZ constants or scanned keys and referenced translation keys are all zero. These scans cover only the first `keyCount - 1` keys and ignore translation constants. This applies to chunk names ending in `l1`, `m1`, or `p1`, in DAT IDs 1308 to 1315, 1736 to 1743, or 39283 to 39290. These are changes to the loaded copy.
 
 ### MotionBone
 

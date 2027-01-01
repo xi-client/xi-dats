@@ -185,10 +185,10 @@ Collision searchFlags
 
 | Bit | Mask | Meaning | Layouts with it set |
 |---|---|---|---|
-| 0 | 0x01 | Copied to collision-search state +0x34138; the client does not use it for searches. | — |
+| 0 | 0x01 | Copied when loading; no effect on collision searches. | 4 |
 | 2 | 0x04 | Search a wider area in collision checks. | 3 |
 | 3 | 0x08 | Search a wider area in line checks. | 2 |
-| 4 | 0x10 | Copied to collision-search state +0x3413B; the client does not use it for searches. | — |
+| 4 | 0x10 | Copied when loading; no effect on collision searches. | 0 |
 | 1, 5..7 | 0xE2 | Never set, not used by the client. | 0 |
 
 ### Placement
@@ -203,10 +203,10 @@ Collision searchFlags
 | 0x38 | `innerLod` | `float` | Inner level-of-detail distance, in scene units; squared at load. | 0 to 1210 scene units; 10 is the most common |
 | 0x3C | `outerLod` | `float` | Outer level-of-detail distance candidate, in scene units; max(innerLod, outerLod) is squared at load. | 0 to 1200 scene units |
 | 0x40 | `cull` | `float` | Cull distance in scene units before zone scaling; squared at load and used when placement flag bit 0 is set. | 0 to 1120 scene units |
-| 0x44 | `storedHead` | `uint8_t` | Copied to the loaded placement at +0x09; the client does not use it. | 0 to 255; 0 in 1,045,804 |
-| 0x45 | `storedMiddle` | `uint8_t` | Copied to the loaded placement at +0x0A; the client does not use it. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
+| 0x44 | `storedHead` | `uint8_t` | Copied when loading; no effect on placement drawing. | 0 to 255; 0 in 1,045,804 |
+| 0x45 | `storedMiddle` | `uint8_t` | Copied when loading; no effect on placement drawing. | 0 (593,959)<br>1 (53,326)<br>2 (480,967) |
 | 0x46 | `flags` | `uint8_t` | Placement draw options; bits below. | Bit flags: each number is the sum of the masks of the bits that are on. Bits below; `7 = 0x01 + 0x02 + 0x04`. |
-| 0x47 | `storedTail` | `uint8_t` | Copied to the loaded placement at +0x0D; the client does not use it. | 0 (193,671)<br>1 (934,581) |
+| 0x47 | `storedTail` | `uint8_t` | Copied when loading; no effect on placement drawing. | 0 (193,671)<br>1 (934,581) |
 | 0x48 | `entries` | `uint32_t` | Payload-relative RenderEntryList offset; 0 means absent. | 0 to 1685416 bytes, multiples of 4 |
 | 0x4C | `areaKey` | `char[4]` | Four-letter key of the [lighting and weather area](Chunk_2F.md) that lights this object; none = the zone's normal one. | none (928,884), `0\0\0\0` (82), `ent4` (1), `ev01` (163,961), `ev02` (4,356), `ev03` (201), `ev04` (1), `ev10` (17,400), `evc1` (1), `ex02` (5), `subl` (13,359) |
 | 0x50 | `recordKey` | `uint32_t` | Placement key compared with the current submap and used by keyed lookup. | 0 to 999; 0 = none |
@@ -217,7 +217,7 @@ Placement flags and names
 | Bit | Mask | Meaning | Placements with it set |
 |---|---|---|---|
 | 0 | 0x01 | Use the placement’s distance factor in the cull test. | 746,697 |
-| 1 | 0x02 | No effect; placement setup uses bits 0 and 2 only. | — |
+| 1 | 0x02 | No effect; placement setup uses bits 0 and 2 only. | 163,663 |
 | 2 | 0x04 | Queue this placement for deferred drawing. | 400 |
 | 3..7 | 0xF8 | Never set, not used by the client; placement setup uses bits 0 and 2 only. | 0 |
 
@@ -261,7 +261,7 @@ Level of detail (LOD) chooses a near, medium, or far model according to camera d
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `key` | `char[4]` | Four-letter name of a light in the zone; zero = empty slot. | 7,742 different keys; four zero bytes = none |
-| 0x04 | `runtimeSlot` | `uint32_t` | Replaced by the claimed light-pool entry pointer during loading. | Always 0 in the files |
+| 0x04 | `runtimeSlot` | `uint32_t` | Loading replaces this word with a pointer to the light selected by key. | Always 0 in the files |
 | 0x08 | `carried` | `uint8_t[68]` | Stored bytes within the 76-byte light record; the client uses the key and claimed light pointer, and does not use these bytes. | Always 0 |
 
 ### CollisionSection

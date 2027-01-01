@@ -788,7 +788,7 @@ The payload type identifies what follows:
 
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
-| 0x00 | `translation` | `float`[3] | Translation vector in preview scene coordinates. | -2.0195 to 15.9659; 3938 distinct values; no NaN or infinity |
+| 0x00 | `translation` | `float`[3] | Local translation relative to the parent bone; the root uses model coordinates. | -2.0195 to 15.9659; 3938 distinct values; no NaN or infinity |
 | 0x0C | `rotation` | `float`[4] | Quaternion XYZW; quaternion stores a rotation in four numbers. | -0.807906 to 1; 6710 distinct values; no NaN or infinity |
 | 0x1C | `scale` | `float`[3] | Scale factors on three axes. | 1 in all 15,891 values; no NaN or infinity; dimensionless |
 | 0x28 | `translationChannels` | `int32_t` | Translation animation channel count. | 0 = no animated components; 3 = XYZ components. Both occur in the files; positive counts enable XYZ motion input. |

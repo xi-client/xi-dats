@@ -92,7 +92,7 @@ These layouts describe what the client accepts. The installed tables above use F
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | `+0x00` | `pathOffset` | `uint32_t` | Byte offset from the named table start to a null-terminated path. | The client accepts 0 for no path, or an offset inside the table; integer byte steps. |
-| `+0x04` | `storedWord` | `uint32_t` | Stored second word; path lookup and file-ID enumeration use only `pathOffset`. | Unknown |
+| `+0x04` | `storedWord` | `uint32_t` | Not used. Finding a path and listing file IDs both read only `pathOffset`. | The installed game has no named table to measure. |
 
 For normal installed-file mode, the path is `ROM/folder/file.DAT` for volume 1, and `ROMn/folder/file.DAT` otherwise.
 The client also has a CD-ROM mode. It loads `CDTABLE.DAT` as little-endian 16-bit words,
@@ -159,7 +159,3 @@ else:
 ## Credits
 
 xi-tinkerer's DAT path and ID-mapping code, Ashita's `dats.lua` FTABLE/VTABLE lookup, and atom0s's XiEvents per-zone path table gave the original shape of this page; the layout above was then measured on the retail install.
-
-## Not known yet
-
-- What does `storedWord` in a named-path entry mean?

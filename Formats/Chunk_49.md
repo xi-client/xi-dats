@@ -83,11 +83,11 @@ the second covers all 768 short records. Array value counts count array elements
 |---|---|---|---|---|
 | `+0x00` | `spellId` | `int16_t` | Spell action id; equals record index. | 0 to 1,023; 1,024 distinct values |
 | `+0x02` | `category` | `int16_t` | Magic menu category. | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` |
-| `+0x04` | `element` | `uint16_t` | Going by the values, the spell’s element. | Values below. |
+| `+0x04` | `element` | `uint16_t` | Going by the values, the spell’s element. The client does not use this field. | Values below. |
 | `+0x06` | `targetInfo` | `uint16_t` | Target-selection mask. | Bit flags: each number is the sum of the masks of the bits that are on. See targetInfo bits below. |
-| `+0x08` | `skill` | `uint16_t` | Going by the values, the magic skill associated with the spell. | Values below. |
+| `+0x08` | `skill` | `uint16_t` | Going by the values, the magic skill associated with the spell. The client does not use this field. | Values below. |
 | `+0x0A` | `magicPointCost` | `uint16_t` | Base MP cost. | 0 to 666 MP; 221 distinct values |
-| `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout in thirds of a second; 0 means zero duration. Example: 12 = 4 seconds. A nominal quarter-second cast duration reaches 75% of the bar; an action-completion message can close the bar earlier. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
+| `+0x0C` | `castTime` | `uint8_t` | Cast-bar timeout in thirds of a second; 0 means zero duration. Example: 12 = 4 seconds. After `castTime / 4` seconds, the bar reaches 75%; an action-completion message can close the bar earlier. | `0`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `18`, `19`, `20`, `21`, `22`, `23`, `24`, `26`, `28`, `30`, `32`, `34`, `35`, `40`, `42`, `48`, `52`, `56`, `60`, `64`, `72`, `80`; integer duration units |
 | `+0x0D` | `recastTime` | `uint8_t` | Recast duration in quarter seconds; 0 means zero duration. Example: 240 = 60 seconds. | 0 to 240 integer duration units; 86 distinct values |
 | `+0x0E` | `useLevel` | `uint16_t[24]` | Job requirement words indexed by job id; main job can use job points when its jobPointMask bit is set. | 1 to 65,535 level or job points; 65535 is unavailable; 102 distinct values |
 | `+0x3E` | `sortIndex` | `uint16_t` | Order in the spell list. | 0 to 973; 952 distinct values |
@@ -383,10 +383,10 @@ This word mixes independent flags with three packed codes. Within each code, add
 | 22 | `0x400000` | Contributes 32768 to the code in bits 7–22; code 4 enables the white-magic area override | 0 |
 | 23 | `0x800000` | Accession changes the display to an area around the target with radius index 8 | 74 |
 | 24 | `0x1000000` | Manifestation changes the display to an area around the target with radius index 8 | 27 |
-| 25 | `0x2000000` | Going by the values, marks spells granted by Addendum: White or Addendum: Black. | 29 |
+| 25 | `0x2000000` | Going by the values, marks spells granted by Addendum: White or Addendum: Black. The client does not use this bit. | 29 |
 | 26 | `0x4000000` | Going by the values, marks Embrava and Kaustra. It does not change the targeting display. | 2 |
-| 27 | `0x8000000` | Going by the values, marks Meteor. | 1 |
-| 28 | `0x10000000` | Going by the values, marks the 30 Geo- spells. | 30 |
+| 27 | `0x8000000` | Going by the values, marks Meteor. The client does not use this bit. | 1 |
+| 28 | `0x10000000` | Going by the values, marks the 30 Geo- spells. The client does not use this bit. | 30 |
 | 29 | `0x20000000` | With status 519, reduce area-radius index by 4, with minimum 1 | 18 |
 | 30 | `0x40000000` | Going by the values, marks Death and Full Cure. It does not change the targeting display. | 2 |
 | 31 | `0x80000000` | No separate behavior uses these bits. All are clear in the installed files. | 0 |

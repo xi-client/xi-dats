@@ -54,7 +54,7 @@ The stored output is not restricted to `0..1`.
 Color channels multiply the sampled output by `255` (`1 = 255`, full intensity); sound levels multiply it by `127` (`1 = 127`, full requested level). A scale output of 1 keeps the original size; 0 collapses that axis. Position output is a displacement in the model coordinate system.
 Rotation callers treat two output units as one full turn, then wrap the result into radians around zero.
 Some effect commands replace the first key's value with a starting value from the active effect for one sample, then restore it.
-The payload contains no interpolation selector; camera flags and effect command status select linear or eased sampling.
+The payload contains no interpolation selector; camera flags and effect command status select linear or eased sampling. Linear sampling clamps input time to 0..1 and blends adjacent key values in proportion to time. Eased sampling uses quadratic easing within each segment: for segment progress p, the blend is 2*p*p below 0.5, otherwise 1 - 2*(1-p)*(1-p).
 
 Unassigned DAT paths contain another 1,178 chunks in 102 files. They follow the same key and padding layout.
 
@@ -63,6 +63,7 @@ Resetting a curve replaces it with two keys: `(0,0)` and `(1,1)`.
 Preparing and releasing a curve have no effect on its stored keys.
 
 Curve names belong to resource groups and can repeat in other files. Searches try the containing group, its parents, and the always-loaded resource group.
+In the files, 318 effect references match no curve in any of these places. The search then returns no curve.
 
 ## Reading it
 
@@ -117,11 +118,6 @@ if __name__ == "__main__":
     for name, keys in curves(pathlib.Path(sys.argv[1]).read_bytes()):
         print(repr(name), keys)
 ```
-
-
-## Not known yet
-
-- Where do the 318 effect references without a matching curve in their group, parents, or always-loaded resources find their curves?
 
 ## Files
 

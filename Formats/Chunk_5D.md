@@ -53,7 +53,7 @@ File-ID aliases count once.
 | Offset | Field | Type | Meaning | Values |
 |---|---|---|---|---|
 | 0x00 | `signature` | `char[2]` | Going by the values, a bump-map signature. Texture preparation identifies the resource by chunk type, without checking these bytes. | ASCII `bp`, exactly two bytes, no terminator or padding; 1 distinct value (6,666). |
-| 0x02 | `effectDivisor` | `int16_t` | Countdown divisor for effect generator command 0x1D if it selects this resource. Normal-map drawing uses width, height, and height samples instead. | 0 (6,666); dimensionless divisor, unused by the normal-map path. |
+| 0x02 | `effectDivisor` | `int16_t` | Countdown divisor for effect generator command 0x1D if it selects this resource; no generator in the files does. Normal-map drawing uses width, height, and height samples instead. | 0 (6,666); dimensionless divisor, unused by the normal-map path. |
 | 0x04 | `width` | `int16_t` | Number of samples in each row; also supplies the horizontal wrap mask. | 16, 32, 64, 128, 256, 512, 1024 samples, all powers of two. |
 | 0x06 | `height` | `int16_t` | Number of rows; supplies the vertical wrap mask together with width. | 16, 32, 64, 128, 256, 512, 1024 rows, all powers of two. |
 | 0x08 | `padding` | `uint8_t[8]` | Padding. | Always 0. |
@@ -130,10 +130,6 @@ def read_dat(path, emit=print):
 if __name__ == '__main__':
     read_dat(sys.argv[1])
 ```
-
-## Not known yet
-
-- Do any effect generators select a height map for countdown command 0x1D?
 
 ## Files
 
